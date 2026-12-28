@@ -22,7 +22,7 @@ import tempfile
 
 from PIL import Image
 
-# Senf wie Me & Myself in src/theme/tokens.ts (Maria, 2026-12-21: gelber Grund statt dunkel). Liegt dem Lila des
+# Senf wie Me & Myself in packages/ui/theme/tokens.ts (Maria, 2026-12-21: gelber Grund statt dunkel). Liegt dem Lila des
 # Katers fast gegenüber; Gelbgrün ging auf hellen Startbildschirmen unter, Grün #7EE798 ist die Farbe der Herzen.
 GRUND = '#ECCF55'
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

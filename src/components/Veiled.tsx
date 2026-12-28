@@ -5,7 +5,7 @@ import { Platform, Pressable, StyleSheet, type StyleProp, type TextStyle } from 
 
 import { veil } from '../data/digitalCard.mjs';
 import { t } from '../data/texts';
-import { themed, radius, space } from '../theme/tokens';
+import { themed, radius, space } from '@kiezcoins/ui/theme/tokens';
 import { Text } from './T';
 
 /** So lange steht „Kopiert“ statt der Überschrift der Zeile */

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { KaterTalk } from '../components/KaterTalk';
-import { useLook } from '../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `cat`: mit dem Kater sprechen (components/KaterTalk.tsx). Dasselbe Gespräch steht in den Chats als erste Zeile

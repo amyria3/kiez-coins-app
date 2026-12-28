@@ -2542,5 +2542,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Link nicht kopiert": "הקישור לא הועתק",
+  "Dein Browser lässt das Kopieren nicht zu.": "הדפדפן שלך לא מאפשר להעתיק."
 }

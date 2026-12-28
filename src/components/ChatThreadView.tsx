@@ -28,15 +28,15 @@ import { choosePhoto } from './Form';
 import { errorText } from '../data/remote';
 import { useChallenge, useStore } from '../data/store';
 import type { User } from '../data/types';
-import { useFocusColor } from '../theme/signal';
-import { themed, color, radius, size, space, text, groundStyle, withAlpha } from '../theme/tokens';
+import { useFocusColor } from '@kiezcoins/ui/theme/signal';
+import { themed, color, radius, size, space, text, groundStyle, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { ROW_TWO } from './DesktopNav';
 import { pageHeadDeskTop } from './Screen';
 import { localeTag, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
 import { ComposerFrame, ComposerPhoto, ComposerSend, composerInput, useGrowingInput } from './Composer';
 import { KeyboardArea } from './Keyboard';
-import { appLook } from '../theme/look';
+import { appLook } from '@kiezcoins/ui/theme/look';
 import { HandFrame } from './HandFrame';
 import { DOUBLE_ENTER, doubleEnterText } from '../lib/doubleEnter';
 

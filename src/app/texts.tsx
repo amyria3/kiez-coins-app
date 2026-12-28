@@ -7,15 +7,16 @@ import { Chip, ChipGroup, TextField } from '../components/Form';
 import { GearsLoader } from '../components/GearsLoader';
 import { SubScreen } from '../components/Screen';
 import { errorText, loadAppTexts, saveAppText, type AppTextLang, type AppTextRow } from '../data/remote';
-import { bundledTranslation, languages, loadAllLanguagePacks, loadTexts, normalizeText, t, type Lang } from '../data/texts';
-import { themed, color, radius, space, stroke, text } from '../theme/tokens';
-import { useAccentColor } from '../theme/signal';
+import { bundledTranslation, languages, loadAllLanguagePacks, normalizeText, t, type Lang } from '../data/texts';
+import { reloadTexts } from '../data/textsRemote';
+import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
+import { useAccentColor } from '@kiezcoins/ui/theme/signal';
 
 // Seiten der App (Daria, 22.10.2026). Zuordnung: src/data/textSeiten.json, erzeugt von scripts/text-pages.mjs.
 // Texte, die auf mehreren Seiten stehen, haben eine eigene Gruppe: Eine Änderung gilt dann überall.
 import seitenJson from '../data/textSeiten.json';
 import { useGoBack } from '../lib/goBack';
-import { useLook } from '../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 type Page =
   | 'mehrere'
@@ -165,7 +166,7 @@ export default function Texts() {
         all?.map((r) => (r.original === row.original ? { ...r, [column]: next, updated_at: new Date().toISOString() } : r)),
       );
       setOpen(undefined);
-      loadTexts();
+      reloadTexts();
     } catch (error) {
       Alert.alert('Nicht gespeichert', errorText(error));
     } finally {

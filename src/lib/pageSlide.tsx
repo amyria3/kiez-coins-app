@@ -3,8 +3,8 @@ import { Animated, Easing } from 'react-native';
 import { useIsFocused } from 'expo-router';
 
 import { SWIPE_DISTANCE } from '../components/feed/feedConstants';
-import { useAppDimensions } from '../theme/layout';
-import { motion } from '../theme/tokens';
+import { useAppDimensions } from '@kiezcoins/ui/theme/layout';
+import { motion } from '@kiezcoins/ui/theme/tokens';
 import { cardSwipe, resetCardSwipe } from './cardSwipe';
 import { dragPan } from './dragPan';
 

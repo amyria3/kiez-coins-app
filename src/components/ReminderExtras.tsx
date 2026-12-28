@@ -4,10 +4,11 @@ import { TextField } from './Form';
 import type { SaveState } from './SaveMark';
 import { Icon } from './icons/Icon';
 import { ClampText } from './ClampText';
+import { Text } from './T';
 import { PlaceField } from './PlaceField';
 import { t } from '../data/texts';
 import { callPhone, openInMaps, openLink, shortLinkText } from '../lib/places';
-import { themed, space, text } from '../theme/tokens';
+import { themed, space, text } from '@kiezcoins/ui/theme/tokens';
 
 export type Extras = { place: string; phone: string; link: string };
 
@@ -65,8 +66,14 @@ export function ReminderExtrasFields({
 /**
  * Auf der Karte: Ort öffnet die Karten-App, Telefon ruft an, Link öffnet die Seite. `ink`: Schriftfarbe der Karte.
  */
-export function ReminderExtrasRow({ place, phone, link, ink }: { place?: string; phone?: string; link?: string; ink: string }) {
-  if (!place && !phone && !link) return null;
+/**
+ * `online`: Link zum Videoanruf eines Kalendertermins, als eigene Zeile direkt unter dem Ort (Maria, 2026-12-28: „Den
+ * Link für Online-Teilnehmen hätte ich gerne unter der Location“); ohne Ort steht er an dessen Stelle.
+ */
+export function ReminderExtrasRow({ place, phone, link, online, ink }: { place?: string; phone?: string; link?: string; online?: string; ink: string }) {
+  if (!place && !phone && !link && !online) return null;
+  // Derselbe Link zweimal (Termin-Adresse ist der Videoanruf): nur als „Online teilnehmen“
+  const other = link && link !== online ? link : undefined;
   return (
     <View style={styles.row}>
       {place ? (
@@ -83,6 +90,16 @@ export function ReminderExtrasRow({ place, phone, link, ink }: { place?: string;
           </ClampText>
         </Pressable>
       ) : null}
+      {online ? (
+        <View style={styles.line}>
+          <Pressable onPress={() => openLink(online)} accessibilityRole="link" hitSlop={6} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
+            <Icon name="link" size={14} color={ink} />
+            <Text style={[styles.text, styles.underline, { color: ink }]} numberOfLines={1}>
+              {t('Online teilnehmen')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
       {phone ? (
         <Pressable
           onPress={() => callPhone(phone)}
@@ -96,11 +113,11 @@ export function ReminderExtrasRow({ place, phone, link, ink }: { place?: string;
           </ClampText>
         </Pressable>
       ) : null}
-      {link ? (
-        <Pressable onPress={() => openLink(link)} accessibilityRole="link" hitSlop={6} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
+      {other ? (
+        <Pressable onPress={() => openLink(other)} accessibilityRole="link" hitSlop={6} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
           <Icon name="link" size={14} color={ink} />
           <ClampText noTranslate style={[styles.text, { color: ink }]} lines={1}>
-            {shortLinkText(link)}
+            {shortLinkText(other)}
           </ClampText>
         </Pressable>
       ) : null}
@@ -113,5 +130,6 @@ const styles = themed(() => StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: space[4], maxWidth: '100%', flexShrink: 1 },
   text: { ...text.labelSm, flexShrink: 1 },
   underline: { textDecorationLine: 'underline' },
+  line: { flexBasis: '100%', flexDirection: 'row' },
   pressed: { opacity: 0.6 },
 }));

@@ -9,7 +9,7 @@ import { Text } from '../T';
 import { groupInviteCandidates, inviteToGroup, pendingGroupInvites, withdrawGroupInvite } from '../../data/groupInvites';
 import { useStore } from '../../data/store';
 import type { Group, User } from '../../data/types';
-import { themed, color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 
 /** Mehr Treffer zeigt die Suche nicht; wer fehlt, tippt weiter */
 const MAX_HITS = 8;

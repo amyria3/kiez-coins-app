@@ -6,12 +6,13 @@ import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 import { eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
 import { useKaterChat } from '../../data/katerKi';
 import { weekdayShort } from '../../data/katerRoutine';
-import { addDays, capitalize, dayState, isOverdue, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
-import { CALENDAR_TOP, calendarLevelBy, getCalendarLevel, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
+import { addDays, capitalize, dayState, END_OF_DAY, isOverdue, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
+import { CALENDAR_TOP, calendarLevelBy, getCalendarLevel, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineData, useRoutineDay, type CalendarLevel } from '../../data/routineView';
+import { doneOn, isUndatedEntry, occursOn, type GroupEntry } from '../../data/groupEntryDates';
 import { localeTag, t } from '../../data/texts';
-import { color, space } from '../../theme/tokens';
-import { useDesktop, usePageGutter } from '../../theme/layout';
-import { appLook } from '../../theme/look';
+import { color, space } from '@kiezcoins/ui/theme/tokens';
+import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { appLook } from '@kiezcoins/ui/theme/look';
 import { Text } from '../T';
 import { KaterCheckIn } from './checkIn';
 import { Icon } from '../icons/Icon';
@@ -967,6 +968,7 @@ function GrowBox({ children }: { children: ReactNode }) {
  */
 export function ShortList({ list, events, saved, stacked = false }: { list: Reminder[]; events: CalendarEvent[]; saved: Saved[]; stacked?: boolean }) {
   const picked = useRoutineDay();
+  const group = useRoutineData()?.group;
   const now = useToday();
   const today = localDate(now);
   const days = [0, 1, 2].map((i) => localDate(addDays(i, now)));
@@ -975,7 +977,7 @@ export function ShortList({ list, events, saved, stacked = false }: { list: Remi
       <View style={[styles.short, stacked && styles.shortStacked]}>
         {days.map((day) => {
           const on = (picked ?? today) === day;
-          const items = shortItems(day, today, list, events, saved);
+          const items = shortItems(day, today, list, events, saved, group);
           // Mit Datum, auch bei Heute und Morgen (Daria, 2026-12-01: „Hier bitte auch das Datum von heute und morgen
           // anzeigen jedenfalls um Mitternacht“)
           // In der Kachel der Wochentag kurz („Fr.“), damit das Datum daneben passt
@@ -1066,7 +1068,7 @@ const dayMonth = (day: string) => {
  * Was an einem Tag im Stapel liegt, mit dem Schlüssel der Karte (wie in `RoutineList`): mit Uhrzeit zuerst, nach Zeit
  * sortiert. Wiederkehrendes und Überfälliges liegt heute.
  */
-export function shortItems(day: string, today: string, list: Reminder[], events: CalendarEvent[], saved: Saved[]) {
+export function shortItems(day: string, today: string, list: Reminder[], events: CalendarEvent[], saved: Saved[], group: GroupEntry[] = []) {
   const dayOf = (date?: string) => (!date || date < today ? today : date);
   // Überfällige (Maria, 2026-12-22) stehen heute zuerst, ohne die Uhrzeit ihres alten Tages
   const overdue = list.filter((r) => day === today && !r.doneToday && isOverdue(r, new Date(`${today}T12:00:00`)));
@@ -1074,6 +1076,10 @@ export function shortItems(day: string, today: string, list: Reminder[], events:
     ...list.filter((r) => dayOf(r.onDate) === day && !overdue.includes(r)).map((r) => ({ key: `r:${r.id}`, time: r.atTime ?? r.untilTime ?? '', text: capitalize(r.want) })),
     ...events.filter((e) => eventDate(e) === day).map((e) => ({ key: `e:${e.id}`, time: e.allDay ? '' : eventTime(e.start), text: e.title })),
     ...saved.filter((e) => dayOf(localDate(new Date(e.startsAt))) === day).map((e) => ({ key: `s:${e.id}`, time: eventTime(e.startsAt), text: e.title })),
+    // Gemeinsame Einträge mit dem Schlüssel ihrer Karte (groupCardKey); ohne Tag liegen sie heute wie eigene
+    ...group
+      .filter((e) => (isUndatedEntry(e) ? day === today && !doneOn(e, today) : occursOn(e, day)))
+      .map((e) => ({ key: `g:${e.id}`, time: e.atTime ?? (e.untilTime && e.untilTime !== END_OF_DAY ? e.untilTime : ''), text: capitalize(e.want) })),
   ];
   const timed = items.filter((i) => i.time).sort((a, b) => a.time.localeCompare(b.time));
   return [

@@ -4,8 +4,8 @@ import { SvgXml } from 'react-native-svg';
 
 import { iconSvgs } from './icons/svgs';
 import { useIntroDone } from '../lib/intro';
-import { appLook, useLook } from '../theme/look';
-import { themed } from '../theme/tokens';
+import { appLook, useLook } from '@kiezcoins/ui/theme/look';
+import { themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Glocken-Sticker für die Einladung zu den Benachrichtigungen (Maria, 2026-12-22: „eine kleine Animation, vielleicht

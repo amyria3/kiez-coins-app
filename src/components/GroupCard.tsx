@@ -8,7 +8,7 @@ import { useStore } from '../data/store';
 import type { Group } from '../data/types';
 import { LEVEL_WORD } from '../data/privacy';
 import { t } from '../data/texts';
-import { themed, color, markerShape, nameFont, size, space, text, withAlpha } from '../theme/tokens';
+import { themed, color, markerShape, nameFont, size, space, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { LivingCrystal } from './icons/Brand';
 import { PageHead, type PageMotif } from './Screen';
 import { HoverFill } from './HoverFill';

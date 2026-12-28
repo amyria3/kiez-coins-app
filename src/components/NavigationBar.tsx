@@ -2,14 +2,14 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 
-import { themed, color, size, space, text, groundStyle, stroke } from '../theme/tokens';
-import { xHeightTop } from '../theme/fontMetrics';
+import { themed, color, size, space, text, groundStyle, stroke } from '@kiezcoins/ui/theme/tokens';
+import { xHeightTop } from '@kiezcoins/ui/theme/fontMetrics';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
 import { SectionIndexAside, SectionIndexButton, SectionIndexMenu, useSectionIndex } from './SectionIndex';
 import { DesktopAside } from './DesktopAside';
-import { useDesktop, usePageGutter } from '../theme/layout';
+import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { useBackLabel } from '../lib/backLabel';
 
 type NavigationBarProps =
@@ -27,6 +27,8 @@ type NavigationBarProps =
       afterTitle?: ReactNode;
       /** Sagt, wohin der Pfeil führt, z. B. „Zurück zu den anderen Gruppen“; Pfeil vor dem Text (Weg zurück) */
       backLabel?: string;
+      /** Icon-Knopf ganz rechts, hinter dem Schnellsprung, z. B. die Lupe der Suche in „Dein Konto“ (28.12.2026) */
+      tool?: ReactNode;
     }
   | {
       /** `feed` = Abschluss-Screen: kein Zurück, rechts „Zum Feed“ */
@@ -38,6 +40,7 @@ type NavigationBarProps =
       asideTitle?: undefined;
       afterTitle?: undefined;
       backLabel?: undefined;
+      tool?: undefined;
     };
 
 /**
@@ -45,7 +48,7 @@ type NavigationBarProps =
  * Hat die Seite mindestens zwei Abschnitte, öffnen das Listen-Icon rechts und ein Tipp auf den Titel den
  * Schnellsprung zu den Abschnitten (SectionIndex.tsx, Daria, 2026-11-18). Ein eigenes `trailing` hat Vorrang vor dem Icon.
  */
-export function NavigationBar({ title, subtitle, variant, onLeadingPress, trailing, asideTitle, afterTitle, backLabel }: NavigationBarProps) {
+export function NavigationBar({ title, subtitle, variant, onLeadingPress, trailing, asideTitle, afterTitle, backLabel, tool }: NavigationBarProps) {
   const found = useSectionIndex();
   // Jede Unterseite sagt, wohin der Pfeil führt (Maria Arkadieff, 2026-12-21). Nur ohne Titel in der Leiste: Steht dort
   // ein Titel, bliebe für beides kein Platz; der Seitentitel steht dann darunter (`PageHead`).
@@ -141,12 +144,15 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
       {trailing ? (
         <View style={styles.trailingText}>{trailing}</View>
       ) : sections ? (
-        <View style={styles.trailingIcon}>
+        <View style={tool ? null : styles.trailingIcon}>
           <SectionIndexButton onPress={openSections} />
         </View>
-      ) : (
+      ) : tool ? null : (
         <View style={[styles.trailingSpace, styles.trailingIcon]} />
       )}
+      {/* Ganz rechts auf der Kante: So bleibt der Knopf stehen, auch wenn das Listen-Icon davor wegfällt (etwa bei einer
+          Suche mit Treffern in nur einem Abschnitt) */}
+      {tool ? <View style={styles.trailingIcon}>{tool}</View> : null}
       {wideNav && found ? (
         <DesktopAside>
           <SectionIndexAside entries={found} title={asideTitle ? t(asideTitle) : undefined} />

@@ -2,7 +2,7 @@ import { FieldGroup, QuestionHint, SettingsSections } from '../../components/Con
 import { SubScreen } from '../../components/Screen';
 import { PRIVACY_FAQ } from '../../data/privacy';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/privatheit` (Dein Konto › Wer sieht was?, Daria, 03.12.2026: „Wir brauchen ein FAQ“). Fragen und

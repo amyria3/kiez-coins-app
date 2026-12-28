@@ -57,6 +57,9 @@ type GroupRow = {
   showcase_off_at: string | null;
   visibility: 'hidden' | 'invite';
   created_at: string;
+  /** Gemeinsamer Kalender (Migration 20261228000200); fehlt, solange die Migration nicht eingespielt ist */
+  calendar_on?: boolean;
+  calendar_editors?: 'founder' | 'team' | 'group';
   group_members: { user_id: string; role: 'founder' | 'member'; joined_at: string }[];
 };
 
@@ -81,6 +84,8 @@ async function loadGroups(): Promise<Group[]> {
     showcaseOffAt: g.showcase_off_at ?? undefined,
     visibility: g.visibility,
     createdAt: g.created_at,
+    calendarOn: g.calendar_on,
+    calendarEditors: g.calendar_editors,
     members: g.group_members
       .map((m) => ({ userId: m.user_id, role: m.role, joinedAt: m.joined_at }))
       .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt)),

@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PAYMENT_AMOUNT_MAX, PAYMENT_LINKS_MAX, PAYMENT_TITLE_MAX, paymentLinkProblem } from '../../data/paymentLinks.mjs';
 import { t } from '../../data/texts';
-import { themed, color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '../Button';
 import { TextField } from '../Form';
 import { Text } from '../T';

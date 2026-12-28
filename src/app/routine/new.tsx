@@ -5,7 +5,7 @@ import { SubScreen } from '../../components/Screen';
 import { capitalize } from '../../data/reminders';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `routine/new` (Daria, 2026-11-10): Erinnerung anlegen. Titel nach „Ich will …“, damit der Kater ihn in
@@ -22,7 +22,7 @@ export default function NewReminderScreen() {
 }
 
 /** Seite mit Formular, auch zum Bearbeiten (`editId`) */
-export function NewReminder({ editId }: { editId?: string } = {}) {
+export function NewReminder({ editId, groupEditId }: { editId?: string; groupEditId?: string } = {}) {
   const goBack = useGoBack();
   const router = useRouter();
   // Kopie einer Karte (`von`), Tag aus dem Kalender (`tag`, Daria, 2026-11-14) oder Stapel (`stapel`, Daria, 2026-11-30)
@@ -30,6 +30,7 @@ export function NewReminder({ editId }: { editId?: string } = {}) {
   return (
     <ReminderForm
       editId={editId}
+      groupEditId={groupEditId}
       copyOf={von}
       day={tag}
       stack={stapel}
@@ -37,7 +38,7 @@ export function NewReminder({ editId }: { editId?: string } = {}) {
       shell={({ fields, save, copyOfWant }) => (
         // Kopie (Daria, 2026-11-30): Der Titel sagt, wovon. Das Feld „Ich will …“ bleibt der Titel der Karte, der
         // Kater baut ihn in seine Sätze ein.
-        <SubScreen title={editId ? 'Erinnerung bearbeiten' : copyOfWant ? t('Kopie von „{want}“', { want: capitalize(copyOfWant) }) : 'Neue Erinnerung'} navigation="close" onLeadingPress={goBack} actions={save}>
+        <SubScreen title={groupEditId ? 'Eintrag bearbeiten' : editId ? 'Erinnerung bearbeiten' : copyOfWant ? t('Kopie von „{want}“', { want: capitalize(copyOfWant) }) : 'Neue Erinnerung'} navigation="close" onLeadingPress={goBack} actions={save}>
           {fields}
         </SubScreen>
       )}

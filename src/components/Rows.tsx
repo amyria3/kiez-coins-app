@@ -4,8 +4,8 @@ import { Text } from './T';
 import { FieldSuggestions } from './FieldSuggestions';
 
 import type { User } from '../data/types';
-import { useFocusColor } from '../theme/signal';
-import { themed, color, page, size, space, stroke, text } from '../theme/tokens';
+import { useFocusColor } from '@kiezcoins/ui/theme/signal';
+import { themed, color, page, size, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { Avatar } from './AuthorRow';
 import { HoverFill } from './HoverFill';
 import { Icon } from './icons/Icon';
@@ -181,6 +181,8 @@ type NavRowProps = {
   muted?: boolean;
   /** Icon oder Avatar vor dem Namen, in der Breite der Gruppenzeilen (Daria, 2026-11-30: „auch hier dürfen Icons hin“) */
   leading?: ReactNode;
+  /** Zweite Zeile unter dem Namen in der Schrift der Unterzeilen, z. B. die Fundstelle der Suche in „Dein Konto“ */
+  note?: string;
   onPress: () => void;
 };
 
@@ -190,19 +192,28 @@ export function NavList({ children }: { children: ReactNode }) {
 }
 
 /** Figma „NavRow“ (Default, Danger): Zeile, die zu einem anderen Screen führt. */
-export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-right', muted, leading, onPress }: NavRowProps) {
+export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-right', muted, leading, note, onPress }: NavRowProps) {
   return (
     <Pressable
       style={({ pressed }) => [styles.row, styles.navRow, muted && styles.muted, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={value ? `${label}, ${value}` : label}
+      accessibilityLabel={[label, value, note].filter(Boolean).join(', ')}
       onPress={onPress}
     >
       {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
       <>
       <HoverFill on={hovered} />
       {leading ? <View style={styles.groupLeading}>{leading}</View> : null}
-      <Text style={[styles.value, styles.flex, tone === 'danger' && { color: color.accent.signal }]}>{label}</Text>
+      {note ? (
+        <View style={styles.texts}>
+          <Text style={[styles.value, tone === 'danger' && { color: color.accent.signal }]}>{label}</Text>
+          <Text style={styles.navDescription} numberOfLines={1}>
+            {note}
+          </Text>
+        </View>
+      ) : (
+        <Text style={[styles.value, styles.flex, tone === 'danger' && { color: color.accent.signal }]}>{label}</Text>
+      )}
       {value ? <Text style={styles.label}>{value}</Text> : null}
       <Icon name={iconEnd} size={size.icon} color={color.icon.trail ?? color.text.secondary} />
       </>

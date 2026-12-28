@@ -6,9 +6,9 @@ import { Text, withKarlaSpacing } from './T';
 import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from './handSwitch';
 import { isRtl, t } from '../data/texts';
 import { fitSpacing, fullWidth, labelCap, restLayouts, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
-import { DESKTOP_SWITCH_WIDTH, useDesktop } from '../theme/layout';
-import { useAccentColor, usePrivateSignal } from '../theme/signal';
-import { themed, color, motion, radius, space, stroke, text, shapes } from '../theme/tokens';
+import { DESKTOP_SWITCH_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
+import { useAccentColor, usePrivateSignal } from '@kiezcoins/ui/theme/signal';
+import { themed, color, motion, radius, space, stroke, text, shapes } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Der eine Umschalter der App (2026-11-30, Daria: „zentral klären, nicht random an dieser einen Stelle“).

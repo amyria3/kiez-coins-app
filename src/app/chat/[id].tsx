@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { ChatThreadView } from '../../components/ChatThreadView';
-import { useDesktop } from '../../theme/layout';
-import { useLook } from '../../theme/look';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { KATER_CHAT_ID } from '../../data/katerKi';
 import { KaterTalk } from '../../components/KaterTalk';
 import Chats from './index';

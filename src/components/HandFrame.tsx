@@ -2,8 +2,8 @@ import { memo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { themed, color, shapes, stroke as strokeWidth } from '../theme/tokens';
-import { useLook } from '../theme/look';
+import { themed, color, shapes, stroke as strokeWidth } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Karte als gezeichnetes Rechteck in derselben Hand wie die Knöpfe (Daria, 2026-11-29: „Möglich, Rechtecke ähnlich zu

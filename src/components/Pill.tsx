@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
-import { themed, color, fields, nameFont, shapes, size, space, text } from '../theme/tokens';
+import { themed, color, fields, nameFont, shapes, size, space, text } from '@kiezcoins/ui/theme/tokens';
 import { HandOutline } from './HandOutline';
 import { Icon, type IconName } from './icons/Icon';
 import { Text } from './T';
@@ -37,6 +37,7 @@ export function Pill({
   small,
   back,
   block,
+  iconOnly,
 }: {
   label: string;
   /** Wird für `{name}` eingesetzt und als einziger Teil gekürzt */
@@ -67,6 +68,12 @@ export function Pill({
   back?: boolean;
   /** So breit wie der Platz, Inhalt mittig, z. B. die Spalte unter der Switch im Feed einer Gruppe (Daria, 02.12.2026) */
   block?: boolean;
+  /**
+   * Nur das Zeichen, ohne Wort: rund, so hoch und breit wie die Pille, Zeichen so groß wie in der Pille mit Wort. Für eine Abkürzung neben
+   * einer Pille mit Wort, deren Bedeutung das Zeichen allein trägt, z. B. das Zahnrad neben „‹ Deine anderen Gruppen“
+   * (Maria Arkadieff, 28.12.2026: „kleinerer Knopf rechts davon mit dem Settings Icon“). `label` wird nur vorgelesen.
+   */
+  iconOnly?: boolean;
 }) {
   const ink = pillInk(variant, filled);
   // Abstand kommt aus `gap`, daher ohne Leerzeichen an den Rändern
@@ -81,29 +88,34 @@ export function Pill({
       disabled={disabled}
       onPress={onPress}
       hitSlop={small ? 8 : undefined}
-      style={({ pressed }) => [styles.pill, small && styles.pillSmall, block && styles.pillBlock, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.pill, small && styles.pillSmall, block && styles.pillBlock, iconOnly && styles.pillIcon, pressed && styles.pressed]}
     >
       {filled ? <HandOutline fill={pillFill()} width={0} /> : <HandOutline line={pillLine(variant)} width={fields.line} />}
-      {back ? mark : null}
-      {/* Zwischen den Teilen des Satzes nur so viel Luft wie ein Leerzeichen, nicht der Abstand zum Zeichen */}
-      <View style={styles.words}>
-        {before ? (
-          <Text style={[textStyle, name && styles.fixed]} numberOfLines={1}>
-            {before}
-          </Text>
-        ) : null}
-        {name ? (
-          <Text noTranslate numberOfLines={1} style={[textStyle, styles.name, small && styles.nameSmall]}>
-            {name}
-          </Text>
-        ) : null}
-        {after ? (
-          <Text style={[textStyle, styles.fixed]} numberOfLines={1}>
-            {after}
-          </Text>
-        ) : null}
-      </View>
-      {back ? null : mark}
+      {iconOnly ? mark : null}
+      {iconOnly ? null : (
+        <>
+          {back ? mark : null}
+          {/* Zwischen den Teilen des Satzes nur so viel Luft wie ein Leerzeichen, nicht der Abstand zum Zeichen */}
+          <View style={styles.words}>
+            {before ? (
+              <Text style={[textStyle, name && styles.fixed]} numberOfLines={1}>
+                {before}
+              </Text>
+            ) : null}
+            {name ? (
+              <Text noTranslate numberOfLines={1} style={[textStyle, styles.name, small && styles.nameSmall]}>
+                {name}
+              </Text>
+            ) : null}
+            {after ? (
+              <Text style={[textStyle, styles.fixed]} numberOfLines={1}>
+                {after}
+              </Text>
+            ) : null}
+          </View>
+          {back ? null : mark}
+        </>
+      )}
     </Pressable>
   );
 }
@@ -136,6 +148,8 @@ const styles = themed(() => StyleSheet.create({
   },
   pillSmall: { minHeight: 28, paddingHorizontal: space[12] },
   pillBlock: { alignSelf: 'stretch', justifyContent: 'center' },
+  // Rund: so breit wie hoch, das Zeichen mittig
+  pillIcon: { width: size.touchTarget, paddingHorizontal: 0, justifyContent: 'center' },
   text: { ...text.body, flexShrink: 1 },
   textSmall: { ...text.bodySm },
   // Der Name setzt sich vom festen Wort ab: kursiv in Karla, Medium in Klartext (`nameFont`)

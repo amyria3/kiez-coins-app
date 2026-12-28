@@ -41,6 +41,11 @@ jobs:
       # Das Skript braucht nur TypeScript (zum Lesen der Texte im Code)
       - run: npm install --no-save --no-audit --no-fund --ignore-scripts typescript@$(node -p "require('./package.json').devDependencies.typescript")
 
+      # Texte der Seiten für die Suche in „Dein Konto“ (scripts/konto-suche.mjs, 28.12.2026)
+      - name: Suche in „Dein Konto“ aktualisieren
+        if: github.event_name == 'pull_request'
+        run: node scripts/konto-suche.mjs
+
       - name: Fehlende Texte übersetzen
         env:
           DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
@@ -48,13 +53,13 @@ jobs:
 
       - name: Ergebnis committen
         run: |
-          if git diff --quiet -- src/i18n/auto; then
+          if git diff --quiet -- src/i18n/auto src/data/kontoSuche.json; then
             echo "Keine neuen Übersetzungen."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/i18n/auto
+          git add src/i18n/auto src/data/kontoSuche.json
           git commit -m "Übersetzungen (DeepL)"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             git push --force origin HEAD:uebersetzungen-deepl

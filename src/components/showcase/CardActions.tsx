@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 
 import { CARD_ACTION_LABELS, cardActionTemplate, cardFan, type CardOrigin, type CardViewer } from '../../data/cardActions.mjs';
@@ -15,10 +14,10 @@ import { t } from '../../data/texts';
 import { contactCardForViewer, showcaseVcard } from '../../data/vcard.mjs';
 import { contactFileName, contactVcard } from '../../lib/contactCard';
 import { saveVcard } from '../../lib/saveVcard';
-import { shareLink } from '../../lib/share';
+import { copyText, shareLink } from '../../lib/share';
 import { shareVcard } from '../../lib/shareVcard';
-import { themed, color, space, text, withAlpha } from '../../theme/tokens';
-import { usePageGutter } from '../../theme/layout';
+import { themed, color, space, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { TAB_BAR_HEIGHT, tabBarBottom, useTabBarWidth } from '../TabBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fan, type FanPanel } from '../Fan';
@@ -108,12 +107,20 @@ function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, follow
       : id === 'mail' && s.person
         ? t(CARD_ACTION_LABELS.mailPerson)
         : t(cardActionTemplate(id, { viewer, origin, onRequest: s.frameOnly }), { name: s.name });
+  // Ruhige Rückmeldung wie bei „Link kopieren“: Der Hauptknopf zeigt kurz „Link kopiert“ (2026-12-28)
+  const showCopied = () => {
+    fan.setCopied(true);
+    setTimeout(() => fan.setCopied(false), 1500);
+  };
+  // Eigene Texte (aus der App oder der Datenbank) zeigen, Meldungen des Browsers oder des Netzes nicht
+  const reason = (error: unknown, fallback: string) =>
+    error instanceof Error && !(error instanceof TypeError) && !(typeof DOMException !== 'undefined' && error instanceof DOMException) ? error.message : fallback;
   const share = async () => {
     try {
       const current = await linksForShare();
-      await shareLink({ title: t('Digitale Visitenkarte von {name}', { name: cardName }), text: t('Digitale Visitenkarte von {name}', { name: cardName }), url: current.link });
+      await shareLink({ title: t('Digitale Visitenkarte von {name}', { name: cardName }), text: t('Digitale Visitenkarte von {name}', { name: cardName }), url: current.link }, { onCopied: showCopied });
     } catch (error) {
-      Alert.alert(t('Teilen nicht möglich'), error instanceof Error ? error.message : t('Der private Link konnte nicht erstellt werden.'));
+      Alert.alert(t('Teilen nicht möglich'), reason(error, t('Der private Link konnte nicht erstellt werden.')));
     }
   };
   const run = (id: (typeof list)[number] | typeof main) => {
@@ -131,20 +138,27 @@ function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, follow
             const token = viewer === 'team' ? await createCardShareToken(s) : '';
             const card = viewer === 'team' ? contactCardForViewer(s, true) : await loadCardToPass(s);
             const safeLink = { ...card, cardKey: undefined, card_key: undefined, person: card.person ? { ...card.person, cardKey: token || card.person.cardKey } : undefined };
-            await shareVcard(
+            const result = await shareVcard(
               showcaseVcard(safeLink),
               `${s.person ? `${s.person.slug}-` : ''}${cardName.replace(/[^a-zA-Z0-9._-]/g, '-')}.vcf`,
               t('Digitale Visitenkarte von {name}', { name: cardName }),
             );
+            // Browser ohne Teilen-Menü für Dateien (Firefox, Chrome am Mac): Der Link zur Karte geht stattdessen in
+            // die Zwischenablage, mit demselben Schlüssel wie in der Datei (Maria, 28.12.2026: „smoother machen“)
+            if (result === 'unavailable' && Platform.OS === 'web') {
+              const link = viewer === 'team' ? privateCardLinks(s, token).link : (await linksForShare()).link;
+              if (await copyText(link)) showCopied();
+              else Alert.alert(t('Teilen geht hier nicht'), t('Dein Browser kann weder teilen noch kopieren.'));
+            }
           } catch (error) {
-            Alert.alert(t('Teilen nicht möglich'), error instanceof Error ? error.message : t('Die Kontaktdatei konnte nicht geteilt werden.'));
+            Alert.alert(t('Teilen nicht möglich'), reason(error, t('Die Kontaktdatei konnte nicht geteilt werden.')));
           }
         })();
       case 'copyLink':
-        linksForShare().then((current) => Clipboard.setStringAsync(current.link)).then(() => {
-          fan.setCopied(true);
-          setTimeout(() => fan.setCopied(false), 1500);
-        }).catch((error) => Alert.alert(t('Link nicht verfügbar'), error instanceof Error ? error.message : t('Der private Link konnte nicht erstellt werden.')));
+        linksForShare()
+          .then((current) => copyText(current.link))
+          .then((ok) => (ok ? showCopied() : Alert.alert(t('Link nicht kopiert'), t('Dein Browser lässt das Kopieren nicht zu.'))))
+          .catch((error) => Alert.alert(t('Link nicht verfügbar'), reason(error, t('Der private Link konnte nicht erstellt werden.'))));
         return;
       case 'saveContact':
         // In der App öffnet die Kontaktdatei vom Server, mit der Kennung des Geräts (dieselben Angaben wie die Karte)

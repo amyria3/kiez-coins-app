@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { spaceOfRoute } from '../src/theme/spaces';
+import { spaceOfRoute } from '@kiezcoins/ui/theme/spaces';
 
 describe('Bereich jeder Seite (RouteSpace)', () => {
   it('Konto, Funktionen, Moderation, Texte: Functional', () => {

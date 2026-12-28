@@ -9,10 +9,10 @@ import { SubScreen } from '../../components/Screen';
 import { isValidIban } from '../../data/format';
 import { useCurrentUser, useStore } from '../../data/store';
 import type { PayoutMethod } from '../../data/types';
-import { themed, color, text } from '../../theme/tokens';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { useGoBack } from '../../lib/goBack';
 import { WaitForData } from '../../components/WaitForData';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /** Route `account/payout` (Push). Figma: `settings/payout`, Flow „Bounty auf Vertrauen“. */
 export default function PayoutSettings() {

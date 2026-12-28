@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 
 import { useStore } from '../data/store';
 import type { ImageSource, User } from '../data/types';
-import { themed, color, font, radius, size, space, text, typeScale } from '../theme/tokens';
+import { themed, color, font, radius, size, space, text, typeScale } from '@kiezcoins/ui/theme/tokens';
 import { Icon } from './icons/Icon';
 import { ShowcaseLogo } from './ShowcasePlaceholder';
 import { t } from '../data/texts';

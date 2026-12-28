@@ -7,7 +7,7 @@ import { sendCardMail, type CardMailResult, type Showcase } from '../data/showca
 import { useStore } from '../data/store';
 import { visibleEmail } from '../data/auth';
 import { t } from '../data/texts';
-import { themed, color, radius, space, text } from '../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from './Button';
 import { Notice } from './Content';
 import { EMAIL_FIELD, GIVEN_NAME_FIELD, NAME_FIELD, TextField } from './Form';

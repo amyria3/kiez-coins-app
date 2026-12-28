@@ -10,9 +10,9 @@ import { SubScreen } from '../../../../components/Screen';
 import { Text } from '../../../../components/T';
 import { useChallenge, useStore } from '../../../../data/store';
 import { t, tAbout } from '../../../../data/texts';
-import { themed, color, space, text } from '../../../../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useGoBack } from '../../../../lib/goBack';
-import { useLook } from '../../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';
 
 /**

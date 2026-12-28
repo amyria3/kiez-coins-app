@@ -16,13 +16,13 @@ import { PhotoTextOnPhoto } from '../../../components/PhotoText';
 import { useStickerTool } from '../../../components/sticker/useStickerTool';
 import { Text } from '../../../components/T';
 import { SheetEditor, pagesText } from '../../../components/TextSheets';
-import { themed, color, text } from '../../../theme/tokens';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { SubScreen } from '../../../components/Screen';
 import { hasContent, useDraft, useSaveDraft, type Draft } from './_layout';
 import { nothingToSave } from '../../../components/Nudge';
 import { useGoBack } from '../../../lib/goBack';
 import type { ImageSource } from '../../../data/types';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /** Entwürfe aus „Deine Challenges“: Challenge oder Bild. Vorher-Nachher hat einen eigenen Ablauf. */
 const TYPES = [

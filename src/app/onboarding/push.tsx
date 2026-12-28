@@ -8,7 +8,7 @@ import { SubScreen } from '../../components/Screen';
 import { useStore } from '../../data/store';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `onboarding/push`. Figma: `onboarding/push`. Optional.

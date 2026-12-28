@@ -11,7 +11,7 @@ import {
 } from '../../data/riddle';
 import { t } from '../../data/texts';
 import type { ImageSource } from '../../data/types';
-import { color, space, text, themed } from '../../theme/tokens';
+import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { AddSlot } from '../AddSlot';
 import { IconButton } from '../IconButton';
 import { FieldGroup } from '../Content';

@@ -4,9 +4,9 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutCha
 import { getExpandedCard, setDayHeadHeight, setExpandedCard, setFocusCard, useComposeDay, useFocusCard } from '../../data/routineView';
 import { t } from '../../data/texts';
 import { markCardSwipe } from '../../lib/cardSwipe';
-import { color, space } from '../../theme/tokens';
-import { useDesktop } from '../../theme/layout';
-import { appLook } from '../../theme/look';
+import { color, space } from '@kiezcoins/ui/theme/tokens';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
+import { appLook } from '@kiezcoins/ui/theme/look';
 import { Icon } from '../icons/Icon';
 import { Text } from '../T';
 import { CardHumble, CardVeil, DragLock, Motion, PageLock, ScrollToView, StackHead, shiftOf, tiltOf, useReduceMotion } from './shared';

@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/blocked`: Blockierte Personen stehen seit 2026-11-17 im Reiter „Gesperrt“ der Kontakte

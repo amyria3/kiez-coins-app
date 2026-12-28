@@ -11,12 +11,12 @@ import { MIN_PASSWORD, useAuth } from '../../data/auth';
 import { loadOwnProfile } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { supabase } from '../../lib/supabase';
-import { themed, space } from '../../theme/tokens';
+import { themed, space } from '@kiezcoins/ui/theme/tokens';
 import { useNudge } from '../../components/Nudge';
 import { t } from '../../data/texts';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 

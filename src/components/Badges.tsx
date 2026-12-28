@@ -5,8 +5,8 @@ import { formatBountyShort, formatRemainingShort } from '../data/format';
 import { Icon } from './icons/Icon';
 import type { Challenge, ChallengeStatus } from '../data/types';
 import { useStore } from '../data/store';
-import { themed, color, font, radius, space, stroke, text } from '../theme/tokens';
-import { appLook } from '../theme/look';
+import { themed, color, font, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
 
 import { CoinsIcon } from './icons/Brand';
 import { t, tAbout } from '../data/texts';

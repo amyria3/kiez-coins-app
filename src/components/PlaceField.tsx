@@ -8,8 +8,8 @@ import { Text } from './T';
 import { searchPlaces } from '../data/placeSearch';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
-import { useFocusColor } from '../theme/signal';
-import { themed, color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
+import { useFocusColor } from '@kiezcoins/ui/theme/signal';
+import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Ort mit Vorschlägen beim Tippen (Daria, 2026-11-16). Vorschläge kommen erst, wenn man selbst tippt, nicht beim

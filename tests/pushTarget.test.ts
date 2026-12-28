@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
-import { pushAccount, pushCategory, pushTarget, quietInOpenApp } from '../src/data/pushTarget';
+import { pushAccount, pushCategory, pushPlace, pushTarget, quietInOpenApp } from '../src/data/pushTarget';
 
 const ID = '0b6f6c2e-6a8e-4c39-9d0a-2f1e3b4c5d6e';
 
@@ -20,6 +20,19 @@ describe('Knöpfe in Mitteilungen', () => {
     assert.equal(pushTarget(`/challenge/${ID}`), null);
     assert.equal(pushCategory('reminders', '/routine'), null);
     assert.equal(pushCategory('messages', `/routine/${ID}`), null);
+    assert.equal(pushCategory('reminders', '/routine?tag=2026-12-29&karte=e%3Aabc'), null);
+  });
+  it('mit Ort: Google Maps, bei Terminen dazu „Termin anzeigen“ (2026-12-28)', () => {
+    const event = '/routine?tag=2026-12-29&karte=e%3Aabc%40google.com&ort=Caf%C3%A9%20Fleury%2C%20Berlin';
+    assert.equal(pushPlace(event), 'Café Fleury, Berlin');
+    assert.equal(pushPlace(`${event}&konto=${ID}`), 'Café Fleury, Berlin');
+    assert.equal(pushPlace('/routine?tag=2026-12-29'), null);
+    assert.equal(pushPlace('/routine?ort=%E0%A4%A'), null);
+    assert.equal(pushTarget(event), null);
+    assert.equal(pushCategory('reminders', event), 'termin-ort');
+    assert.equal(pushCategory('reminders', `/routine/${ID}?ort=K%C3%BCche`), 'erinnerung-ort');
+    assert.deepEqual(pushTarget(`/routine/${ID}?ort=K%C3%BCche`), { kind: 'reminder', id: ID });
+    assert.equal(pushCategory('showcase', event), null);
   });
   it('Kategorie je Art', () => {
     assert.equal(pushCategory('reminders', `/routine/${ID}`), 'erinnerung');
@@ -27,7 +40,9 @@ describe('Knöpfe in Mitteilungen', () => {
   });
   it('die Edge Function ordnet genauso zu', () => {
     const fn = readFileSync('supabase/functions/push/index.ts', 'utf8');
-    assert.match(fn, /'reminders' && \/\^\\\/routine\\\/\[0-9a-f-\]\{36\}\(\[\?#\]\|\$\)\/i\.test\(url\)\) return 'erinnerung'/);
+    assert.match(fn, /'reminders' && \/\^\\\/routine\\\/\[0-9a-f-\]\{36\}\(\[\?#\]\|\$\)\/i\.test\(url\)\) return place \? 'erinnerung-ort' : 'erinnerung'/);
+    assert.match(fn, /'reminders' && place && \/\^\\\/routine\(\[\?#\]\|\$\)\/i\.test\(url\)\) return 'termin-ort'/);
+    assert.match(fn, /const place = \/\[\?&\]ort=\[\^&#\]\/\.test\(url\);/);
     assert.match(fn, /'messages' && \/\^\\\/chat\\\/\[0-9a-f-\]\{36\}\(\[\?#\]\|\$\)\/i\.test\(url\)\) return 'nachricht'/);
   });
 });

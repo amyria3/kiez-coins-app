@@ -5,8 +5,8 @@ import { Text } from './T';
 import { Image } from 'expo-image';
 
 import type { Challenge } from '../data/types';
-import { useDesktop, FEED_INSET } from '../theme/layout';
-import { themed, color, font, radius, size, space, stroke, text } from '../theme/tokens';
+import { useDesktop, FEED_INSET } from '@kiezcoins/ui/theme/layout';
+import { themed, color, font, radius, size, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { Notice } from './Content';
 import { Logo } from './icons/Brand';
 import { Segments, type SegmentLead } from './Segments';

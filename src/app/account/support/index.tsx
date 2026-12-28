@@ -10,7 +10,7 @@ import { errorText, sendSupportRequest } from '../../../data/remote';
 import { useStore } from '../../../data/store';
 import { useNudge } from '../../../components/Nudge';
 import { useGoBack } from '../../../lib/goBack';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/support` (Push aus „Dein Konto“): Support-Anfrage schreiben.

@@ -1,4 +1,4 @@
-import { appLook, pillPath } from '../theme/look';
+import { appLook, pillPath } from '@kiezcoins/ui/theme/look';
 import { iconSvgs } from './icons/svgs';
 
 /**

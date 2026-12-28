@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Sitemap, Unmatched } from 'expo-router';
 
 import { isModerator } from '../data/remote';
-import { useLook } from '../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `_sitemap` (Daria, 2026-11-25): Expo Router legt sonst selbst eine Seite an, die jede Route der App auflistet,

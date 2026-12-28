@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionBar } from '../../components/ActionBar';
 import { Button } from '../../components/Button';
-import { FILM_TOP, StartFilmFrame, useStartFilmSize } from '../../components/StartFilmFrame';
+import { FILM_TOP, SAYING_SPACE, StartFilmFrame, StartSaying, useStartFilmSize } from '../../components/StartFilmFrame';
 import { StageColumn } from '../../components/Stage';
 import { GroupInviteNotice, useGroupInvite } from '../../components/GroupInvite';
 import { useAuth } from '../../data/auth';
@@ -14,9 +14,10 @@ import { MAX_MEMBERS, parseInviteCode } from '../../data/groups';
 import { inviteNotice } from '../../data/inviteNotice';
 import { forgetInvite, rememberInvite } from '../../data/pendingInvite';
 import { takeWelcomeFilm } from '../../lib/startFilm';
-import { themed, color, radius, space, stroke, text, groundStyle } from '../../theme/tokens';
-import { usePageGutter } from '../../theme/layout';
-import { useLook } from '../../theme/look';
+import { katerSaying } from '../../data/kater';
+import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 // Link mit unvollständigem Code: gleich „gibt es nicht“, ohne zu fragen
 const UNKNOWN_CODE = { state: 'unknown' } as const;
@@ -29,9 +30,13 @@ export default function Welcome() {
   const gutter = usePageGutter();
   // Startfilm statt Käptn (Maria Arkadieff, 2026-12-28, Karte „Film wird die Begrüßung“): Läuft er heute noch, spielt er
   // hier (src/app/_layout.tsx gibt ihn weiter), sonst steht sein letztes Bild da. Die Knöpfe stehen gleich darunter.
-  const [play, setPlay] = useState(takeWelcomeFilm);
-  // Platz unter dem Film für Knöpfe und Hinweis, damit am Handy alles ohne Scrollen zu sehen ist
-  const { film, width, height } = useStartFilmSize(280);
+  const [filmNow] = useState(takeWelcomeFilm);
+  const [play, setPlay] = useState(filmNow);
+  // Der erste Start des Tages gehört dem Film, danach blinzelt der Kater, und darunter steht ein Spruch (StartSaying)
+  const [saying] = useState(() => (filmNow ? null : katerSaying('wiederkommen')));
+  // Platz unter dem Film für Spruch (drei Zeilen), Knöpfe und Hinweis, damit am Handy alles ohne Scrollen zu sehen ist.
+  // Immer mit Spruch gerechnet, damit der Film beim ersten und zweiten Start gleich groß ist („Position konstant halten“).
+  const { film, width, height } = useStartFilmSize(280 + SAYING_SPACE);
   const { startTest } = useAuth();
   const [busy, setBusy] = useState(false);
   // Einladungslink vor der Anmeldung (Daria, 02.12.2026): Meldung vom System über dem Kater, Code gemerkt bis nach
@@ -80,7 +85,8 @@ export default function Welcome() {
         </Text>
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}>
-        <StartFilmFrame film={film} width={width} height={height} play={play} onFail={() => setPlay(false)} />
+        <StartFilmFrame film={film} width={width} height={height} play={play} blink={!filmNow} onFail={() => setPlay(false)} />
+        {saying ? <StartSaying saying={saying.text} width={width} /> : null}
         {/* Einladung auf denselben Kanten wie die Knöpfe (Flex-Regel, Daria, 2026-12-03) */}
         {invite ? (
           <StageColumn>

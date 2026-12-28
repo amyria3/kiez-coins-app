@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Text } from './T';
-import { themed, fields, space, text, withAlpha } from '../theme/tokens';
-import { useSpaceText } from '../theme/signal';
+import { themed, fields, space, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { useSpaceText } from '@kiezcoins/ui/theme/signal';
 
 // Rand und Lage laufen im JS-Treiber mit; alle Werte eines Chips teilen sich deshalb denselben Treiber
 const native = false;

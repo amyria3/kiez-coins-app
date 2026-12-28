@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Platform, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useDesktop, usePageGutter } from '../theme/layout';
-import { space } from '../theme/tokens';
+import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { Text } from './T';
 import { markStartFilmShown } from '../lib/startFilm';
 import { StartFilmVideo } from './StartFilmVideo';
 
@@ -21,8 +22,16 @@ import { StartFilmVideo } from './StartFilmVideo';
 const FILM = {
   source: require('../../assets/kater/startfilm.mp4'),
   still: require('../../assets/kater/startfilm-ende.png'),
+  /**
+   * Kurze Fassung für jeden weiteren Start am selben Tag: Schlussbild, der Kater blinzelt einmal, 1 s (Maria Arkadieff,
+   * 2026-12-28: „gekürzte Variante von 1 Sekunde“, „KiezCoins steht schon da aber die Katze blinzelt mal“). Erstes und
+   * letztes Bild sind `still`, darum liegt sie einfach über dem Standbild.
+   */
+  blink: require('../../assets/kater/startfilm-blinzeln.mp4'),
   aspect: 1,
 };
+/** Länge der kurzen Fassung; meldet sich das Ende nicht, bleibt spätestens danach das Standbild */
+const BLINK_MS = 1000;
 /** Am Desktop höchstens so breit, damit der Kater nicht das Fenster füllt (etwa die Fläche des früheren 640 × 360) */
 const DESK_FILM_MAX = 480;
 const DESK_FILM_VW = 0.5;
@@ -65,10 +74,12 @@ type Props = {
   onEnd?: () => void;
   /** Spielt nicht: Wer den Film zeigt, entscheidet, was stattdessen kommt */
   onFail?: () => void;
+  /** Ohne `play`: Standbild mit der kurzen Fassung darüber (Kater blinzelt), danach still. Nicht bei „Bewegung reduzieren“. */
+  blink?: boolean;
 };
 
 /** Das Rechteck mit Film oder Standbild. Sobald das erste Bild zu sehen ist, zählt der Film für heute als gezeigt. */
-export function StartFilmFrame({ film, width, height, play, onEnd, onFail }: Props) {
+export function StartFilmFrame({ film, width, height, play, onEnd, onFail, blink = false }: Props) {
   const filmIn = useRef(new Animated.Value(play ? 0 : 1)).current;
   const started = useRef(false);
   const failed = useRef(false);
@@ -76,6 +87,8 @@ export function StartFilmFrame({ film, width, height, play, onEnd, onFail }: Pro
   const fail = () => {
     if (started.current || failed.current) return;
     failed.current = true;
+    // Statt des Films steht das Standbild da (Begrüßung): sofort sichtbar, ohne auf ein erstes Bild zu warten
+    filmIn.setValue(1);
     onFail?.();
   };
 
@@ -103,6 +116,8 @@ export function StartFilmFrame({ film, width, height, play, onEnd, onFail }: Pro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [play]);
 
+  if (!play && blink) return <BlinkFrame film={film} width={width} height={height} onEnd={onEnd} />;
+
   return (
     <Animated.View style={{ width, height, opacity: filmIn }} accessible accessibilityRole="image" accessibilityLabel="KiezCoins">
       {play ? (
@@ -113,3 +128,60 @@ export function StartFilmFrame({ film, width, height, play, onEnd, onFail }: Pro
     </Animated.View>
   );
 }
+
+/** Standbild, darüber einmal die kurze Fassung. Bis zu ihrem ersten Bild und nach ihrem Ende steht nur das Standbild da. */
+function BlinkFrame({ film, width, height, onEnd }: { film: typeof FILM; width: number; height: number; onEnd?: () => void }) {
+  const [blinking, setBlinking] = useState(true);
+  const [shown, setShown] = useState(false);
+  const ended = useRef(false);
+
+  useEffect(() => {
+    if (blinking || ended.current) return;
+    ended.current = true;
+    onEnd?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blinking]);
+
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((still) => alive && still && setBlinking(false))
+      .catch(() => undefined);
+    const stop = setTimeout(() => setBlinking(false), FIRST_FRAME_WAIT_MS + BLINK_MS);
+    return () => {
+      alive = false;
+      clearTimeout(stop);
+    };
+  }, []);
+
+  return (
+    <View style={{ width, height }} accessible accessibilityRole="image" accessibilityLabel="KiezCoins">
+      <Image source={film.still} style={{ width, height }} contentFit="contain" />
+      {blinking ? (
+        <View style={[StyleSheet.absoluteFill, { opacity: shown ? 1 : 0 }]}>
+          <StartFilmVideo
+            source={film.blink}
+            onFirstFrame={() => setShown(true)}
+            onEnd={() => setBlinking(false)}
+            onError={() => setBlinking(false)}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Höhe, die der Spruch unter dem Rechteck braucht (Abstand und drei Zeilen); immer mitgerechnet, damit das Rechteck gleich groß bleibt */
+export const SAYING_SPACE = space[40] + 3 * (text.bodyStrong.lineHeight ?? 21);
+
+/**
+ * Spruch des Katers unter dem Standbild, fett, beim zweiten Start des Tages (Maria Arkadieff, 2026-12-28: „Für den
+ * zweiten Start und ähnliche Sprüche“, „Liebevoll. Bold.“; Liste „wiederkommen“ in data/kater-sprueche.json)
+ */
+export function StartSaying({ saying, width }: { saying: string; width: number }) {
+  return <Text style={[sayingStyles.saying, { maxWidth: width }]}>{saying}</Text>;
+}
+
+const sayingStyles = themed(() => StyleSheet.create({
+  saying: { ...text.bodyStrong, color: color.text.primary, textAlign: 'center' },
+}));

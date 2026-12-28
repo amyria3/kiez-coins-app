@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 
 import { t } from '../../data/texts';
 import type { ImageSource } from '../../data/types';
-import { themed, color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { DropRing, useImageDrop } from '../ImageDrop';
 import { Text } from '../T';
 

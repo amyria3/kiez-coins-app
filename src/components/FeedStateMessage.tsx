@@ -3,7 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from './T';
 
 import type { FeedState } from '../data/types';
-import { themed, color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from './Button';
 import { KATER_MESSAGE_GAP, KaterMessage } from './KaterMessage';
 

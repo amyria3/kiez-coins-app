@@ -7,7 +7,7 @@ import { leaderboard } from '../data/groups';
 import { useStore } from '../data/store';
 import type { Group, User } from '../data/types';
 import { t } from '../data/texts';
-import { themed, color, radius, space, text } from '../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Dein Platz in der Rangliste einer Gruppe, in „Was Du so machst“ unter „In Gruppen“ (UX-Audit, Daria, 27.10.2026).

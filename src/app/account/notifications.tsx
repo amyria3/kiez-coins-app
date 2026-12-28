@@ -22,8 +22,8 @@ import { useStore } from '../../data/store';
 import { errorText, isModerator } from '../../data/remote';
 import { useFeature } from '../../data/unlock';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color, text } from '../../theme/tokens';
-import { useLook } from '../../theme/look';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Arten mit eigenem Schalter (Daria, 2026-11-16), passend zu den Ereignissen in Migration 20261116000300_push.

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
-import { themed, color, radius, space, stroke, text } from '../theme/tokens';
+import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { Frost } from './Glass';
 import { KeyboardArea } from './Keyboard';
 import { Text } from './T';

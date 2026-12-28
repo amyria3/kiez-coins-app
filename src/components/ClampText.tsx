@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ComponentProps } f
 import { Platform, StyleSheet, View, type NativeSyntheticEvent, type TextLayoutEventData } from 'react-native';
 
 import { Text } from './T';
-import { themed } from '../theme/tokens';
+import { themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Gekürzte Texte auf einer Karte (Daria, 2026-11-27: „Auf Tipp sollte ich die Karte in der Höhe vollständig sehen, mit

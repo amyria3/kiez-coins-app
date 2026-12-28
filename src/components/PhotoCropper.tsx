@@ -9,9 +9,9 @@ import { IconButton } from './IconButton';
 import { Text } from './T';
 import { t } from '../data/texts';
 import type { ImageSource } from '../data/types';
-import { FEED_POST_MAX_WIDTH, useAppDimensions, useDesktop } from '../theme/layout';
+import { FEED_POST_MAX_WIDTH, useAppDimensions, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { Dialog } from './Dialog';
-import { themed, color, radius, space, text, withAlpha, groundStyle } from '../theme/tokens';
+import { themed, color, radius, space, text, withAlpha, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { dragPan } from '../lib/dragPan';
 
 /**

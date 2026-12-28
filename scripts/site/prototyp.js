@@ -2,7 +2,7 @@
 // Zwei Orte: „Kiez“ (Nachbarschaft, We-Challenges mit Coins) und „Hof Kastanienallee“ (Gruppe) (Aufgaben mit Edensteinen).
 // Drei Hauptfunktionen (Daria, 25.10.2026): Me-Challenge (Standard, ohne Coins), We-Challenge, Kiez und Gruppe.
 // Icons, Kater, Kartenbilder und die Liste der Fotos kommen aus `prototyp/daten.js` (erzeugt von
-// scripts/build-download-site.mjs aus denselben SVGs wie die App). Bewegung „Schranke“ wie in src/theme/tokens.ts.
+// scripts/build-download-site.mjs aus denselben SVGs wie die App). Bewegung „Schranke“ wie in packages/ui/theme/tokens.ts.
 (function () {
   'use strict';
   var KC = window.KC;

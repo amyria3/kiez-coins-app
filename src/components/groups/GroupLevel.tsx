@@ -17,7 +17,7 @@ import { GROUP_LEVEL_TEXT } from '../../data/privacy';
 import { t } from '../../data/texts';
 import type { Group, GroupVisibility } from '../../data/types';
 import { useGoBack } from '../../lib/goBack';
-import { color, space, text, themed } from '../../theme/tokens';
+import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Stufen der Gruppe (Daria, 02.12.2026, Regel-Dokument S4, Migration 20261202000600). Dieselben Namen wie im

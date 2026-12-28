@@ -1,30 +1,23 @@
 import { Alert, Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { saveVcard } from './saveVcard';
+import { shareFilesWeb } from './share';
 import { t } from '../data/texts';
 
-/** Gibt die Visitenkarte als vCard-Datei an das Teilen-Menü des Geräts weiter. */
-export async function shareVcard(vcard: string, fileName: string, title: string): Promise<void> {
+/**
+ * Gibt die Visitenkarte als vCard-Datei an das Teilen-Menü des Geräts weiter. `unavailable` heißt: Der Browser kann
+ * Dateien nicht teilen oder lehnt es ab (Chrome am Mac, 28.12.2026: „Permission denied“); dann entscheidet der Aufruf,
+ * was stattdessen geschieht.
+ */
+export async function shareVcard(vcard: string, fileName: string, title: string): Promise<'shared' | 'cancelled' | 'unavailable'> {
   if (Platform.OS === 'web') {
     const file = new globalThis.File([vcard], fileName, { type: 'text/vcard;charset=utf-8' });
-    const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
-    if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
-      try {
-        await nav.share({ files: [file], title });
-      } catch (error) {
-        if ((error as Error)?.name !== 'AbortError') throw error;
-      }
-      return;
-    }
-    saveVcard(vcard, fileName);
-    Alert.alert(t('Kontaktdatei gespeichert'), t('Dieser Browser kann die Datei nicht direkt teilen. Du findest die Visitenkarte in Deinen Downloads und kannst sie von dort weitergeben.'));
-    return;
+    return shareFilesWeb({ files: [file], title });
   }
 
   if (!(await Sharing.isAvailableAsync())) {
     Alert.alert(t('Teilen nicht verfügbar'), t('Auf diesem Gerät ist kein Teilen-Menü verfügbar.'));
-    return;
+    return 'unavailable';
   }
 
   const file = new File(Paths.cache, `kiezcoins-${Date.now()}-${fileName.replace(/[^a-zA-Z0-9._-]/g, '-')}`);
@@ -32,6 +25,7 @@ export async function shareVcard(vcard: string, fileName: string, title: string)
     file.create({ overwrite: true });
     await file.write(vcard);
     await Sharing.shareAsync(file.uri, { mimeType: 'text/vcard', dialogTitle: title, UTI: 'public.vcard' });
+    return 'shared';
   } finally {
     if (file.exists) file.delete();
   }

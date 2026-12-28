@@ -21,8 +21,8 @@ import {
   useSheetFonts,
   type SheetAlign,
 } from '../data/sheetFonts';
-import { themed, color, font, space, text, typeScale } from '../theme/tokens';
-import { SHEET_EDITOR_MAX_WIDTH } from '../theme/layout';
+import { themed, color, font, space, text, typeScale } from '@kiezcoins/ui/theme/tokens';
+import { SHEET_EDITOR_MAX_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { MAX_SHEETS, PAGES_PER_POST, endsPart, firstSentence, partOf, sentenceCut, splitParts } from '../data/textParts';
 import { Text } from './T';
 import { t } from '../data/texts';

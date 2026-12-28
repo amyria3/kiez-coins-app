@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { t } from '../data/texts';
-import { useColumnGap } from '../theme/layout';
-import { appLook } from '../theme/look';
-import { themed, color, fields, page, radius, space, text } from '../theme/tokens';
+import { useColumnGap } from '@kiezcoins/ui/theme/layout';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { themed, color, fields, page, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { HandFrame } from './HandFrame';
 import { Icon } from './icons/Icon';
 import { Text } from './T';

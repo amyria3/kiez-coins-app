@@ -2,9 +2,9 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
-import { useColumnGap } from '../theme/layout';
-import { appLook } from '../theme/look';
-import { themed, color, page, space, text, withAlpha } from '../theme/tokens';
+import { useColumnGap } from '@kiezcoins/ui/theme/layout';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { themed, color, page, space, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { HandFrame } from './HandFrame';
 import { Text } from './T';
 

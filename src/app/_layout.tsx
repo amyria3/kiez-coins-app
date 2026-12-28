@@ -40,15 +40,15 @@ import { TourOffer } from '../components/TourOffer';
 import { AuthProvider, useAuth } from '../data/auth';
 import { StoreProvider } from '../data/store';
 import { translateAlerts } from '../components/T';
-import { getLanguageChanges, loadLanguage, loadTexts, useTexts } from '../data/texts';
+import { getLanguageChanges, loadLanguage, useTexts } from '../data/texts';
+import { loadTexts } from '../data/textsRemote';
 import { registerWebFonts } from '../lib/webFonts';
 import { LoadingScreen } from '../components/GearsLoader';
-import { StartKater } from '../components/StartKater';
 import { StartFilm } from '../components/StartFilm';
 import { handStartFilmToWelcome, loadStartFilmDue } from '../lib/startFilm';
 import { InstallHint } from '../components/InstallHint';
 import { WebSafeArea } from '../components/WebSafeArea';
-import { FrontSpaceProvider } from '../theme/signal';
+import { FrontSpaceProvider } from '@kiezcoins/ui/theme/signal';
 import { RouteSpace } from '../components/RouteSpace';
 import { KeyboardProvider } from '../components/Keyboard';
 import { FriendInviteNotice } from '../components/FriendInviteNotice';
@@ -56,12 +56,12 @@ import { PushAutoOn } from '../components/PushAutoOn';
 import { BadgeNotice } from '../components/BadgeNotice';
 import { NewsHint } from '../components/NewsHint';
 import { UpdateHint } from '../components/UpdateHint';
-import { color, grain, grainSize, groundStyle } from '../theme/tokens';
+import { color, grain, grainSize, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { ErrorScreen, ScreenError } from '../components/ErrorScreen';
 import { setLastScreen } from '../lib/errorReport';
 import { HeartBurst } from '../components/HeartBurst';
 import { markIntroDone } from '../lib/intro';
-import { appLook, paintLookPage, useLook } from '../theme/look';
+import { appLook, paintLookPage, useLook } from '@kiezcoins/ui/theme/look';
 import { hoverTone } from '../components/HoverFill';
 
 SplashScreen.preventAutoHideAsync();
@@ -116,7 +116,8 @@ export default function RootLayout() {
     loadLanguage().finally(() => setLanguageReady(true));
   }, []);
 
-  // Texte aus dem CMS (Tabelle app_texts): beim Start und jedes Mal, wenn die App wieder nach vorn kommt
+  // Geänderte Texte aus dem CMS (Tabelle app_texts): beim Start und jedes Mal, wenn die App wieder nach vorn kommt;
+  // dabei geht nur eine kurze Standabfrage raus, Zeilen nur nach einer Änderung (src/data/textsRemote.ts)
   useEffect(() => {
     loadTexts();
     const sub = AppState.addEventListener('change', (state) => state === 'active' && loadTexts());
@@ -209,6 +210,18 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
   // Wer die App nach Mitternacht aus dem Hintergrund holt, hat keinen Kaltstart: Auch dann läuft der Film einmal am Tag
   // (Maria Arkadieff, 2026-12-28: „Muss nur abgespielt werden einmal am Tag“). Nur angemeldet, die Begrüßung zeigt ihn
   // sonst selbst; nicht auf der Digitalen Visitenkarte.
+  // Zweiter Start des Tages, angemeldet: Der Kater blinzelt kurz, darunter ein Spruch (StartFilm `again`, Maria
+  // Arkadieff, 2026-12-28). Nicht angemeldet zeigt die Begrüßung dasselbe.
+  const [again, setAgain] = useState(false);
+  useEffect(() => {
+    if (!intro || film || again || loading) return;
+    if (session && !PRESENTATION) {
+      setAgain(true);
+      return;
+    }
+    markIntroDone();
+    setIntro(false);
+  }, [intro, film, again, loading, session]);
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const pathRef = useRef(pathname);
@@ -242,7 +255,7 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
     // Seite aus dem Nichts ein und die alte halb aus (react-native-screens, Animation `default`). Dazwischen schien der
     // Fenstergrund aus app.json durch (#1F2123), auf hellem Look ein dunkler Blitz bei jedem Wechsel.
     if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(color.bg.screen).catch(() => {});
-    // Zahnräder aus public/index.html; sonst räumt sie StartKater weg
+    // Zahnräder aus public/index.html (dort ausgeblendet, 2026-12-28) sicher wegräumen
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.getElementById('boot')?.remove();
       document.getElementById('boot-moment')?.remove();
@@ -270,7 +283,8 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
   if (loading && !intro) return <LoadingScreen />;
   // Während der Startanimation hell: ihr Grund ist in jedem Look dunkel (Daria, 2026-11-28). Der Startfilm steht auf dem
   // Grund der App, dort wie in der App.
-  const statusStyle = !film && (intro || appLook.scheme === 'dark') ? 'light' : film ? (appLook.scheme === 'dark' ? 'light' : 'dark') : 'dark';
+  // Start und App stehen auf dem Grund des Looks (seit 2026-12-28 ohne dunklen Zahnrad-Start)
+  const statusStyle = appLook.scheme === 'dark' ? 'light' : 'dark';
 
   // Der Startbildschirm steht immer an derselben Stelle im Baum, damit er beim Ende des Ladens nicht neu startet.
   return (
@@ -360,14 +374,21 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
           onFail={() => setFilm(false)}
         />
         )
-      ) : intro ? (
-        <StartKater
-          loaded={!loading}
+      ) : again && intro ? (
+        <StartFilm
+          again
           onDone={() => {
             markIntroDone();
+            setAgain(false);
             setIntro(false);
           }}
+          onFail={() => undefined}
         />
+      ) : intro ? (
+        // Ohne Film nur der Grund, bis die Anmeldung gelesen ist, dann gleich die App. Die Zahnräder laufen beim Start
+        // nicht mehr (Maria Arkadieff, 2026-12-28: „Lass uns die Zahnräder aufbewahren für später … Wartungsarbeiten
+        // oder wenn irgendwas kaputt geht“); StartKater.tsx bleibt dafür liegen.
+        <View style={[StyleSheet.absoluteFill, { zIndex: 11, backgroundColor: color.bg.screen }, appLook.isDark ? groundStyle : null]} />
       ) : null}
     </>
   );

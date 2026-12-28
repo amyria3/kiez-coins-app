@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { color } from '../theme/tokens';
+import { color } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Weicher Verlauf am unteren Fotorand, auf dem Titel und Urheber ruhig sitzen (Mono, Daria, 2026-11-25: „höchstens

@@ -2,8 +2,8 @@ import { useContext, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import type { BadgeKind } from '../data/badges';
-import { appLook } from '../theme/look';
-import { themed, color, space, stroke, text, withAlpha } from '../theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { themed, color, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { BadgeCardScene } from './BadgeCardScene';
 import { HandFrame } from './HandFrame';
 import { SCENE_FRAME } from './BadgeScene';

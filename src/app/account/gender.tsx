@@ -2,7 +2,7 @@ import { GenderChoice } from '../../components/GenderChoice';
 import { SubScreen } from '../../components/Screen';
 import { useStore } from '../../data/store';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/gender` (Dein Konto › Persönliche Angaben › Grammatisches Geschlecht, Daria 24.10.2026, seit 27.10.2026 nur dort).

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from './T';
-import { themed, color, radius, space, text } from '../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Zeichen für Ungelesenes am Chat-Icon (Tab-Leiste, Seitenleiste). Maria Arkadieff, 2026-12-23: Die kleine Lampe

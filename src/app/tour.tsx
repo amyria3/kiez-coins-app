@@ -23,10 +23,10 @@ import { useCalendarAvailable } from '../data/routine';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { TOUR_FEEDBACK_OTHER_MAX, TOUR_SEEN_KEY, tourFeedbackOptions, tourSteps as allTourSteps, type TourChoice, type TourStep } from '../data/tour';
-import { useAppDimensions, usePageGutter } from '../theme/layout';
-import { themed, color, radius, size, space, text, groundStyle } from '../theme/tokens';
+import { useAppDimensions, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { themed, color, radius, size, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { KeyboardArea } from '../components/Keyboard';
-import { useLook } from '../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `tour` („Wie geht KiezCoins“): Beispiele zum Ausprobieren für die Hauptfunktionen (Daria, 22./31.10.2026).

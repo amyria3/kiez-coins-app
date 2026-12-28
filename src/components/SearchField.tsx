@@ -1,12 +1,13 @@
-import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState, type Ref } from 'react';
+import { Animated, BackHandler, Easing, StyleSheet, TextInput, View } from 'react-native';
 
 import { t } from '../data/texts';
-import { appLook } from '../theme/look';
-import { useFocusColor } from '../theme/signal';
-import { themed, color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { useFocusColor } from '@kiezcoins/ui/theme/signal';
+import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { IconButton } from './IconButton';
 import { Icon } from './icons/Icon';
+import { SEARCH_FADE_MS } from './feed/feedConstants';
 
 /**
  * Das eine Suchfeld der App (2026-12-08, Bestandsaufnahme Komponenten: vorher im Feed und im Teilen-Dialog je selbst
@@ -16,6 +17,8 @@ import { Icon } from './icons/Icon';
  *   Umschalter darüber, Rand nur im aktiven Feld, Lupe vorn (Daria, 2026-11-13). Die Lupe ist seit 2026-12-23 das
  *   eigene Icon `search` (Kiez gefüllt, Klartext als Linie, Mono Phosphor). Das Kreuz leert die Suche. Die Webseite
  *   liest dieselben Maße (`.suchfeld`).
+ * - `filled` ausfahrend: Suche in einer Seite (`SubScreen` mit `search`, „Dein Konto“, Maria Arkadieff, 28.12.2026). Die
+ *   Lupe im Kopf fährt das Feld unter dem Seitentitel aus. Esc schließt es (`onEscape`).
  * - `outlined`: Suche in einer Liste innerhalb eines Dialogs (An Freunde senden, Daria, 2026-11-29): feine Linie in der
  *   Farbe der Zeilen, keine Fläche, keine Lupe, kein Kreuz.
  */
@@ -27,6 +30,8 @@ export function SearchField({
   variant = 'filled',
   onClear,
   onFocusChange,
+  inputRef,
+  onEscape,
 }: {
   value: string;
   onChangeText: (value: string) => void;
@@ -37,6 +42,9 @@ export function SearchField({
   variant?: 'filled' | 'outlined';
   onClear?: () => void;
   onFocusChange?: (focused: boolean) => void;
+  inputRef?: Ref<TextInput>;
+  /** Taste Esc (Desktop) */
+  onEscape?: () => void;
 }) {
   const [focused, setFocused] = useState(false);
   // Fokus wie in allen Eingabefeldern (useFocusColor), nicht die Akzentfarbe (Daria, 2026-11-13)
@@ -62,11 +70,13 @@ export function SearchField({
         <Icon name="search" size={SEARCH_SIZE} color={color.text.secondary} />
       </View>
       <TextInput
+        ref={inputRef}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={color.text.placeholder}
         selectionColor={accent}
+        onKeyPress={onEscape ? (e) => (e.nativeEvent as { key?: string }).key === 'Escape' && onEscape() : undefined}
         accessibilityLabel={accessibilityLabel ?? placeholder}
         returnKeyType="search"
         autoCorrect={false}
@@ -136,4 +146,101 @@ const styles = themed(() => StyleSheet.create({
     paddingHorizontal: space[12],
   },
   outlinedInput: { flex: 1, color: color.text.primary, paddingVertical: space[8] },
+  // Beim Ausfahren schneidet die Hülle das Feld ab, das Feld selbst behält seine Höhe
+  reveal: { overflow: 'hidden' },
 }));
+
+/**
+ * Suche in einer Seite (Maria Arkadieff, 28.12.2026: „einen versteckten Input, der quasi ausfährt“). `SubScreen` setzt
+ * die Lupe in den Kopf und das Feld unter den Seitentitel.
+ */
+export type PageSearch = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  value: string;
+  onChangeText: (value: string) => void;
+  /** Bereits übersetzt */
+  placeholder: string;
+};
+
+/** Lupe im Kopf: öffnet die Suche, ein zweiter Tipp schließt sie und leert sie */
+export function PageSearchButton({ search }: { search: PageSearch }) {
+  return (
+    <IconButton
+      icon="search"
+      iconSize={appLook.isMono ? SEARCH_BUTTON_SIZE_MONO : SEARCH_BUTTON_SIZE}
+      accessibilityLabel={search.open ? t('Suche schließen') : t('Suchen')}
+      onPress={() => search.onOpenChange(!search.open)}
+    />
+  );
+}
+
+/**
+ * Das Feld fährt in der Kurve des Suchfelds im Feed aus (weich, ohne Nachschwingen, `SEARCH_FADE_MS`) und bekommt
+ * sofort den Fokus. Zu nimmt es auch den Abstand `gap` mit, den der Inhalt sonst vor ihm hielte; so steht die Seite
+ * geschlossen genau wie ohne Suche. Esc und am Android der Zurück-Knopf schließen die Suche.
+ */
+export function PageSearchField({ search, gap }: { search: PageSearch; gap: number }) {
+  const { open } = search;
+  const anim = useRef(new Animated.Value(open ? 1 : 0)).current;
+  const [shown, setShown] = useState(open);
+  const [height, setHeight] = useState(0);
+  const input = useRef<TextInput>(null);
+  const close = useRef(() => search.onOpenChange(false));
+  close.current = () => search.onOpenChange(false);
+  useEffect(() => {
+    if (open) setShown(true);
+    anim.stopAnimation();
+    Animated.timing(anim, {
+      toValue: open ? 1 : 0,
+      duration: SEARCH_FADE_MS,
+      easing: Easing.bezier(0.4, 0, 0.2, 1),
+      useNativeDriver: false,
+    }).start(({ finished }) => finished && !open && setShown(false));
+    if (!open) {
+      input.current?.blur();
+      return;
+    }
+    const focus = setTimeout(() => input.current?.focus(), 0);
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      close.current();
+      return true;
+    });
+    return () => {
+      clearTimeout(focus);
+      back.remove();
+    };
+  }, [open, anim]);
+  if (!shown) return null;
+  return (
+    <Animated.View
+      style={[
+        styles.reveal,
+        height
+          ? {
+              height: anim.interpolate({ inputRange: [0, 1], outputRange: [0, height] }),
+              marginTop: anim.interpolate({ inputRange: [0, 1], outputRange: [-gap, 0] }),
+              opacity: anim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.2, 1] }),
+            }
+          : null,
+      ]}
+      pointerEvents={open ? 'auto' : 'none'}
+    >
+      <View onLayout={(e) => setHeight(Math.ceil(e.nativeEvent.layout.height))}>
+        <SearchField
+          inputRef={input}
+          value={search.value}
+          onChangeText={search.onChangeText}
+          onClear={() => search.onChangeText('')}
+          onEscape={() => close.current()}
+          placeholder={search.placeholder}
+        />
+      </View>
+    </Animated.View>
+  );
+}
+
+/** Lupe im Kopf so groß wie im Suchfeld (`SEARCH_SIZE`): optisch so hoch wie das Listen-Icon daneben */
+const SEARCH_BUTTON_SIZE = 12;
+/** Mono: Lupe und Listen-Icon sind beide aus Phosphor und stehen gleich groß (22) */
+const SEARCH_BUTTON_SIZE_MONO = 17;

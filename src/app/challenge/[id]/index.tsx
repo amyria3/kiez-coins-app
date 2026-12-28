@@ -11,6 +11,7 @@ import { FloatingMenu, type Rect } from '../../../components/FloatingMenu';
 import { ActionItems, resolveActions } from '../../../components/ActionMenu';
 import { postMenu } from '../../../data/actions';
 import { IconButton } from '../../../components/IconButton';
+import { iconEdge } from '../../../components/icons/Icon';
 import { Button } from '../../../components/Button';
 import { CommentSection } from '../../../components/Comments';
 import { CHAT_GAP_SAME, Explanation, InfoRow, KaterCard, Notice, QuestionHint, OperationTag } from '../../../components/Content';
@@ -38,13 +39,13 @@ import { useFeature } from '../../../data/unlock';
 import { coordsIfAllowed, distanceMeters, KIEZ_RADIUS_METERS, type Coords } from '../../../data/location';
 import { useChallenge, useStore } from '../../../data/store';
 import { isPostOnly, SHOW_OPERATION_NAME, type ChallengeStatus } from '../../../data/types';
-import { themed, color, radius, size, space, text } from '../../../theme/tokens';
+import { themed, color, radius, size, space, text } from '@kiezcoins/ui/theme/tokens';
 import { askCrosspost, DELETE_TEXT, DELETE_TITLE, nounOf, restoreWithChoice } from '../../../components/CrosspostDialog';
 import { crosspostTargets } from '../../../data/crosspost';
 import { t, tAbout } from '../../../data/texts';
 import { rememberMove, type MoveTarget } from '../../../data/movedPosts';
 import { useGoBack } from '../../../lib/goBack';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Überschrift der Post-Seite je Art, wie im Löschdialog (2026-12-22): Ein Post heißt Post, ein Rätsel Rätsel.
@@ -438,7 +439,9 @@ export default function ChallengeDetail() {
               style={styles.edit}
             />
           ) : null}
-          <View ref={menuButtonRef} collapsable={false}>
+          {/* Die Punkte enden an der Kante der Spalte wie Blase, Foto und Kommentarfeld darunter: Es zählt das Icon,
+              nicht seine Druckfläche (UX_UI_Regeln „Knöpfe ohne Hover“; Maria, 2026-12-28: „rechts nicht aligned“) */}
+          <View ref={menuButtonRef} collapsable={false} style={{ marginRight: -iconEdge('more', size.icon).right }}>
             {isAuthor || (challenge.status !== 'draft' && challenge.status !== 'deleted') ? (
               // Drei Punkte für die eigene wie für eine fremde Challenge (Daria, 01.12.2026): Das Zahnrad steht nur dort,
               // wo es eine eigene Seite öffnet, das Menü an Ort und Stelle tragen drei Punkte. Fremd steht dort nur „Melden“.
