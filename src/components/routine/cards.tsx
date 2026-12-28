@@ -19,7 +19,7 @@ import { Icon, type IconName } from '../icons/Icon';
 import { ClampText, FullCard } from '../ClampText';
 import { ReminderExtrasRow } from '../ReminderExtras';
 import { openLink } from '../../lib/places';
-import { CalendarDetail, calendarWhen, hasCalendarDetail } from './calendarDetail';
+import { CalendarDetail, CalendarPreview, calendarWhen, hasCalendarDetail } from './calendarDetail';
 import { KaterCircle, LinkedText } from '../Content';
 import { ManageButton, resolveActions } from '../ActionMenu';
 import { appointmentMenu, calendarEventMenu, taskMenu } from '../../data/actions';
@@ -814,7 +814,7 @@ export function CalendarCard({ event: e }: { event: CalendarEvent }) {
     >
       {/* Ort und Link wie bei eigenen Erinnerungen: Tippen öffnet die Karten-App bzw. die Seite (Maria, 2026-12-28) */}
       <ReminderExtrasRow place={e.location} link={e.url} ink={color.routine.ink} />
-      {open && expandable ? <CalendarDetail e={e} /> : null}
+      {expandable ? open ? <CalendarDetail e={e} /> : <CalendarPreview e={e} /> : null}
       <View style={styles.actions}>
         {e.conference && !cancelled ? <HandButton label="Online teilnehmen" onPress={() => openLink(e.conference!)} /> : null}
         {/* Ohne Knöpfe daneben braucht der Kalendername keine Knopfhöhe (Daria, 2026-11-27: „Wieder viel Platz“) */}

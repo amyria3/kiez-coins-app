@@ -26,7 +26,22 @@ const MAX_OCCURRENCES = 500;
  * `location`: Ort aus LOCATION (Maria, 2026-12-28: „Es muss natürlich die Location zeigen“), auf der Karte und in der
  * Mitteilung eine Stunde vorher.
  */
-export type Out = { id: string; title: string; start: string; end?: string; allDay: boolean; calendar: string; calBooking?: string; location?: string } & EventDetails;
+export type Out = { id: string; title: string; start: string; end?: string; allDay: boolean; calendar: string; calBooking?: string; location?: string; embedded?: Embedded[] } & EventDetails;
+
+/**
+ * Datei, die der Kalender selbst mitschickt (ATTACH;ENCODING=BASE64;VALUE=BINARY, vor allem Outlook). Nur für den Server:
+ * index.ts legt sie im Speicher `kalender-anhaenge` ab, macht daraus einen Eintrag in `attachments` und nimmt `embedded`
+ * wieder heraus, bevor etwas die Funktion verlässt.
+ */
+export type Embedded = { name?: string; type?: string; size: number; base64: string };
+
+/** Größe der Datei hinter Base64, ohne sie zu entpacken */
+const base64Size = (b: string) => Math.floor((b.length * 3) / 4) - (b.endsWith('==') ? 2 : b.endsWith('=') ? 1 : 0);
+/** Art der Datei, wie der Kalender sie angibt („application/pdf“), sonst nichts */
+const mimeOf = (v: unknown): string | undefined => {
+  const m = typeof v === 'string' ? v.trim().toLowerCase() : '';
+  return /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(m) && m.length <= 100 ? m : undefined;
+};
 
 type Component = InstanceType<typeof ICAL.Component>;
 type Property = InstanceType<typeof ICAL.Property>;
@@ -60,7 +75,7 @@ const str = (v: unknown) => (v === null || v === undefined ? '' : typeof v === '
  * Alle Angaben eines Termins neben Titel, Zeit und Ort. `c`: der Termin selbst (bei geänderten Einzelterminen einer Serie
  * die Ausnahme), `master`: der Serientermin mit der Regel. Fehlt eine Angabe in der Ausnahme, gilt die des Serientermins.
  */
-function detailsOf(c: Component, master: Component, start: InstanceType<typeof ICAL.Time>): EventDetails {
+function detailsOf(c: Component, master: Component, start: InstanceType<typeof ICAL.Time>): EventDetails & { embedded?: Embedded[] } {
   const get = (name: string) => (c.hasProperty(name) ? c : master);
   const description = htmlToText(first(get('description'), 'description')) ?? htmlToText(first(get('x-alt-desc'), 'x-alt-desc'));
   const location = str(first(get('location'), 'location'));
@@ -83,15 +98,33 @@ function detailsOf(c: Component, master: Component, start: InstanceType<typeof I
   const geo = Array.isArray(geoValue) && geoValue.length === 2 && geoValue.every((n) => Number.isFinite(Number(n)))
     ? { lat: Number(geoValue[0]), lon: Number(geoValue[1]) }
     : undefined;
-  const attachments = [...props(get('attach'), 'attach'), ...props(get('image'), 'image')]
-    .filter((p) => str(param(p, 'value')).toUpperCase() !== 'BINARY')
+  const files = [...props(get('attach'), 'attach'), ...props(get('image'), 'image')];
+  const nameOf = (p: Property) => textOf(param(p, 'filename') ?? param(p, 'x-filename') ?? param(p, 'label'), 200);
+  const binary = (p: Property) => p.type === 'binary' || str(param(p, 'value')).toUpperCase() === 'BINARY';
+  const attachments = files
+    .filter((p) => !binary(p))
     .map((p) => {
       const url = webUrl(str(p.getFirstValue()));
-      const name = textOf(param(p, 'filename') ?? param(p, 'x-filename') ?? param(p, 'label'), 200);
-      return url ? { url, ...(name ? { name } : {}) } : undefined;
+      const name = nameOf(p);
+      const type = mimeOf(param(p, 'fmttype'));
+      return url ? { url, ...(name ? { name } : {}), ...(type ? { type } : {}) } : undefined;
     })
-    .filter((a): a is { url: string; name?: string } => !!a)
+    .filter((a): a is { url: string; name?: string; type?: string } => !!a)
     .slice(0, LIMITS.list);
+  // Mitgeschickte Dateien (Maria, 2026-12-28: „Es sollen keine Informationen verloren gehen“): bis LIMITS.file zum
+  // Ablegen, größere nur mit Name und Größe
+  const embedded: Embedded[] = [];
+  const skippedFiles: { name?: string; type?: string; size: number }[] = [];
+  for (const p of files.filter(binary).slice(0, LIMITS.list)) {
+    const base64 = str(p.getFirstValue()).replace(/\s+/g, '');
+    if (!base64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) continue;
+    const size = base64Size(base64);
+    const name = nameOf(p);
+    const type = mimeOf(param(p, 'fmttype'));
+    const meta = { ...(name ? { name } : {}), ...(type ? { type } : {}), size };
+    if (size > LIMITS.file) skippedFiles.push(meta);
+    else embedded.push({ ...meta, base64 });
+  }
   const alarms = (c.getAllSubcomponents('valarm').length ? c : master)
     .getAllSubcomponents('valarm')
     .map((a) => {
@@ -137,6 +170,7 @@ function detailsOf(c: Component, master: Component, start: InstanceType<typeof I
     priority: Number.isInteger(priority) && priority >= 1 && priority <= 9 ? priority : undefined,
     alarms,
     attachments,
+    skippedFiles,
     color: textOf(first(get('color'), 'color'), 50),
     geo,
     timeZone: tzid ? tzid.slice(0, 100) : undefined,
@@ -146,7 +180,8 @@ function detailsOf(c: Component, master: Component, start: InstanceType<typeof I
     contact: textOf(props(get('contact'), 'contact').map((p) => str(p.getFirstValue())).join('\n')),
     resources: listOf(props(get('resources'), 'resources').map((p) => p.getValues().map(str))),
     extra,
-  }) as EventDetails;
+    embedded,
+  }) as EventDetails & { embedded?: Embedded[] };
 }
 
 /** Ort in einer Zeile: Adressen aus Google und iCloud kommen oft mit Zeilenumbrüchen */

@@ -122,7 +122,7 @@ Deno.test('Google: Beschreibung, Personen, Videoanruf, Serie, Anhang, Erinnerung
   assertEquals(first.recurrence?.byDay, ['MO']);
   assertEquals(first.recurrence?.until, '2027-03-31T22:00:00Z');
   assertEquals(first.categories, ['Arbeit', 'KiezCoins']);
-  assertEquals(first.attachments, [{ url: 'https://drive.google.com/file/d/xyz/view', name: 'Plan.pdf' }]);
+  assertEquals(first.attachments, [{ url: 'https://drive.google.com/file/d/xyz/view', name: 'Plan.pdf', type: 'application/pdf' }]);
   assertEquals(first.alarms, [10]);
   assertEquals(first.visibility, 'private');
   assertEquals(first.status, 'confirmed');
@@ -173,4 +173,23 @@ Deno.test('Ganztägig über mehrere Tage, Ort als Koordinaten, Kommentar und Kon
 Deno.test('Ganz abgesagter Termin nur auf Nachfrage', () => {
   assertEquals(eventsOf(ics(CANCELLED), 'X', FROM, TO).length, 0);
   assertEquals(eventsOf(ics(CANCELLED), 'X', FROM, TO, true)[0].status, 'cancelled');
+});
+
+Deno.test('Outlook: mitgeschickte Datei kommt mit, zu große nur mit Name und Größe', () => {
+  const big = 'A'.repeat(Math.ceil((10 * 1024 * 1024 + 4) / 3) * 4);
+  const text = ics(
+    [
+      'BEGIN:VEVENT', 'UID:datei@x', 'DTSTART:20270108T100000Z', 'DTEND:20270108T110000Z', 'SUMMARY:Mit Datei',
+      'ATTACH;ENCODING=BASE64;VALUE=BINARY;FMTTYPE=application/pdf;X-FILENAME=Plan.pdf:SGFsbG8g',
+      ' V2VsdA==',
+      `ATTACH;ENCODING=BASE64;VALUE=BINARY;FMTTYPE=video/mp4;X-FILENAME=Film.mp4:${big}`,
+      'ATTACH;FMTTYPE=text/plain:https://example.org/a.txt',
+      'END:VEVENT',
+    ].join('\r\n'),
+  );
+  const [e] = eventsOf(text, 'Arbeit', FROM, TO);
+  assertEquals(e.attachments, [{ url: 'https://example.org/a.txt', type: 'text/plain' }]);
+  assertEquals(e.embedded?.map(({ base64, ...m }) => ({ ...m, base64 })), [{ name: 'Plan.pdf', type: 'application/pdf', size: 10, base64: 'SGFsbG8gV2VsdA==' }]);
+  assertEquals(e.skippedFiles?.[0].name, 'Film.mp4');
+  assert((e.skippedFiles?.[0].size ?? 0) > 10 * 1024 * 1024);
 });
