@@ -75,6 +75,16 @@ def monochrom(app, versatz):
     return rand
 
 
+def eng(mono):
+    """Mitteilungs-Icon: Monochrom eng beschnitten. Android setzt die ganze Datei in 24 dp, mit dem
+    108-dp-Rand wäre der Kater dort nur halb so groß."""
+    c = mono.crop(mono.getchannel('A').getbbox())
+    s = max(c.size)
+    q = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+    q.paste(c, ((s - c.width) // 2, (s - c.height) // 2))
+    return q.resize((192, 192), Image.LANCZOS)
+
+
 def rund(vorn, groesse):
     """Favicon: sichtbare Mitte der Android-Fassung ohne Herzen im Kreis, so bleiben die Ohrspitzen drin."""
     rand = vorn.width * 18 // 108
@@ -100,6 +110,7 @@ def bauen(app):
         'assets/android-icon-foreground.png': vorn,
         'assets/android-icon-background.png': Image.new('RGB', (1024, 1024), GRUND_RGB),
         'assets/android-icon-monochrome.png': monochrom(app, versatz),
+        'assets/notification-icon.png': eng(monochrom(app, versatz)),
         'public/apple-touch-icon.png': rgb(gross).resize((180, 180), Image.LANCZOS),
         'public/icon-192.png': rgb(gross).resize((192, 192), Image.LANCZOS),
         'public/icon-512.png': rgb(gross).resize((512, 512), Image.LANCZOS),
@@ -121,6 +132,9 @@ if einsetzen:
     with open('app.json', encoding='utf-8') as f:
         conf = json.load(f)
     conf['expo']['android']['adaptiveIcon']['backgroundColor'] = GRUND
+    for plugin in conf['expo']['plugins']:
+        if isinstance(plugin, list) and plugin[0] == 'expo-notifications':
+            plugin[1]['icon'] = './assets/notification-icon.png'
     with open('app.json', 'w', encoding='utf-8') as f:
         json.dump(conf, f, ensure_ascii=False, indent=2)
         f.write('\n')
