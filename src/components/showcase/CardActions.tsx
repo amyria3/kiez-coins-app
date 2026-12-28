@@ -11,6 +11,7 @@ import { loadCardToPass } from '../../data/teamCards';
 import { withDeviceParam } from '../../data/cardLink';
 import { useStore } from '../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
+import { letzteGrenzeText } from '../../data/grenze';
 import { contactCardForViewer, showcaseVcard } from '../../data/vcard.mjs';
 import { contactFileName, contactVcard } from '../../lib/contactCard';
 import { saveVcard } from '../../lib/saveVcard';
@@ -322,7 +323,7 @@ function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canB
   return { key: fan.panel, label: label(fan.panel), content: body, onClose: close };
 }
 
-const CONTACT_MESSAGES: Record<Exclude<ContactResult, 'ok' | 'card_failed'>, string> = {
+const CONTACT_MESSAGES: Record<Exclude<ContactResult, 'ok' | 'card_failed' | 'rate_limit'>, string> = {
   email: 'Bitte prüfe die Mail-Adresse.',
   name: 'Bitte trage Deinen Namen ein.',
   phone: 'Bitte prüfe die Telefonnummer.',
@@ -371,7 +372,7 @@ function MessageForm({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
       setMessage('');
       setConsent(false);
     } else {
-      setResult({ ok: false, message: t(CONTACT_MESSAGES[r]) });
+      setResult({ ok: false, message: r === 'rate_limit' ? letzteGrenzeText(t('Von Deinem Internetanschluss wurden gerade sehr viele Nachrichten gesendet.')) : t(CONTACT_MESSAGES[r]) });
     }
   };
 
@@ -399,7 +400,7 @@ function MessageForm({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
   );
 }
 
-const PERSON_MAIL_MESSAGES: Record<Exclude<PersonMailResult, 'ok' | 'copy_failed'>, string> = {
+const PERSON_MAIL_MESSAGES: Record<Exclude<PersonMailResult, 'ok' | 'copy_failed' | 'rate_limit'>, string> = {
   email: 'Bitte prüfe die Mail-Adresse.',
   auth: 'Melde Dich an, um die Mail zu senden.',
   limit: 'Für heute ist die Höchstzahl an Mails erreicht. Morgen kannst Du wieder senden.',
@@ -450,7 +451,7 @@ function PersonMailForm({ showcase, onCancel }: { showcase: Showcase; onCancel: 
       setPlace('');
       setMessage('');
     } else {
-      setResult({ ok: false, message: t(PERSON_MAIL_MESSAGES[r]) });
+      setResult({ ok: false, message: r === 'rate_limit' ? letzteGrenzeText(t('Von Deinem Internetanschluss wurden gerade sehr viele Mails gesendet.')) : t(PERSON_MAIL_MESSAGES[r]) });
     }
   };
 

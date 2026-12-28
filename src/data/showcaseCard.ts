@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { merkeGrenze } from './grenze';
 
 /**
  * Digitale Visitenkarte und Zahlen des Schaufensters in der App (2026-11-23): Zählen, Zusammenfassung fürs Team
@@ -65,7 +66,7 @@ export async function loadShowcaseSummary(showcaseId: string): Promise<ShowcaseS
   };
 }
 
-export type ContactResult = 'ok' | 'card_failed' | 'email' | 'name' | 'phone' | 'consent' | 'limit' | 'no_contact' | 'off' | 'error';
+export type ContactResult = 'ok' | 'card_failed' | 'email' | 'name' | 'phone' | 'consent' | 'limit' | 'rate_limit' | 'no_contact' | 'off' | 'error';
 
 /**
  * „Deinen Kontakt schicken“ und „Kontakte tauschen“ aus der App (2026-11-23), dieselbe Edge Function wie das Formular
@@ -97,6 +98,7 @@ export async function sendContactToShowcase(
       countShowcaseVisit(slug, 'contact');
       return body.karte === false ? 'card_failed' : 'ok';
     }
+    if (merkeGrenze(body)) return 'rate_limit';
     const code = body?.error;
     return code === 'email' || code === 'name' || code === 'phone' || code === 'consent' || code === 'limit' || code === 'no_contact' || code === 'off' ? code : 'error';
   } catch {

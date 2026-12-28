@@ -11,6 +11,7 @@ import { useStore } from './store';
 import { readStartCache, saveCachedProfile } from './startCache';
 import type { Profile } from './types';
 import { t } from '@kiezcoins/sprache/texts';
+import { antwortVon, grenzeAus, grenzeText } from './grenze';
 
 /** Mindestlänge für Passwörter, gilt in Anmeldung und Konto */
 export const MIN_PASSWORD = 8;
@@ -368,6 +369,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInOrUpWithHandle: async (handle, password, copyTo) => {
         const name = handle.trim();
         const { data: loginEmail, error: lookupError } = await supabase.rpc('login_email_for_handle', { p_handle: name });
+        // Aufrufgrenze je Anschluss (Migration 20261228002000): 30 Nachfragen in 10 Minuten, Fenster fest
+        if (lookupError?.hint === 'rate_limit') {
+          const warten = 600 - (Math.floor(Date.now() / 1000) % 600);
+          return { error: grenzeText({ warten, alle: false }, t('Von Deinem Internetanschluss kamen gerade sehr viele Anmeldungen.')) };
+        }
         if (lookupError) return { error: 'Keine Verbindung. Prüfe Dein Internet und versuche es noch mal.' };
         if (loginEmail) {
           const { error } = await supabase.auth.signInWithPassword({ email: loginEmail as string, password });
@@ -384,20 +390,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
         if (error || !data?.email) {
           // Bei Status ≠ 2xx steckt der Grund im Body der Antwort.
-          let reason = data?.error;
-          const context = (error as { context?: Response } | null)?.context;
-          if (!reason && context && typeof context.json === 'function') {
-            reason = await context.json().then((b: { error?: string }) => b.error).catch(() => undefined);
-          }
-          switch (reason) {
+          const body = await antwortVon(error, data);
+          // Aufrufgrenze (2026-12-28): je Anschluss oder für alle, mit der Wartezeit
+          const halt = grenzeAus(body);
+          if (halt) return { error: grenzeText(halt, t('Von Deinem Internetanschluss kamen gerade sehr viele Anmeldungen.')) };
+          switch (body?.error) {
             case 'handle_taken':
               return { error: 'Diesen Decknamen gibt es schon. Melde Dich mit E-Mail an oder nimm einen anderen.' };
             case 'weak_password':
               return { error: t('Ein neues Passwort braucht mindestens {MIN_PASSWORD} Zeichen.', { MIN_PASSWORD }) };
             case 'copy_invalid':
               return { error: 'Diese E-Mail-Adresse ist ungültig. Bitte prüfe sie.' };
-            case 'rate_limit':
-              return { error: 'Gerade melden sich sehr viele an. Versuche es in einer Stunde noch mal.' };
           }
           return { error: 'Die Anmeldung ging nicht. Das liegt bei uns, nicht an Dir.' };
         }

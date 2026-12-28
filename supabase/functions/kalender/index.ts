@@ -139,11 +139,11 @@ async function feed(req: Request, token: string): Promise<Response> {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   // Aufrufgrenze ohne Anmeldung (2026-12-28, ../_shared/grenze.ts): je Anschluss, je Abo und für alle, vor dem
   // Nachschlagen. Kalender-Apps holen ein Abo etwa stündlich, Google und Apple oft von gemeinsamen Adressen aus.
-  const ok = await grenze(admin, [
+  const halt = await grenze(admin, [
     ...regeln('kalender-abo', await anschluss(req)),
     { k: `kalender-abo:${token.toLowerCase()}`, n: GRENZEN['kalender-abo'].jeAbo, s: 3600 },
   ]);
-  if (!ok) return zuViele(cors, 3600);
+  if (halt) return zuViele(cors, halt);
   const { data: owner } = await admin.from('routine_feeds').select('user_id, paused').eq('token', token).maybeSingle();
   if (!owner) return new Response('Not found', { status: 404 });
   // Export aus (Daria, 2026-11-13): leerer Kalender, damit das Abo gültig bleibt und die Termine verschwinden
@@ -266,7 +266,8 @@ Deno.serve(async (req) => {
   if (input.action !== 'events') return reply({ error: 'action' }, 400);
   // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), bevor die Kalender geladen werden
   const limiter = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-  if (!(await grenze(limiter, regeln('kalender', auth.user.id)))) return zuViele(cors);
+  const halt = await grenze(limiter, regeln('kalender', auth.user.id));
+  if (halt) return zuViele(cors, halt);
 
   const days = Math.min(Math.max(Number(input.days) || 14, 1), 60);
   const from = new Date();

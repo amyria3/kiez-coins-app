@@ -206,7 +206,8 @@ Deno.serve(async (req) => {
   // Aufrufgrenze je Anschluss (2026-12-28, ../_shared/grenze.ts), bevor Karte oder Schaufenster nachgeschlagen werden.
   // Die genauen Grenzen für Mails (LIMITS) zählen weiter danach.
   const limiter = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-  if (!(await grenze(limiter, regeln('visitenkarte-mail', await anschluss(req))))) return zuViele(cors);
+  const halt = await grenze(limiter, regeln('visitenkarte-mail', await anschluss(req)));
+  if (halt) return zuViele(cors, halt);
   if (input.art === 'person') return personCard(req, input);
   const slug = typeof input.slug === 'string' ? input.slug.trim().toLowerCase() : '';
   if (!/^[a-z0-9][a-z0-9-]{2,39}$/.test(slug)) return reply({ error: 'input' }, 400);

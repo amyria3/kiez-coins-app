@@ -125,7 +125,8 @@ Deno.serve(async (req) => {
   if (!user || user.is_anonymous) return reply({ error: 'unauthorized' }, 401);
   // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), vor jeder Arbeit; die Tagesgrenze unten bleibt
   const limiter = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-  if (!(await grenze(limiter, regeln('kater', user.id)))) return zuViele(cors);
+  const halt = await grenze(limiter, regeln('kater', user.id));
+  if (halt) return zuViele(cors, halt);
 
   const body = await req.json().catch(() => null);
   const history = parseHistory(body);

@@ -6,6 +6,7 @@ import { localDate } from './reminders';
 import { bumpRoutine } from './routineView';
 import type { KaterAction } from './kater';
 import { t } from '@kiezcoins/sprache/texts';
+import { grenzeAus, grenzeText } from './grenze';
 
 /**
  * KI-Kater (Maria Arkadieff, 2026-12-22, Karte „Nur Helfer, kein Gespräch“): Die Person schreibt dem Kater in
@@ -209,6 +210,13 @@ function createChat(modus: KaterModus) {
     if (body?.grund === 'nicht_eingerichtet' || body?.grund === 'notaus' || body?.error === 'aus') {
       // Ohne Kater-KI: das Feld verschwindet, die eigene Nachricht mit ihm
       set({ lines: current().lines.slice(0, -1), waiting: false, unavailable: true });
+      return;
+    }
+    // Aufrufgrenze der Function (2026-12-28): sagen, wann es weitergeht, statt still zu warten oder ein Nickerchen
+    const halt = grenzeAus(body);
+    if (halt) {
+      const text = grenzeText(halt, t('Du schreibst mir gerade sehr schnell.'));
+      set({ lines: [...lines, { von: 'kater', text }], waiting: false, aktion: 'brille', take: state.take + 1 });
       return;
     }
     // Offline, oder ein späterer Versuch scheitert anders: Die Nachrichten bleiben ungelesen, die App versucht es wieder

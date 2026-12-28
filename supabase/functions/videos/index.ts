@@ -78,7 +78,8 @@ Deno.serve(async (req) => {
     if (!user) return reply({ error: 'auth' }, 401);
     if (user.is_anonymous) return reply({ error: 'test_account' }, 403);
     // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), vor dem Blick in den Speicher
-    if (!(await grenze(service(), regeln('videos-hochladen', user.id)))) return zuViele(cors);
+    const halt = await grenze(service(), regeln('videos-hochladen', user.id));
+    if (halt) return zuViele(cors, halt);
     const type = typeof input.type === 'string' ? input.type : 'video/mp4';
     const ext = TYPES[type];
     if (!ext) return reply({ error: 'type' }, 400);
@@ -106,7 +107,8 @@ Deno.serve(async (req) => {
     const id = typeof input.challengeId === 'string' ? input.challengeId : '';
     if (!/^[0-9a-f-]{36}$/.test(id)) return reply({ error: 'input' }, 400);
     // Abspielen geht auch ohne Anmeldung: Aufrufgrenze je Anschluss (2026-12-28), vor dem Nachschlagen
-    if (!(await grenze(service(), regeln('videos-abspielen', await anschluss(req))))) return zuViele(cors);
+    const halt = await grenze(service(), regeln('videos-abspielen', await anschluss(req)));
+    if (halt) return zuViele(cors, halt);
     // Mit den Rechten der fragenden Person: Ohne Leserecht gibt es keine Zeile und damit keinen Link
     const { data } = await asCaller.from('challenges').select('videos').eq('id', id).maybeSingle();
     const videos = Array.isArray(data?.videos) ? (data!.videos as { key?: string; until?: string }[]) : [];

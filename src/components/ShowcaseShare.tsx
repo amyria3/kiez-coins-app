@@ -7,6 +7,7 @@ import { sendCardMail, type CardMailResult, type Showcase } from '../data/showca
 import { useStore } from '../data/store';
 import { visibleEmail } from '../data/auth';
 import { t } from '@kiezcoins/sprache/texts';
+import { letzteGrenzeText } from '../data/grenze';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice } from './Content';
@@ -19,7 +20,7 @@ import type { IconName } from '@kiezcoins/ui/components/icons/svgs';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
-const MESSAGES: Record<Exclude<CardMailResult, 'ok'>, string> = {
+const MESSAGES: Record<Exclude<CardMailResult, 'ok' | 'rate_limit'>, string> = {
   email: 'Bitte prüfe die Mail-Adresse.',
   name: 'Der Vorname darf nur Buchstaben enthalten, höchstens 30.',
   limit: 'Für heute ist die Höchstzahl an Mails erreicht. Morgen kannst Du wieder senden.',
@@ -199,7 +200,7 @@ export function CardMailButton({
       setMessage('');
       setOpen(false);
     } else {
-      setResult({ ok: false, message: t(MESSAGES[r]) });
+      setResult({ ok: false, message: r === 'rate_limit' ? letzteGrenzeText(t('Von Deinem Internetanschluss wurden gerade sehr viele Mails gesendet.')) : t(MESSAGES[r]) });
     }
   };
 

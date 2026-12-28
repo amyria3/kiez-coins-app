@@ -209,7 +209,8 @@ Deno.serve(async (req) => {
     });
     const { data: who } = await caller.auth.getUser();
     // Aufrufgrenze (2026-12-28, ../_shared/grenze.ts): je Konto, ohne Anmeldung je Anschluss, vor dem Nachschlagen
-    if (!(await grenze(admin, regeln('fotos-aufraeumen', who.user?.id ?? (await anschluss(req)))))) return zuViele(cors);
+    const halt = await grenze(admin, regeln('fotos-aufraeumen', who.user?.id ?? (await anschluss(req))));
+    if (halt) return zuViele(cors, halt);
     const { data: row } = await admin.from('challenges').select('author_id, status').eq('id', post).maybeSingle();
     // Fotos eines gelöschten Posts in den privaten Speicher bringen darf jeder Aufruf, das macht der nächtliche Lauf
     // ohnehin. Alles andere nur die Ersteller:in.
