@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ShowcaseHit } from '../data/showcase';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, emphasis, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { ShowcaseLogo } from './ShowcasePlaceholder';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Treffer der Suche: darüber die Zahl, jeder Treffer eine eigene Karte mit feinem Rand (Daria, 2026-11-28: „nicht

@@ -230,7 +230,7 @@ function offline() {
 function appendix() {
   const out = ['## Anhang: automatisch gesucht', ''];
   // Automatisch: was auf dem Gerät liegt und welche Server-Teile die App anspricht
-  const files = walk('src').filter((f) => /\.(ts|tsx|mjs)$/.test(f)).sort();
+  const files = [...walk('src'), ...walk('packages')].filter((f) => /\.(ts|tsx|mjs)$/.test(f)).sort();
   const device = [];
   const tables = new Map();
   const rpcs = new Map();

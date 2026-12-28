@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space } from '@kiezcoins/ui/theme/tokens';
 import { phXml } from './icons/phosphor';
 import { dragPan } from '../lib/dragPan';

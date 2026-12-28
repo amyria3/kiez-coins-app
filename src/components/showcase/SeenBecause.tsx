@@ -1,6 +1,6 @@
 import { hiddenWhat, seenBecause, type ViewerRole } from '../../data/privacy';
 import type { Showcase } from '../../data/showcase';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { Notice } from '../Content';
 
 /**

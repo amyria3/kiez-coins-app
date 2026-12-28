@@ -1,6 +1,6 @@
 import { FieldGroup } from '../Content';
 import { Chip, ChipGroup } from '../Form';
-import type { SaveState } from '../SaveMark';
+import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
 import { type TimeKind } from './TimeChoice';
 
 /** Wahl in Minuten vor der Uhrzeit; 0 heißt keine Mitteilung (Migration 20261221000100_push_erinnerungen) */

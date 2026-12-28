@@ -4,15 +4,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation, FieldGroup, KaterCard, Notice, QuestionHint, SettingsSections } from '../../components/Content';
 import { SwitchRow, TextField } from '../../components/Form';
 import { LoginForm, Standby, useLoginForm } from '../../components/LoginForm';
 import { NavigationBar } from '../../components/NavigationBar';
-import { NavList, NavRow } from '../../components/Rows';
+import { NavList, NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '../../components/Screen';
-import { useSectionHeading } from '../../components/SectionIndex';
-import { Text } from '../../components/T';
+import { useSectionHeading } from '@kiezcoins/ui/components/SectionIndex';
+import { Text } from '@kiezcoins/ui/components/T';
 import { BusinessCard } from '../../components/showcase/BusinessCard';
 import { ShowcaseSummary } from '../../components/showcase/ShowcaseSummary';
 import { SeenBecause } from '../../components/showcase/SeenBecause';
@@ -25,13 +25,13 @@ import { isKnownEmail } from '../../lib/knownEmails';
 import { loadOwnProfile } from '../../data/remote';
 import { createShowcase, currentOwnShowcaseOf, handleFromShowcase, hasDigitalCard, myShowcases, showcasePublicLink, type Showcase } from '../../data/showcase';
 import { useStore } from '../../data/store';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { LEVEL_WORD, showcaseLevelText } from '../../data/privacy';
 import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { xHeightTop } from '@kiezcoins/ui/theme/fontMetrics';
 import { useLook } from '@kiezcoins/ui/theme/look';
-import { useSettingsWidth } from '../../components/DesktopNav';
+import { useSettingsWidth } from '@kiezcoins/ui/components/desktopColumns';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 

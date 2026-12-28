@@ -7,7 +7,7 @@ import { attachShowcasePost, clearShowcasePost, peekShowcasePost } from '../show
 import * as remote from '../remote';
 import { sampleProfile } from '../sample';
 import { clearStartCache, saveCachedFeed } from '../startCache';
-import { setGender, t } from '../texts';
+import { setGender, t } from '@kiezcoins/sprache/texts';
 import { type Challenge, type Group, type GroupVisibility, type User } from '../types';
 import { MAX_SHEETS, createInParts, laterPart } from '../textParts';
 import { Action, emptyLive, persist, reducer, State } from './reducer';
@@ -108,7 +108,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const stateRef = useRef(state);
   stateRef.current = state;
-  // Geschlecht aus dem Profil steuert die Texte an Dich (src/data/texts.ts)
+  // Geschlecht aus dem Profil steuert die Texte an Dich (packages/sprache/texts.ts)
   const profileGender = state.profile.gender;
   useEffect(() => {
     if (profileGender) setGender(profileGender);

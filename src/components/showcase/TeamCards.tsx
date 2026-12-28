@@ -4,12 +4,12 @@ import { useFocusEffect, useRouter } from 'expo-router';
 
 import { loadOwnTeamCard, loadTeamCards, setTeamCardEnabled } from '../../data/teamCards';
 import type { TeamCardPerson } from '../../data/showcase';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { FieldGroup, Notice } from '../Content';
 import { SwitchRow } from '../Form';
-import { NavList, NavRow } from '../Rows';
-import { Text } from '../T';
+import { NavList, NavRow } from '@kiezcoins/ui/components/Rows';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Eigene Karten im Team (Daria, 2026-12-01, Migration 20261201000800). Steht unter „Schaufenster verwalten“, unter der

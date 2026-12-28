@@ -1,8 +1,8 @@
 import { Pressable, type StyleProp, type TextStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Text } from './T';
-import { t } from '../data/texts';
+import { Text } from '@kiezcoins/ui/components/T';
+import { t } from '@kiezcoins/sprache/texts';
 import { size, space } from '@kiezcoins/ui/theme/tokens';
 
 /**

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
 const dir = join(root, 'assets/icons');
-const target = join(root, 'src/components/icons/svgs.ts');
+const target = join(root, 'packages/ui/components/icons/svgs.ts');
 const only = process.argv.slice(2);
 const files = readdirSync(dir).filter((f) => f.endsWith('.svg') && (!only.length || only.includes(f.slice(0, -4))));
 

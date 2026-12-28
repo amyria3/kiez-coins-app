@@ -3,7 +3,7 @@ import { ActivityIndicator, Animated, AppState, Easing, StyleSheet, View } from 
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { KaterMessage } from '../../components/KaterMessage';
 import { NavigationBar } from '../../components/NavigationBar';
 import { Notice } from '../../components/Content';
@@ -12,7 +12,7 @@ import { katerSoundsNow } from '../../data/features';
 import { capitalize, dueToday, finishStartedPost, goalOf, loadReminders, markReminderDone, setRoutinePost, type Reminder } from '../../data/reminders';
 import { playKaterSound, REPLY_DELAY_MS } from '../../lib/katerSound';
 import { bumpRoutine } from '../../data/routineView';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
 import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';

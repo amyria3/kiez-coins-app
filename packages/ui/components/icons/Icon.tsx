@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { isRtl } from '../../data/texts';
+import { isRtl } from '@kiezcoins/sprache/texts';
 
 import { useLook, appLook } from '@kiezcoins/ui/theme/look';
 import { color as themeColor, size as themeSize } from '@kiezcoins/ui/theme/tokens';

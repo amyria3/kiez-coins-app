@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type TextStyle } from 'react-native';
 
-import { getLanguage } from '../data/texts';
+import { getLanguage } from '@kiezcoins/sprache/texts';
 import { protectSpaces, withFrenchSpaces, withWordJoints } from '../lib/wordJoints';
 import { themed } from '@kiezcoins/ui/theme/tokens';
 import { Text } from './T';

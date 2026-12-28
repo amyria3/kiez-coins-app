@@ -2,11 +2,11 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { Challenge, User } from '../data/types';
 import { hiddenText, useHideName } from './AuthorRow';
 import { useGalleryFramed } from './feed/GalleryFrame';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /** Stadtteil, sonst Adresse. Posts in öffentlichen Gruppen zeigen ihren Ort, falls angegeben (Daria, 2026-11-12). */
 export const postPlace = (c: Challenge) => (c.groupId && c.location.trim() ? c.location : (c.kiez?.split(',')[0] ?? c.location));

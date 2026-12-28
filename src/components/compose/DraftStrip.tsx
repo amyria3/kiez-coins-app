@@ -5,11 +5,11 @@ import { useRouter } from "expo-router";
 
 import { useRequireKiez } from "../../data/kiez";
 import { useStore } from "../../data/store";
-import { t } from "../../data/texts";
+import { t } from "@kiezcoins/sprache/texts";
 import type { Challenge } from "../../data/types";
 import { themed, color, radius, size, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
-import { Icon } from "../icons/Icon";
-import { Text } from "../T";
+import { Icon } from "@kiezcoins/ui/components/icons/Icon";
+import { Text } from "@kiezcoins/ui/components/T";
 
 type Props = {
   /** 'private' (Reiter „Privat“), 'public' (Kiez und Überall) oder die id der Gruppe */

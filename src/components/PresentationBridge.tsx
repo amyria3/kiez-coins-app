@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname, useRouter, type Href } from 'expo-router';
 
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { color } from '@kiezcoins/ui/theme/tokens';
 
 /**

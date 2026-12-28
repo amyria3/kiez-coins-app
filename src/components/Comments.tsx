@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Keyboard, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
-import { holdInView, scrollIntoView } from './Nudge';
-import { Text } from './T';
+import { holdInView, scrollIntoView } from '@kiezcoins/ui/components/Nudge';
+import { Text } from '@kiezcoins/ui/components/T';
 
 import { formatRelative } from '../data/format';
 import type { Comment as CommentData, ImageSource, User } from '../data/types';
@@ -12,9 +12,9 @@ import { Avatar, hiddenText, useHideName } from './AuthorRow';
 import { ManageButton, resolveActions } from './ActionMenu';
 import { COMMENT_MENU } from '../data/actions';
 import { ComposerFrame, ComposerPhoto, composerInput } from './Composer';
-import { IconButton } from './IconButton';
-import { Icon } from './icons/Icon';
-import { t } from '../data/texts';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { t } from '@kiezcoins/sprache/texts';
 import { choosePhoto } from './Form';
 import { useImageDrop } from './ImageDrop';
 import { splitMentions } from '../lib/mentions';

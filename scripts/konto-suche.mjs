@@ -51,9 +51,11 @@ const walk = (d) =>
     const p = join(d, n);
     return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|mjs)$/.test(n) ? [p] : [];
   });
-const IMPORT = /^\s*import\s+(?!type\b)[^'"]*?from\s+'(\.[^']+)'/gm;
+const IMPORT = /^\s*import\s+(?!type\b)[^'"]*?from\s+'((?:\.|@kiezcoins\/)[^']+)'/gm;
 const resolveImport = (from, spec) => {
-  const base = resolve(dirname(from), spec);
+  // Gemeinsame Pakete: @kiezcoins/ui/components/Button liegt in packages/ui/components/Button
+  const pkg = /^@kiezcoins\/([^/]+)\/(.+)$/.exec(spec);
+  const base = pkg ? join(root, 'packages', pkg[1], pkg[2]) : resolve(dirname(from), spec);
   for (const c of [base, `${base}.tsx`, `${base}.ts`, `${base}.mjs`, join(base, 'index.tsx'), join(base, 'index.ts')]) {
     if (existsSync(c) && statSync(c).isFile()) return c;
   }
@@ -63,8 +65,8 @@ const importsOf = (file) => [...readFileSync(file, 'utf8').matchAll(IMPORT)].map
 
 // Wie oft jedes Bauteil eingebunden wird
 const users = new Map();
-for (const f of walk(join(root, 'src'))) for (const i of new Set(importsOf(f))) users.set(i, (users.get(i) ?? 0) + 1);
-const own = (f) => /\/src\/components\//.test(f) && !/\/icons\//.test(f) && (users.get(f) ?? 0) <= SHARED;
+for (const f of [...walk(join(root, 'src')), ...walk(join(root, 'packages'))]) for (const i of new Set(importsOf(f))) users.set(i, (users.get(i) ?? 0) + 1);
+const own = (f) => /\/(src|packages\/ui)\/components\//.test(f) && !/\/icons\//.test(f) && (users.get(f) ?? 0) <= SHARED;
 
 const keys = await collectKeys();
 const byFile = new Map(); // Datei → Texte

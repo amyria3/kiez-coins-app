@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-import { Text } from './T';
-import { t } from '../data/texts';
+import { Text } from '@kiezcoins/ui/components/T';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 
 // ---------- Farben umrechnen ----------

@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { DESKTOP_CONTENT_WIDTH } from '@kiezcoins/ui/theme/layout';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { CARD_FAN_SPACE, CardFanInline, useCardFan, type CardActionsProps, type CardFanState } from './CardActions';
 import { DigitalCard } from './DigitalCard';
 

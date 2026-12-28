@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ActionBar } from '../../components/ActionBar';
-import { Button } from '../../components/Button';
+import { ActionBar } from '@kiezcoins/ui/components/ActionBar';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FILM_TOP, SAYING_SPACE, StartFilmFrame, StartSaying, useStartFilmSize } from '../../components/StartFilmFrame';
-import { StageColumn } from '../../components/Stage';
+import { StageColumn } from '@kiezcoins/ui/components/Stage';
 import { GroupInviteNotice, useGroupInvite } from '../../components/GroupInvite';
 import { useAuth } from '../../data/auth';
 import { MAX_MEMBERS, parseInviteCode } from '../../data/groups';

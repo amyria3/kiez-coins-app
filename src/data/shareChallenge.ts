@@ -6,7 +6,7 @@ import { framePhotoFiles, sheetImageFiles, type SheetAuthor } from '../lib/sheet
 import { WEB_APP_URL } from './groups';
 import { shareChallengePublicly } from './remote';
 import { useStore } from './store';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { Challenge } from './types';
 
 /** Öffentliche Seite eines geteilten Posts (Vercel-Funktion api/c.mjs). */

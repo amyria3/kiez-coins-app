@@ -1,13 +1,13 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { formatTemplate } from '../src/data/plural';
-import ar from '../src/i18n/ar.json';
-import en from '../src/i18n/en.json';
-import fr from '../src/i18n/fr.json';
-import he from '../src/i18n/he.json';
-import ru from '../src/i18n/ru.json';
-import uk from '../src/i18n/uk.json';
+import { formatTemplate } from '../packages/sprache/plural';
+import ar from '../packages/sprache/i18n/ar.json';
+import en from '../packages/sprache/i18n/en.json';
+import fr from '../packages/sprache/i18n/fr.json';
+import he from '../packages/sprache/i18n/he.json';
+import ru from '../packages/sprache/i18n/ru.json';
+import uk from '../packages/sprache/i18n/uk.json';
 
 const TERMINE = '{n, plural, one {Heute steht bei Dir # Termin an, um {zeit}.} other {Heute stehen bei Dir # Termine an, der nächste um {zeit}.}}';
 

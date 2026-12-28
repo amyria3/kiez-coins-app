@@ -8,7 +8,7 @@ import { useCalendarEnabled } from '../../data/routine';
 import { useRoutineData } from '../../data/routineView';
 import { savedEvents } from '../../data/showcase';
 import { useStore } from '../../data/store';
-import { localeTag, t } from '../../data/texts';
+import { localeTag, t } from '@kiezcoins/sprache/texts';
 import type { Saved } from './shared';
 
 /** So weit liefert die Edge Function Termine aus verbundenen Kalendern (wie RoutineContent) */

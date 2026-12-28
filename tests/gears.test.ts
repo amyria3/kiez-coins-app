@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { gears } from '../src/components/icons/gearsSvgs';
+import { gears } from '../packages/ui/components/icons/gearsSvgs';
 
 // Zahnräder der Lade- und Startanimation (scripts/gears-svg.mjs, Daria, 2026-12-01: „passende Zahnräder“)
 const center = (i: number) => [gears[i].x + gears[i].w / 2, gears[i].y + gears[i].h / 2];

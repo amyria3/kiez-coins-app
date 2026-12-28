@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 import { SUPABASE_URL, supabase } from '../lib/supabase';
 import { readAccounts } from '../lib/accountVault';
-import { getLanguage } from './texts';
+import { getLanguage } from '@kiezcoins/sprache/texts';
 import {
   disableNativePush,
   enableNativePush,

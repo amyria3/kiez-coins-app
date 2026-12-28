@@ -5,7 +5,7 @@ import type { Challenge } from '../data/types';
 import { weChallengeText } from '../data/weChallenge';
 import { color, font, typeScale } from '@kiezcoins/ui/theme/tokens';
 import { appLook } from '@kiezcoins/ui/theme/look';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { usePrivateSignal } from '@kiezcoins/ui/theme/signal';
 import { MentionText } from './Mentions';
 

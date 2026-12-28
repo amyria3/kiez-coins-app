@@ -4,9 +4,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { BadgeStepsBar } from '../../components/BadgeOverview';
 import { BadgeScene, SCENE_FRAME } from '../../components/BadgeScene';
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { SubScreen } from '../../components/Screen';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { BADGES, badgeMeta, badgeSteps, badgeTitle, useMyBadges, type BadgeKind } from '../../data/badges';
 import { useGoBack } from '../../lib/goBack';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';

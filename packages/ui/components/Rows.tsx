@@ -3,14 +3,12 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from './T';
 import { FieldSuggestions } from './FieldSuggestions';
 
-import type { User } from '../data/types';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, page, size, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
-import { Avatar } from './AuthorRow';
 import { HoverFill } from './HoverFill';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { SaveMark, useSaveMarks } from './SaveMark';
 
 /** So lange darf ein Vorschlag nach dem Fokusverlust noch sein Antippen melden, ehe die Zeile speichert und zugeht */
@@ -222,41 +220,6 @@ export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-righ
   );
 }
 
-type ProfileHeaderProps = {
-  user: User;
-  name: string;
-  details: string[];
-  onPress: () => void;
-};
-
-/**
- * Kopfbereich der Kontoseite ohne Karte (Daria, 2026-11-17, Entwurf A, „etwas größer“): großes Profilbild, Deckname,
- * persönliche Angaben in einer Zeile. Führt zum Bearbeiten; die Zeile „Dieses Profil bearbeiten“ steht darunter (21.12.2026).
- */
-export function ProfileHeader({ user, name, details, onPress }: ProfileHeaderProps) {
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.profileHeader, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={t('Persönliche Angaben: {name}, {details}. Ändern', { name, details: details.join(', ') })}
-      onPress={onPress}
-    >
-      <Avatar user={{ ...user, name }} diameter={PROFILE_AVATAR} ringColor={color.bg.screen} />
-      <View style={styles.headerTexts}>
-        <Text style={styles.headerName} numberOfLines={1}>
-          {name}
-        </Text>
-        <Text style={styles.headerDetails} numberOfLines={1}>
-          {details.join(' · ')}
-        </Text>
-        {/* „Profil bearbeiten“ steht seit 21.12.2026 als eigene Zeile unter dem Kopf (Kontoseite, Maria) */}
-      </View>
-    </Pressable>
-  );
-}
-
-const PROFILE_AVATAR = 80;
-
 /** Gruppe von `NavGroupRow`s auf der Kontoseite: Zeilen ohne Kasten, jede schließt mit einer feinen Linie */
 export function NavGroup({ children }: { children: ReactNode }) {
   return <View>{children}</View>;
@@ -339,10 +302,6 @@ const styles = themed(() => StyleSheet.create({
     paddingLeft: space[12] - (stroke.focus - stroke.thin),
   },
   // Kopfbereich direkt auf dem Grund, ohne Karte (Daria, 2026-11-17)
-  profileHeader: { flexDirection: 'row', alignItems: 'center', gap: space[16], paddingVertical: space[8] },
-  headerTexts: { flex: 1, gap: space[4] },
-  headerName: { ...text.profileName, color: color.icon.large },
-  headerDetails: { ...text.bodySm, color: color.text.secondary },
   pressed: { opacity: 0.8 },
   muted: { opacity: 0.45 },
   texts: { flex: 1, gap: space[2] },

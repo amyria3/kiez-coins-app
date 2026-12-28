@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Text } from './T';
 
 import { themed, color, radius, size, space, stroke, text, shapes } from '@kiezcoins/ui/theme/tokens';
-import { useTexts } from '../data/texts';
+import { useTexts } from '@kiezcoins/sprache/texts';
 import { Glass, glassControls } from './Glass';
 import { handShapePath } from './handShape';
 import { GearsLoader, SMALL_GEARS } from './GearsLoader';

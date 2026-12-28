@@ -6,7 +6,7 @@ import { SWIPE_DISTANCE } from '../components/feed/feedConstants';
 import { useAppDimensions } from '@kiezcoins/ui/theme/layout';
 import { motion } from '@kiezcoins/ui/theme/tokens';
 import { cardSwipe, resetCardSwipe } from './cardSwipe';
-import { dragPan } from './dragPan';
+import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 
 /**
  * Wischen und Wechsel zwischen den großen Seiten wie zwischen den Reitern im Feed (Daria, 2026-11-17: „zwischen meine

@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useRouter } from 'expo-router';
 
 import { Avatar } from '../../components/AuthorRow';
 import { AvatarCropper } from '../../components/AvatarCropper';
-import { Section } from '../../components/Section';
+import { Section } from '@kiezcoins/ui/components/Section';
 import { BadgeSettings } from '../../components/BadgeSettings';
 import { choosePhoto } from '../../components/Form';
 import { DropRing, useImageDrop } from '../../components/ImageDrop';
-import { GearsLoader, SMALL_GEARS } from '../../components/GearsLoader';
-import { Icon } from '../../components/icons/Icon';
+import { GearsLoader, SMALL_GEARS } from '@kiezcoins/ui/components/GearsLoader';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { FieldGroup, SettingsSections } from '../../components/Content';
-import { EditableRow, NavRow } from '../../components/Rows';
+import { EditableRow, NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '../../components/Screen';
 import { useAuth } from '../../data/auth';
 import { genderLabel } from '../../data/format';
@@ -20,7 +20,7 @@ import { errorText, loadProfileExtras, normalizeWebsite, saveAvatar, saveHandle,
 import { useCurrentUser, useStore } from '../../data/store';
 import type { ImageSource } from '../../data/types';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { useHandleSuggestions } from '../../data/handleSuggestions';

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { countsTowardLimit } from '../../data/groups';
 import { peekShowcasePost, setShowcasePostInGroup } from '../../data/showcase';
 import { useStore } from '../../data/store';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { SwitchRow } from '../Form';
 
 /**

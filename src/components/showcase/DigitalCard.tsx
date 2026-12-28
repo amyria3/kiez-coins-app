@@ -4,14 +4,14 @@ import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-nativ
 import { contactGroups, placeLine, serviceItems, socialLink, telLink } from '../../data/digitalCard.mjs';
 import { shortLink, type Showcase } from '../../data/showcase';
 import { cardContact } from '../../data/teamCard.mjs';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { openLink } from '../../lib/places';
 import { themed, font, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { ShowcaseLogo } from '../ShowcasePlaceholder';
 import { useReveal, Veiled } from '../Veiled';
 import { useContactVeiled } from './useContactVeiled';
 import { KaterRing } from '../icons/KaterRing';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 // Inhaltspalette der Visitenkarte (wie die Druckbare Visitenkarte und kiezcoins.de/s/…/visitenkarte): Gelbgrün, Tinte
 const CARD = '#F0FFA6';

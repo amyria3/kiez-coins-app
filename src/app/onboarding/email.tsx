@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Easing, StyleSheet, View, type TextInput } from 'react-native';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation } from '../../components/Content';
 import { TextField } from '../../components/Form';
 import { LegalLinks } from '../../components/LegalLinks';
@@ -15,8 +15,8 @@ import { useStore } from '../../data/store';
 import { supabase } from '../../lib/supabase';
 import { themed, color, motion, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useAppDimensions } from '@kiezcoins/ui/theme/layout';
-import { useNudge } from '../../components/Nudge';
-import { t } from '../../data/texts';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
+import { t } from '@kiezcoins/sprache/texts';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
