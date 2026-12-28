@@ -33,7 +33,7 @@ Notifications.setNotificationHandler({
 
 async function createChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync('default', { name: 'KiezCoins Kalender', importance: 3 });
+  await Notifications.setNotificationChannelAsync('default', { name: 'KiezCoins Calendar', importance: 3 });
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL, { name: 'Erinnerungen und Termine', importance: 4, sound: REMINDER_SOUND });
 }
 createChannels().catch(() => undefined);
