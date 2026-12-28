@@ -449,7 +449,7 @@ export default function Account() {
         },
         value: query,
         onChangeText: setQuery,
-        placeholder: t('Dein Konto durchsuchen'),
+        placeholder: t('„Dein Konto“ durchsuchen'),
       }}
       // Untere Leiste bleibt sichtbar, das Menü ist markiert (Daria, 2026-11-11)
       tabBar={
