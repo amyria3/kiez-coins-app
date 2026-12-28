@@ -194,10 +194,17 @@ async function deepl(texts, target, glossaryId) {
       await new Promise((r) => setTimeout(r, 2000 * 2 ** attempt));
       continue;
     }
-    if (res.status === 456) throw new Error('DeepL: Monatskontingent aufgebraucht');
+    if (res.status === 456) throw new QuotaError();
     throw new Error(`DeepL ${res.status}: ${await res.text()}`);
   }
 }
+
+// Leeres Monatskontingent (DeepL 456) ist kein Fehler des PRs: Der Lauf bleibt grün, meldet es aber deutlich
+// als Warnung mit der Zahl der fehlenden Texte. Bis zum Zurücksetzen die Texte von Hand in auto/<sprache>.json
+// ergänzen (28.12.2026: vorher machte ein leeres Kontingent jeden PR rot).
+class QuotaError extends Error {}
+let quota = false;
+const waiting = {};
 
 if (!dry && !KEY) {
   say('Kein DEEPL_API_KEY gesetzt, nichts übersetzt.');
@@ -236,9 +243,16 @@ for (const [lang, target] of Object.entries(LANGS)) {
   const lost = [];
   // Auch ohne neue Texte: So legt der erste Lauf nach einer Änderung an glossar.json das Glossar gleich an
   const glossaryId = await glossaryFor(lang);
-  for (let i = 0; i < batch.length; i += 50) {
+  for (let i = 0; i < batch.length && !quota; i += 50) {
     const part = batch.slice(i, i + 50);
-    const result = await deepl(part.map((p) => p.out), target, glossaryId);
+    let result;
+    try {
+      result = await deepl(part.map((p) => p.out), target, glossaryId);
+    } catch (e) {
+      if (!(e instanceof QuotaError)) throw e;
+      quota = true;
+      break;
+    }
     part.forEach((p, j) => {
       const text = restore(result[j], p.kept, tags);
       if (text == null) lost.push(p.key);
@@ -251,6 +265,7 @@ for (const [lang, target] of Object.entries(LANGS)) {
   mkdirSync(join(root, 'packages/sprache/i18n/auto'), { recursive: true });
   const sorted = Object.fromEntries(Object.keys(auto).sort().map((k) => [k, auto[k]]));
   writeFileSync(autoPath, JSON.stringify(sorted, null, 2) + '\n');
+  if (todo.length > added) waiting[lang] = todo.length - added;
   say(`${lang}: ${added} neu übersetzt${todo.length > batch.length ? `, ${todo.length - batch.length} warten auf den nächsten Lauf (Zeichenlimit)` : ''}`);
   for (const k of lost) say(`  ${lang}: Platzhalter verloren, bitte von Hand: „${k}“`);
 }
@@ -259,4 +274,10 @@ if (skippedPlural.size) {
   for (const k of skippedPlural) say(`  „${k}“`);
 }
 say(`Zeichen an DeepL: ${used}`);
+if (quota) {
+  const list = Object.entries(waiting).map(([l, n]) => `${l} ${n}`).join(', ');
+  const msg = `DeepL-Monatskontingent aufgebraucht. Noch ohne Übersetzung: ${list}. Bis zum Zurücksetzen von Hand in packages/sprache/i18n/auto/<sprache>.json ergänzen, Liste: node scripts/i18n-auto.mjs --dry`;
+  console.log(`::warning title=DeepL-Kontingent aufgebraucht::${msg}`);
+  summary.push(`**${msg}**`);
+}
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n');

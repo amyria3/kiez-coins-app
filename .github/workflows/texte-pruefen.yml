@@ -1,0 +1,31 @@
+# Texte prüfen (Maria Arkadieff, 2026-12-28: „ETWAS, nicht ‚was‘ – hab ich bestimmt schon 1000 korrigiert“)
+#
+# Bei jedem PR: Prüft alle deutschen Oberflächentexte auf die Fehler, die sich sicher automatisch erkennen lassen
+# und die Maria wiederholt korrigieren musste. Die Regeln stehen in der Doku (kiez-coins/design/Texte.md),
+# das Skript nur in scripts/texte-pruefen.mjs. Gewollte Ausnahmen mit Grund: scripts/texte-pruefen-ausnahmen.json.
+
+name: Texte prüfen
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  texte:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      # Das Skript braucht nur TypeScript (zum Lesen der Texte im Code)
+      - run: npm install --no-save --no-audit --no-fund --ignore-scripts typescript@$(node -p "require('./package.json').devDependencies.typescript")
+
+      - name: Texte gegen die Regeln aus Texte.md prüfen
+        run: node scripts/texte-pruefen.mjs

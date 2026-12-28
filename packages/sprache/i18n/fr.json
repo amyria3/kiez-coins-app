@@ -1620,5 +1620,12 @@
   "Anmeldecode per Mail": "Code de connexion par e-mail",
   "Adresse, Mail und Telefon verschwommen zeigen": "Afficher l’adresse, l’e-mail et le téléphone flous",
   "Auf Deiner Seite und Deiner Digitalen Visitenkarte stehen sie verschwommen da. Ein Tipp zeigt und kopiert sie. So lesen Programme, die Kontaktdaten sammeln, sie nicht so leicht mit.": "Sur ta page et ta carte de visite numérique, ils apparaissent flous. Un toucher les affiche et les copie. Les programmes qui collectent des coordonnées les lisent ainsi moins facilement.",
-  "Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.": "L’adresse, l’e-mail et le téléphone sont bien lisibles, comme d’habitude pour un commerce."
+  "Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.": "L’adresse, l’e-mail et le téléphone sont bien lisibles, comme d’habitude pour un commerce.",
+  "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Mails senden.": "Tu pourras de nouveau envoyer des e-mails {n, plural, one {dans une minute} other {dans # minutes}}.",
+  "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Nachrichten senden.": "Tu pourras de nouveau envoyer des messages {n, plural, one {dans une minute} other {dans # minutes}}.",
+  "Du kannst Dich {n, plural, one {in einer Minute} other {in # Minuten}} wieder anmelden.": "Tu pourras te reconnecter {n, plural, one {dans une minute} other {dans # minutes}}.",
+  "Du kannst es {n, plural, one {in einer Minute} other {in # Minuten}} wieder versuchen.": "Tu pourras réessayer {n, plural, one {dans une minute} other {dans # minutes}}.",
+  "Du kannst mir {n, plural, one {in einer Minute} other {in # Minuten}} wieder schreiben.": "Tu pourras de nouveau m’écrire {n, plural, one {dans une minute} other {dans # minutes}}.",
+  "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Videos hochladen.": "Tu pourras de nouveau mettre des vidéos en ligne {n, plural, one {dans une minute} other {dans # minutes}}.",
+  "Du kannst das Video {n, plural, one {in einer Minute} other {in # Minuten}} wieder abspielen.": "Tu pourras relire la vidéo {n, plural, one {dans une minute} other {dans # minutes}}."
 }
