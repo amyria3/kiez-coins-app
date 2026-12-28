@@ -1,6 +1,8 @@
+// Zuerst: Merker `_v` aus der Adresse, Ersatz für Safari (lib/webStart.ts)
+import '../lib/webStart';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
-import { SplashScreen, Stack } from 'expo-router';
+import { SplashScreen, Stack, router, useGlobalSearchParams } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { loadLanguage, useTexts } from '@kiezcoins/sprache/texts';
@@ -18,6 +20,7 @@ import { StartFilm } from '@kiezcoins/ui/components/StartFilm';
 import { loadStartFilmDue } from '@kiezcoins/ui/lib/startFilm';
 import { useSession } from '@kiezcoins/daten/lib/session';
 import { KalenderAccount } from '../lib/account';
+import { AppError, PageError } from '../components/ErrorPages';
 import { KALENDER_FILM } from '../lib/startFilm';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -72,6 +75,12 @@ export default function Layout() {
  */
 function Pages({ filmDue }: { filmDue: boolean }) {
   const lookChanges = useLook();
+  // Merker `_v` nach dem Neuladen wegen eines neuen Stands: Der Router liest die Adresse vor lib/webStart.ts, deshalb
+  // hier aus den Parametern nehmen
+  const { _v: reloadMark } = useGlobalSearchParams<{ _v?: string }>();
+  useEffect(() => {
+    if (reloadMark) router.setParams({ _v: undefined });
+  }, [reloadMark]);
   useTexts();
   const { loading, session } = useSession();
   const [film, setFilm] = useState<'first' | 'again' | 'off'>(filmDue ? 'first' : 'off');
@@ -97,8 +106,15 @@ function Pages({ filmDue }: { filmDue: boolean }) {
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
         screenLayout={({ children }) => <SpaceScreen space="me">{children}</SpaceScreen>}
+        // Jede Seite fängt ihren eigenen Absturz ab, wie in KiezCoins
+        unstable_screenErrorBoundary={PageError}
       />
       {film === 'off' ? null : <StartFilm film={KALENDER_FILM} again={film === 'again'} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
     </>
   );
+}
+
+/** Absturz beim Rendern: Fehlerseite statt weißem Bildschirm (wie KiezCoins, src/app/_layout.tsx) */
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  return <AppError error={error} retry={retry} />;
 }
