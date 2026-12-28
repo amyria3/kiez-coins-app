@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { CalendarEvent } from '../../data/calendar';
 import { weekdayShort } from '../../data/katerRoutine';
 import { addDays, capitalize, isoWeekday, loadRoutineDays, localDate, type Reminder, type RoutineDays } from '../../data/reminders';
-import { setRoutineDay, setRoutineDesktopView, useComposeDay } from '../../data/routineView';
+import { setRoutineDay, setRoutineDesktopView, useComposeDay, useRoutineData } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
 import { HandFrame } from '../HandFrame';
 import { appLook } from '../../theme/look';
@@ -110,7 +110,7 @@ function WideDay({
   const missed = st.state === 'missed';
   const isToday = d === today;
   const kinds = kindsOf(d, today, list, events, saved);
-  const items = shortItems(d, today, list, events, saved);
+  const items = shortItems(d, today, list, events, saved, useRoutineData()?.group);
   const habits = (days?.doneBy.get(d) ?? []).map((n) => `${capitalize(n)} ✓`);
   return (
     <Pressable
