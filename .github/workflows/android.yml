@@ -158,24 +158,8 @@ jobs:
       # kamen dazu. Das Update oben lief jedes Mal grün durch und erreichte seit dem 23.12. kein iPhone.)
       # Verglichen wird mit dem Build, der im App Store liegt oder bei Apple in der Prüfung ist, nicht mit irgendeinem
       # Store-Build: Ein neuerer TestFlight-Build hilft den installierten Apps nicht.
-      # Nach dem nächsten Store-Release beide Werte von der Build-Seite auf expo.dev („Fingerprint“) hier eintragen.
+      # Nach dem nächsten Store-Release beide Werte von der Build-Seite auf expo.dev („Fingerprint“) in scripts/store-fingerabdruck.json eintragen.
       - name: Fingerabdruck passt zur Store-Version
         if: always() && steps.check.outcome == 'success'
-        env:
-          # KiezCoins 1.0.1 (Build 20, b34b9df), am 23.12.2026 bei Apple eingereicht. Android: letzte APK (34).
-          STORE_IOS: 5afcdf379a03f6073883251cc29daa0c83a3560d
-          STORE_ANDROID: 8459921b01575211470fe0a2cbe4e888e155ae2d
-        run: |
-          set -eu
-          fp() { npx expo-updates fingerprint:generate --platform "$1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).hash))'; }
-          IOS=$(fp ios); ANDROID=$(fp android); OK=1
-          if [ "$IOS" != "$STORE_IOS" ]; then
-            echo "::error title=iOS-Fingerabdruck geändert::main hat $IOS, die Store-Version $STORE_IOS. Updates erreichen die iPhones aus dem App Store nicht mehr. Prüfen: npx expo-updates fingerprint:generate --platform ios an beiden Commits rechnen und die Quellen (sources) vergleichen."
-            OK=0
-          fi
-          if [ "$ANDROID" != "$STORE_ANDROID" ]; then
-            echo "::error title=Android-Fingerabdruck geändert::main hat $ANDROID, die installierten APKs $STORE_ANDROID. Sie bekommen keine Updates mehr, bis eine neue APK gebaut ist."
-            OK=0
-          fi
-          [ "$OK" -eq 1 ] || exit 1
-          echo "Fingerabdruck iOS $IOS und Android $ANDROID passen zur Store-Version."
+        # Werte in scripts/store-fingerabdruck.json; dieselbe Prüfung läuft vor dem Merge im Workflow „Prüfen“.
+        run: node scripts/fingerabdruck-pruefen.mjs

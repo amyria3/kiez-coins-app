@@ -1,0 +1,62 @@
+# Prüfung jedes Pull Requests, bevor er nach main kommt (28.12.2026, Umzug in packages/ und apps/kalender).
+# Anlass: Am 28.12. brach der Website-Build seit #1303 unbemerkt (behoben mit #1308), und eine Zeile in der
+# Wurzel-.gitignore änderte den Fingerabdruck, sodass iPhones seit dem 23.12. keine Updates bekamen (#1299).
+# Beides fiel erst nach dem Merge auf. Hier läuft vorher, was Vercel und EAS später tun:
+# - Typen, Lint (nur Fehler brechen ab), Tests der reinen Logik
+# - Website kiezcoins.de (scripts/build-download-site.mjs, wie Vercel)
+# - Web-App app.kiezcoins.de samt Kalender unter /kalender/ (scripts/build-web-app.mjs, wie Vercel)
+# - Fingerabdruck gegen die Store-Version (scripts/store-fingerabdruck.json): rot heißt, Updates kämen nicht mehr an
+# Das Repo ist öffentlich, die Minuten kosten nichts. Ein neuer Push in denselben PR bricht den alten Lauf ab.
+
+name: Prüfen
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruefen-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      # Zuerst, weil es am meisten schützt: Ein geänderter Abdruck merkt sonst niemand.
+      - name: Fingerabdruck passt zur Store-Version
+        if: always()
+        run: node scripts/fingerabdruck-pruefen.mjs
+
+      - name: Typen
+        if: always()
+        run: npx tsc --noEmit
+
+      - name: Lint
+        if: always()
+        run: npx expo lint
+
+      - name: Tests
+        if: always()
+        run: node scripts/test.mjs
+
+      - name: Website kiezcoins.de bauen
+        if: always()
+        run: node scripts/build-download-site.mjs
+
+      - name: Web-App und Kalender bauen
+        if: always()
+        run: node scripts/build-web-app.mjs
