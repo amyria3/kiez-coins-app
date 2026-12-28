@@ -26,8 +26,9 @@ import { getLanguageChanges, loadLanguage, useTexts } from '@kiezcoins/sprache/t
 import { loadTexts } from '@kiezcoins/daten/lib/textsRemote';
 import { useAppFonts } from '@kiezcoins/ui/theme/fonts';
 import { LoadingScreen } from '@kiezcoins/ui/components/GearsLoader';
-import { StartFilm } from '../components/StartFilm';
-import { handStartFilmToWelcome, loadStartFilmDue } from '../lib/startFilm';
+import { StartFilm } from '@kiezcoins/ui/components/StartFilm';
+import { katerSaying } from '../data/kater';
+import { handStartFilmToWelcome, loadStartFilmDue } from '@kiezcoins/ui/lib/startFilm';
 import { InstallHint } from '../components/InstallHint';
 import { WebSafeArea } from '@kiezcoins/ui/components/WebSafeArea';
 import { FrontSpaceProvider } from '@kiezcoins/ui/theme/signal';
@@ -330,6 +331,7 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
       ) : again && intro ? (
         <StartFilm
           again
+          saying={() => katerSaying('wiederkommen')?.text ?? null}
           onDone={() => {
             markIntroDone();
             setAgain(false);

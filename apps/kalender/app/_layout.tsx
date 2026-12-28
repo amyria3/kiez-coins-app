@@ -14,6 +14,9 @@ import { appLook, paintLookPage, preferShade, useLook } from '@kiezcoins/ui/them
 import { SpaceScreen } from '@kiezcoins/ui/theme/signal';
 import { color, grain, grainSize, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
+import { StartFilm } from '@kiezcoins/ui/components/StartFilm';
+import { loadStartFilmDue } from '@kiezcoins/ui/lib/startFilm';
+import { useSession } from '@kiezcoins/daten/lib/session';
 import { KalenderAccount } from '../lib/account';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -38,7 +41,12 @@ export default function Layout() {
     const timer = setTimeout(() => setTimedOut(true), 3000);
     return () => clearTimeout(timer);
   }, []);
-  const ready = timedOut || ((fontsLoaded || !!fontError) && languageReady);
+  // Läuft heute der Startfilm? Vorher klären, damit der Tag nicht erst aufblitzt (wie KiezCoins)
+  const [filmDue, setFilmDue] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    loadStartFilmDue().then(setFilmDue);
+  }, []);
+  const ready = timedOut || ((fontsLoaded || !!fontError) && languageReady && filmDue !== undefined);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
@@ -48,7 +56,7 @@ export default function Layout() {
       <WebSafeArea>
         <KeyboardProvider>
           <KalenderAccount>
-            <Pages />
+            <Pages filmDue={filmDue === true} />
           </KalenderAccount>
         </KeyboardProvider>
       </WebSafeArea>
@@ -57,9 +65,21 @@ export default function Layout() {
   );
 }
 
-function Pages() {
+/**
+ * Start wie in KiezCoins (Maria, 2026-12-28: „zum Start in den Kalender gehört natürlich wieder die Katzenanimation“):
+ * der Startfilm mit „Überspringen“ einmal am Tag, danach beim Kaltstart der blinzelnde Kater, wenn angemeldet.
+ */
+function Pages({ filmDue }: { filmDue: boolean }) {
   const lookChanges = useLook();
   useTexts();
+  const { loading, session } = useSession();
+  const [film, setFilm] = useState<'first' | 'again' | 'off'>(filmDue ? 'first' : 'off');
+  const [checked, setChecked] = useState(filmDue);
+  useEffect(() => {
+    if (checked || loading) return;
+    setChecked(true);
+    if (session) setFilm('again');
+  }, [checked, loading, session]);
   useEffect(() => {
     paintLookPage({
       ground: color.bg.screen,
@@ -72,9 +92,12 @@ function Pages() {
     });
   }, [lookChanges]);
   return (
-    <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
-      screenLayout={({ children }) => <SpaceScreen space="me">{children}</SpaceScreen>}
-    />
+    <>
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
+        screenLayout={({ children }) => <SpaceScreen space="me">{children}</SpaceScreen>}
+      />
+      {film === 'off' ? null : <StartFilm again={film === 'again'} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
+    </>
   );
 }

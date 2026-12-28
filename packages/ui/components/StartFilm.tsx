@@ -6,7 +6,6 @@ import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { Button, COLUMN_WIDTH } from '@kiezcoins/ui/components/Button';
-import { katerSaying } from '../data/kater';
 import { FILM_TOP, SAYING_SPACE, StartFilmFrame, StartSaying, useStartFilmSize } from './StartFilmFrame';
 
 const FADE_OUT_MS = 250;
@@ -33,6 +32,8 @@ type Props = {
    * Arkadieff, 2026-12-28: „Der erste Start des Tages ist etwas besonders“; für Angemeldete wie auf der Begrüßung)
    */
   again?: boolean;
+  /** Spruch des Katers unter dem Standbild beim zweiten Start; die App wählt ihn (KiezCoins: Liste „wiederkommen“) */
+  saying?: () => string | null;
 };
 
 /**
@@ -44,13 +45,13 @@ type Props = {
  * Desktop mit dem Knopf direkt darunter. Am Ende steht das letzte Bild kurz, dann
  * blendet der Film aus. „Überspringen“ blendet sofort aus, im Browser auch Escape.
  */
-export function StartFilm({ onDone, onFail, again = false }: Props) {
+export function StartFilm({ onDone, onFail, again = false, saying: sayingOf }: Props) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const { desktop } = useDesktop();
   const bottom = Math.max(insets.bottom, space[16]);
   const { film, width, height } = useStartFilmSize(SAYING_SPACE + space[48] + BUTTON_H + space[48] + bottom);
-  const [saying] = useState(() => (again ? (katerSaying('wiederkommen')?.text ?? null) : null));
+  const [saying] = useState(() => (again ? (sayingOf?.() ?? null) : null));
   const opacity = useRef(new Animated.Value(1)).current;
   const leaving = useRef(false);
   const [ended, setEnded] = useState(false);

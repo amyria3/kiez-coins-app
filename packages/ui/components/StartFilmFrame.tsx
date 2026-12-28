@@ -20,14 +20,14 @@ import { StartFilmVideo } from './StartFilmVideo';
  * und Seitenverhältnis und Länge hier eintragen. Seit 2026-12-28 quadratisch, eine Fassung für Handy und Desktop.
  */
 const FILM = {
-  source: require('../../assets/kater/startfilm.mp4'),
-  still: require('../../assets/kater/startfilm-ende.png'),
+  source: require('../../../assets/kater/startfilm.mp4'),
+  still: require('../../../assets/kater/startfilm-ende.png'),
   /**
    * Kurze Fassung für jeden weiteren Start am selben Tag: Schlussbild, der Kater blinzelt einmal, 1 s (Maria Arkadieff,
    * 2026-12-28: „gekürzte Variante von 1 Sekunde“, „KiezCoins steht schon da aber die Katze blinzelt mal“). Erstes und
    * letztes Bild sind `still`, darum liegt sie einfach über dem Standbild.
    */
-  blink: require('../../assets/kater/startfilm-blinzeln.mp4'),
+  blink: require('../../../assets/kater/startfilm-blinzeln.mp4'),
   aspect: 1,
 };
 /** Länge der kurzen Fassung; meldet sich das Ende nicht, bleibt spätestens danach das Standbild */
