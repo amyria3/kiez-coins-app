@@ -116,7 +116,7 @@ export function StartFilmFrame({ film, width, height, play, onEnd, onFail, blink
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [play]);
 
-  if (!play && blink) return <BlinkFrame film={film} width={width} height={height} />;
+  if (!play && blink) return <BlinkFrame film={film} width={width} height={height} onEnd={onEnd} />;
 
   return (
     <Animated.View style={{ width, height, opacity: filmIn }} accessible accessibilityRole="image" accessibilityLabel="KiezCoins">
@@ -130,9 +130,17 @@ export function StartFilmFrame({ film, width, height, play, onEnd, onFail, blink
 }
 
 /** Standbild, darüber einmal die kurze Fassung. Bis zu ihrem ersten Bild und nach ihrem Ende steht nur das Standbild da. */
-function BlinkFrame({ film, width, height }: { film: typeof FILM; width: number; height: number }) {
+function BlinkFrame({ film, width, height, onEnd }: { film: typeof FILM; width: number; height: number; onEnd?: () => void }) {
   const [blinking, setBlinking] = useState(true);
   const [shown, setShown] = useState(false);
+  const ended = useRef(false);
+
+  useEffect(() => {
+    if (blinking || ended.current) return;
+    ended.current = true;
+    onEnd?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blinking]);
 
   useEffect(() => {
     let alive = true;
