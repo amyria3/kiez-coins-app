@@ -4,7 +4,9 @@
 // Deutsch ist immer dabei. Die anderen Sprachen liegen mit ihren Ergänzungen in src/i18n/packs/<sprache>.ts und
 // kommen erst, wenn jemand die Sprache nutzt (Daria, 2026-11-23: Die Digitale Visitenkarte soll nach dem Scannen
 // schnell erscheinen; alle Sprachen zusammen waren rund 3 MB der Web-App).
-import type { Gender } from '../data/types';
+
+/** Grammatisches Geschlecht: „er“, „sie“ oder unbestimmt */
+export type Gender = 'er' | 'sie' | 'person';
 
 import deEr from './de.er.json';
 import deSie from './de.sie.json';

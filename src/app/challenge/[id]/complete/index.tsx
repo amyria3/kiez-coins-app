@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { Text } from '../../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { PhotoPicker } from '../../../../components/Form';
 import { TagTextField } from '../../../../components/compose/BeforeAfterForm';
 import { SubScreen } from '../../../../components/Screen';
 import { useChallenge, useStore } from '../../../../data/store';
 import type { ImageSource } from '../../../../data/types';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
-import { NudgeArea, useNudge } from '../../../../components/Nudge';
-import { t } from '../../../../data/texts';
+import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../../../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 

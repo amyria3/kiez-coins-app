@@ -4,13 +4,13 @@ import { eventWhen } from '../data/showcase';
 import type { FeedEvent, TodayOwn } from '../data/feedSummary';
 import { eventTime } from '../data/calendar';
 import { formatEuro, formatRemainingShort } from '../data/format';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { Challenge } from '../data/types';
 import { themed, color, radius, size, space, text } from '@kiezcoins/ui/theme/tokens';
 import { KaterCard } from './Content';
-import { Icon } from './icons/Icon';
-import { Text } from './T';
-import { hoverTone } from './HoverFill';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
+import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
 
 /** So viele offene Challenges stehen höchstens in der Spalte */
 const OPEN_MAX = 5;

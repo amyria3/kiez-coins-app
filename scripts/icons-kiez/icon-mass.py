@@ -10,7 +10,7 @@ from skimage import measure
 from scipy import ndimage as ndi
 from skimage.morphology import skeletonize
 REPO=sys.argv[1]; ICONS=sys.argv[2:] or ['camera','behausung','heart','gift','comment','hallo','bell','submit','attach']
-S=20; src=open(os.path.join(REPO,'src/components/icons/svgs.ts')).read()
+S=20; src=open(os.path.join(REPO,'packages/ui/components/icons/svgs.ts')).read()
 tmp=tempfile.mkdtemp(); svgs={}
 for n in ICONS:
     m=re.search(r"'?%s'?: \{\s*width: (\d+),\s*height: (\d+),\s*svg: \(c\) =>\s*`([^`]+)`"%re.escape(n),src)

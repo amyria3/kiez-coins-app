@@ -4,13 +4,13 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { nameInText } from '../data/format';
 import { errorText, loadBlockedUsers } from '../data/remote';
 import { useStore } from '../data/store';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { User } from '../data/types';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { AuthorRow } from './AuthorRow';
-import { Button } from './Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { QuestionHint } from './Content';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Blockierte Personen mit „Blockierung aufheben“, im Reiter „Gesperrt“ der Kontakte (Daria, 2026-11-17).

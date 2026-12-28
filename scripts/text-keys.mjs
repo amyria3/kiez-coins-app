@@ -15,7 +15,7 @@ export async function collectKeys() {
       return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|mjs)$/.test(n) ? [p] : [];
     });
   // lib/wordJoints.ts: Wortfugen zum Trennen („Benach-richtigung“), keine Texte der App
-  const skipFile = (f) => /data\/(sample|texts)\.ts$|lib\/wordJoints\.ts$|icons\/|i18n\//.test(f);
+  const skipFile = (f) => /data\/sample\.ts$|sprache\/texts\.ts$|lib\/wordJoints\.ts$|icons\/|i18n\//.test(f);
 
   const keys = new Map(); // Text → erster Fundort
   const all = new Map(); // Text → alle Fundorte (scripts/text-pages.mjs)
@@ -36,7 +36,8 @@ export async function collectKeys() {
   const SKIP_CALLS = /(^|\.)(require|push|replace|navigate|dismissTo|from|select|eq|neq|in|rpc|order|getItem|setItem|removeItem|includes|startsWith|endsWith|split|join|test|match|log|warn|error|useFonts|addEventListener|Error)$/;
   const SKIP_ATTRS = /^(style|key|testID|name|icon|variant|mood|status|navigation|tone|accessibilityRole|autoCapitalize|keyboardType|returnKeyType|textContentType|autoComplete|presentation|source|href|contentFit|resizeMode|pathname)$/;
 
-  for (const file of walk(join(root, 'src')).filter((f) => !skipFile(f))) {
+  // Auch die gemeinsamen Pakete (packages/ui, packages/sprache): Ihre Bauteile zeigen Texte der App
+  for (const file of [...walk(join(root, 'src')), ...walk(join(root, 'packages'))].filter((f) => !skipFile(f))) {
     const where = relative(root, file);
     const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const visit = (n) => {

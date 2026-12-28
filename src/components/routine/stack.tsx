@@ -2,16 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
 
 import { getExpandedCard, setDayHeadHeight, setExpandedCard, setFocusCard, useComposeDay, useFocusCard } from '../../data/routineView';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { markCardSwipe } from '../../lib/cardSwipe';
 import { color, space } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { appLook } from '@kiezcoins/ui/theme/look';
-import { Icon } from '../icons/Icon';
-import { Text } from '../T';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
 import { CardHumble, CardVeil, DragLock, StackOpen, Motion, PageLock, ScrollToView, StackHead, shiftOf, tiltOf, useReduceMotion } from './shared';
 import { stackStyles as styles } from './styles';
-import { dragPan } from '../../lib/dragPan';
+import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 
 /**
  * Tagesstapel (Daria, 2026-11-28): „Die Karten legen wir übereinander und imitieren Swipe-Verhalten links rechts zur

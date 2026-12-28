@@ -11,7 +11,7 @@ import { ProgressBar } from './ProgressCard';
 import { DayStack } from './routine/stack';
 import { stackStyles } from './routine/styles';
 import { CardVeil, StackHead, useReduceMotion } from './routine/shared';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Offene Abzeichen als Stapel (Daria, 2026-12-02): „Meine Animation kommt auf leicht getönte Karten (mit Erklärung unten

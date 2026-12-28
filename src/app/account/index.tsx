@@ -4,9 +4,10 @@ import { useFocusEffect, useRouter } from 'expo-router';
 
 import { FieldGroup, Notice, SettingsSections } from '../../components/Content';
 import { CrownIcon } from '../../components/icons/Brand';
-import { Icon } from '../../components/icons/Icon';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 
-import { NavGroup, NavGroupRow, NavList, NavRow, ProfileHeader } from '../../components/Rows';
+import { NavGroup, NavGroupRow, NavList, NavRow } from '@kiezcoins/ui/components/Rows';
+import { ProfileHeader } from '../../components/ProfileHeader';
 import { SubScreen } from '../../components/Screen';
 import { TabBar } from '../../components/TabBar';
 import { SurveyOverlay } from '../../components/SurveyOverlay';
@@ -17,8 +18,8 @@ import { upsertAccount } from '../../lib/accountVault';
 import { isModerator, loadFriends } from '../../data/remote';
 import { useCurrentUser, useStore } from '../../data/store';
 import { themed, color, nameFont, space, text } from '@kiezcoins/ui/theme/tokens';
-import { Text } from '../../components/T';
-import { getLanguage, getLanguageChoice, languages, t } from '../../data/texts';
+import { Text } from '@kiezcoins/ui/components/T';
+import { getLanguage, getLanguageChoice, languages, t } from '@kiezcoins/sprache/texts';
 import { useLook, appLook, lookName } from '@kiezcoins/ui/theme/look';
 import { useModes } from '../../data/features';
 import { useFunctionCount } from '../../components/FeatureSwitches';

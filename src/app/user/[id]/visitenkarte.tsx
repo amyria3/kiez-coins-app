@@ -4,13 +4,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Notice } from '../../../components/Content';
 import { FeedSign } from '../../../components/GroupCard';
-import { BadgeButton } from '../../../components/ListToggle';
+import { BadgeButton } from '@kiezcoins/ui/components/ListToggle';
 import { SubScreen } from '../../../components/Screen';
 import { PageTabBar } from '../../../components/TabBar';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { useStore } from '../../../data/store';
 import { loadMemberCards, personShell, type MemberCard } from '../../../data/teamCards';
-import { t } from '../../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { feedHref } from '../../../lib/feedLink';
 import { useGoBack } from '../../../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';

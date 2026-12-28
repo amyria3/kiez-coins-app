@@ -13,7 +13,7 @@ import {
   setLanguage,
   t,
   type Lang,
-} from '../../data/texts';
+} from '@kiezcoins/sprache/texts';
 import { space } from '@kiezcoins/ui/theme/tokens';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';

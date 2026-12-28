@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Notice, SectionLabel } from '../../components/Content';
 import { RadioOption } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useLook, appLook, looks, setLook, setShade, shades, type Look, type Shade } from '@kiezcoins/ui/theme/look';
 import { space } from '@kiezcoins/ui/theme/tokens';
 import { useGoBack } from '../../lib/goBack';

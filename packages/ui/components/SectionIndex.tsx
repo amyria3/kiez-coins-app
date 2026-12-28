@@ -5,12 +5,12 @@ import { SvgXml } from 'react-native-svg';
 import { themed, color, radius, size, space, text } from '@kiezcoins/ui/theme/tokens';
 import { xHeightTop } from '@kiezcoins/ui/theme/fontMetrics';
 import { useAccentColor } from '@kiezcoins/ui/theme/signal';
-import { isRtl, t } from '../data/texts';
+import { isRtl, t } from '@kiezcoins/sprache/texts';
 import { Frost } from './Glass';
 import { phXml } from './icons/phosphor';
 import { scrollIntoView } from './Nudge';
 import { Text } from './T';
-import { setAsideFit } from './DesktopNav';
+import { setAsideFit } from './desktopColumns';
 import { DESKTOP_ASIDE_WIDTH } from '@kiezcoins/ui/theme/layout';
 
 /**

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { CHAT_GAP_SAME, FieldGroup, KaterCard, Notice, QuestionHint } from '../../components/Content';
 import { SwitchRow } from '../../components/Form';
 import { stateOf } from '../../components/routine/calendar';
@@ -10,7 +10,7 @@ import { SubScreen } from '../../components/Screen';
 import { ratingOf, type Rating } from '../../data/checkIn';
 import { goalText } from '../../data/katerRoutine';
 import { addDays, capitalize, isOnce, loadReminders, loadResetDay, loadResting, loadRoutineDays, localDate, resetRoutine, type Reminder } from '../../data/reminders';
-import { localeTag, t } from '../../data/texts';
+import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
 import { themed, color } from '@kiezcoins/ui/theme/tokens';
 import { useColumnGap } from '@kiezcoins/ui/theme/layout';

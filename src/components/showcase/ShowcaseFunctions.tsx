@@ -25,13 +25,13 @@ import {
 } from '../../data/showcase';
 import { paymentLinkProblem } from '../../data/paymentLinks.mjs';
 import { searchWarning, SHOWCASE_LEVEL_TEXT, type PrivateField } from '../../data/privacy';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useFeature } from '../../data/unlock';
 import { themed, space } from '@kiezcoins/ui/theme/tokens';
-import { Button } from '../Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
 import { ChoiceRow, RadioGroup, RadioOption, SwitchRow, TextField } from '../Form';
-import { holdInView } from '../Nudge';
+import { holdInView } from '@kiezcoins/ui/components/Nudge';
 import { SetupSteps } from '../SetupSteps';
 import { PaymentLinksEditor, type PaymentDraft } from './PaymentLinksEditor';
 import { rememberContactVeiled } from './useContactVeiled';

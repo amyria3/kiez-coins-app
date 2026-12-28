@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { fitSpacing, fullWidth, labelCap, restLayouts, spaceOf, tracksOf } from '../src/lib/segmentTracks';
+import { fitSpacing, fullWidth, labelCap, restLayouts, spaceOf, tracksOf } from '../packages/ui/lib/segmentTracks';
 
 const M = { pad: 8, tightPad: 4, extra: 8, tightExtra: 4, barPad: 4 };
 

@@ -11,25 +11,25 @@ import { canPostpone, canSkip, capitalize, goalOf, isOnce, isOverdue, loadRemind
 import { weekBreakdown, type WeekDayState } from '../../data/reminderDates';
 import { getExpandedCard, setExpandedCard, useExpandedCard } from '../../data/routineView';
 import { asSingleEvent, eventWhen, saveEvent } from '../../data/showcase';
-import { t, useTexts } from '../../data/texts';
+import { t, useTexts } from '@kiezcoins/sprache/texts';
 import { color } from '@kiezcoins/ui/theme/tokens';
-import { handShapePath } from '../handShape';
+import { handShapePath } from '@kiezcoins/ui/components/handShape';
 import { HandFrame } from '../HandFrame';
 import { appLook } from '@kiezcoins/ui/theme/look';
-import { Icon, type IconName } from '../icons/Icon';
-import { ClampText, FullCard } from '../ClampText';
+import { Icon, type IconName } from '@kiezcoins/ui/components/icons/Icon';
+import { ClampText, FullCard } from '@kiezcoins/ui/components/ClampText';
 import { ReminderExtrasRow } from '../ReminderExtras';
 import { openLink } from '../../lib/places';
 import { CalendarDetail, CalendarPreview, calendarWhen, hasCalendarDetail } from './calendarDetail';
 import { KaterCircle, LinkedText } from '../Content';
 import { ManageButton, resolveActions } from '../ActionMenu';
 import { appointmentMenu, calendarEventMenu, savedEventMenu, taskMenu } from '../../data/actions';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { CARD_MIN_HEIGHT, DRAG_AT, TITLE_LINES, titleFit, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
 import { CardHumble, CardVeil, DragLock, StackOpen, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
 import { styles } from './styles';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';
-import { dragPan } from '../../lib/dragPan';
+import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 
 type DragActions = { right?: () => void; left?: () => void; up?: () => void };
 

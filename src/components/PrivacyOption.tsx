@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, font, space, text } from '@kiezcoins/ui/theme/tokens';
 import { SwitchRow } from './Form';
-import { Text } from './T';
-import { Button } from './Button';
+import { Text } from '@kiezcoins/ui/components/T';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { CONSEQUENCES_TITLE, publishConsequences, searchWarning, WARNING_BUTTONS, WARNING_TITLE, type PrivateField } from '../data/privacy';
 
 /**

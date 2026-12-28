@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { useFeature } from '../data/unlock';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { copyText } from '../lib/share';
 import { FULL_LOOK, framePhotoFiles, shareImageFiles, type PhotoLook, type SheetAuthor } from '../lib/sheetImages';
 import { loadCrosspostLook } from '../data/crosspostLook';
@@ -14,12 +14,12 @@ import { useAccentColor, useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { Avatar } from './AuthorRow';
-import { Button } from './Button';
-import { Dialog } from './Dialog';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { Dialog } from '@kiezcoins/ui/components/Dialog';
 import { CheckOption } from './Form';
 import { SearchField } from './SearchField';
-import { Icon } from './icons/Icon';
-import { Text } from './T';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Teilen mit Bild im Browser (Daria, 07.11.2026). Der Dialog erscheint sofort beim Antippen („Wir bereiten Deinen

@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../../data/types';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { DropRing, useImageDrop } from '../ImageDrop';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Feld für ein Bild mit Namen darunter: rund (Logo, Foto der Visitenkarte) oder breit (Titelbild). Tippen wählt, im

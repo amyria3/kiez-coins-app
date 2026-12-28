@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Icon } from './icons/Icon';
 import { Text } from './T';

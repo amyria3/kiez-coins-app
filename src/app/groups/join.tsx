@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice } from '../../components/Content';
 import { GroupInviteNotice, useGroupInvite } from '../../components/GroupInvite';
 import { TextField } from '../../components/Form';
@@ -15,8 +15,8 @@ import { turnOnGroups } from '../../data/features';
 import { myGroupByCode } from '../../data/remote';
 import { errorText } from '../../data/remote/mapping';
 import { useStore } from '../../data/store';
-import { t } from '../../data/texts';
-import { useNudge } from '../../components/Nudge';
+import { t } from '@kiezcoins/sprache/texts';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 

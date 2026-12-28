@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
-import { Button } from './Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice } from './Content';
 import { KaterMessage } from './KaterMessage';
 import { upcomingCalendarEvents, type CalendarEvent } from '../data/calendar';
@@ -17,7 +17,7 @@ import { publishRoutineData, useRoutineVersion } from '../data/routineView';
 import { addDays, archiveReminder, capitalize, eraseReminder, kindOf, loadReminders, localDate, onlyOnStack, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip, type Reminder, type ReminderEnd } from '../data/reminders';
 import { deleteStack, createStack, loadStacks, moveToStack, renameStack, type Stack } from '../data/stacks';
 import { askStack, askStackName, stackIdOf } from './routine/stacks';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { answerGroupEntry, answerOf, deleteGroupEntry, loadBusy, loadGroupEntries, setGroupEntryDone, type BusySlot, type GroupEntry } from '../data/groupCalendar';
 import { canEditCalendar } from './routine/groupCalendars';
 import type { GroupDays } from './routine/list';

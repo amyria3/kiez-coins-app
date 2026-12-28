@@ -1,12 +1,12 @@
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from '../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Avatar } from '../../../components/AuthorRow';
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, Notice, SettingsSections } from '../../../components/Content';
 import { SwitchRow, TextField } from '../../../components/Form';
-import { useSaveMarks } from '../../../components/SaveMark';
+import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { useCallback, useRef, useState } from 'react';
 import { InviteFan } from '../../../components/InviteFan';
 import { GroupFromOutside, GroupLevelSection } from '../../../components/groups/GroupLevel';
@@ -22,13 +22,13 @@ import { formatDateLong } from '../../../data/format';
 import { useStore } from '../../../data/store';
 import type { Group, User } from '../../../data/types';
 import { themed, color, radius, space, text, shapes } from '@kiezcoins/ui/theme/tokens';
-import { t, tAbout } from '../../../data/texts';
+import { t, tAbout } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { setQuickAccess, turnOnGroups, useQuickAccess } from '../../../data/features';
 import { quickLabel } from '../../../components/TabBar';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../lib/feedLink';
-import { useSettingsWidth } from '../../../components/DesktopNav';
+import { useSettingsWidth } from '@kiezcoins/ui/components/desktopColumns';
 
 /**
  * Route `groups/[id]`: Mitglieder, Einladung per QR-Code oder Link und Passcode, unten „Zurück zum Feed“.

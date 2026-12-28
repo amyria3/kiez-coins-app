@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { Animated, BackHandler, Easing, StyleSheet, TextInput, View } from 'react-native';
 
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
-import { IconButton } from './IconButton';
-import { Icon } from './icons/Icon';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { SEARCH_FADE_MS } from './feed/feedConstants';
 
 /**

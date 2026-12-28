@@ -2,7 +2,7 @@ import { supabase } from '../../lib/supabase';
 
 import { deleteByHand, tellDeleteByHand, type LivePlatform } from '../crosspost';
 import { loadCrosspostLook } from '../crosspostLook';
-import { t } from '../texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type {
   ChallengeReportReason,
   ModerationReport,

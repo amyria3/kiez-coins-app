@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { InfoRow, KaterCard, QuestionHint } from '../../components/Content';
 import { TextField } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
@@ -12,8 +12,8 @@ import { findPlace, LocationDenied, postalCodeOf } from '../../data/location';
 import { POSTAL_CODE_REQUIRED } from '../../data/testPhase';
 import { useStore } from '../../data/store';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
-import { t } from '../../data/texts';
-import { useNudge } from '../../components/Nudge';
+import { t } from '@kiezcoins/sprache/texts';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 

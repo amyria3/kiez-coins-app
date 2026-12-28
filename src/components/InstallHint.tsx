@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { usePathname } from 'expo-router';
 
 import { FloatingConversation } from './FloatingConversation';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useHintTurn } from '../data/hintTurn';
 
 /**

@@ -4,15 +4,15 @@ import Svg, { Path } from 'react-native-svg';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from './Button';
-import { IconButton } from './IconButton';
-import { Text } from './T';
-import { t } from '../data/texts';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Text } from '@kiezcoins/ui/components/T';
+import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../data/types';
 import { FEED_POST_MAX_WIDTH, useAppDimensions, useDesktop } from '@kiezcoins/ui/theme/layout';
-import { Dialog } from './Dialog';
+import { Dialog } from '@kiezcoins/ui/components/Dialog';
 import { themed, color, radius, space, text, withAlpha, groundStyle } from '@kiezcoins/ui/theme/tokens';
-import { dragPan } from '../lib/dragPan';
+import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 
 /**
  * Ausschnitt wählen (Daria, 29.10.2026 fürs Profilbild, 01.12.2026 für alle Fotos): Foto im Rahmen verschieben und

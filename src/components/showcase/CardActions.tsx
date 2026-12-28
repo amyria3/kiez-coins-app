@@ -10,7 +10,7 @@ import { countShowcaseVisit, sendContactToShowcase, type ContactResult } from '.
 import { loadCardToPass } from '../../data/teamCards';
 import { withDeviceParam } from '../../data/cardLink';
 import { useStore } from '../../data/store';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { contactCardForViewer, showcaseVcard } from '../../data/vcard.mjs';
 import { contactFileName, contactVcard } from '../../lib/contactCard';
 import { saveVcard } from '../../lib/saveVcard';
@@ -20,15 +20,15 @@ import { themed, color, space, text, withAlpha } from '@kiezcoins/ui/theme/token
 import { usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { TAB_BAR_HEIGHT, tabBarBottom, useTabBarWidth } from '../TabBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Fan, type FanPanel } from '../Fan';
-import { Button } from '../Button';
+import { Fan, type FanPanel } from '@kiezcoins/ui/components/Fan';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice, QuestionHint } from '../Content';
 import { CheckOption, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../Form';
 import { InviteQr } from '../InviteQr';
-import { scrollIntoView } from '../Nudge';
+import { scrollIntoView } from '@kiezcoins/ui/components/Nudge';
 import { CardMailButton, useRepeatCheck } from '../ShowcaseShare';
 import { PlaceField } from './PlaceField';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 

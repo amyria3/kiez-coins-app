@@ -2,21 +2,21 @@ import { Children, Fragment, useEffect, useRef, useState, type ReactNode } from 
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
-import { Text } from './T';
-import { unbreakablePieces, useWordFit } from './WordFit';
+import { Text } from '@kiezcoins/ui/components/T';
+import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
 
 import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { useColumnGap } from '@kiezcoins/ui/theme/layout';
-import { isRtl, t as translate, useTexts } from '../data/texts';
+import { isRtl, t as translate, useTexts } from '@kiezcoins/sprache/texts';
 import { openLink } from '../lib/places';
 import { type CatMood } from './icons/Brand';
-import { Icon, type IconName } from './icons/Icon';
+import { Icon, type IconName } from '@kiezcoins/ui/components/icons/Icon';
 import Svg, { Path, Rect, SvgXml } from 'react-native-svg';
 import { KATER_RING_FILL, KATER_RING_INSET, KATER_RING_SCALE, katerAvatarSvg, katerHeartsSvg, katerRingOnlySvg } from './icons/katerAvatarSvg';
-import { IconButton } from './IconButton';
-import { useSectionHeading } from './SectionIndex';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { useSectionHeading } from '@kiezcoins/ui/components/SectionIndex';
 import { HandFrame } from './HandFrame';
-import { SaveMark, type SaveState } from './SaveMark';
+import { SaveMark, type SaveState } from '@kiezcoins/ui/components/SaveMark';
 import { FancyFill, useKaterBreath } from './FancyFill';
 
 /**

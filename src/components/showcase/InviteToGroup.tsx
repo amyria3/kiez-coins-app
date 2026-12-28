@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button } from '../Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
 import { TextField } from '../Form';
 import { InviteFan } from '../InviteFan';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { groupInviteCandidates, inviteToGroup, pendingGroupInvites, withdrawGroupInvite } from '../../data/groupInvites';
 import { useStore } from '../../data/store';
 import type { Group, User } from '../../data/types';

@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 
 import { SvgXml } from 'react-native-svg';
 
 import { themed, color } from '@kiezcoins/ui/theme/tokens';
-import { iconSvgs } from './icons/svgs';
+import { iconSvgs } from '@kiezcoins/ui/components/icons/svgs';
 
 /**
  * Herz-Animation nach dem Posten (Daria, 26.10.2026): Ein Herz springt groß auf, kleine Herzen steigen auf,

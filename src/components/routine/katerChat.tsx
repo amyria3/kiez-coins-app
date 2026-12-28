@@ -1,16 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 import { lineLabel, sendToKater, setKaterFocused, useKaterChat, type KaterLine, type KaterModus } from '../../data/katerKi';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useFeature } from '../../data/unlock';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, size, space, text } from '@kiezcoins/ui/theme/tokens';
 import { ComposerFrame, ComposerSend, composerInput, useGrowingInput } from '../Composer';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, QuestionHint } from '../Content';
-import { IconButton } from '../IconButton';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { DOUBLE_ENTER, doubleEnterText } from '../../lib/doubleEnter';
 
 const noop = () => {};

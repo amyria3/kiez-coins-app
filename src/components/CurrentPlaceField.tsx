@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { findPlace, roundCoords, type Coords } from '../data/location';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
-import { Button } from './Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { QuestionHint } from './Content';
 import { TextField } from './Form';
-import type { Nudge } from './Nudge';
-import { Text } from './T';
+import type { Nudge } from '@kiezcoins/ui/components/Nudge';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Ortsfeld mit „aktuellen Ort einsetzen“ (2026-12-08: ein Bauteil für Post im Kiez, Post in einer öffentlichen Gruppe

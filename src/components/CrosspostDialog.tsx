@@ -5,12 +5,12 @@ import * as Linking from 'expo-linking';
 import { CROSSPOST_PLATFORMS, crosspostLink, crosspostTargets, deleteByHand, onDeleteByHand, type ByHandNotice, type LivePlatform } from '../data/crosspost';
 import { joinList } from '../data/daySummary';
 import { isPostOnly, type Challenge } from '../data/types';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
-import { Button } from './Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { SwitchRow } from './Form';
-import { Dialog } from './Dialog';
-import { Text } from './T';
+import { Dialog } from '@kiezcoins/ui/components/Dialog';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Rückfrage beim Löschen und Wiederherstellen weitergeposteter Posts (Daria, 05.11.2026): pro Plattform ein Schalter,

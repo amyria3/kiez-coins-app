@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { withGenderColon, withWordJoints } from '../src/lib/wordJoints';
+import { withGenderColon, withWordJoints } from '../packages/ui/lib/wordJoints';
 
 const shy = (s: string) => s.replace(/~/g, '\u00AD');
 
@@ -28,7 +28,7 @@ test('Doppelpunkt beim Gendern hält das Wort zusammen, sonst bleibt der Text', 
 });
 
 test('„&“ bricht bei langen Wörtern davor oder danach, nie mitten im Wort', async () => {
-  const { protectSpaces, withFrenchSpaces } = await import('../src/lib/wordJoints');
+  const { protectSpaces, withFrenchSpaces } = await import('../packages/ui/lib/wordJoints');
   const nb = (s: string) => s.replace(/_/g, '\u00A0');
   assert.equal(protectSpaces('Fotos & Notizen'), nb('Fotos_&_Notizen'));
   assert.equal(protectSpaces('Chats & Freund:innen'), nb('Chats_& Freund:innen'));

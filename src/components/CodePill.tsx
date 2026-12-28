@@ -4,13 +4,13 @@ import { useRouter } from 'expo-router';
 
 import { parseFriendCode } from '../data/friendInvites';
 import { parseInviteCode } from '../data/groups';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
-import { usePillAnchor } from './DesktopNav';
-import { PillShell } from './FloatingPill';
-import { Icon } from './icons/Icon';
-import { Text } from './T';
+import { usePillAnchor } from '@kiezcoins/ui/components/desktopColumns';
+import { PillShell } from '@kiezcoins/ui/components/FloatingPill';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /** Wohin ein Passcode führt: 7 Zeichen sind eine Freundschaft, 6 eine Gruppe (`friendInvites.ts`). */
 export function codeTarget(input: string): string | null {

@@ -4,7 +4,7 @@ import { PHOTO_CAPTION_MAX } from '../captions';
 import { supabase } from '../../lib/supabase';
 
 import { bountyFits } from '../coins';
-import { t } from '../texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type {
   Challenge,
   ChallengeType,

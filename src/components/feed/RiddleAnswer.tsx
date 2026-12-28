@@ -5,7 +5,7 @@ import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import { useStore } from '../../data/store';
 import { errorText } from '../../data/remote';
 import { normalizeGuess, RIDDLE_ANSWER_MAX } from '../../data/riddle';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { color, radius, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { ComposerFrame, composerInput } from '../Composer';
@@ -16,8 +16,8 @@ import { PhotoTextOverlay } from '../PhotoText';
 import { StickerOverlay } from '../sticker/StickerLayer';
 import { SheetPager } from '../TextSheets';
 import { celebratePost } from '../HeartBurst';
-import { IconButton } from '../IconButton';
-import { Text } from '../T';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Eingabe der Lösung unter einem Rätsel (Daria, 10.12.2026). Dieselbe Zeile wie beim Kommentieren, mit dem Senden-Pfeil,

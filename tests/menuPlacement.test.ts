@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { placeMenu } from '../src/lib/menuPlacement';
+import { placeMenu } from '../packages/ui/lib/menuPlacement';
 
 // iPhone hoch: 393 × 852, Statusleiste 59, Home-Balken 34
 const phone = { windowWidth: 393, windowHeight: 852, insets: { top: 59, bottom: 34, left: 0, right: 0 } };

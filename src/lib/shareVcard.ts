@@ -2,7 +2,7 @@ import { Alert, Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { shareFilesWeb } from './share';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Gibt die Visitenkarte als vCard-Datei an das Teilen-Menü des Geräts weiter. `unavailable` heißt: Der Browser kann

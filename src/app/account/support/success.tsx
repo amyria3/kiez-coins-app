@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { ResultScreen } from '../../../components/Screen';
 import { salutation } from '../../../data/format';
 import { useStore } from '../../../data/store';
-import { t } from '../../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../lib/feedLink';
 

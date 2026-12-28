@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useRouter } from 'expo-router';
 
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';

@@ -3,10 +3,10 @@ import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Heart } from './Heart';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 import type { KaterAction, KaterSaying } from '../data/kater';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useLook, appLook } from '@kiezcoins/ui/theme/look';
 import { HandFrame } from './HandFrame';
 import { themed, color, motion, radius, space, text } from '@kiezcoins/ui/theme/tokens';

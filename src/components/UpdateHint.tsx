@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 import { apkDownloadUrl, fetchRelease, installedVersionCode, offersApkUpdates } from '../data/appRelease';
 import { useAuth } from '../data/auth';
