@@ -320,7 +320,7 @@ async function insertRow(ctx: Ctx, row: Record<string, unknown>): Promise<string
 }
 
 // ---------------------------------------------------------------------------
-// Routine und Schaufenster-Termine (Maria Arkadieff, 21.12.2026). Wie src/data/reminders.ts, stacks.ts und showcase.ts.
+// Routine und Schaufenster-Termine (Maria Arkadieff, 21.12.2026). Wie packages/daten/data/reminders.ts, stacks.ts und showcase.ts.
 // ---------------------------------------------------------------------------
 
 const TODO_COLUMNS = 'id, want, description, per_week, preferred_day, weekdays, on_date, at_time, until_time, required, place, phone, link, stack_id, created_at';

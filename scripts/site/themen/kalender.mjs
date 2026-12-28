@@ -1,7 +1,7 @@
 // Seite /de/kalender-app und /en/calendar-app (Maria Arkadieff, 22.12.2026). Suchbegriffe laut Ahrefs, Deutschland:
 // „kalender app“ und „kalender app kostenlos“ je über 1.000 im Monat. „gemeinsamer kalender“ und „familienkalender“
 // sind ebenso gefragt, passen aber nicht: KiezCoins liest Kalender nur und hat keinen Kalender, den mehrere Personen
-// gemeinsam bearbeiten (Notiz organizer, src/data/calendar.ts). Darum verspricht die Seite das nicht.
+// gemeinsam bearbeiten (Notiz organizer, packages/daten/data/calendar.ts). Darum verspricht die Seite das nicht.
 
 export const stand = '2026-12-22';
 export const pfad = ['/de/kalender-app', '/en/calendar-app'];
@@ -24,7 +24,7 @@ export const vorspann = [
 
 export const abschnitte = [
   {
-    // src/components/CalendarSettings.tsx (SOURCES google/icloud/outlook, subscribeUrl), src/data/calendar.ts: calendarUrl (webcal → https), deviceCalendars (iOS, Android), feedLinks (Abo-Link)
+    // src/components/CalendarSettings.tsx (SOURCES google/icloud/outlook, subscribeUrl), packages/daten/data/calendar.ts: calendarUrl (webcal → https), deviceCalendars (iOS, Android), feedLinks (Abo-Link)
     h: ['Was sie kann', 'What it does'],
     punkte: [
       ['<strong>Kalender verbinden</strong> über ihre iCal-Adresse: Google Kalender, iCloud, Outlook und andere.', '<strong>Connect calendars</strong> via their iCal address: Google Calendar, iCloud, Outlook and others.'],

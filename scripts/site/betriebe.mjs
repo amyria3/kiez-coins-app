@@ -36,7 +36,7 @@ export function betriebeFunktionen(t, esc, ic) {
     `<div class="b-kopf"><span class="b-icon">${ic.zurueck}</span><b>${esc(titel)}</b>${rechts || '<span class="b-icon"></span>'}</div>`;
   const statusleiste = `<div class="p-status" aria-hidden="true"><span>9:41</span><span class="p-island"></span><span class="p-battery"></span></div>`;
   const screen = (inhalt) => `${statusleiste}<div class="b-screen">${inhalt}</div>`;
-  // Schritt in der echten App im Telefon (Vorführmodus, src/lib/presentation.ts; Maria Arkadieff, 26.12.2026: „Echte
+  // Schritt in der echten App im Telefon (Vorführmodus, packages/daten/lib/presentation.ts; Maria Arkadieff, 26.12.2026: „Echte
   // App im Telefon“). `pfad`: dorthin wechselt die App zu Beginn des Schritts. `ziel`: Beschriftung der Stelle mit dem
   // Ring; ein Tipp darauf führt weiter. `fangen`: der Tipp wirkt nicht in der App (Speichern, fremde Seiten).
   // `zeigen`: Ring nur zum Hinschauen, es geht mit „Weiter“ weiter. `weiter`: Knopf „Weiter“ statt eines Rings.
