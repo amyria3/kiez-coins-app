@@ -1,0 +1,61 @@
+import { strict as assert } from 'node:assert';
+import { describe, it } from 'node:test';
+
+import { dayRows } from '../packages/daten/data/dayRows';
+import type { Reminder } from '../packages/daten/data/reminders';
+import type { CalendarEvent } from '../packages/daten/data/calendar';
+import type { GroupEntry } from '../packages/daten/data/groupEntryDates';
+
+// Montag, 2026-12-28, 10:40 Ortszeit (Blatt F)
+const NOW = new Date(2026, 11, 28, 10, 40);
+const DAY = '2026-12-28';
+const rem = (r: Partial<Reminder> & { id: string; want: string }): Reminder => ({ doneThisWeek: 0, doneToday: false, ...r });
+const ev = (e: Partial<CalendarEvent> & { id: string; title: string; start: string }): CalendarEvent => ({ allDay: false, calendar: 'Termine', ...e }) as CalendarEvent;
+
+const list = [
+  rem({ id: 'yoga', want: 'Yoga', weekdays: [1, 3], atTime: '08:00', doneToday: true }),
+  rem({ id: 'blut', want: 'Blutabnahme', onDate: DAY, atTime: '09:30', untilTime: '10:15' }),
+  rem({ id: 'zahn', want: 'Zahnarzt', onDate: DAY, atTime: '12:30', untilTime: '13:30' }),
+  rem({ id: 'milch', want: 'Milch kaufen' }),
+  rem({ id: 'steuer', want: 'Steuer abgeben', onDate: DAY, untilTime: '18:00' }),
+  rem({ id: 'morgen', want: 'Morgen', onDate: '2026-12-29', atTime: '09:00' }),
+  rem({ id: 'stapel', want: 'Auf Stapel', stackId: 's1' }),
+];
+const events = [ev({ id: 'chor', title: 'Chorprobe', start: new Date(2026, 11, 28, 16, 0).toISOString(), location: 'Philippuskirche' })];
+const group: GroupEntry[] = [
+  {
+    id: 'eltern', groupId: 'g', groupName: 'Familie', createdBy: 'tom', createdByName: 'Tom', createdAt: '', want: 'Elternabend', onDate: DAY, atTime: '19:30',
+    people: [{ userId: 'me', name: 'Du', answer: 'open' }, { userId: 'tom', name: 'Tom', answer: 'yes' }], done: [],
+  },
+  { id: 'nein', groupId: 'g', groupName: 'Familie', createdAt: '', want: 'Kann nicht', onDate: DAY, atTime: '11:00', people: [{ userId: 'me', name: 'Du', answer: 'no' }], done: [] },
+];
+
+describe('Tagesansicht (Blatt F, 2026-12-28)', () => {
+  const view = dayRows(DAY, NOW, { list, events, group, me: 'me' });
+  const titles = view.rows.map((r) => r.title);
+  it('nach Uhrzeit, ohne Uhrzeit nach der Linie, anderer Tag und Stapel fehlen', () => {
+    assert.deepEqual(titles, ['Yoga', 'Blutabnahme', 'Milch kaufen', 'Zahnarzt', 'Chorprobe', 'Steuer abgeben', 'Elternabend']);
+    assert.equal(view.nowAt, 2);
+  });
+  it('Vergangenes grau, Frist und offenes nicht', () => {
+    const past = Object.fromEntries(view.rows.map((r) => [r.title, r.past]));
+    assert.deepEqual(past, { Yoga: true, Blutabnahme: true, 'Milch kaufen': false, Zahnarzt: false, Chorprobe: false, 'Steuer abgeben': false, Elternabend: false });
+  });
+  it('Zeichen, Frist, Ende, eingeschoben, Gruppe', () => {
+    const by = (t: string) => view.rows.find((r) => r.title === t)!;
+    assert.equal(by('Yoga').sign, 'habitDone');
+    assert.equal(by('Zahnarzt').sign, 'aufgabe');
+    assert.equal(by('Zahnarzt').endTime, '13:30');
+    assert.equal(by('Chorprobe').sign, 'linked');
+    assert.equal(by('Steuer abgeben').until, true);
+    assert.equal(by('Steuer abgeben').time, '18:00');
+    assert.equal(by('Milch kaufen').inserted, true);
+    assert.deepEqual(by('Elternabend').group, { name: 'Familie', byName: 'Tom', myAnswer: 'open', with: ['Tom'] });
+  });
+  it('anderer Tag: keine Linie, Wiederkehrendes am Wochentag', () => {
+    const v = dayRows('2026-12-30', NOW, { list, events, group, me: 'me' });
+    assert.equal(v.nowAt, null);
+    assert.deepEqual(v.rows.map((r) => r.title), ['Yoga']);
+    assert.equal(v.rows[0].sign, 'habit');
+  });
+});

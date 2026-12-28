@@ -148,6 +148,10 @@
   ],
   "rewrites": [
     {
+      "source": "/kalender/:path((?!_expo/|assets/).*)",
+      "destination": "/kalender/index.html"
+    },
+    {
       "source": "/:path((?!_expo/|assets/).*)",
       "destination": "/index.html"
     }

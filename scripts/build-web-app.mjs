@@ -20,4 +20,7 @@ if (/["']\/app\//.test(readFileSync(`${out}/index.html`, 'utf8'))) {
   console.error('web-app/dist/index.html enthält Pfade mit /app/. Die Web-App liegt an der Wurzel von app.kiezcoins.de.');
   process.exit(1);
 }
-console.log('Web-App für app.kiezcoins.de gebaut: web-app/dist/');
+// Kalender (apps/kalender) unter app.kiezcoins.de/kalender/, bis er eine eigene Adresse hat. Gleicher Ursprung wie die
+// Web-App: Wer dort angemeldet ist, ist es im Kalender auch (gleiche Sitzung im Browser).
+execSync(`npx expo export -p web --output-dir ../../${out}/kalender`, { stdio: 'inherit', env, cwd: 'apps/kalender' });
+console.log('Web-App für app.kiezcoins.de gebaut: web-app/dist/, Kalender in web-app/dist/kalender/');

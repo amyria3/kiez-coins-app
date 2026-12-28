@@ -17,6 +17,7 @@ const src = join(root, 'src');
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
+    if (name === 'node_modules' || name.startsWith('.')) return [];
     return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|ts)$/.test(name) ? [p] : [];
   });
 }
@@ -43,7 +44,7 @@ function add(text, file, kind) {
   texts.get(t).add(ort);
 }
 
-for (const file of [...walk(src), ...walk(join(root, 'packages'))]) {
+for (const file of [...walk(src), ...walk(join(root, 'packages')), ...walk(join(root, 'apps'))]) {
   if (file.endsWith('sprache/texts.ts')) continue;
   const code = readFileSync(file, 'utf8');
   let m;
