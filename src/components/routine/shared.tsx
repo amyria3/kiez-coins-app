@@ -100,6 +100,11 @@ export const CardHumble = createContext(false);
  * Zugeklappt sind die hinteren Karten leere Blätter, so hoch wie die vordere. Erst beim Auffächern erscheint ihr Inhalt.
  */
 export const CardVeil = createContext<{ veil: Animated.Value; clip: Animated.Value } | null>(null);
+/**
+ * Stapel aufgefächert: Dann bekommt jede Karte die Mindesthöhe, nicht nur die vordere (Maria, 2026-12-28, zu Yoga
+ * neben „Müll rausbringen“: „Gib allen dieselbe Mindesthöhe“). Zugeklappt bleiben die hinteren so hoch wie ihr Inhalt.
+ */
+export const StackOpen = createContext(false);
 export const PageLock = createContext<(on: boolean) => void>(() => {});
 
 /** Leichte, unregelmäßige Schräge je Karte (Daria, 2026-11-13); fest an der id, damit nichts springt */
