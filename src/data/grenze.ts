@@ -3,7 +3,8 @@
 //
 // Regel (Maria Arkadieff, 2026-12-02): Liegt es bei uns, steht dort nie „Versuche es noch mal“. Bei einer Grenze hilft
 // aber Warten, also sagt der Satz, wie lange. Hat die Person selbst sehr oft aufgerufen, steht das da; griff die
-// Notbremse für alle, liegt es bei uns.
+// Notbremse für alle, liegt es bei uns. Der zweite Satz sagt, was die Person wann wieder tun kann (Maria, 2026-12-28:
+// „Du kannst … Dich / es in … wieder …“), also je Stelle das eigene Tun, nicht „es geht weiter“.
 import { t } from '@kiezcoins/sprache/texts';
 
 export type Grenze = { warten: number; alle: boolean };
@@ -27,11 +28,14 @@ export function grenzeAus(body: unknown): Grenze | null {
 /** Minuten bis zum nächsten Fenster, aufgerundet, mindestens 1 */
 export const grenzeMinuten = (g: Grenze) => Math.max(1, Math.ceil(g.warten / 60));
 
-/** Der Satz zur Grenze. `selbst`: was die Person gerade sehr oft getan hat, z. B. „Du hast gerade sehr oft weitergepostet.“ */
-export function grenzeText(g: Grenze, selbst?: string): string {
-  const wann = t('In {n, plural, one {einer Minute} other {# Minuten}} geht es weiter.', { n: grenzeMinuten(g) });
-  if (g.alle) return `${t('Gerade kommen bei uns zu viele Anfragen auf einmal an. Das liegt bei uns, nicht an Dir.')} ${wann}`;
-  return `${selbst ?? t('Das war gerade sehr oft hintereinander.')} ${wann}`;
+/**
+ * Die Sätze zur Grenze. `selbst`: was die Person gerade sehr oft getan hat. `wieder`: was sie in n Minuten wieder tun
+ * kann, z. B. ``(n) => t('Du kannst Dich {n, plural, …} wieder anmelden.', { n })``.
+ */
+export type GrenzeSaetze = { selbst: string; wieder: (n: number) => string };
+export function grenzeText(g: Grenze, saetze: GrenzeSaetze): string {
+  const erst = g.alle ? t('Gerade kommen bei uns zu viele Anfragen auf einmal an. Das liegt bei uns, nicht an Dir.') : saetze.selbst;
+  return `${erst} ${saetze.wieder(grenzeMinuten(g))}`;
 }
 
 // Für Stellen, die nur einen Code weiterreichen (Mails der Visitenkarte): die zuletzt gemeldete Grenze
@@ -43,4 +47,4 @@ export function merkeGrenze(body: unknown): Grenze | null {
   return g;
 }
 /** Satz zur zuletzt gemeldeten Grenze */
-export const letzteGrenzeText = (selbst?: string) => grenzeText(letzte ?? { warten: 600, alle: false }, selbst);
+export const letzteGrenzeText = (saetze: GrenzeSaetze) => grenzeText(letzte ?? { warten: 600, alle: false }, saetze);

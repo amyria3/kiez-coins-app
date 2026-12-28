@@ -126,7 +126,7 @@ export async function disconnectCrosspost(platform: LivePlatform) {
 async function reasonOf(error: unknown, data: object | null): Promise<string | undefined> {
   const body = await antwortVon(error, data);
   const halt = grenzeAus(body);
-  if (halt) throw new Error(grenzeText(halt, t('Du hast das gerade sehr oft hintereinander versucht.')));
+  if (halt) throw new Error(grenzeText(halt, { selbst: t('Das war gerade sehr oft hintereinander.'), wieder: (n) => t('Du kannst es {n, plural, one {in einer Minute} other {in # Minuten}} wieder versuchen.', { n }) }));
   return body?.error;
 }
 

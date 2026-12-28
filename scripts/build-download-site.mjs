@@ -787,11 +787,11 @@ ${woerter[L] ? `<script>window.KC_T = ${JSON.stringify(woerter[L]).replace(/</g,
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sprache.open) { sprache.open = false; sprache.querySelector('summary').focus(); } });
   // Fehler vom Download zeigen
   var f = new URLSearchParams(location.search).get('fehler');
-  var t = { passwort: '${t('Der Einladungscode stimmt nicht.', 'The invitation code is not correct.')}', datei: '${t('Die App-Datei fehlt gerade. Versuche es später noch mal.', 'The app file is missing right now. Please try again later.')}', technik: '${t('Der Download ist gerade nicht eingerichtet.', 'The download is not set up right now.')}', grenze: '${t('Gerade kamen zu viele Downloads auf einmal. In {n} Minuten geht es weiter.', 'Too many downloads arrived at once just now. You can continue in {n} minutes.')}' }[f];
+  var t = { passwort: '${t('Der Einladungscode stimmt nicht.', 'The invitation code is not correct.')}', datei: '${t('Die App-Datei fehlt gerade. Versuche es später noch mal.', 'The app file is missing right now. Please try again later.')}', technik: '${t('Der Download ist gerade nicht eingerichtet.', 'The download is not set up right now.')}', grenze: '${t('Gerade kamen zu viele Downloads auf einmal. Du kannst die App in {n} Minuten wieder herunterladen.', 'Too many downloads arrived at once just now. You can download the app again in {n} minutes.')}' }[f];
   // Aufrufgrenze der Edge Function download (2026-12-28): Wartezeit in Minuten, nur Ziffern
   if (t && f === 'grenze') {
     var n = Math.max(1, parseInt(new URLSearchParams(location.search).get('minuten') || '10', 10) || 10);
-    t = n === 1 ? '${t('Gerade kamen zu viele Downloads auf einmal. In einer Minute geht es weiter.', 'Too many downloads arrived at once just now. You can continue in a minute.')}' : t.replace('{n}', String(n));
+    t = n === 1 ? '${t('Gerade kamen zu viele Downloads auf einmal. Du kannst die App in einer Minute wieder herunterladen.', 'Too many downloads arrived at once just now. You can download the app again in a minute.')}' : t.replace('{n}', String(n));
   }
   if (t) { var e = document.getElementById('fehler'); e.textContent = t; e.hidden = false; document.getElementById('download').scrollIntoView(); }
   // Sprechblasen erscheinen, sobald die Leute im Bild sind. Tipp auf eine Figur lässt sie wackeln.

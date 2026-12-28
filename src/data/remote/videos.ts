@@ -35,7 +35,7 @@ async function uploadVideo(video: VideoRef): Promise<{ key: string; until: strin
     const detail = await antwortVon(error, data as { error?: string } | null);
     // Aufrufgrenze (2026-12-28): sagen, wann es weitergeht
     const halt = grenzeAus(detail);
-    if (halt) throw new ShownError(grenzeText(halt, t('Du hast gerade sehr viele Videos hochgeladen.')));
+    if (halt) throw new ShownError(grenzeText(halt, { selbst: t('Du hast gerade sehr viele Videos hochgeladen.'), wieder: (n) => t('Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Videos hochladen.', { n }) }));
     // Grenze je Person in 24 Stunden (Edge Function `videos`, UPLOADS_PER_DAY): passt zur Tagesgrenze der Posts
     if (detail?.error === 'limit') throw new ShownError(t('Für heute ist die Höchstzahl an Videos erreicht. Morgen kannst Du wieder Videos hochladen.'));
     const reason = detail?.error === 'not_configured' ? t('Der Videospeicher ist noch nicht eingerichtet.') : (error?.message ?? '');
@@ -77,7 +77,7 @@ export async function videoPlayUrl(video: VideoRef): Promise<string | null> {
   if (error || !data?.urls) {
     // Aufrufgrenze (2026-12-28): Der Satz, wann es weitergeht, statt „liegt bei uns“
     const halt = grenzeAus(await antwortVon(error, data as object | null));
-    if (halt) throw new ShownError(grenzeText(halt, t('Von Deinem Internetanschluss wurden gerade sehr viele Videos abgespielt.')));
+    if (halt) throw new ShownError(grenzeText(halt, { selbst: t('Von Deinem Internetanschluss wurden gerade sehr viele Videos abgespielt.'), wieder: (n) => t('Du kannst das Video {n, plural, one {in einer Minute} other {in # Minuten}} wieder abspielen.', { n }) }));
     return null;
   }
   for (const [key, url] of Object.entries(data.urls as Record<string, string>)) playUrls.set(key, { url, until: Date.now() + PLAY_MS });
