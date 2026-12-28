@@ -5,9 +5,10 @@ import { SvgXml } from 'react-native-svg';
 import { isRtl } from '../../data/texts';
 
 import { useLook, appLook } from '../../theme/look';
-import { color as themeColor } from '../../theme/tokens';
+import { color as themeColor, size as themeSize } from '../../theme/tokens';
 import { klartextSvgs } from './klartextSvgs';
 import { lineSvgs } from './lineSvgs';
+import { inkSpan } from './ink';
 import { iconSvgs, type IconName } from './svgs';
 
 type IconProps = {
@@ -39,17 +40,14 @@ const GLYPHS = new Set<IconName>(['chevron-left', 'chevron-right', 'external', '
 /** Klartext: Glyphen sind eng gezeichnet (13,2 von 24 Einheiten), gleich groß wie vorher in ihrer 24er-Fläche */
 const GLYPH_TIGHT = 13.2 / 24;
 
-export const Icon = memo(function Icon({ name, color = themeColor.text.primary, size, flip }: IconProps) {
-  useLook();
-  const mirror = (MIRRORED.has(name) && isRtl()) !== !!flip;
+/** Was `Icon` zeichnet: SVG und Größe im aktiven Look. Auch für `iconEdge`, damit Messung und Bild nie auseinanderlaufen. */
+function iconSource(name: IconName, color: string, size?: number): { xml: string; width: number; height: number } {
   // Mono (2026-11-25): Linien-Icons, quadratisch, so hoch wie Darias Icons in derselben Größe. Das Herz ist gefüllt,
   // sobald es in der Herzfarbe erscheint (gefällt mir).
   const line = appLook.isMono ? lineSvgs[name] : undefined;
   if (line) {
     const h = Math.round((size ?? 20) * LINE_SCALE);
-    const el = <SvgXml xml={line(color, name === 'heart' && color === themeColor.accent.affection)} width={h} height={h} />;
-    if (mirror) return <View style={{ transform: [{ scaleX: -1 }] }}>{el}</View>;
-    return el;
+    return { xml: line(color, name === 'heart' && color === themeColor.accent.affection), width: h, height: h };
   }
   const icon = iconSvgs[name];
   // Klartext (2026-11-29): Darias Icons als Linie, gleich hoch wie gefüllt. Das Herz bleibt gefüllt, sobald es in der
@@ -65,37 +63,47 @@ export const Icon = memo(function Icon({ name, color = themeColor.text.primary, 
     // `overflow: hidden` die Linie kappen; die Zeile richtet sich nach dem Icon. ICON_AIR deckt den halben Strich und
     // den größten Überstand einer Zeichnung über ihre viewBox (gemessen 2026-11-29: Kamera 1,1 pt).
     const unit = drawn.height / h;
-    const el = (
-      <SvgXml xml={drawn.svg(color, 1.5 * unit, ICON_AIR * unit)} width={w + 2 * ICON_AIR} height={h + 2 * ICON_AIR} />
-    );
-    if (mirror) return <View style={{ transform: [{ scaleX: -1 }] }}>{el}</View>;
-    return el;
+    return { xml: drawn.svg(color, 1.5 * unit, ICON_AIR * unit), width: w + 2 * ICON_AIR, height: h + 2 * ICON_AIR };
   }
   if (color === themeColor.text.primary && !GLYPHS.has(name) && (size ?? icon.height) >= LARGE_MIN) {
     color = themeColor.icon.large;
   }
   const height = Math.round((size ?? icon.height) * (name === 'camera' ? CAMERA_SCALE : ICON_SCALE) * (OPTICAL[name] ?? 1));
-  const width = (icon.width / icon.height) * height;
-  const svg = <SvgXml xml={icon.svg(color)} width={width} height={height} />;
+  return { xml: icon.svg(color), width: (icon.width / icon.height) * height, height };
+}
+
+export const Icon = memo(function Icon({ name, color = themeColor.text.primary, size, flip }: IconProps) {
+  useLook();
+  const mirror = (MIRRORED.has(name) && isRtl()) !== !!flip;
+  const { xml, width, height } = iconSource(name, color, size);
+  const svg = <SvgXml xml={xml} width={width} height={height} />;
   // Arabisch und Hebräisch: Pfeile und Senden zeigen in Leserichtung
   if (mirror) return <View style={{ transform: [{ scaleX: -1 }] }}>{svg}</View>;
   return svg;
 });
 
+const edges = new Map<string, { left: number; right: number }>();
+
 /**
- * Breite, die `Icon` im aktiven Look einnimmt, in pt. Für Knöpfe am Rand einer Spalte: Dort zählt das Icon, nicht die
- * Druckfläche (UX_UI_Regeln „Knöpfe ohne Hover“), der Knopf rückt um die Luft daneben über die Kante.
+ * Um so viel rückt ein Knopf mit 44er-Druckfläche über die Kante seiner Spalte, damit die Zeichnung seines Icons an
+ * der Kante steht, links und rechts in pt. Es zählt das Icon, nicht seine Druckfläche (UX_UI_Regeln „Knöpfe ohne
+ * Hover“), und im Icon die Zeichnung, nicht die Luft auf seiner Zeichenfläche (Maria, 2026-12-28: „rechts nicht
+ * aligned“). Gespiegelt (Arabisch, Hebräisch) tauschen links und rechts.
  */
-export function iconWidth(name: IconName, size?: number): number {
-  if (appLook.isMono && lineSvgs[name]) return Math.round((size ?? 20) * LINE_SCALE);
-  const icon = iconSvgs[name];
-  const drawn = appLook.isKlartext ? klartextSvgs[name] : undefined;
-  const scale = (name === 'camera' ? CAMERA_SCALE : ICON_SCALE) * (OPTICAL[name] ?? 1);
-  if (drawn) {
-    const h = Math.round((size ?? icon.height) * scale * (GLYPHS.has(name) ? GLYPH_TIGHT : 1));
-    return (drawn.width / drawn.height) * h + 2 * ICON_AIR;
-  }
-  return (icon.width / icon.height) * Math.round((size ?? icon.height) * scale);
+export function iconEdge(name: IconName, size?: number): { left: number; right: number } {
+  const key = `${appLook.isMono ? 'm' : appLook.isKlartext ? 'k' : 'd'}:${name}:${size ?? ''}:${isRtl() ? 'r' : 'l'}`;
+  const known = edges.get(key);
+  if (known) return known;
+  const { xml, width } = iconSource(name, themeColor.text.primary, size);
+  const air = Math.max(0, (themeSize.touchTarget - width) / 2);
+  const span = inkSpan(xml);
+  const scale = span ? width / span.vbW : 0;
+  const inL = span ? Math.max(0, (span.minX - span.vbX) * scale) : 0;
+  const inR = span ? Math.max(0, (span.vbX + span.vbW - span.maxX) * scale) : 0;
+  const mirror = MIRRORED.has(name) && isRtl();
+  const edge = { left: air + (mirror ? inR : inL), right: air + (mirror ? inL : inR) };
+  edges.set(key, edge);
+  return edge;
 }
 
 export type { IconName };

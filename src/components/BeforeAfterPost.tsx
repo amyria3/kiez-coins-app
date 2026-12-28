@@ -11,7 +11,7 @@ import { useCanShare, useShareChallenge } from '../data/shareChallenge';
 
 import { themed, color, font, motion, photoTag, radius, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
 import type { ChallengePostProps } from './ChallengePost';
-import { Icon } from './icons/Icon';
+import { Icon, iconEdge } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { Text } from './T';
 import { FEED_POST_MAX_WIDTH, FEED_INSET } from '../theme/layout';
@@ -181,6 +181,7 @@ function Actions({ challenge, onPress, onCommentPress, onLike, onManage, end }: 
       iconColor={frameActions?.ink}
       accessibilityLabel={edit ? t('Post bearbeiten') : t('Deine Posts verwalten')}
       onPress={onManage}
+      style={{ marginLeft: -iconEdge(edit ? 'pencil' : 'settings', actIcon).left }}
     />
   ) : null;
   return (
@@ -207,17 +208,23 @@ function Actions({ challenge, onPress, onCommentPress, onLike, onManage, end }: 
         accessibilityRole="button"
         accessibilityLabel={commentCount ? t('Kommentieren, {commentCount} Kommentare', { commentCount }) : t('Kommentieren')}
         onPress={onCommentPress ?? onPress}
-        style={({ pressed }) => [styles.countAction, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.countAction,
+          !canShare(challenge) && { marginRight: commentCount > 0 ? -space[6] : -iconEdge('comment-filled', actIcon).right },
+          pressed && styles.pressed,
+        ]}
       >
         <Icon name="comment-filled" size={actIcon} color={actInk} />
         {commentCount > 0 ? <Text style={countStyle}>{commentCount}</Text> : null}
       </Pressable>
       {canShare(challenge) ? (
+        // Zahnrad und Teilen enden mit ihrem Icon an der Kante der Karte wie Name und Text (Maria, 2026-12-28)
         <IconButton
           icon="send"
           iconSize={actIcon} iconColor={frameActions?.ink}
           accessibilityLabel={t('Teilen')}
           onPress={() => share(challenge)}
+          style={{ marginRight: -iconEdge('send', actIcon).right }}
         />
       ) : null}
 
@@ -344,7 +351,8 @@ const styles = themed(() => StyleSheet.create({
     minWidth: size.touchTarget,
     paddingHorizontal: space[6],
   },
-  textBlock: { paddingHorizontal: space[4], paddingBottom: space[8] },
+  // Text unter der Karte an ihrer Kante wie Name und Knöpfe (Maria, 2026-12-28)
+  textBlock: { paddingBottom: space[8] },
   // Unter einem Abzug bündig mit seiner Kante wie die Zeile darüber (PostMeta)
   textFlush: { paddingHorizontal: 0 },
   body: { ...text.body, color: color.text.secondary },

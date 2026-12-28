@@ -11,7 +11,7 @@ import { FloatingMenu, type Rect } from '../../../components/FloatingMenu';
 import { ActionItems, resolveActions } from '../../../components/ActionMenu';
 import { postMenu } from '../../../data/actions';
 import { IconButton } from '../../../components/IconButton';
-import { iconWidth } from '../../../components/icons/Icon';
+import { iconEdge } from '../../../components/icons/Icon';
 import { Button } from '../../../components/Button';
 import { CommentSection } from '../../../components/Comments';
 import { CHAT_GAP_SAME, Explanation, InfoRow, KaterCard, Notice, QuestionHint, OperationTag } from '../../../components/Content';
@@ -441,7 +441,7 @@ export default function ChallengeDetail() {
           ) : null}
           {/* Die Punkte enden an der Kante der Spalte wie Blase, Foto und Kommentarfeld darunter: Es zählt das Icon,
               nicht seine Druckfläche (UX_UI_Regeln „Knöpfe ohne Hover“; Maria, 2026-12-28: „rechts nicht aligned“) */}
-          <View ref={menuButtonRef} collapsable={false} style={{ marginRight: -(size.touchTarget - iconWidth('more', size.icon)) / 2 }}>
+          <View ref={menuButtonRef} collapsable={false} style={{ marginRight: -iconEdge('more', size.icon).right }}>
             {isAuthor || (challenge.status !== 'draft' && challenge.status !== 'deleted') ? (
               // Drei Punkte für die eigene wie für eine fremde Challenge (Daria, 01.12.2026): Das Zahnrad steht nur dort,
               // wo es eine eigene Seite öffnet, das Menü an Ort und Stelle tragen drei Punkte. Fremd steht dort nur „Melden“.
