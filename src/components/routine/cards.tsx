@@ -18,6 +18,8 @@ import { appLook } from '../../theme/look';
 import { Icon, type IconName } from '../icons/Icon';
 import { ClampText, FullCard } from '../ClampText';
 import { ReminderExtrasRow } from '../ReminderExtras';
+import { openLink } from '../../lib/places';
+import { CalendarDetail, calendarWhen, hasCalendarDetail } from './calendarDetail';
 import { KaterCircle, LinkedText } from '../Content';
 import { ManageButton, resolveActions } from '../ActionMenu';
 import { appointmentMenu, calendarEventMenu, taskMenu } from '../../data/actions';
@@ -779,31 +781,42 @@ export function CardHead({ meta, title, struck = false, stack }: { meta: string;
 }
 
 /**
- * Termin aus einem verbundenen Kalender. Ausblenden (Daria, 2026-11-14): Tippen öffnet das Menü mit „Ausblenden“,
- * nach links ziehen blendet ohne Rückfrage aus. Im eigenen Kalender bleibt der Termin.
+ * Termin aus einem verbundenen Kalender. Ausblenden (Daria, 2026-11-14): nach links ziehen blendet ohne Rückfrage aus,
+ * „Ausblenden“ steht im Menü. Im eigenen Kalender bleibt der Termin.
+ * Alle Angaben des Kalenders (Maria, 2026-12-28: „Es sollen keine Informationen verloren gehen“): Auf der Karte stehen
+ * Zeit von … bis, Ort, Link und „Online teilnehmen“; Tippen klappt sie auf wie eigene Termine (Daria, 2026-11-28: „Klicke
+ * ich auf einen Termin, möchte ich Details sehen“) und zeigt Beschreibung, Teilnehmende und den Rest (CalendarDetail).
+ * Ohne solche Angaben öffnet Tippen wie bisher das Menü. Abgesagte Termine stehen durchgestrichen mit „Abgesagt“ da, wie
+ * gemerkte Schaufenster-Termine.
  * Absagen (Daria, 2026-11-25): Nur bei Buchungen aus Cal.com und nur, solange der Termin nicht vorbei ist. Die Absage
  * läuft auf der Absageseite von Cal.com, denn nur dort wird die Buchung storniert und die andere Seite bekommt eine
  * Mail. KiezCoins liest den Kalender nur und blendet den Termin nicht selbst aus: Bricht man bei Cal.com ab, bleibt er.
  */
 export function CalendarCard({ event: e }: { event: CalendarEvent }) {
-  const when = `${dayName(eventDate(e))} ${e.allDay ? t('ganztägig') : t('um {time}', { time: eventTime(e.start) })}`;
+  const key = `e:${e.id}`;
+  const open = useExpanded(key);
   const menu = useRef<(() => void) | null>(null);
   const hide = () => hideEvent(e);
-  const booking = e.calBooking && canCancel(e) ? e.calBooking : undefined;
+  const cancelled = e.status === 'cancelled';
+  const booking = !cancelled && e.calBooking && canCancel(e) ? e.calBooking : undefined;
   const cancel = () => booking && confirmCalCancel(e, booking);
   const items = resolveActions(calendarEventMenu({ cancellable: !!booking }), { cancel, hide });
+  const expandable = hasCalendarDetail(e);
   return (
     <Card
       bg={color.routine.fixed}
       tiltKey={e.id}
-      onPress={() => menu.current?.()}
+      onPress={() => (expandable ? setExpandedCard(open ? null : key) : menu.current?.())}
+      open={expandable ? open : undefined}
       onDragLeft={hide}
       leftLabel="Ausblenden"
-      head={<CardHead meta={when} title={e.title} />}
+      head={<CardHead meta={calendarWhen(e)} title={e.title} struck={cancelled} />}
     >
-      {/* Ort wie bei eigenen Erinnerungen: Tippen öffnet die Karten-App (Maria, 2026-12-28) */}
-      <ReminderExtrasRow place={e.location} ink={color.routine.ink} />
+      {/* Ort und Link wie bei eigenen Erinnerungen: Tippen öffnet die Karten-App bzw. die Seite (Maria, 2026-12-28) */}
+      <ReminderExtrasRow place={e.location} link={e.url} ink={color.routine.ink} />
+      {open && expandable ? <CalendarDetail e={e} /> : null}
       <View style={styles.actions}>
+        {e.conference && !cancelled ? <HandButton label="Online teilnehmen" onPress={() => openLink(e.conference!)} /> : null}
         {/* Ohne Knöpfe daneben braucht der Kalendername keine Knopfhöhe (Daria, 2026-11-27: „Wieder viel Platz“) */}
         <Text noTranslate style={[styles.state, styles.stateQuiet]}>
           {e.calendar || t('Aus Deinem Kalender')}
