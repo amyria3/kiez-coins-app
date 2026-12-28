@@ -7,7 +7,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../types';
 import { videoOf, type VideoRef, type VideoRow } from '../video';
 import { stripVideoMetadata } from '../../lib/videoMetadata';
-import { ShownError } from './mapping';
+import { ShownError } from '@kiezcoins/daten/lib/errors';
 import { antwortVon, grenzeAus, grenzeText } from '../grenze';
 
 /** Typ aus der Dateiendung, falls die Auswahl keinen liefert */

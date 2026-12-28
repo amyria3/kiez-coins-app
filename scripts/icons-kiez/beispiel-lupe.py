@@ -6,7 +6,7 @@
 # Das JSON hält W (Breite der Zeichenfläche), kiez (Pfade für svgs.ts) und kt (Pfade für klartextSvgs.ts).
 import re, math, json, sys
 REPO=sys.argv[1]; OUTFILE=sys.argv[2]
-src=open(REPO+'/src/components/icons/svgs.ts').read()
+src=open(REPO+'/packages/ui/components/icons/svgs.ts').read()
 cam=re.search(r"camera: \{\s*width: (\d+),\s*height: (\d+),\s*svg: \(c\) =>\s*`([^`]+)`",src).group(3)
 subs=[s for s in re.split(r'(?=M)',re.search(r' d="([^"]+)"',cam).group(1)) if s]
 OUT,INN=subs[2],subs[3]

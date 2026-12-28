@@ -5,7 +5,7 @@ import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { eventTime, type SingleEvent } from '@kiezcoins/daten/data/calendar';
 import { WEB_APP_URL } from './groups';
 import { dayName } from './katerRoutine';
-import type { Coords } from './location';
+import type { Coords } from '@kiezcoins/daten/data/location';
 import { noteCardMail } from './cardMailLog';
 import { cleanPaymentLinks } from './paymentLinks.mjs';
 import { LEVEL_WORD } from './privacy';

@@ -11,7 +11,7 @@
 //    calBooking: Buchungsnummer bei Terminen aus Cal.com (2026-11-25), die App bietet damit „Absagen“ über Cal.com an.
 //    EventDetails (Maria Arkadieff, 2026-12-28: „Es sollen keine Informationen verloren gehen“): Beschreibung, Link,
 //    Videoanruf, Organisator:in, Teilnehmende, Wiederholung, Kategorien, Anhänge, Erinnerungen und alle übrigen Angaben,
-//    Felder in src/data/calendarDetails.ts. Abgesagte Termine nur mit `cancelled: true`: Ältere App-Versionen kennen
+//    Felder in packages/daten/data/calendarDetails.ts. Abgesagte Termine nur mit `cancelled: true`: Ältere App-Versionen kennen
 //    `status` nicht und würden sie als stattfindend zeigen. Mitgeschickte Dateien (Outlook) legt anhaenge.ts im privaten
 //    Speicher `kalender-anhaenge` ab, in `attachments` steht dann ein Link, der nach 7 Tagen abläuft.
 //    Liest die iCal-Adressen aus routine_calendars (nur die eigenen, RLS) und gibt die Termine der nächsten

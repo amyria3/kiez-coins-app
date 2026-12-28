@@ -6,14 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionBar } from '@kiezcoins/ui/components/ActionBar';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FILM_TOP, SAYING_SPACE, StartFilmFrame, StartSaying, useStartFilmSize } from '../../components/StartFilmFrame';
+import { FILM_TOP, SAYING_SPACE, StartFilmFrame, StartSaying, useStartFilmSize } from '@kiezcoins/ui/components/StartFilmFrame';
 import { StageColumn } from '@kiezcoins/ui/components/Stage';
 import { GroupInviteNotice, useGroupInvite } from '../../components/GroupInvite';
 import { useAuth } from '../../data/auth';
 import { MAX_MEMBERS, parseInviteCode } from '../../data/groups';
 import { inviteNotice } from '../../data/inviteNotice';
 import { forgetInvite, rememberInvite } from '../../data/pendingInvite';
-import { takeWelcomeFilm } from '../../lib/startFilm';
+import { takeWelcomeFilm } from '@kiezcoins/ui/lib/startFilm';
 import { katerSaying } from '../../data/kater';
 import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { usePageGutter } from '@kiezcoins/ui/theme/layout';

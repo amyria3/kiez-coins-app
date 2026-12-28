@@ -3,14 +3,14 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { useRouter, type Href } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, QuestionHint } from '../components/Content';
-import { Chip, ChipGroup, RadioOption } from '../components/Form';
-import { SubScreen } from '../components/Screen';
+import { FieldGroup, QuestionHint } from '@kiezcoins/ui/components/Content';
+import { Chip, ChipGroup, RadioOption } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useAuth } from '../data/auth';
 import { useStore } from '../data/store';
 import type { FeedState } from '../data/types';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
-import { useGoBack } from '../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 // prototyp-only: Nicht Teil des Figma-Designs. Ersetzt Push-Benachrichtigungen und zeigt auf Wunsch

@@ -125,12 +125,12 @@ ${footer}
 
 // ---------- Startseite mit Prototyp ----------
 const { iconSvgs } = await loadTs('packages/ui/components/icons/svgs.ts');
-const brand = await loadTs('src/components/icons/brandSvgs.ts');
-const { crownSvg } = await loadTs('src/components/icons/crownSvg.ts');
-const { diamondSvgs } = await loadTs('src/components/icons/diamondSvgs.ts');
-const { brandArt } = await loadTs('src/components/icons/brandArt.ts');
+const brand = await loadTs('packages/ui/components/icons/brandSvgs.ts');
+const { crownSvg } = await loadTs('packages/ui/components/icons/crownSvg.ts');
+const { diamondSvgs } = await loadTs('packages/ui/components/icons/diamondSvgs.ts');
+const { brandArt } = await loadTs('packages/ui/components/icons/brandArt.ts');
 // Kater wie bis 2026-11-28 im Lila der Bildmarke: appLook.isLight = true lässt die Farbe unverändert (katerAvatarSvg.ts)
-const { katerRingSvg } = await loadTs('src/components/icons/katerAvatarSvg.ts', {
+const { katerRingSvg } = await loadTs('packages/ui/components/icons/katerAvatarSvg.ts', {
   '@kiezcoins/ui/theme/look': 'const appLook = { isLight: true };',
   '@kiezcoins/ui/theme/tokens': 'const palette = {};',
 });
@@ -2664,8 +2664,8 @@ writeFileSync(
     2,
   ) + '\n',
 );
-// Logo: die bunten Coins aus der App (src/components/icons/brandSvgs.ts)
-const coins = readFileSync(join(root, 'src/components/icons/brandSvgs.ts'), 'utf8').match(/coinsSvg = `([^`]+)`/);
+// Logo: die bunten Coins aus der App (packages/ui/components/icons/brandSvgs.ts)
+const coins = readFileSync(join(root, 'packages/ui/components/icons/brandSvgs.ts'), 'utf8').match(/coinsSvg = `([^`]+)`/);
 writeFileSync(join(out, 'logo.svg'), coins[1]);
 // Sitemap-Abgleich (23.12.2026): Jede gebaute Seite ohne „noindex“, die eine kanonische Adresse trägt, gehört in die
 // Sitemap (api/sitemap.mjs, SEITEN), und keine Adresse der Sitemap darf auf noindex stehen. Sonst bricht der Build ab.

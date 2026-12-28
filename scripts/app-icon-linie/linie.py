@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""Einfarbige App-Icons (Kater, Kalender) als eine Linie, aus Marias Figma-Vektoren. Zwei Wege:
+A = ihr Pfad mit feiner Feder (Klartext-Verhältnis 1,5 pt auf 36 pt Höhe), B = frei vereinfacht, Punkte von Hand gesetzt.
+
+Verfahren (Klartext, design/Icons_zeichnen.md): jedes Objekt eine Linie; Körper = Außenkante
+ihrer Form (= ihr Pfad, denn ihr Strich liegt innen); verdeckte Teile enden am vorderen;
+Glanz, Iris, Bügel, Herzen fallen weg. Zwei Fassungen: Themensymbol (48 dp) und Mitteilung (24 dp).
+Aufruf: python3 linie.py <figma-vektoren.json> <ausgabe-ordner>   → SVGs + schritte.json
+"""
+import json, math, re, sys
+
+# ---------- Pfade lesen, verwandeln ----------
+def parse(d):
+    """Figma-vectorPath (absolut, M/L/C/Z) → Liste von Teilpfaden, je Liste von Segmenten."""
+    toks = re.findall(r'[MLCZ]|-?\d*\.?\d+(?:e-?\d+)?', d)
+    subs, cur, pos, start, i = [], [], None, None, 0
+    while i < len(toks):
+        t = toks[i]; i += 1
+        if t == 'M':
+            if cur: subs.append(cur)
+            cur = []; pos = start = (float(toks[i]), float(toks[i+1])); i += 2
+        elif t == 'L':
+            p = (float(toks[i]), float(toks[i+1])); i += 2; cur.append(('L', pos, p)); pos = p
+        elif t == 'C':
+            c1 = (float(toks[i]), float(toks[i+1])); c2 = (float(toks[i+2]), float(toks[i+3])); p = (float(toks[i+4]), float(toks[i+5])); i += 6
+            cur.append(('C', pos, c1, c2, p)); pos = p
+        elif t == 'Z':
+            if pos != start: cur.append(('L', pos, start))
+            pos = start
+    if cur: subs.append(cur)
+    return subs
+
+def xf(m, origin):
+    (a, c, e), (b, d, f) = m
+    ox, oy = origin
+    return lambda p: (a*p[0] + c*p[1] + e - ox, b*p[0] + d*p[1] + f - oy)
+
+def apply(sub, fn):
+    return [tuple([s[0]] + [fn(p) for p in s[1:]]) for s in sub]
+
+def bez(s, t):
+    if s[0] == 'L':
+        (x0, y0), (x1, y1) = s[1], s[2]; return (x0 + (x1-x0)*t, y0 + (y1-y0)*t)
+    p0, c1, c2, p1 = s[1:]
+    u = 1-t
+    return (u**3*p0[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t**3*p1[0], u**3*p0[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t**3*p1[1])
+
+def split(s, t):
+    """de Casteljau: Segment bei t in zwei Segmente teilen."""
+    if s[0] == 'L':
+        m = bez(s, t); return ('L', s[1], m), ('L', m, s[2])
+    p0, c1, c2, p1 = s[1:]
+    L = lambda a, b: (a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t)
+    q0, q1, q2 = L(p0, c1), L(c1, c2), L(c2, p1); r0, r1 = L(q0, q1), L(q1, q2); m = L(r0, r1)
+    return ('C', p0, q0, r0, m), ('C', m, r1, q2, p1)
+
+def flatten(sub, n=24):
+    pts = []
+    for si, s in enumerate(sub):
+        for k in range(n):
+            pts.append((si, k/n, bez(s, k/n)))
+    pts.append((len(sub)-1, 1.0, bez(sub[-1], 1.0)))
+    return pts
+
+def crossings(sub, y):
+    """Stellen (Segment, t), an denen der Pfad die Waagerechte y schneidet."""
+    out = []
+    for si, s in enumerate(sub):
+        n = 48
+        for k in range(n):
+            a, b = bez(s, k/n), bez(s, (k+1)/n)
+            if (a[1]-y) * (b[1]-y) < 0:
+                t = k/n + (y-a[1])/(b[1]-a[1])/n
+                out.append((si, t, bez(s, t)))
+    return out
+
+def cut(sub, si0, t0, si1, t1):
+    """Offenes Stück des geschlossenen Pfads von (si0,t0) vorwärts bis (si1,t1)."""
+    n = len(sub); out = []
+    si = si0
+    first = split(sub[si0], t0)[1]
+    if si0 == si1 and t1 > t0:
+        return [split(split(sub[si0], t0)[1], (t1-t0)/(1-t0))[0]]
+    out.append(first); si = (si0+1) % n
+    while si != si1:
+        out.append(sub[si]); si = (si+1) % n
+    out.append(split(sub[si1], t1)[0])
+    return out
+
+def d_of(sub, close=False):
+    parts = ['M %.1f %.1f' % sub[0][1]]
+    for s in sub:
+        if s[0] == 'L': parts.append('L %.1f %.1f' % s[2])
+        else: parts.append('C %.1f %.1f %.1f %.1f %.1f %.1f' % (s[2]+s[3]+s[4]))
+    if close: parts.append('Z')
+    return ' '.join(parts)
+
+def bbox(subs):
+    xs, ys = [], []
+    for sub in subs:
+        for _, _, p in flatten(sub): xs.append(p[0]); ys.append(p[1])
+    return min(xs), min(ys), max(xs), max(ys)
+
+def ymin_at(sub):
+    return min(p[1] for _, _, p in flatten(sub))
+
+def seg_intersections(a, b):
+    """Schnittpunkte zweier Pfade (als Polylinien), mit Lage (si,t) auf a."""
+    A, B = flatten(a, 32), flatten(b, 32); out = []
+    for i in range(len(A)-1):
+        p, q = A[i][2], A[i+1][2]
+        for j in range(len(B)-1):
+            r, s = B[j][2], B[j+1][2]
+            d = (q[0]-p[0])*(s[1]-r[1]) - (q[1]-p[1])*(s[0]-r[0])
+            if abs(d) < 1e-9: continue
+            u = ((r[0]-p[0])*(s[1]-r[1]) - (r[1]-p[1])*(s[0]-r[0])) / d
+            v = ((r[0]-p[0])*(q[1]-p[1]) - (r[1]-p[1])*(q[0]-p[0])) / d
+            if 0 <= u <= 1 and 0 <= v <= 1:
+                si, t0 = A[i][0], A[i][1]; t = t0 + u*(A[i+1][1]-t0 if A[i+1][0] == si else 1-t0)
+                out.append((si, min(t, 1.0), (p[0]+u*(q[0]-p[0]), p[1]+u*(q[1]-p[1]))))
+    return out
+
+# ---------- Kater ----------
+def kater(V, S):
+    F = V['frame']; K = V
+    body = apply(parse(K['body']['d'])[0], xf(K['body']['m'], F))
+    global BODY; BODY = body
+    S.append(('Kater', 'gerechnet', 'Körperumriss = ihr Pfad 584:410 in Rahmenkoordinaten (Rahmen 1024, Ursprung %s). Ihr Strich (18, innen) liegt innerhalb des Pfads, also ist der Pfad die Außenkante.' % (F,)))
+    # Büste: Umriss oberhalb einer Waagerechten, Schultern laufen offen aus (wie Phosphor „User“)
+    out = {}
+    for name, ycut in (('themen', 905), ('mitteilung', 905)):
+        cr = sorted(crossings(body, ycut), key=lambda c: c[2][0])
+        assert len(cr) == 2, (name, cr)
+        (si0, t0, p0), (si1, t1, p1) = cr
+        a = cut(body, si1, t1, si0, t0)   # vorwärts von rechts nach links über die Ohren?
+        b = cut(body, si0, t0, si1, t1)
+        bust = a if ymin_at(a) < ymin_at(b) else b
+        out[name] = {'bust': bust, 'cut': (p0, p1)}
+    gl = apply(parse(K['glas_l']['d'])[0], xf(K['glas_l']['m'], F)); gr = apply(parse(K['glas_r']['d'])[0], xf(K['glas_r']['m'], F))
+    S.append(('Kater', 'gerechnet', 'Gläser = ihre zwei Teilpfade von 584:2056 (Füllung mit Strich 8 innen), je eine geschlossene Linie an der Außenkante.'))
+    # Lider: oberer Bogen, der über das Glas schaut; Enden dort, wo Lidkante das Glas schneidet
+    lids = []
+    for lid_k, gls in (('lid_l', gl), ('lid_r', gr)):
+        lid = apply(parse(K[lid_k]['d'])[0], xf(K[lid_k]['m'], F))
+        X = seg_intersections(lid, gls)
+        assert len(X) >= 2, (lid_k, X)
+        X = sorted(X, key=lambda c: c[2][0]); (si0, t0, p0), (si1, t1, p1) = X[0], X[-1]
+        a = cut(lid, si0, t0, si1, t1); b = cut(lid, si1, t1, si0, t0)
+        lids.append(a if ymin_at(a) < ymin_at(b) else b)
+    S.append(('Kater', 'gerechnet', 'Lider: Schnittpunkte ihrer Lidform (584:413, 584:418) mit dem Glasrand; nur der obere Bogen bleibt, der über das Glas schaut. Der Rest ist vom Glas verdeckt.'))
+    pups = []
+    for pk, gls in (('pup_l', gl), ('pup_r', gr)):
+        pup = apply(parse(K[pk]['d'])[0], xf(K[pk]['m'], F)); x0, y0, x1, y1 = bbox([pup]); cx = (x0+x1)/2
+        # Glasrand an dieser x-Stelle (oberste Kante)
+        ys = [p[1] for _, _, p in flatten(gls) if abs(p[0]-cx) < 6]
+        rim = min(ys) if ys else y1
+        pups.append(((cx, y0 + 6), (cx, rim - 10)))
+    S.append(('Kater', 'gerechnet', 'Pupillen: Mittellinie ihres Schlitzes (584:415, 584:420) von der Spitze bis kurz über den Glasrand.'))
+    # Nase und Mund: Mittellinie aus ihrer Füllform 584:1823, von Hand abgelesen
+    nm = apply(parse(K['nase_mund']['d'])[0], xf(K['nase_mund']['m'], F))
+    P = lambda x, y: xf(K['nase_mund']['m'], F)((x, y))
+    stem_top, stem_bot = P(80, 44), P(80, 165)
+    mouth = [P(10, 157), P(22, 176), P(50, 174), P(80, 165), P(110, 172), P(135, 170), P(146, 160)]
+    nose = [P(28, 20), P(60, 12), P(96, 5), P(118, 2), P(130, 22)]
+    S.append(('Kater', 'von Hand', 'Nase und Mund: aus ihrer Füllform die Mittellinie gelesen: Nasenrücken oben (x 26–130, y 2–22 ihrer Form), Steg x 68–92 → Mittellinie x 80 von y 44 bis 165, Mund als Bogen durch die Mitte der beiden Lappen (y 157–176). Lage ihrer Form im Rahmen: %.0f/%.0f.' % P(0, 0)))
+    out['parts'] = dict(gl=gl, gr=gr, lids=lids, pups=pups, stem=(stem_top, stem_bot), mouth=mouth, nose=nose, nm=nm)
+    return out
+
+def poly_d(pts):
+    return 'M ' + ' L '.join('%.1f %.1f' % p for p in pts)
+
+def smooth_d(pts):
+    """Catmull-Rom → Bezier durch die Punkte (für von Hand gesetzte Punktfolgen)."""
+    if len(pts) < 3: return poly_d(pts)
+    d = 'M %.1f %.1f' % pts[0]
+    for i in range(len(pts)-1):
+        p0 = pts[max(i-1, 0)]; p1 = pts[i]; p2 = pts[i+1]; p3 = pts[min(i+2, len(pts)-1)]
+        c1 = (p1[0] + (p2[0]-p0[0])/6, p1[1] + (p2[1]-p0[1])/6); c2 = (p2[0] - (p3[0]-p1[0])/6, p2[1] - (p3[1]-p1[1])/6)
+        d += ' C %.1f %.1f %.1f %.1f %.1f %.1f' % (c1+c2+p2)
+    return d
+
+def svg(paths, box, stroke, fills=(), ink='#000', pad=None):
+    x0, y0, x1, y1 = box; pad = stroke if pad is None else pad
+    vb = '%.1f %.1f %.1f %.1f' % (x0-pad, y0-pad, x1-x0+2*pad, y1-y0+2*pad)
+    body = ''.join('<path d="%s"/>' % d for d in paths)
+    fl = ''.join('<path d="%s"/>' % d for d in fills)
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s" fill="none">' % vb +
+            '<g stroke="%s" stroke-width="%.1f" stroke-linecap="round" stroke-linejoin="round">%s</g>' % (ink, stroke, body) +
+            ('<g fill="%s" stroke="%s" stroke-width="%.1f" stroke-linejoin="round">%s</g>' % (ink, ink, stroke*0.5, fl) if fl else '') + '</svg>')
+
+# ---------- Kalender ----------
+def kalender(V, S):
+    F = V['frame']
+    body = apply(parse(V['body']['d'])[0], xf(V['body']['m'], F))
+    S.append(('Kalender', 'gerechnet', 'Körper = ihr Pfad 584:2055 (Strich 14 mittig, also ist der Pfad ihre Mittellinie) in Rahmenkoordinaten (Ursprung %s).' % (F,)))
+    # Laschen aus dem Umriss nehmen und als je eine Linie setzen (Klartext-Kalender der App macht es so)
+    P = lambda x, y: xf(V['body']['m'], F)((x, y))
+    segs = []
+    i = 0
+    while i < len(body):
+        s = body[i]
+        if s[0] == 'L' and abs(s[1][0]-P(207.2, 0)[0]) < 1 and abs(s[2][0]-P(207.2, 0)[0]) < 1:
+            # linke Lasche: L hoch, L rüber, L runter → ein L über die Basis
+            segs.append(('L', s[1], body[i+2][2])); i += 3; continue
+        if s[0] == 'L' and abs(s[1][0]-P(593.5, 0)[0]) < 1 and abs(s[1][1]-P(0, 151.1)[1]) < 1:
+            segs.append(('L', s[1], body[i+2][2])); i += 3; continue
+        segs.append(s); i += 1
+    tabs = [(P(237.8, 21.6 - 0), P(237.8, 158.3 + 45)), (P(614.8, 5.0), P(628.9, 151.1 + 45))]
+    S.append(('Kalender', 'von Hand', 'Laschen: aus dem Umriss herausgenommen (Basis geschlossen) und als je eine Linie durch die Laschenmitte gesetzt, oben an ihrer Laschenspitze, unten 45 in den Körper hinein. Rechte Lasche behält ihre Neigung (oben x 614,8, Basis 628,9).'))
+    dots = []
+    for p in V['punkte']:
+        sub = apply(parse(p['d'])[0], xf(p['m'], F)); x0, y0, x1, y1 = bbox([sub])
+        dots.append({'c': ((x0+x1)/2, (y0+y1)/2), 'r': ((x1-x0)+(y1-y0))/4, 'sub': sub, 'id': p['id']})
+    S.append(('Kalender', 'gerechnet', 'Sieben Punkte: Mittelpunkt und Radius aus ihren Vektoren %s; als volle Punkte gesetzt (ihre Punkte sind gefüllt, ein Ring hielte in keiner Größe).' % ', '.join(d['id'] for d in dots)))
+    return dict(body=segs, tabs=tabs, dots=dots, raw=body)
+
+def dot_path(c, r, k=0.5523):
+    cx, cy = c
+    return ('M %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f Z' %
+            (cx+r, cy, cx+r, cy+k*r, cx+k*r, cy+r, cx, cy+r, cx-k*r, cy+r, cx-r, cy+k*r, cx-r, cy, cx-r, cy-k*r, cx-k*r, cy-r, cx, cy-r, cx+k*r, cy-r, cx+r, cy-k*r, cx+r, cy))
+
+
+def nearest(sub, target):
+    best = None
+    for si, t, p in flatten(sub, 48):
+        d = (p[0]-target[0])**2 + (p[1]-target[1])**2
+        if best is None or d < best[0]: best = (d, si, t, p)
+    return best[1:]
+
+def rotate_closed(sub, si, t):
+    """Geschlossenen Pfad so umordnen, dass er bei (si,t) beginnt und endet."""
+    a, b = split(sub[si], t)
+    return [b] + sub[si+1:] + sub[:si] + [a]
+
+def brille_ein_strich(gl, gr, dip=0.0):
+    """Linkes Glas, Steg, rechtes Glas als eine Linie. Start am inneren Rand des linken Glases (oben), dort wo es dem rechten am nächsten ist."""
+    xl0, yl0, xl1, yl1 = bbox([gl]); xr0, yr0, xr1, yr1 = bbox([gr])
+    mid = ((xl1 + xr0) / 2, (yl0 + yr0) / 2 + 30)
+    sl = nearest(gl, (xl1, mid[1])); sr = nearest(gr, (xr0, mid[1]))
+    L = rotate_closed(gl, sl[0], sl[1]); R = rotate_closed(gr, sr[0], sr[1])
+    pl, pr = sl[2], sr[2]
+    c1 = (pl[0] + (pr[0]-pl[0])*0.35, pl[1] + dip); c2 = (pl[0] + (pr[0]-pl[0])*0.65, pr[1] + dip)
+    return L + [('C', pl, c1, c2, pr)] + R
+
+KLARTEXT = 1.5 / 36.0   # Strich zu Icon-Höhe in der App (1,5 pt auf 36 pt)
+FEDER_DP = 1.5          # eine Feder überall (Maria, 28.12.2026, 23:10: „überall gleichmäßige Stroke“): 1,5 dp im Startbildschirm (Motiv 37 dp) und in der Mitteilung (Motiv 20 dp)
+MOTIV_T, MOTIV_M = 37.0, 20.0
+
+def main():
+    V = json.load(open(sys.argv[1])); OUT = sys.argv[2].rstrip('/')
+    import os; os.makedirs(OUT + '/varianten', exist_ok=True)
+    S = []
+    k = kater(V['kater'], S); p = k['parts']; body = BODY
+    def buste(yc):
+        cr = sorted(crossings(body, yc), key=lambda c: c[2][0]); assert len(cr) == 2
+        (si0, t0, _), (si1, t1, _) = cr
+        a = cut(body, si1, t1, si0, t0); b2 = cut(body, si0, t0, si1, t1); return a if ymin_at(a) < ymin_at(b2) else b2
+    kopf = buste(760)
+    kx0, ky0, kx1, ky1 = bbox([kopf]); H = ky1 - ky0
+    S.append(('Kater', 'von Hand', 'Schnitt bei y = 760 (Rahmen): Kopf mit Halsansatz, Linien laufen unten offen aus, kein erfundener Kinn- oder Bodenstrich. Der erste Schnitt bei 905 (Schulteransatz) wirkte wie Rumpf mit Beinen und machte den Kopf klein.'))
+    # Feder: Weg A, Startbildschirm = Klartext-Verhältnis zur Kopfhöhe
+    st_t = FEDER_DP * H / MOTIV_T
+    dp_m = H / MOTIV_M   # Mitteilung: Kopf 20 dp hoch
+    S.append(('Kater', 'gerechnet', 'Kopf %.0f hoch, %.0f breit (Rahmen). Eine Feder überall: 1,5 dp. Startbildschirm (Kopf 37 dp) → Strich %.0f (fast genau das Klartext-Verhältnis 1,5 zu 36); Mitteilung (Kopf 20 dp) → 1 dp = %.1f, Strich %.0f. Vorher geprüft: 1,0, 1,25 und 1,5 dp in der Statusleiste bei Telefon-Dichte, alle lesbar; 1,5 gewählt, weil es dieselbe Feder wie im Startbildschirm ist (Maria 28.12., 23:10).' % (H, kx1-kx0, st_t, dp_m, 1.5*dp_m)))
+    brille = brille_ein_strich(p['gl'], p['gr'], dip=18)
+    S.append(('Kater', 'von Hand', 'Brille als ein durchgezogener Strich: linkes Glas rundherum (ihr Pfad), Steg als kurzer Bogen zum rechten Glas, rechtes Glas rundherum. Startpunkt je Glas: innerer Rand auf Höhe des Nasenrückens. Der Steg hängt 18 Einheiten durch (Brille sitzt auf der Nase).'))
+    lids = [d_of(l) for l in p['lids']]; pups = [poly_d(list(pp)) for pp in p['pups']]
+    mund_w = smooth_d(p['mouth']); steg = poly_d(list(p['stem']))
+    box = bbox([kopf, p['gl'], p['gr']])
+    def W(n, paths, st, fills=(), b=box): open('%s/%s.svg' % (OUT, n), 'w').write(svg(paths, b, st, fills=fills))
+    # Weg A
+    W('kater-A-themen', [d_of(kopf), d_of(brille), mund_w], st_t)
+    W('varianten/kater-A-themen-lider', [d_of(kopf), d_of(brille)] + lids + [mund_w], st_t)
+    W('varianten/kater-A-themen-pupille', [d_of(kopf), d_of(brille)] + lids + pups + [mund_w], st_t)
+    W('varianten/kater-A-themen-steg-mund', [d_of(kopf), d_of(brille)] + lids + [steg, mund_w], st_t)
+    W('varianten/kater-A-themen-ohne-mund', [d_of(kopf), d_of(brille)] + lids, st_t)
+    for dp in (1.0, 1.25, 1.5):
+        W('varianten/kater-A-mitteilung-%sdp' % dp, [d_of(kopf), d_of(brille)], dp * dp_m)
+    W('kater-A-mitteilung', [d_of(kopf), d_of(brille)], FEDER_DP * dp_m)
+    S.append(('Kater', 'von Hand', 'Weg A, Startbildschirm: Kopf, Brille (ein Strich), Mund als kleiner Bogen durch ihre Mundlappen ohne Steg. Lider, Pupillen und Steg in varianten/: die Lidbögen auf dem Glasring ergaben mit feiner Feder zwei übereinanderliegende Ringe (wirkte wie große Augen über Gläsern, bei 48 px vier Kreise), der Pupillenstrich wurde zum Klotz, Steg plus Mund sah aus wie ein Anker. Mitteilung: Kopf und Brille, Feder 1,5 dp.'))
+    # Weg B: frei vereinfacht, Punkte von Hand (Rahmenkoordinaten, aus ihrer Form abgelesen, weniger Knoten, Ohren etwas größer)
+    kopfB = [(118, 740), (126, 600), (134, 470), (128, 330), (116, 150), (120, 70), (190, 110), (300, 200), (450, 196), (610, 198), (680, 170), (800, 72), (846, 100), (842, 270), (826, 420), (830, 560), (820, 720)]
+    glL = [(262, 472), (330, 437), (420, 437), (468, 478), (452, 568), (380, 612), (290, 600), (228, 545)]
+    glR = [(522, 462), (590, 436), (700, 433), (780, 462), (790, 540), (720, 605), (610, 616), (548, 560)]
+    stegB = [(468, 478), (495, 492), (522, 462)]
+    def ring(pts):
+        pts = pts + [pts[0], pts[1]]; return smooth_d(pts)
+    def loop_d(pts):
+        # geschlossen durch Catmull-Rom mit Überlappung, Start = erster Punkt
+        q = pts + pts[:1]
+        return smooth_d([pts[-1]] + q + [pts[1]]).split('C', 1)
+    # Brille B als ein Strich: Glas links von (468,478) aus gegen den Uhrzeigersinn herum, Steg, Glas rechts
+    def closed_from(pts, start_idx):
+        q = pts[start_idx:] + pts[:start_idx] + [pts[start_idx]]
+        return q
+    brilleB_pts = closed_from(glL, 3) + stegB[1:2] + closed_from(glR, 0)
+    mundB = [(440, 672), (462, 690), (492, 676), (520, 694), (548, 672)]
+    # Bügel: vom äußeren Glasrand bis an die Kopflinie (verbundene Teile hängen an), links lang, rechts kurz, weil ihr Kopf gegen die Brille versetzt ist
+    buegelB = [[(236, 540), (190, 505), (134, 468)], [(790, 540), (812, 522), (829, 505)]]
+    S.append(('Kater', 'von Hand', 'Weg B: 17 Punkte für den Kopf (Ohren etwas größer, rechte Wange voller), je 8 Punkte für die Gläser (links runder, rechts breiter), Steg als ein Zwischenpunkt; alles aus ihrer Form abgelesen, Catmull-Rom-Kurve durch die Punkte. Keine Lider, keine Pupillen. Nach dem zweiten Blick: Mund als kleiner Bogen aus Weg A statt W-Zickzack (einzige spitze Form auf dem Blatt), Bügel vom Glasrand bis zur Kopflinie, damit die Brille als Brille liest (links lang, rechts kurz).'))
+    boxB = (100, 55, 870, 760)
+    HB = 740 - 70
+    W('kater-B-themen', [smooth_d(kopfB), smooth_d(brilleB_pts), mund_w] + [smooth_d(b) for b in buegelB], FEDER_DP * HB / MOTIV_T, b=boxB)
+    W('varianten/kater-B-themen-w-mund-ohne-buegel', [smooth_d(kopfB), smooth_d(brilleB_pts), smooth_d(mundB)], FEDER_DP * HB / MOTIV_T, b=boxB)
+    W('kater-B-mitteilung', [smooth_d(kopfB), smooth_d(brilleB_pts)] + [smooth_d(b) for b in buegelB], FEDER_DP * HB / MOTIV_M, b=boxB)
+    S.append(('Kater', 'verworfen', 'Runde 1 (28.12., 23:30): Feder 2 Einheiten (6,5 % der Kopfhöhe), Gläser und Kalenderpunkte voll, Pupillenstrich, Steg und Mund. Urteil des Koordinators: wirkt neben Glocke, Abschicken, Anhang und Lupe wie eine andere Familie, volle Gläser sind wieder Fläche. Dateien in varianten/runde-1/. Bügel, Glanz, Iris, Herzen bleiben weg (Weg A); Weg B hat Bügel als Linie.'))
+    # Kalender
+    c = kalender(V['kalender'], S)
+    cb = c['body']; x0, y0, x1, y1 = bbox([cb]); tab_top = min(t[0][1] for t in c['tabs'])
+    Hk = y1 - tab_top; W_ = x1 - x0
+    skt = FEDER_DP * Hk / MOTIV_T; dpk = Hk / MOTIV_M
+    kbox = (x0, tab_top, x1, y1)
+    S.append(('Kalender', 'gerechnet', 'Körper %.0f breit, mit Laschen %.0f hoch. Eine Feder 1,5 dp: Startbildschirm (37 dp hoch) → Strich %.0f; Mitteilung (20 dp hoch) → 1 dp = %.1f, Strich %.0f.' % (W_, Hk, skt, dpk, FEDER_DP*dpk)))
+    # Punkte: ihre Formen (jeder anders) als Ring mit feiner Feder; Mitteilung: ihre Formen voll, um den eigenen Mittelpunkt auf 0,8 verkleinert, Reihe 1 um 20 nach unten
+    rings = [d_of(d['sub'], True) for d in c['dots']]
+    def shrink(sub, cxy, f, dy=0):
+        cx, cy = cxy
+        return apply(sub, lambda q: (cx + (q[0]-cx)*f, cy + (q[1]-cy)*f + dy))
+    # Mitteilung: kleine Ringe in derselben Feder (füllen sich durch den Strich selbst zum Punkt), obere Reihe 20 nach unten
+    rk = 0.55 * dpk
+    ringe_m = [dot_path((d['c'][0], d['c'][1] + (20 if i < 4 else 0)), rk) for i, d in enumerate(c['dots'])]
+    S.append(('Kalender', 'von Hand', 'Punkte: ihre sieben Formen (jede anders) als Ring in derselben Feder. In der Mitteilung kleine Ringe (Radius 0,55 dp) an ihren Mittelpunkten, die sich durch den 1,5-dp-Strich selbst zum Punkt füllen, obere Reihe 20 nach unten; so bleibt zwischen Punkten und zur Kopfkante mehr als 1,5 dp Luft (ihr engster Abstand Punkt 1 zu 2: 29 = 0,8 dp bei 20 dp Höhe). Keine Füllung mehr, nur Strich (Maria 28.12., 23:10).'))
+    W('kalender-A-themen', [d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']] + rings, skt, b=kbox)
+    W('kalender-A-mitteilung', [d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']] + ringe_m, FEDER_DP * dpk, b=kbox)
+    # Kalender B: Kasten mit vier von Hand gesetzten Ecken und leicht gebogenen Seiten, Laschen, sieben kleine Ringe von Hand
+    kastenB = [(104, 290), (520, 280), (952, 282), (947, 580), (940, 872), (520, 876), (108, 866), (104, 580)]
+    tabsB = [[(236, 196), (240, 330)], [(628, 184), (636, 320)]]
+    def kreis(cx, cy, r, w=1.0, tilt=0.0):
+        pts = []
+        for i in range(6):
+            a = tilt + i * math.pi / 3
+            pts.append((cx + math.cos(a) * r * w, cy + math.sin(a) * r))
+        return smooth_d(pts + [pts[0], pts[1]])
+    punkteB = [(278, 434, 46, 1.05, 0.2), (424, 410, 44, 0.95, 0.9), (614, 410, 48, 1.0, 0.4), (804, 408, 45, 1.1, 1.3), (278, 606, 47, 1.0, 0.6), (438, 600, 44, 1.05, 2.0), (594, 585, 46, 0.95, 1.1)]
+    S.append(('Kalender', 'von Hand', 'Weg B: Kasten aus 8 Punkten (Seiten leicht gebogen, Ecken nicht rechtwinklig), zwei Laschenstriche (nach dem zweiten Blick kürzer: knapp über den Rand), sieben Ringe aus je 6 Punkten mit verschiedener Breite und Drehung; Mitteilung: kleine Ringe (Radius 0,55 dp) in derselben Feder, die sich zum Punkt füllen, damit Kalender und Kater gleich schwer wirken.'))
+    kB = (100, 180, 955, 885); HkB = 885 - 180
+    W('kalender-B-themen', [smooth_d(kastenB + kastenB[:2])] + [poly_d(t) for t in tabsB] + [kreis(*q) for q in punkteB], FEDER_DP * HkB / MOTIV_T, b=kB)
+    W('kalender-B-mitteilung', [smooth_d(kastenB + kastenB[:2])] + [poly_d(t) for t in tabsB] + [dot_path((q[0], q[1] + (20 if i < 4 else 0)), 0.55 * HkB / MOTIV_M) for i, q in enumerate(punkteB)], FEDER_DP * HkB / MOTIV_M, b=kB)
+    json.dump({'schritte': S}, open('%s/schritte.json' % OUT, 'w'), indent=1, ensure_ascii=False)
+    for s_ in S: print('%-9s %-10s %s' % s_)
+
+main()

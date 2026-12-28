@@ -23,7 +23,7 @@ import {
   type ChatMessage,
   type PickedFile,
 } from '../data/chat';
-import { choosePhoto } from './Form';
+import { choosePhoto } from './PhotoFields';
 
 import { errorText } from '../data/remote';
 import { useChallenge, useStore } from '../data/store';
@@ -31,13 +31,13 @@ import type { User } from '../data/types';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, radius, size, space, text, groundStyle, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
-import { pageHeadDeskTop } from './Screen';
+import { pageHeadDeskTop } from '@kiezcoins/ui/components/SubScreen';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
-import { useGoBack } from '../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { ComposerFrame, ComposerPhoto, ComposerSend, composerInput, useGrowingInput } from './Composer';
 import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
 import { appLook } from '@kiezcoins/ui/theme/look';
-import { HandFrame } from './HandFrame';
+import { HandFrame } from '@kiezcoins/ui/components/HandFrame';
 import { DOUBLE_ENTER, doubleEnterText } from '../lib/doubleEnter';
 
 /**

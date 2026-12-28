@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { KaterCard } from './Content';
+import { KaterCard } from '@kiezcoins/ui/components/Content';
 import { katerFocus, katerLine } from '../data/katerRoutine';
 import { katerTone } from '../data/katerTone';
 import { katerSoundsNow } from '../data/features';

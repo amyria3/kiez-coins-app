@@ -1,7 +1,7 @@
 // Beispieldaten für den Vorführmodus der Web-App (Maria Arkadieff, 26.12.2026: Mockups auf kiezcoins.de/betriebe
 // zeigen die echte App im Telefon, keine Fotos). Das Skript öffnet die Seiten des Beispielcafés „Café Kiezliebe“ mit
 // dessen Sitzung und schreibt jede Antwort von Supabase nach public/vorfuehrung/cafe.json. Im Vorführmodus
-// (src/lib/presentation.ts) antwortet die App aus dieser Datei und schickt nichts an die Datenbank.
+// (packages/daten/lib/presentation.ts) antwortet die App aus dieser Datei und schickt nichts an die Datenbank.
 //
 // Aufruf (nicht in CI, braucht eine angemeldete Sitzung des Beispielkontos):
 //   CI=1 npx expo export -p web --output-dir /tmp/webdist   und die Dateien auf einem Port ausliefern
@@ -29,7 +29,7 @@ mkdirSync(join(ziel, 'bilder'), { recursive: true });
 
 const SCHAUFENSTER = '55c0f060-fbe3-42d0-9b0d-cb1034e49d4b';
 const KONTO = 'ded0524c-df2f-4947-a9df-e7cc8cc93abd';
-// Öffentliche Angaben des Projekts wie in src/lib/supabase.ts
+// Öffentliche Angaben des Projekts wie in packages/daten/lib/supabase.ts
 const APP_SUPABASE = 'https://aqxzxpxrshizlaqyjplw.supabase.co';
 const APIKEY = 'sb_publishable_WqrL7Y7Wm0l9cq4tHQpjAQ_iooAaNe0';
 const KONTO_MAIL = /maria\.arkadieff\+beispielcafe@gmail\.com/g;

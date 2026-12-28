@@ -1,9 +1,9 @@
 import { Platform } from 'react-native';
 
 import { RICH, SHEET_RATIO, sheetMetrics } from '../components/TextSheets';
-import { brandArt } from '../components/icons/brandArt';
-import { tintWordmark } from '../components/icons/Brand';
-import { KATER_RING_INK } from '../components/icons/katerAvatarSvg';
+import { brandArt } from '@kiezcoins/ui/components/icons/brandArt';
+import { tintWordmark } from '@kiezcoins/ui/components/icons/Brand';
+import { KATER_RING_INK } from '@kiezcoins/ui/components/icons/katerAvatarSvg';
 import { color, font } from '@kiezcoins/ui/theme/tokens';
 import { onLookChange } from '@kiezcoins/ui/theme/look';
 

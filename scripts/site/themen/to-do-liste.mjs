@@ -23,7 +23,7 @@ export const vorspann = [
 
 export const abschnitte = [
   {
-    // src/data/reminders.ts (Kopf: einmal an einem Tag, „heute bis 18:00“, „morgen um 9:00“), src/data/stacks.ts
+    // packages/daten/data/reminders.ts (Kopf: einmal an einem Tag, „heute bis 18:00“, „morgen um 9:00“), src/data/stacks.ts
     h: ['Was sie kann', 'What it does'],
     punkte: [
       ['Aufgaben <strong>mit Datum, Uhrzeit oder Frist</strong>, etwa „heute bis 18 Uhr“, oder ganz ohne Datum.', 'Tasks <strong>with a date, time or deadline</strong>, like “today by 6 pm”, or with no date at all.'],
@@ -44,7 +44,7 @@ export const abschnitte = [
     ],
   },
   {
-    // src/data/calendar.ts (iCal-Links, Gerätekalender), src/data/dayAgenda.ts
+    // packages/daten/data/calendar.ts (iCal-Links, Gerätekalender), src/data/dayAgenda.ts
     h: ['Mit Deinem Kalender', 'With your calendar'],
     punkte: [
       ['Verbinde Google Kalender oder jeden anderen Kalender mit iCal-Adresse. Deine Termine stehen dann neben den Aufgaben.', 'Connect Google Calendar or any other calendar with an iCal address. Your events then appear next to your tasks.'],
@@ -60,7 +60,7 @@ export const fragen = [
     a: ['Ja, ohne Werbung und ohne Tracking. Deine Daten liegen auf Servern in der EU.', 'Yes, with no ads and no tracking. Your data is stored on servers in the EU.'],
   },
   {
-    // src/data/reminders.ts: Tabelle reminders auf dem Server
+    // packages/daten/data/reminders.ts: Tabelle reminders auf dem Server
     q: ['Sehe ich meine Aufgaben auf allen Geräten?', 'Do I see my tasks on all my devices?'],
     a: ['Ja. Die Aufgaben liegen in Deinem Konto, nicht nur auf dem Handy. Am Computer öffnest Du sie unter <a href="https://app.kiezcoins.de">app.kiezcoins.de</a>.', 'Yes. Your tasks are stored in your account, not just on your phone. On a computer, open them at <a href="https://app.kiezcoins.de">app.kiezcoins.de</a>.'],
   },

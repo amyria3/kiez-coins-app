@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Explanation, Notice } from '../../components/Content';
-import { SubScreen } from '../../components/Screen';
+import { Explanation, Notice } from '@kiezcoins/ui/components/Content';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useAuth } from '../../data/auth';
 import { rememberConsent } from '../../data/pendingConsent';
 import { t } from '@kiezcoins/sprache/texts';

@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Notice } from '../../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { FeedSign } from '../../../components/GroupCard';
 import { BadgeButton } from '@kiezcoins/ui/components/ListToggle';
-import { SubScreen } from '../../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { PageTabBar } from '../../../components/TabBar';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { useStore } from '../../../data/store';
 import { loadMemberCards, personShell, type MemberCard } from '../../../data/teamCards';
 import { t } from '@kiezcoins/sprache/texts';
 import { feedHref } from '../../../lib/feedLink';
-import { useGoBack } from '../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { themed, color, space } from '@kiezcoins/ui/theme/tokens';
 

@@ -29,10 +29,10 @@ import { t } from '@kiezcoins/sprache/texts';
 import { useFeature } from '../../data/unlock';
 import { themed, space } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, Notice, QuestionHint } from '../Content';
-import { ChoiceRow, RadioGroup, RadioOption, SwitchRow, TextField } from '../Form';
+import { FieldGroup, Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
+import { ChoiceRow, RadioGroup, RadioOption, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { holdInView } from '@kiezcoins/ui/components/Nudge';
-import { SetupSteps } from '../SetupSteps';
+import { SetupSteps } from '@kiezcoins/ui/components/SetupSteps';
 import { PaymentLinksEditor, type PaymentDraft } from './PaymentLinksEditor';
 import { rememberContactVeiled } from './useContactVeiled';
 

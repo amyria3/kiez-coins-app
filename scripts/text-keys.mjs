@@ -11,6 +11,8 @@ export async function collectKeys() {
   const walk = (d) =>
     readdirSync(d).flatMap((n) => {
       const p = join(d, n);
+      // Ordner wie apps/kalender/.expo oder node_modules gehören nicht dazu
+      if (n === 'node_modules' || n.startsWith('.')) return [];
       // .mjs: reine Regeln, die auch die Webseite nutzt (z. B. data/cardActions.mjs mit den Knopfnamen der Visitenkarte)
       return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|mjs)$/.test(n) ? [p] : [];
     });
@@ -36,8 +38,8 @@ export async function collectKeys() {
   const SKIP_CALLS = /(^|\.)(require|push|replace|navigate|dismissTo|from|select|eq|neq|in|rpc|order|getItem|setItem|removeItem|includes|startsWith|endsWith|split|join|test|match|log|warn|error|useFonts|addEventListener|Error)$/;
   const SKIP_ATTRS = /^(style|key|testID|name|icon|variant|mood|status|navigation|tone|accessibilityRole|autoCapitalize|keyboardType|returnKeyType|textContentType|autoComplete|presentation|source|href|contentFit|resizeMode|pathname)$/;
 
-  // Auch die gemeinsamen Pakete (packages/ui, packages/sprache): Ihre Bauteile zeigen Texte der App
-  for (const file of [...walk(join(root, 'src')), ...walk(join(root, 'packages'))].filter((f) => !skipFile(f))) {
+  // Auch die gemeinsamen Pakete (packages/ui, packages/sprache) und weitere Apps (apps/kalender): gleiche Texte, gleiche Übersetzungen
+  for (const file of [...walk(join(root, 'src')), ...walk(join(root, 'packages')), ...walk(join(root, 'apps'))].filter((f) => !skipFile(f))) {
     const where = relative(root, file);
     const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const visit = (n) => {

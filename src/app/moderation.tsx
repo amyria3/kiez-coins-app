@@ -4,15 +4,15 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { QuestionHint } from '../components/Content';
+import { QuestionHint } from '@kiezcoins/ui/components/Content';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
-import { SubScreen } from '../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { formatRelative } from '../data/format';
 import { errorText, loadModerationReports, setReportStatus } from '../data/remote';
 import type { ModerationReport, User } from '../data/types';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { t } from '@kiezcoins/sprache/texts';
-import { useGoBack } from '../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 const reasonLabels: Record<string, string> = {

@@ -3,8 +3,8 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { AskedQuestion, CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice, QuestionHint } from './Content';
-import { StatusRow, SwitchRow, TextField } from './Form';
+import { AskedQuestion, CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
+import { StatusRow, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
 import {
   connectCrosspost,

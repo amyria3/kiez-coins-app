@@ -4,11 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
 import { KaterProfilbild } from './icons/KaterProfilbild';
-import { CHAT_GAP_CHANGE, KATER_AVATAR, KaterCard } from './Content';
+import { CHAT_GAP_CHANGE, KATER_AVATAR, KaterCard } from '@kiezcoins/ui/components/Content';
 import { KaterStage } from './KaterStage';
 import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
-import { NavigationBar } from './NavigationBar';
-import { pageHeadDeskTop } from './Screen';
+import { NavigationBar } from '@kiezcoins/ui/components/NavigationBar';
+import { pageHeadDeskTop } from '@kiezcoins/ui/components/SubScreen';
 import { StageColumn } from '@kiezcoins/ui/components/Stage';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useKater } from './useKater';
@@ -21,7 +21,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { useFeature } from '../data/unlock';
 import { DESKTOP_MENU_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { themed, color, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
-import { useGoBack } from '../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 
 /** Platz für Navigationsleiste, Blase, Eingabezeile, Hinweis und Abstände, wenn man mit dem Kater spricht; seit dem
  *  2026-12-23 ohne die zwei Knöpfe unter dem Kater (zwei Zeilen zu 48 plus Abstände, 128 weniger) */

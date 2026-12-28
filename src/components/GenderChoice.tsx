@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
-import { FieldGroup } from './Content';
-import { RadioOption } from './Form';
+import { FieldGroup } from '@kiezcoins/ui/components/Content';
+import { RadioOption } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
 import { genders } from '../data/format';
 import type { Gender } from '../data/types';

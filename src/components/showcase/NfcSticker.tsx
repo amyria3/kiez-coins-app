@@ -6,8 +6,8 @@ import { t } from '@kiezcoins/sprache/texts';
 import { cancelSticker, openStickerSettings, stickerWritable, writeSticker, type StickerResult } from '../../lib/nfcSticker';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Notice, QuestionHint } from '../Content';
-import { SetupSteps } from '../SetupSteps';
+import { Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
+import { SetupSteps } from '@kiezcoins/ui/components/SetupSteps';
 import { Text } from '@kiezcoins/ui/components/T';
 
 const NFC_QUESTION = 'Wie kommt die Visitenkarte auf einen NFC-Sticker?';

@@ -4,12 +4,13 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, Notice } from '../../../components/Content';
-import { Chip, ChipGroup, choosePhoto, TextField } from '../../../components/Form';
+import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
+import { Chip, ChipGroup, TextField } from '@kiezcoins/ui/components/Form';
+import { choosePhoto } from '../../../components/PhotoFields';
 import { DropRing, useImageDrop } from '../../../components/ImageDrop';
 import { usePhotoCrop } from '../../../components/PhotoCropper';
 import { useNudge } from '@kiezcoins/ui/components/Nudge';
-import { SubScreen } from '../../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { addDays, localDate, parseDate, TIME } from '@kiezcoins/daten/data/reminders';
@@ -19,7 +20,7 @@ import { createEvent, loadEvent, loadShowcase, updateEvent } from '../../../data
 import { useStore } from '../../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../../../data/types';
-import { useGoBack } from '../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';

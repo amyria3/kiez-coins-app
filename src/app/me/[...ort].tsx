@@ -6,13 +6,13 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SectionBlock, SectionLabel } from '../../components/Content';
+import { SectionBlock, SectionLabel } from '@kiezcoins/ui/components/Content';
 import { DesktopAside } from '@kiezcoins/ui/components/DesktopAside';
 import { SectionIndexAside, SectionIndexProvider, useSectionIndex } from '@kiezcoins/ui/components/SectionIndex';
-import { PageHead, pageHeadDeskTop } from '../../components/Screen';
+import { PageHead, pageHeadDeskTop } from '@kiezcoins/ui/components/SubScreen';
 import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
 import { NudgeScrollProvider, useNudgeScroll } from '@kiezcoins/ui/components/Nudge';
-import { Cat, CrownIcon } from '../../components/icons/Brand';
+import { Cat, CrownIcon } from '@kiezcoins/ui/components/icons/Brand';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Segments } from '../../components/FeedHeader';
@@ -30,7 +30,7 @@ import { usePageGutter, useColumnGap, useDesktop, FEED_INSET } from '@kiezcoins/
 import { useLook, appLook } from '@kiezcoins/ui/theme/look';
 import { ShipWaves } from '../../components/ShipWaves';
 import { getLanguage, t } from '@kiezcoins/sprache/texts';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { FinanceOverview } from '../../components/FinanceOverview';
 import { groupFeedHref } from '../../lib/feedLink';
 import { findGroup, groupSegment, placeParts, readPlace, sameParts } from '../../lib/appPlace';

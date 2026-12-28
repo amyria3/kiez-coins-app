@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { errorText } from '../../data/remote/mapping';
+import { errorText } from '@kiezcoins/daten/lib/errors';
 import {
   addStickers,
   COLLECTION_NAME_MAX,
@@ -23,9 +23,9 @@ import { useFeature } from '../../data/unlock';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { AddSlot } from '../AddSlot';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Explanation, Notice } from '../Content';
+import { Explanation, Notice } from '@kiezcoins/ui/components/Content';
 import { Dialog } from '@kiezcoins/ui/components/Dialog';
-import { TextField } from '../Form';
+import { TextField } from '@kiezcoins/ui/components/Form';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
 

@@ -3,12 +3,12 @@ import { useRouter, type Href } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { HandFrame } from '../../components/HandFrame';
+import { HandFrame } from '@kiezcoins/ui/components/HandFrame';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import type { IconName } from '@kiezcoins/ui/components/icons/svgs';
-import { KaterCard } from '../../components/Content';
-import { PageHead, SubScreen } from '../../components/Screen';
+import { KaterCard } from '@kiezcoins/ui/components/Content';
+import { PageHead, SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
 import { useCrosspostEnabled } from '../../data/crosspost';
@@ -18,7 +18,7 @@ import { useStore } from '../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
 import { TOUR_OFFER_DELAY_MS, TOUR_OFFER_KEY } from '../../data/tour';
 import { feedHref } from '../../lib/feedLink';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 

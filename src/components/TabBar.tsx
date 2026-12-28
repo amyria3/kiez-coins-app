@@ -8,7 +8,7 @@ import { useFrontSpace } from '@kiezcoins/ui/theme/signal';
 import { themed, color, markerShape, navBar, radius, size, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 
 import { Icon, type IconName } from '@kiezcoins/ui/components/icons/Icon';
-import { FancyFill } from './FancyFill';
+import { FancyFill } from '@kiezcoins/ui/components/FancyFill';
 import { Text } from '@kiezcoins/ui/components/T';
 import { UnreadBadge } from '@kiezcoins/ui/components/UnreadBadge';
 import { useKeyboardHeight } from '@kiezcoins/ui/components/Keyboard';

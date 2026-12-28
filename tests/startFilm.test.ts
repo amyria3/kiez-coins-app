@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { localDay, startFilmDue } from '../src/data/startFilmDay';
+import { localDay, startFilmDue } from '../packages/ui/lib/startFilmDay';
 
 describe('Startfilm einmal am Tag', () => {
   it('läuft beim ersten Start überhaupt', () => {
