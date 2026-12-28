@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { groupEntryMenu } from '../../data/actions';
 import { answerOf, doneBy, doneOn, entryKind, isUndatedEntry, peopleInOrder, type BusySlot, type GroupEntry, type GroupPerson } from '../../data/groupEntryDates';
 import { whenText } from '../../data/katerRoutine';
-import { capitalize } from '../../data/reminderDates';
+import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { errorText } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { t } from '@kiezcoins/sprache/texts';

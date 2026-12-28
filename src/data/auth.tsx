@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Alert, Platform } from 'react-native';
 import type { AuthError, Session } from '@supabase/supabase-js';
 
-import { refreshStoredSession, supabase } from '../lib/supabase';
+import { refreshStoredSession, supabase } from '@kiezcoins/daten/lib/supabase';
 import { rememberKnownEmail } from '../lib/knownEmails';
 import { MAX_ACCOUNTS, readAccounts, removeAccount, subscribeAccounts, upsertAccount, type StoredAccount } from '../lib/accountVault';
 import { leavePushOnThisDevice } from './push';

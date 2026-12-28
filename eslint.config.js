@@ -98,4 +98,11 @@ module.exports = defineConfig([
       ],
     },
   },
+{
+    // Paket `daten` (Maria, 28.12.2026): darf die Datenbank, aber nie etwas aus einer App.
+    files: ['packages/daten/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{ group: ['**/src/**'], message: 'Pakete importieren nichts aus einer App.' }] }],
+    },
+  },
 ]);

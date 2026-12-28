@@ -26,7 +26,7 @@ import { SHEET_EDITOR_MAX_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { MAX_SHEETS, PAGES_PER_POST, endsPart, firstSentence, partOf, sentenceCut, splitParts } from '../data/textParts';
 import { Text } from '@kiezcoins/ui/components/T';
 import { t } from '@kiezcoins/sprache/texts';
-import { openLink } from '../lib/places';
+import { openLink } from '@kiezcoins/daten/lib/places';
 import type { TextSeries, User } from '../data/types';
 import { activeMention, insertMention, mentionSuggestions } from '../lib/mentions';
 import { MentionSuggestions, MentionText, useMentionCandidates } from './Mentions';

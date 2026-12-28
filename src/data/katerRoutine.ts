@@ -1,5 +1,5 @@
 import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
-import { addDays, capitalize, dueToday, END_OF_DAY, goalOf, isOverdue, isoWeekday, isRelaxed, isUndated, localDate, type Reminder } from './reminders';
+import { addDays, capitalize, dueToday, END_OF_DAY, goalOf, isOverdue, isoWeekday, isRelaxed, isUndated, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
 
 /**
  * Was der Kater zu einer Erinnerung sagt (Daria, 2026-11-10): lustig wie bei Duolingo, nicht zu sachlich.

@@ -28,7 +28,7 @@ import {
   updateLinkedCalendar,
   type DeviceCalendar,
   type LinkedCalendar,
-} from '../data/calendar';
+} from '@kiezcoins/daten/data/calendar';
 import { showHiddenEvents, useHiddenEvents } from '../data/hiddenEvents';
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';

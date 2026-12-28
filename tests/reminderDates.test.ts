@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { describe, it, test } from 'node:test';
 
-import { addDays, canPostpone, canSkip, dayState, outOfReachOf, capitalize, dueAt, dueToday, goalOf, isOverdue, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../src/data/reminderDates';
-import type { Reminder } from '../src/data/reminders';
+import { addDays, canPostpone, canSkip, dayState, outOfReachOf, capitalize, dueAt, dueToday, goalOf, isOverdue, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../packages/daten/data/reminderDates';
+import type { Reminder } from '../packages/daten/data/reminders';
 import { titleFit } from '../src/components/routine/constants';
 
 // Mittwoch, 2026-11-18, 10:00 Ortszeit

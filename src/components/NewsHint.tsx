@@ -9,7 +9,7 @@ import { useAuth } from '../data/auth';
 import { newsFresh, olderThan } from '../data/newsLogic';
 import { useStore } from '../data/store';
 import { t } from '@kiezcoins/sprache/texts';
-import { supabase } from '../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { FloatingConversation, type ConversationItem } from './FloatingConversation';
 import { useHintTurn } from '../data/hintTurn';
 

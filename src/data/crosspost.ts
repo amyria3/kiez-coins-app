@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 
-import { supabase } from '../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { useFeature } from './unlock';
 import { loadCrosspostLook } from './crosspostLook';

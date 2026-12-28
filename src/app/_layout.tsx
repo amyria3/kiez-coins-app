@@ -1,5 +1,5 @@
 // Vorführmodus zuerst: legt vor allen anderen Modulen fest, ob die App ihren Speicher im Arbeitsspeicher hält
-import { PRESENTATION } from '../lib/presentation';
+import { PRESENTATION } from '@kiezcoins/daten/lib/presentation';
 import { DesktopFrame } from '../components/DesktopNav';
 import { useEffect, useRef, useState } from 'react';
 import { Appearance, AppState, Platform, StyleSheet, View } from 'react-native';

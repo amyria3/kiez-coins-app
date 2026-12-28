@@ -3,10 +3,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 
-import { eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
+import { eventDate, eventTime, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import { useKaterChat } from '../../data/katerKi';
 import { weekdayShort } from '../../data/katerRoutine';
-import { addDays, capitalize, dayState, END_OF_DAY, isOverdue, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
+import { addDays, capitalize, dayState, END_OF_DAY, isOverdue, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '@kiezcoins/daten/data/reminders';
 import { CALENDAR_TOP, calendarLevelBy, getCalendarLevel, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineData, useRoutineDay, type CalendarLevel } from '../../data/routineView';
 import { doneOn, isUndatedEntry, occursOn, type GroupEntry } from '../../data/groupEntryDates';
 import { localeTag, t } from '@kiezcoins/sprache/texts';

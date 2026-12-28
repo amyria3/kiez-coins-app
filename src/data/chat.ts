@@ -3,7 +3,7 @@
 // Neue Nachrichten kommen über Supabase Realtime; die Zahl ungelesener Nachrichten teilen sich Tab-Leiste und Liste.
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { supabase } from '../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { loadFriends, type FriendLists } from './remote';
 import { toJpeg } from './remote/write';
 import { localeTag, t } from '@kiezcoins/sprache/texts';

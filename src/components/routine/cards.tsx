@@ -3,12 +3,12 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState, type Rea
 import { Alert, Animated, Easing, Linking, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { calCancelUrl, canCancel, minutesUntil, shortNoticeKind } from '../../data/calBooking';
-import { addToMyCalendar, eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
+import { calCancelUrl, canCancel, minutesUntil, shortNoticeKind } from '@kiezcoins/daten/data/calBooking';
+import { addToMyCalendar, eventDate, eventTime, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import { hideEvent } from '../../data/hiddenEvents';
 import { dayName, goalText, katerLine, weekdayShort, whenText } from '../../data/katerRoutine';
-import { canPostpone, canSkip, capitalize, goalOf, isOnce, isOverdue, loadReminderWeek, outOfReachOf, plannedGoalOf, type Reminder } from '../../data/reminders';
-import { weekBreakdown, type WeekDayState } from '../../data/reminderDates';
+import { canPostpone, canSkip, capitalize, goalOf, isOnce, isOverdue, loadReminderWeek, outOfReachOf, plannedGoalOf, type Reminder } from '@kiezcoins/daten/data/reminders';
+import { weekBreakdown, type WeekDayState } from '@kiezcoins/daten/data/reminderDates';
 import { getExpandedCard, setExpandedCard, useExpandedCard } from '../../data/routineView';
 import { asSingleEvent, eventWhen, saveEvent } from '../../data/showcase';
 import { t, useTexts } from '@kiezcoins/sprache/texts';
@@ -19,7 +19,7 @@ import { appLook } from '@kiezcoins/ui/theme/look';
 import { Icon, type IconName } from '@kiezcoins/ui/components/icons/Icon';
 import { ClampText, FullCard } from '@kiezcoins/ui/components/ClampText';
 import { ReminderExtrasRow } from '../ReminderExtras';
-import { openLink } from '../../lib/places';
+import { openLink } from '@kiezcoins/daten/lib/places';
 import { CalendarDetail, CalendarPreview, calendarWhen, hasCalendarDetail } from './calendarDetail';
 import { KaterCircle, LinkedText } from '../Content';
 import { ManageButton, resolveActions } from '../ActionMenu';

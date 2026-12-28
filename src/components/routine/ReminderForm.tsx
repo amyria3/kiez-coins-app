@@ -12,7 +12,7 @@ import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './T
 import { RemindChoice } from './RemindChoice';
 import { useStore } from '../../data/store';
 import { WEEKDAYS, weekdayShort } from '../../data/katerRoutine';
-import { addDays, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '../../data/reminders';
+import { addDays, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '@kiezcoins/daten/data/reminders';
 import { loadStacks, type Stack } from '../../data/stacks';
 import { useDayAgendaText } from './dayAgendaText';
 import { useReduceMotion } from './shared';

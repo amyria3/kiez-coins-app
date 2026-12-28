@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { eventDate, type CalendarEvent } from './calendar';
-import { localDate } from './reminders';
+import { eventDate, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
+import { localDate } from '@kiezcoins/daten/data/reminders';
 
 /**
  * Importierte Termine einzeln ausblenden (Daria, 2026-11-14): Tippen auf die Karte › „Ausblenden“ oder nach links

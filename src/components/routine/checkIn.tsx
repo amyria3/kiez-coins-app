@@ -21,7 +21,7 @@ import {
   type Mood,
   type OpenAppointment,
   type Reminder,
-} from '../../data/reminders';
+} from '@kiezcoins/daten/data/reminders';
 import { bumpRoutine, useRoutineVersion } from '../../data/routineView';
 import { t } from '@kiezcoins/sprache/texts';
 import { katerSoundsNow } from '../../data/features';

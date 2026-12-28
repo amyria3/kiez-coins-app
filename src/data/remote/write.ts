@@ -1,7 +1,7 @@
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { Image } from 'react-native';
 import { PHOTO_CAPTION_MAX } from '../captions';
-import { supabase } from '../../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 
 import { bountyFits } from '../coins';
 import { t } from '@kiezcoins/sprache/texts';

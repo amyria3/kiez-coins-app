@@ -5,7 +5,7 @@ import * as Clipboard from 'expo-clipboard';
 import { inviteLink, inviteMessage, MAX_MEMBERS } from '../data/groups';
 import type { Group } from '../data/types';
 import { t } from '@kiezcoins/sprache/texts';
-import { shareText } from '../lib/share';
+import { shareText } from '@kiezcoins/daten/lib/share';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { Fan, type FanPanel } from '@kiezcoins/ui/components/Fan';
 import { CopyField } from './Form';

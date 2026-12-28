@@ -15,7 +15,7 @@ import { letzteGrenzeText } from '../../data/grenze';
 import { contactCardForViewer, showcaseVcard } from '../../data/vcard.mjs';
 import { contactFileName, contactVcard } from '../../lib/contactCard';
 import { saveVcard } from '../../lib/saveVcard';
-import { copyText, shareLink } from '../../lib/share';
+import { copyText, shareLink } from '@kiezcoins/daten/lib/share';
 import { shareVcard } from '../../lib/shareVcard';
 import { themed, color, space, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { usePageGutter } from '@kiezcoins/ui/theme/layout';

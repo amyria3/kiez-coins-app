@@ -8,7 +8,7 @@ import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit'
 import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { useColumnGap } from '@kiezcoins/ui/theme/layout';
 import { isRtl, t as translate, useTexts } from '@kiezcoins/sprache/texts';
-import { openLink } from '../lib/places';
+import { openLink } from '@kiezcoins/daten/lib/places';
 import { type CatMood } from './icons/Brand';
 import { Icon, type IconName } from '@kiezcoins/ui/components/icons/Icon';
 import Svg, { Path, Rect, SvgXml } from 'react-native-svg';

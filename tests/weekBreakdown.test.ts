@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { weekBreakdown } from '../src/data/reminderDates';
+import { weekBreakdown } from '../packages/daten/data/reminderDates';
 
 // Samstag, 28.11.2026; die Woche beginnt am Montag, 23.11.
 const now = new Date(2026, 10, 28, 11, 0);

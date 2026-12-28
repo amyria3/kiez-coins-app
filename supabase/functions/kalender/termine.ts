@@ -17,7 +17,7 @@ import {
   visibilityOf,
   webUrl,
   type EventDetails,
-} from '../../../src/data/calendarDetails.ts';
+} from '../../../packages/daten/data/calendarDetails.ts';
 
 const MAX_OCCURRENCES = 500;
 

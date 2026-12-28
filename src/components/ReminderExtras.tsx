@@ -7,7 +7,7 @@ import { ClampText } from '@kiezcoins/ui/components/ClampText';
 import { Text } from '@kiezcoins/ui/components/T';
 import { PlaceField } from './PlaceField';
 import { t } from '@kiezcoins/sprache/texts';
-import { callPhone, openInMaps, openLink, shortLinkText } from '../lib/places';
+import { callPhone, openInMaps, openLink, shortLinkText } from '@kiezcoins/daten/lib/places';
 import { themed, space, text } from '@kiezcoins/ui/theme/tokens';
 
 export type Extras = { place: string; phone: string; link: string };

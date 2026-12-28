@@ -8,7 +8,7 @@ import { TextField } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
 import { useAuth } from '../../data/auth';
 import { loadOwnProfile } from '../../data/remote';
-import { supabase } from '../../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { useStore } from '../../data/store';
 import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { t } from '@kiezcoins/sprache/texts';

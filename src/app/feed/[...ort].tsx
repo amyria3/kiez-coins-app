@@ -8,7 +8,7 @@ import { DayHeadExtra } from '../../components/routine/stack';
 import { FloatingPill } from '@kiezcoins/ui/components/FloatingPill';
 import { useCrosspostEnabled } from '../../data/crosspost';
 import { RoutineContent } from '../../components/RoutineContent';
-import { clearRoutinePost } from '../../data/reminders';
+import { clearRoutinePost } from '@kiezcoins/daten/data/reminders';
 import { clearShowcasePost, peekShowcasePost, SEARCH_MIN, searchShowcases, type ShowcaseHit } from '../../data/showcase';
 import { useFeature } from '../../data/unlock';
 import { SEARCH_FIELD_CHROME, SearchField } from '../../components/SearchField';

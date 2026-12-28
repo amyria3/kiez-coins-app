@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { eventTime, type CalendarEvent } from '../../data/calendar';
+import { eventTime, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import { fileSize } from '../../data/chat';
-import type { EventPerson, EventRecurrence } from '../../data/calendarDetails';
-import { personKey } from '../../data/calendarDetails';
+import type { EventPerson, EventRecurrence } from '@kiezcoins/daten/data/calendarDetails';
+import { personKey } from '@kiezcoins/daten/data/calendarDetails';
 import { formatDateLong } from '../../data/format';
 import { dayName, weekdayLong } from '../../data/katerRoutine';
-import { addDays, localDate } from '../../data/reminders';
+import { addDays, localDate } from '@kiezcoins/daten/data/reminders';
 import { t } from '@kiezcoins/sprache/texts';
-import { openLink } from '../../lib/places';
+import { openLink } from '@kiezcoins/daten/lib/places';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { ClampText } from '@kiezcoins/ui/components/ClampText';
 import { LinkedText } from '../Content';

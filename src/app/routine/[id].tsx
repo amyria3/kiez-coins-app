@@ -9,7 +9,7 @@ import { NavigationBar } from '../../components/NavigationBar';
 import { Notice } from '../../components/Content';
 import { AUTO_CHECK_MS, clearAutoCheck, isAutoCheckArmed } from '../../data/autoCheck';
 import { katerSoundsNow } from '../../data/features';
-import { capitalize, dueToday, finishStartedPost, goalOf, loadReminders, markReminderDone, setRoutinePost, type Reminder } from '../../data/reminders';
+import { capitalize, dueToday, finishStartedPost, goalOf, loadReminders, markReminderDone, setRoutinePost, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { playKaterSound, REPLY_DELAY_MS } from '../../lib/katerSound';
 import { bumpRoutine } from '../../data/routineView';
 import { t } from '@kiezcoins/sprache/texts';

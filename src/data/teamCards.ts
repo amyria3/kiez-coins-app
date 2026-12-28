@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { openCardLink, withDevice } from './cardLink';
 import { cleanCardKey, showsMoreThan } from './cardOnly.mjs';
 import { errorText, photoUrl, signPhotos, uploadPhoto } from './remote';

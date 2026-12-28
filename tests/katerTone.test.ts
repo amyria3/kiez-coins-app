@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import type { Reminder } from '../src/data/reminders';
+import type { Reminder } from '../packages/daten/data/reminders';
 import { katerTone } from '../src/data/katerTone';
 
 // Freitag, 20.11.2026, 10 Uhr: nur noch drei Tage in der Woche

@@ -1,7 +1,7 @@
 import { Alert, Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { shareFilesWeb } from './share';
+import { shareFilesWeb } from '@kiezcoins/daten/lib/share';
 import { t } from '@kiezcoins/sprache/texts';
 
 /**
