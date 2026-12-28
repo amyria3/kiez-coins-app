@@ -127,6 +127,9 @@ export const styles = themed(() => StyleSheet.create({
     paddingTop: space[16],
   },
   more: { marginLeft: 'auto' },
+  // Pfeil zum Aufklappen vor „•••“, mit Luft, damit beide Ziele getrennt bleiben
+  expandArrow: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', marginRight: space[8] },
+  expandPressed: { opacity: 0.6 },
   // Im Browser markiert Ziehen mit der Maus sonst den Text, und die Karte bleibt stehen
   swipe: { flex: 1, userSelect: 'none' },
   // Angehoben liegt die Karte über den anderen
