@@ -1637,5 +1637,12 @@
   "Anmeldecode per Mail": "رمز تسجيل الدخول عبر البريد",
   "Adresse, Mail und Telefon verschwommen zeigen": "إظهار العنوان والبريد والهاتف بشكل ضبابي",
   "Auf Deiner Seite und Deiner Digitalen Visitenkarte stehen sie verschwommen da. Ein Tipp zeigt und kopiert sie. So lesen Programme, die Kontaktdaten sammeln, sie nicht so leicht mit.": "تظهر على صفحتك وبطاقة عملك الرقمية بشكل ضبابي. لمسة واحدة تُظهرها وتنسخها. هكذا يصعب على البرامج التي تجمع بيانات الاتصال قراءتها.",
-  "Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.": "العنوان والبريد والهاتف واضحة للقراءة، كما هو معتاد لدى المتاجر."
+  "Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.": "العنوان والبريد والهاتف واضحة للقراءة، كما هو معتاد لدى المتاجر.",
+  "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Mails senden.": "يمكنك إرسال الرسائل الإلكترونية مجددًا {n, plural, one {بعد دقيقة} other {بعد # دقائق}}.",
+  "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Nachrichten senden.": "يمكنك إرسال الرسائل مجددًا {n, plural, one {بعد دقيقة} other {بعد # دقائق}}.",
+  "Du kannst Dich {n, plural, one {in einer Minute} other {in # Minuten}} wieder anmelden.": "يمكنك تسجيل الدخول مجددًا {n, plural, one {بعد دقيقة} other {بعد # دقائق}}.",
+  "Du kannst es {n, plural, one {in einer Minute} other {in # Minuten}} wieder versuchen.": "يمكنك المحاولة مجددًا {n, plural, one {بعد دقيقة} other {بعد # دقائق}}.",
+  "Du kannst mir {n, plural, one {in einer Minute} other {in # Minuten}} wieder schreiben.": "يمكنك الكتابة لي مجددًا {n, plural, one {بعد دقيقة} other {بعد # دقائق}}.",
+  "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Videos hochladen.": "يمكنك رفع الفيديوهات مجددًا {n, plural, one {بعد دقيقة} other {بعد # دقائق}}.",
+  "Du kannst das Video {n, plural, one {in einer Minute} other {in # Minuten}} wieder abspielen.": "يمكنك تشغيل الفيديو مجددًا {n, plural, one {بعد دقيقة} other {بعد # دقائق}}."
 }
