@@ -8,10 +8,25 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#EDEBE2",
     "owner": "kiezcoins",
-    "ios": { "bundleIdentifier": "de.kiezcoins.calendar", "supportsTablet": true },
-    "android": { "package": "de.kiezcoins.calendar" },
-    "web": { "output": "single", "name": "KiezCoins Kalender", "shortName": "Kalender" },
-    "plugins": ["expo-router", "expo-font"],
-    "experiments": { "typedRoutes": false }
+    "ios": {
+      "bundleIdentifier": "de.kiezcoins.calendar",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "de.kiezcoins.calendar"
+    },
+    "web": {
+      "output": "single",
+      "name": "KiezCoins Kalender",
+      "shortName": "Kalender"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": false,
+      "baseUrl": "/kalender"
+    }
   }
 }

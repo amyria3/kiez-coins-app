@@ -70,14 +70,19 @@ const isShade = (v: unknown): v is Shade => v === 'hell' || v === 'dunkel' || v 
 const DEFAULT_SHADE: Shade = 'dunkel';
 
 function readShade(): Shade {
+  return savedShade() ?? DEFAULT_SHADE;
+}
+
+/** Gespeicherte Wahl oder Link `?erscheinung=`; ohne beides undefined */
+function savedShade(): Shade | undefined {
   if (Platform.OS !== 'web') {
     try {
       const saved = SecureStore.getItem(SHADE_KEY);
       if (isShade(saved)) return saved;
     } catch {}
-    return DEFAULT_SHADE;
+    return undefined;
   }
-  if (typeof window === 'undefined') return DEFAULT_SHADE;
+  if (typeof window === 'undefined') return undefined;
   try {
     const fromLink = new URLSearchParams(window.location.search).get('erscheinung');
     if (isShade(fromLink)) {
@@ -87,7 +92,15 @@ function readShade(): Shade {
     const saved = window.localStorage.getItem(SHADE_KEY);
     if (isShade(saved)) return saved;
   } catch {}
-  return DEFAULT_SHADE;
+  return undefined;
+}
+
+/**
+ * Eigene Voreinstellung einer App, solange niemand gewählt hat; speichert nichts. Der Kalender startet hell wie seine
+ * Entwürfe (Blatt F, Maria 2026-12-28), KiezCoins bleibt bei `DEFAULT_SHADE`.
+ */
+export function preferShade(next: Shade) {
+  if (savedShade() === undefined && appLook.shade !== next) apply(derive(appLook.look, next));
 }
 
 /** Auswahl unter Dein Konto › Look, nur für Kiez */

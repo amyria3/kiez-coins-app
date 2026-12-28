@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation } from '@kiezcoins/ui/components/Content';
 import { TextField } from '@kiezcoins/ui/components/Form';
-import { LegalLinks } from '../../components/LegalLinks';
+import { LegalLinks } from '@kiezcoins/ui/components/LegalLinks';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useAuth } from '../../data/auth';
 import { MIN_PASSWORD } from '@kiezcoins/daten/lib/signIn';
