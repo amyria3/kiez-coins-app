@@ -373,9 +373,11 @@ function KiezPost({
           </Text>
         </Pressable>
       ) : null}
-      {lockedRiddle ? <RiddleAnswer challengeId={challenge.id} style={[styles.textBlock, framed && styles.textFlush]} /> : null}
+      {/* Feld und Blase sind Kästen: Sie stehen an der Kante der Karte, nicht 4 eingerückt wie Text (UX_UI_Regeln
+          „Ausrichten“, ein Feld zählt ab seinem Rand; Maria, 2026-12-28: „rechts nicht aligned“) */}
+      {lockedRiddle ? <RiddleAnswer challengeId={challenge.id} style={[styles.textBlock, styles.textFlush]} /> : null}
       {riddleSheet?.reward ? (
-        <RiddleRewardComment reward={riddleSheet.reward} authorId={challenge.authorId} style={[styles.textBlock, framed && styles.textFlush]} />
+        <RiddleRewardComment reward={riddleSheet.reward} authorId={challenge.authorId} style={[styles.textBlock, styles.textFlush]} />
       ) : null}
       {body && !textPages && !riddleSheet?.image ? (
         <Pressable onPress={onPress} style={[styles.textBlock, framed && styles.textFlush, inCard && styles.textBelowCard]}>

@@ -1118,7 +1118,10 @@ const styles = themed(() => StyleSheet.create({
   noticeClose: { marginVertical: -10, marginRight: -10, marginLeft: -4 },
   noticeWithAction: { flexShrink: 1, gap: space[2] },
   // Mit Inhalt (Belohnung) nimmt die Blase die ganze Zeile, sonst hätte das Blatt darin keine Breite
-  noticeFull: { flexGrow: 1 },
+  // Blase mit Inhalt darunter (Belohnung eines Rätsels) füllt die Zeile bis zur Kante der Spalte. Die 88 % gelten
+  // nur für Blasen, die sich nach ihrem Text richten; sonst endet sie vor der Kante, an der Kopfzeile und Feld darüber
+  // und darunter enden (Maria, 2026-12-28: „rechts nicht aligned“)
+  noticeFull: { flexGrow: 1, maxWidth: '100%' },
   noticeWithContent: { flexShrink: 1, flexGrow: 1, gap: space[8] },
   noticeAction: { textDecorationLine: 'underline' },
   noticeLinkRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },

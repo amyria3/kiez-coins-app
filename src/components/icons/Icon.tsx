@@ -82,4 +82,20 @@ export const Icon = memo(function Icon({ name, color = themeColor.text.primary, 
   return svg;
 });
 
+/**
+ * Breite, die `Icon` im aktiven Look einnimmt, in pt. Für Knöpfe am Rand einer Spalte: Dort zählt das Icon, nicht die
+ * Druckfläche (UX_UI_Regeln „Knöpfe ohne Hover“), der Knopf rückt um die Luft daneben über die Kante.
+ */
+export function iconWidth(name: IconName, size?: number): number {
+  if (appLook.isMono && lineSvgs[name]) return Math.round((size ?? 20) * LINE_SCALE);
+  const icon = iconSvgs[name];
+  const drawn = appLook.isKlartext ? klartextSvgs[name] : undefined;
+  const scale = (name === 'camera' ? CAMERA_SCALE : ICON_SCALE) * (OPTICAL[name] ?? 1);
+  if (drawn) {
+    const h = Math.round((size ?? icon.height) * scale * (GLYPHS.has(name) ? GLYPH_TIGHT : 1));
+    return (drawn.width / drawn.height) * h + 2 * ICON_AIR;
+  }
+  return (icon.width / icon.height) * Math.round((size ?? icon.height) * scale);
+}
+
 export type { IconName };
