@@ -184,7 +184,7 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
           scroller.current?.scrollToEnd({ animated: false });
         }}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.content, history && styles.contentHistory, { paddingHorizontal: gutter, paddingBottom: insets.bottom + space[24] }]}>
+        contentContainerStyle={[styles.content, desktop && embedded && styles.contentDesk, history && styles.contentHistory, { paddingHorizontal: gutter, paddingBottom: insets.bottom + space[24] }]}>
         <StageColumn gap={space[24]} style={desktop && styles.deskColumn}>
         {hidden ? null : (
           // Schrumpft von oben her: Höhe und Maßstab laufen zusammen, die Oberkante bleibt stehen
@@ -206,7 +206,7 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
                 setStageW(w);
                 if (!history) setRestW(w);
               }}
-              style={{ transform: [{ translateY: shrink.interpolate({ inputRange: [0, 1], outputRange: [-stageH / 2, 0] }) }, { scale: shrink }] }}
+              style={[styles.stageAir, { transform: [{ translateY: shrink.interpolate({ inputRange: [0, 1], outputRange: [-stageH / 2, 0] }) }, { scale: shrink }] }]}
             >
               <KaterStage
                 width={stageWidth}
@@ -248,9 +248,15 @@ const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   // Bühne: Rand aus `usePageGutter()`, Breite und Achse gibt `StageColumn` (Flex-Regel, Daria, 2026-12-03)
   // Oben Luft, damit die schräg gezeichnete Sprechblase bei langen Antworten nicht am Rand abgeschnitten wird
-  content: { flexGrow: 1, justifyContent: 'center', paddingTop: space[16] },
+  content: { flexGrow: 1, justifyContent: 'center', paddingTop: space[8] },
+  // Am Desktop steht der Kater gleich unter dem Kopf, nicht mittig in der Höhe (Maria Arkadieff, 2026-12-28: „nicht
+  // so viel Abstand zum header“)
+  contentDesk: { justifyContent: 'flex-start' },
   fill: { flex: 1 },
+  // Kappt den Kater beim Schrumpfen. Die Luft oben liegt innen, sonst schneidet die Kante die schräg gezeichnete
+  // Sprechblase ab (Maria Arkadieff, 2026-12-28: Ecke oben rechts an „Moin!“ fehlte)
   stageBox: { alignSelf: 'stretch', alignItems: 'center', overflow: 'hidden' },
+  stageAir: { paddingTop: space[8] },
   // Mit Verlauf beginnt die Seite oben und rollt ans Ende wie jeder Chat
   contentHistory: { justifyContent: 'flex-end' },
   waiting: { marginTop: CHAT_GAP_CHANGE },
