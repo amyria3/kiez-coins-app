@@ -100,7 +100,7 @@ export function GroupEntryCard({
       head={<CardHead lead={<GroupFaces groupId={e.groupId} ring={bg} />} stack={e.groupName} meta={isUndatedEntry(e) ? t('Irgendwann') : whenText({ onDate: day, atTime: e.atTime, untilTime: e.untilTime })} title={capitalize(e.want)} struck={!answers && done} />}
     >
       <ReminderExtrasRow place={e.place} phone={e.phone} link={e.link} ink={color.routine.ink} />
-      {!open && e.people.length ? <PeopleLine people={e.people} me={me} ring={bg} /> : null}
+      {!open && e.people.length ? <PeopleLine people={e.people} me={me} /> : null}
       {open ? <GroupEntryDetail entry={e} me={me} /> : null}
       <View style={cardStyles.actions}>
         {answers ? (
@@ -128,14 +128,15 @@ export function GroupEntryCard({
   );
 }
 
-/** Zugeklappt: kleine Profilbilder der Personen, die dabei sind, mit Namen dahinter */
-function PeopleLine({ people, me, ring }: { people: GroupPerson[]; me?: string; ring: string }) {
-  const { users } = useStore();
+/**
+ * Zugeklappt: die Namen der Personen, die dabei sind. Ohne Profilkreise, die stehen schon im Kopf (Maria, 2026-12-28,
+ * Pin auf „Tom, Du“: „Die Kreise hier nicht nochmal zeigen“).
+ */
+function PeopleLine({ people, me }: { people: GroupPerson[]; me?: string }) {
   const shown = peopleInOrder(people.filter((p) => p.answer !== 'no'), me);
   if (!shown.length) return null;
   return (
     <View style={styles.people}>
-      <Faces users={shown.map((p) => userOf(users, p))} ring={ring} />
       <ClampText noTranslate style={cardStyles.sub} lines={1}>
         {shown.map((p) => (p.userId === me ? t('Du') : p.name)).join(', ')}
       </ClampText>
@@ -146,7 +147,7 @@ function PeopleLine({ people, me, ring }: { people: GroupPerson[]; me?: string; 
 /**
  * Vor dem Gruppennamen im Kopf: die Profilkreise der Mitglieder, damit man sieht, aus welcher Gruppe die Karte kommt
  * (Maria, 2026-12-28, Karte „Wie soll eine Gruppenkarte zeigen, aus welcher Gruppe sie kommt?“: „Profilkreise der
- * Gruppe“). Bei Terminen stehen damit zwei Reihen Kreise, oben die Gruppe, unten wer dabei ist.
+ * Gruppe“). Wer dabei ist, steht darunter nur als Namen.
  */
 function GroupFaces({ groupId, ring }: { groupId: string; ring: string }) {
   const { groups, users } = useStore();
@@ -155,13 +156,17 @@ function GroupFaces({ groupId, ring }: { groupId: string; ring: string }) {
   return <Faces users={members.map((m) => users.find((u) => u.id === m.userId) ?? { id: m.userId, name: '', firstName: '' })} ring={ring} />;
 }
 
-/** Bis zu vier kleine Profilkreise, überlappend */
+/**
+ * Bis zu vier kleine Profilkreise, überlappend, je mit Ring in der Kartenfarbe wie die Gesichter im Kopf des
+ * Gruppenfeeds (GroupBar): So bleibt jeder Kreis und seine Initiale lesbar (Maria, 2026-12-28, Pin auf die Kreise im
+ * Kopf: „deine Entwürfe sahen an dieser Stelle ein bisschen anders aus“).
+ */
 function Faces({ users, ring }: { users: User[]; ring: string }) {
   return (
     <View style={styles.faces}>
       {users.slice(0, 4).map((u, i) => (
-        <View key={u.id} style={i ? styles.faceOverlap : undefined}>
-          <Avatar user={u} diameter={22} badge={false} ringColor={ring} />
+        <View key={u.id} style={[styles.face, { borderColor: ring }, i > 0 && styles.faceOverlap]}>
+          <Avatar user={u} diameter={22} badge={false} />
         </View>
       ))}
     </View>
@@ -226,7 +231,8 @@ const styles = themed(() =>
   StyleSheet.create({
     people: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
     faces: { flexDirection: 'row' },
-    faceOverlap: { marginLeft: -6 },
+    face: { borderRadius: 999, borderWidth: 2 },
+    faceOverlap: { marginLeft: -8 },
     block: { gap: space[8] },
     person: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
     flex: { flex: 1 },
