@@ -457,6 +457,9 @@ export const groupActions = {
   /** Stufe der Gruppe (Migration 20261202000600) */
   setVisibility: (groupId: string, visibility: GroupVisibility) =>
     rpc('set_group_visibility', { p_group: groupId, p_visibility: visibility }),
+  /** Gemeinsamer Kalender an oder aus, wer eintragen darf (Migration 20261228000200) */
+  setCalendar: (groupId: string, on: boolean, editors?: 'founder' | 'group') =>
+    rpc('set_group_calendar', { p_group: groupId, p_on: on, p_editors: editors ?? null }),
   /** Eigene Reihenfolge, ids von oben nach unten (Migration 20261201000900) */
   setOrder: (ids: string[]) => rpc('set_group_order', { p_ids: ids }),
 };

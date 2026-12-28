@@ -146,7 +146,7 @@ function seedOf(key: string): number {
   return Math.abs(h);
 }
 
-function Card({
+export function Card({
   bg,
   head,
   children,
@@ -590,7 +590,7 @@ export function EventCard({
 }
 
 /** Ist diese Karte ausgeklappt? Verschwindet sie (erledigt, anderer Tag), klappt sie mit zu. */
-function useExpanded(key: string): boolean {
+export function useExpanded(key: string): boolean {
   const open = useExpandedCard() === key;
   useEffect(
     () => () => {
@@ -734,7 +734,7 @@ function Segment({ state }: { state: 'open' | 'done' | 'greyed' }) {
  * „Heute erledigt“ bzw. „Erledigt“ (Daria, 2026-11-18, „Untick“): Sieht aus wie bisher, ein Tippen nimmt den Haken von
  * heute zurück. Für Vertipper; dasselbe steht im Menü als „Haken zurücknehmen“.
  */
-function DoneState({ label, hint: hintText = 'Tippen nimmt den Haken zurück', onUndo }: { label: string; hint?: string; onUndo?: () => void }) {
+export function DoneState({ label, hint: hintText = 'Tippen nimmt den Haken zurück', onUndo }: { label: string; hint?: string; onUndo?: () => void }) {
   const hint = useTexts()(hintText);
   if (!onUndo) return <Text style={styles.state}>{label}</Text>;
   return (
@@ -750,7 +750,7 @@ function DoneState({ label, hint: hintText = 'Tippen nimmt den Haken zurück', o
  */
 /** Zeit und Titel. Meldet seine Höhe an den Stapel: So weit schaut die Karte aufgefächert heraus (Daria, 2026-11-28) */
 /** `stack`: Name des Stapels vor Zeit und Frist (Daria, 2026-11-30), in Karten des Tages */
-function CardHead({ meta, title, struck = false, stack }: { meta: string; title: string; struck?: boolean; stack?: string }) {
+export function CardHead({ meta, title, struck = false, stack }: { meta: string; title: string; struck?: boolean; stack?: string }) {
   const report = useContext(StackHead);
   const [width, setWidth] = useState(0);
   const fit = titleFit(title, width);
@@ -801,6 +801,8 @@ export function CalendarCard({ event: e }: { event: CalendarEvent }) {
       leftLabel="Ausblenden"
       head={<CardHead meta={when} title={e.title} />}
     >
+      {/* Ort wie bei eigenen Erinnerungen: Tippen öffnet die Karten-App (Maria, 2026-12-28) */}
+      <ReminderExtrasRow place={e.location} ink={color.routine.ink} />
       <View style={styles.actions}>
         {/* Ohne Knöpfe daneben braucht der Kalendername keine Knopfhöhe (Daria, 2026-11-27: „Wieder viel Platz“) */}
         <Text noTranslate style={[styles.state, styles.stateQuiet]}>

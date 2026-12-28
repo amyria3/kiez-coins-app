@@ -239,6 +239,9 @@ export const BODIES: Rule[] = [
     ar: (v) => minutesLeft.ar(v.n),
     he: (v) => minutesLeft.he(v.n),
   }),
+  // Termin aus einem eingebundenen Kalender (Maria, 2026-12-28: „Aus Josefs Family“): nennt, woher er kommt. Steht vor
+  // der Regel für Schaufenster, sonst fängt die den Kalendernamen mit „Aus“ ein.
+  rule(RM, 'Aus {gruppe}, in einer Stunde.', { en: 'From {gruppe}, in an hour.', fr: 'De {gruppe}, dans une heure.', uk: 'З {gruppe}, через годину.', ru: 'Из {gruppe}, через час.', ar: 'من {gruppe}، بعد ساعة.', he: 'מ־{gruppe}, בעוד שעה.' }),
   rule(RM, '{gruppe}, in einer Stunde.', { en: '{gruppe}, in an hour.', fr: '{gruppe}, dans une heure.', uk: '{gruppe}, через годину.', ru: '{gruppe}, через час.', ar: '{gruppe}، بعد ساعة.', he: '{gruppe}, בעוד שעה.' }),
   // Der Kater schubst (`kater_schubser_texte`, Migration 20261223000100). Der Kater ist männlich (Glossar).
   rule(RM, '{ding}: {stand} diese Woche. Heute wäre gut.', { en: '{ding}: {stand} this week. Today would be good.', fr: '{ding} : {stand} cette semaine. Aujourd’hui, ce serait bien.', uk: '{ding}: {stand} цього тижня. Сьогодні було б добре.', ru: '{ding}: {stand} на этой неделе. Сегодня было бы неплохо.', ar: '{ding}: {stand} هذا الأسبوع. اليوم سيكون مناسبًا.', he: '{ding}: {stand} השבוע. היום יהיה טוב.' }),

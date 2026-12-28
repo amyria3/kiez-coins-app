@@ -93,7 +93,21 @@ export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = fal
           Schaufenster‘, das zweitere mit dem entsprechenden Icon“). Ohne Schaufenster steht nur der erste. */}
       {compact ? null : (
         <View style={[styles.ways, desktop && styles.waysDesktop, summary && styles.compact]}>
-          <BadgeButton block back label={groups.length > 1 ? 'Deine anderen Gruppen' : 'Deine Gruppen'} icon="chevron-left" onPress={() => router.push('/groups')} />
+          {/* Rechts daneben das Zahnrad als Abkürzung zu den Einstellungen der gewählten Gruppe, ohne Wort und schmaler
+              (Maria Arkadieff, 28.12.2026: „kleinerer Knopf rechts davon mit dem Settings Icon - shortcut zu den
+              Einstellungen“). Zahnrad, weil es eine eigene Seite öffnet; dieselbe Seite wie „Gruppe verwalten ⚙“ in der Liste. */}
+          <View style={styles.wayRow}>
+            <View style={styles.flex}>
+              <BadgeButton block back label={groups.length > 1 ? 'Deine anderen Gruppen' : 'Deine Gruppen'} icon="chevron-left" onPress={() => router.push('/groups')} />
+            </View>
+            <BadgeButton
+              iconOnly
+              label="Gruppe verwalten"
+              icon="settings"
+              accessibilityLabel={t('{name} verwalten', { name: selected.name })}
+              onPress={() => router.push(`/groups/${selected.id}`)}
+            />
+          </View>
           {showcase && summary ? (
             <BadgeButton
               block
@@ -264,6 +278,8 @@ const styles = themed(() => StyleSheet.create({
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], paddingHorizontal: FEED_INSET },
   // Spalte unter der Switch: am Handy so breit wie sie, am Desktop höchstens wie sie (DESKTOP_SWITCH_WIDTH)
   ways: { gap: space[8], paddingHorizontal: FEED_INSET },
+  // Zurück zur Liste und Zahnrad nebeneinander, 8 dazwischen wie zwischen den Knöpfen der Spalte
+  wayRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   waysDesktop: { width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH, alignSelf: 'center' },
   hereName: { ...text.displaySm, color: color.text.primary, flexShrink: 1 },
   hereCentered: { justifyContent: 'center', paddingTop: 0, marginTop: space[16] },

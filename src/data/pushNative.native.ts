@@ -1,11 +1,11 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 
 import { supabase } from '../lib/supabase';
 import { sendMessage } from './chat';
-import { MESSAGE_CATEGORY, REMINDER_CATEGORY, pushAccount, pushTarget, quietInOpenApp } from './pushTarget';
+import { EVENT_PLACE_CATEGORY, MESSAGE_CATEGORY, REMINDER_CATEGORY, REMINDER_PLACE_CATEGORY, googleMapsUrl, pushAccount, pushPlace, pushTarget, quietInOpenApp } from './pushTarget';
 import { markReminderDone } from './reminders';
 import { t } from './texts';
 
@@ -131,19 +131,28 @@ export async function disableNativePush(): Promise<void> {
  * - iPhone: Die Knöpfe wirken, ohne die App zu öffnen. iOS weckt sie dafür kurz im Hintergrund.
  * - Android: Ein Knopf öffnet die App. Ohne `expo-task-manager` (eigener Hintergrund-Task) erreicht ein Knopf eine
  *   beendete App sonst gar nicht, und der Haken ginge still verloren.
- * Web-Mitteilungen bekommen keine Knöpfe: `actions` im Service Worker kann Safari nicht.
+ * Im Web zeigen Chrome, Edge und Firefox die Knöpfe mit Ort (public/sw.js), Safari kann `actions` nicht.
  */
 const IN_BACKGROUND = Platform.OS === 'ios';
 const ACTION_DONE = 'erledigt';
 const ACTION_LATER = 'spaeter';
 const ACTION_REPLY = 'antworten';
+const ACTION_MAPS = 'karte';
+const ACTION_SHOW = 'zeigen';
 const LATER_SECONDS = 60 * 60;
 
 async function registerCategories(): Promise<void> {
   const options = { opensAppToForeground: !IN_BACKGROUND };
-  await Notifications.setNotificationCategoryAsync(REMINDER_CATEGORY, [
-    { identifier: ACTION_DONE, buttonTitle: t('Erledigt'), options },
-    { identifier: ACTION_LATER, buttonTitle: t('In einer Stunde'), options },
+  // Google Maps und der Termin öffnen etwas, das geht nur im Vordergrund
+  const front = { opensAppToForeground: true };
+  const done = { identifier: ACTION_DONE, buttonTitle: t('Erledigt'), options };
+  const later = { identifier: ACTION_LATER, buttonTitle: t('In einer Stunde'), options };
+  const maps = { identifier: ACTION_MAPS, buttonTitle: t('In Google Maps öffnen'), options: front };
+  await Notifications.setNotificationCategoryAsync(REMINDER_CATEGORY, [done, later]);
+  await Notifications.setNotificationCategoryAsync(REMINDER_PLACE_CATEGORY, [done, later, maps]);
+  await Notifications.setNotificationCategoryAsync(EVENT_PLACE_CATEGORY, [
+    { identifier: ACTION_SHOW, buttonTitle: t('Termin anzeigen'), options: front },
+    maps,
   ]);
   await Notifications.setNotificationCategoryAsync(MESSAGE_CATEGORY, [
     {
@@ -157,6 +166,14 @@ async function registerCategories(): Promise<void> {
 
 /** Knopf ausführen. Gibt false zurück, wenn es nicht ging: Dann öffnet die Mitteilung ihre Seite wie beim Tippen. */
 async function runAction(response: Notifications.NotificationResponse, url: string): Promise<boolean> {
+  // „In Google Maps öffnen“ braucht kein Konto; „Termin anzeigen“ öffnet den Link wie ein Tippen (Rückgabe false)
+  if (response.actionIdentifier === ACTION_MAPS) {
+    const place = pushPlace(url);
+    if (!place) return false;
+    await Linking.openURL(googleMapsUrl(place));
+    await Notifications.dismissNotificationAsync(response.notification.request.identifier).catch(() => undefined);
+    return true;
+  }
   const target = pushTarget(url);
   if (!target) return false;
   const me = (await supabase.auth.getSession()).data.session?.user.id;
@@ -173,7 +190,7 @@ async function runAction(response: Notifications.NotificationResponse, url: stri
         title: title ?? '',
         body: body ?? '',
         data: data ?? { url },
-        categoryIdentifier: REMINDER_CATEGORY,
+        categoryIdentifier: pushPlace(url) ? REMINDER_PLACE_CATEGORY : REMINDER_CATEGORY,
         sound: REMINDER_SOUND,
       },
       trigger: {
