@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { badgeTitle, useUserBadges } from '../data/badges';
-import { themed, color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { BadgeIcon } from './BadgeIcon';
 import { Text } from './T';
 

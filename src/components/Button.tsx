@@ -3,15 +3,15 @@ import { Animated, Pressable, StyleSheet, View, type LayoutChangeEvent, type Sty
 import Svg, { Path } from 'react-native-svg';
 import { Text } from './T';
 
-import { themed, color, radius, size, space, stroke, text, shapes } from '../theme/tokens';
+import { themed, color, radius, size, space, stroke, text, shapes } from '@kiezcoins/ui/theme/tokens';
 import { useTexts } from '../data/texts';
 import { Glass, glassControls } from './Glass';
 import { handShapePath } from './handShape';
 import { GearsLoader, SMALL_GEARS } from './GearsLoader';
 import { Icon } from './icons/Icon';
 import { useSubmitTarget } from './Nudge';
-import { useAccentColor } from '../theme/signal';
-import { useDesktop } from '../theme/layout';
+import { useAccentColor } from '@kiezcoins/ui/theme/signal';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import type { IconName } from './icons/svgs';
 
 // Figma „Button“ (Primary, Secondary). Die übrigen Varianten sind Überschreibungen in Screens:

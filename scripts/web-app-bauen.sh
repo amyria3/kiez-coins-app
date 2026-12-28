@@ -12,6 +12,6 @@ vorher="${VERCEL_GIT_PREVIOUS_SHA:-}"
 [ -n "$vorher" ] || exit 1
 git cat-file -e "$vorher^{commit}" 2>/dev/null || git fetch -q --depth=50 origin "$vorher" 2>/dev/null || exit 1
 git cat-file -e "$vorher^{commit}" 2>/dev/null || exit 1
-git diff --quiet "$vorher" HEAD -- src assets public app.json app.config.js package.json package-lock.json \
+git diff --quiet "$vorher" HEAD -- src packages assets public app.json app.config.js package.json package-lock.json \
   scripts/build-web-app.mjs scripts/gesicht-dateien.mjs scripts/web-app-bauen.sh web-app && exit 0
 exit 1

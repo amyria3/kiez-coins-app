@@ -10,7 +10,7 @@ import { dayName, weekdayLong } from '../../data/katerRoutine';
 import { addDays, localDate } from '../../data/reminders';
 import { t } from '../../data/texts';
 import { openLink } from '../../lib/places';
-import { color, space, text, themed } from '../../theme/tokens';
+import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { ClampText } from '../ClampText';
 import { LinkedText } from '../Content';
 import { Icon } from '../icons/Icon';

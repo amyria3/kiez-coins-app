@@ -7,7 +7,7 @@ import { formatClock } from '../data/format';
 import { BEFORE_AFTER_MAX_MS } from '../data/remote';
 import { t } from '../data/texts';
 import type { Challenge } from '../data/types';
-import { themed, color, radius, space, stroke, text } from '../theme/tokens';
+import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { Text } from './T';
 
 /** Aktuelle Zeit, jede `everyMs` neu. Ohne `active` steht die Uhr. */

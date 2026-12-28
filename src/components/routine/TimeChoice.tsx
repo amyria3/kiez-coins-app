@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { parseUntil, TIME } from '../../data/reminders';
-import { themed, space } from '../../theme/tokens';
+import { themed, space } from '@kiezcoins/ui/theme/tokens';
 import { Chip, ChipGroup, TextField } from '../Form';
 import type { SaveState } from '../SaveMark';
 import { type Nudge } from '../Nudge';

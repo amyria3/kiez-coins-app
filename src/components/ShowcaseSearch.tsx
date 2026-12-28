@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ShowcaseHit } from '../data/showcase';
 import { t } from '../data/texts';
-import { themed, color, emphasis, radius, space, stroke, text, groundStyle } from '../theme/tokens';
+import { themed, color, emphasis, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { ShowcaseLogo } from './ShowcasePlaceholder';
 import { Text } from './T';
 

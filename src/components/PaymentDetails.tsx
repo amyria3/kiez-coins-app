@@ -3,7 +3,7 @@ import { Text } from './T';
 
 import { formatCents, formatEuroCents } from '../data/format';
 import type { Challenge, PayoutShare, User } from '../data/types';
-import { themed, color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Notice, QuestionHint } from './Content';
 import { CopyField } from './Form';
 import { t, tAbout } from '../data/texts';

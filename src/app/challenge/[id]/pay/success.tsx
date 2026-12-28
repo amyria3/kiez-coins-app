@@ -6,7 +6,7 @@ import { ResultScreen } from '../../../../components/Screen';
 import { nameInText } from '../../../../data/format';
 import { useChallenge, useStore } from '../../../../data/store';
 import { t } from '../../../../data/texts';
-import { useLook } from '../../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

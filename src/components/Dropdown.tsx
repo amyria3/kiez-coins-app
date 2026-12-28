@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { isRtl, t } from '../data/texts';
-import { themed, color, fields, font, markerShape, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { themed, color, fields, font, markerShape, size, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { HandOutline } from './HandOutline';
 import { Icon, type IconName } from './icons/Icon';
 import { useRevealOnOpen } from './Nudge';

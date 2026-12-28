@@ -21,8 +21,8 @@ import { t } from '../data/texts';
 import { answerGroupEntry, answerOf, deleteGroupEntry, loadBusy, loadGroupEntries, setGroupEntryDone, type BusySlot, type GroupEntry } from '../data/groupCalendar';
 import { canEditCalendar } from './routine/groupCalendars';
 import type { GroupDays } from './routine/list';
-import { themed, color, space, groundStyle } from '../theme/tokens';
-import { FEED_INSET, useColumnGap } from '../theme/layout';
+import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { FEED_INSET, useColumnGap } from '@kiezcoins/ui/theme/layout';
 
 /**
  * Inhalt der Routine (Daria, 2026-11-09/10): Deine Erinnerungen mit Fortschritt der Woche, oben der Kater.

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import type { ImageSource } from '../data/types';
-import { stroke } from '../theme/tokens';
-import { useFocusColor } from '../theme/signal';
+import { stroke } from '@kiezcoins/ui/theme/tokens';
+import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 
 /**
  * Bilder per Ziehen und Fallenlassen (Daria, 2026-12-01), nur im Browser. Überall dort, wo `choosePhoto` die Mediathek

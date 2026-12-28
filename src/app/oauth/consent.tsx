@@ -9,7 +9,7 @@ import { useAuth } from '../../data/auth';
 import { rememberConsent } from '../../data/pendingConsent';
 import { t } from '../../data/texts';
 import { supabase } from '../../lib/supabase';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `oauth/consent` (Daria, 2026-11-29): Zustimmung, wenn eine KI (Claude, ChatGPT) sich mit dem KiezCoins-Konto

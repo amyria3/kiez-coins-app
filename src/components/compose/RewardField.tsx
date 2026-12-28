@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { bountyPresets, bountyRange, COINS_MAX_PER_PERSON, COINS_MIN_PER_PERSON, sharedBountyText } from '../../data/coins';
 import { formatEuro } from '../../data/format';
 import { t } from '../../data/texts';
-import { themed, color, text } from '../../theme/tokens';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { FieldGroup, Notice } from '../Content';
 import { Chip, ChipGroup, SwitchRow, TextField } from '../Form';
 import type { Nudge } from '../Nudge';

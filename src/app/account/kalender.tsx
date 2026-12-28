@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Alte Route `account/kalender`: Der Kalender steht jetzt unter Dein Konto › Funktionen wie die anderen Features

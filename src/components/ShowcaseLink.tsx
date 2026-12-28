@@ -12,7 +12,7 @@ import { createShowcase, groupShowcaseOn, showcaseOfGroup, useShowcaseEnabled, V
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
 import { errorText } from '../data/remote';
-import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
+import { themed, color, radius, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Schaufenster auf der Gruppenseite (Daria, 2026-11-10): Die Gründer:in legt es an, alle Mitglieder öffnen es.

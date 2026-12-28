@@ -14,7 +14,7 @@ import { FRIEND_CODE_LENGTH, friendInviteLink, friendInviteMessage, parseFriendC
 import { acceptFriend, acceptFriendInvite, errorDetail, errorText, loadFriends, myFriendInvite, removeFriend, requestFriend, type FriendLists } from '../../data/remote';
 import { useStore } from '../../data/store';
 import type { User } from '../../data/types';
-import { themed, color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
 import { shareText } from '../../lib/share';
@@ -22,7 +22,7 @@ import { BlockedList } from '../../components/BlockedList';
 import { CodePill } from '../../components/CodePill';
 import { DesktopPill, useDesktopPillReady } from '../../components/DesktopAside';
 import { Segments } from '../../components/FeedHeader';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 type ContactTab = 'invite' | 'friends' | 'groups' | 'blocked';
 

@@ -19,8 +19,8 @@ import { useFaceLookAvailable } from '../data/faceLook';
 import { earlierLines, sendToKater, useKaterChat, useKaterOffline } from '../data/katerKi';
 import { t } from '../data/texts';
 import { useFeature } from '../data/unlock';
-import { DESKTOP_MENU_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../theme/layout';
-import { themed, color, space, text, groundStyle } from '../theme/tokens';
+import { DESKTOP_MENU_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { themed, color, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { useGoBack } from '../lib/goBack';
 
 /** Platz für Navigationsleiste, Blase, Eingabezeile, Hinweis und Abstände, wenn man mit dem Kater spricht; seit dem

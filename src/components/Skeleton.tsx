@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 
-import { themed, color, radius, size, space } from '../theme/tokens';
+import { themed, color, radius, size, space } from '@kiezcoins/ui/theme/tokens';
 
 /** Sanftes Pulsieren der Deckkraft (0,5 ↔ 1, 1 s). Bei „Bewegung reduzieren“ ohne Animation. */
 function usePulse() {

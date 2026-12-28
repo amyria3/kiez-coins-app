@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, type Href } from 'expo-router';
 
-import { useLook } from '../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Einstieg des Vorführmodus (src/lib/presentation.ts): kiezcoins.de/betriebe bettet /vorfuehrung?ziel=<pfad> ein.

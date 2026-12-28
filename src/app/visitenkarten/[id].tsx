@@ -29,9 +29,9 @@ import { t } from '../../data/texts';
 import type { ImageSource } from '../../data/types';
 import { feedHref } from '../../lib/feedLink';
 import { useGoBack } from '../../lib/goBack';
-import { useDesktop } from '../../theme/layout';
-import { useLook } from '../../theme/look';
-import { themed, color, space, text } from '../../theme/tokens';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
+import { useLook } from '@kiezcoins/ui/theme/look';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useSettingsWidth } from '../../components/DesktopNav';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());

@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { copy, refillEntries, refillInPlace } from '../src/theme/refill';
+import { copy, refillEntries, refillInPlace } from '@kiezcoins/ui/theme/refill';
 
 describe('Tokens beim Wechsel des Looks neu füllen', () => {
   it('füllt an Ort und Stelle, auch verschachtelt, und behält gehaltene Teile', () => {

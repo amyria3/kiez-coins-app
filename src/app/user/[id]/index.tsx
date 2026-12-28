@@ -11,7 +11,7 @@ import { Icon } from '../../../components/icons/Icon';
 import { NavRow } from '../../../components/Rows';
 import { SubScreen } from '../../../components/Screen';
 import { useDesktopContentWidth } from '../../../components/DesktopNav';
-import { DESKTOP_MENU_WIDTH, useDesktop } from '../../../theme/layout';
+import { DESKTOP_MENU_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { nameInText } from '../../../data/format';
 import {
   acceptFriend,
@@ -27,11 +27,11 @@ import {
 } from '../../../data/remote';
 import { useStore } from '../../../data/store';
 import { loadMemberCards, type MemberCard } from '../../../data/teamCards';
-import { themed, color, space, text } from '../../../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { t, tAbout } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { openLink } from '../../../lib/places';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../lib/feedLink';
 
 /**

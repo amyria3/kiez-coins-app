@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 
 import { ResultScreen } from '../../../../components/Screen';
-import { useLook } from '../../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';
 
 /** Route `challenge/[id]/report/success`. */

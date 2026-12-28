@@ -4,8 +4,8 @@ import { Text } from './T';
 import { FieldSuggestions } from './FieldSuggestions';
 
 import type { User } from '../data/types';
-import { useFocusColor } from '../theme/signal';
-import { themed, color, page, size, space, stroke, text } from '../theme/tokens';
+import { useFocusColor } from '@kiezcoins/ui/theme/signal';
+import { themed, color, page, size, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { Avatar } from './AuthorRow';
 import { HoverFill } from './HoverFill';
 import { Icon } from './icons/Icon';

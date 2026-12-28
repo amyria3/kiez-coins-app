@@ -10,7 +10,7 @@ import { errorText } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import type { Group } from '../../data/types';
-import { color, text, themed } from '../../theme/tokens';
+import { color, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Was jede Stufe heißt (Maria, 2026-12-28, Mockup Blatt E): als Auswahl und, kurz, in der Liste der Mitglieder.

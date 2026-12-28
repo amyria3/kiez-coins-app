@@ -7,7 +7,7 @@ import { ResultScreen } from '../../../../components/Screen';
 import { formatEuro, nameInText } from '../../../../data/format';
 import { useChallenge, useStore } from '../../../../data/store';
 import { t } from '../../../../data/texts';
-import { useLook } from '../../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';
 
 /**

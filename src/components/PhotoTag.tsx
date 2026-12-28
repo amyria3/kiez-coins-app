@@ -2,8 +2,8 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 
 import { t } from '../data/texts';
-import { photoTag, themed } from '../theme/tokens';
-import { useLook } from '../theme/look';
+import { photoTag, themed } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { Text } from './T';
 
 /**

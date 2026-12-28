@@ -3,7 +3,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { findPlace, roundCoords, type Coords } from '../data/location';
 import { t } from '../data/texts';
-import { themed, color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from './Button';
 import { QuestionHint } from './Content';
 import { TextField } from './Form';

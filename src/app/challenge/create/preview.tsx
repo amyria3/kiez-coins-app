@@ -17,8 +17,8 @@ import { CoinsIcon, LivingCrystal } from '../../../components/icons/Brand';
 import { HeroScreen } from '../../../components/Screen';
 import { formatBountyShort } from '../../../data/format';
 import { useCurrentUser, useStore } from '../../../data/store';
-import { themed, color, motion, radius, size, space, stroke, text, groundStyle } from '../../../theme/tokens';
-import { useAppDimensions } from '../../../theme/layout';
+import { themed, color, motion, radius, size, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { useAppDimensions } from '@kiezcoins/ui/theme/layout';
 import { photoTextInput, captionsInput, stickersInput, useDraft } from './_layout';
 import { useGoBack } from '../../../lib/goBack';
 import { PHOTO_TAG, WithMentions } from '../../../components/WithMentions';
@@ -29,7 +29,7 @@ import { participationText } from '../../../data/weChallenge';
 import { sharedBountyText } from '../../../data/coins';
 import { crosspostChallenge, loadCrosspostSelection, useCrosspostEnabled } from '../../../data/crosspost';
 import { t } from '../../../data/texts';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { dragPan } from '../../../lib/dragPan';
 
 /** Breite des ausgeblurrten Rands links und rechts (schmal, Daria 22.10.2026) */

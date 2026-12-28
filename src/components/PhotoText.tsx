@@ -3,7 +3,7 @@ import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import type { PhotoText as PhotoTextValue } from '../data/types';
 import { t } from '../data/texts';
-import { themed, color, radius, space, text, withAlpha } from '../theme/tokens';
+import { themed, color, radius, space, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Text } from './T';
 import { dragPan } from '../lib/dragPan';
 

@@ -9,8 +9,8 @@ import { katerSoundsNow } from '../data/features';
 import { NOTICE_DELAY_MS, playKaterSound } from '../lib/katerSound';
 import { dueToday, loadReminders, nudgeAllowed } from '../data/reminders';
 import { t } from '../data/texts';
-import { themed } from '../theme/tokens';
-import { FEED_INSET } from '../theme/layout';
+import { themed } from '@kiezcoins/ui/theme/tokens';
+import { FEED_INSET } from '@kiezcoins/ui/theme/layout';
 
 /**
  * Kater erinnert im Feed (Daria, 2026-11-10): vorerst nur in der App, zwischen 8 und 20 Uhr höchstens dreimal am Tag

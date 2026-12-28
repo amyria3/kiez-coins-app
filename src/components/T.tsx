@@ -3,8 +3,8 @@ import { Alert, Platform, StyleSheet, Text as RNText, type TextProps } from 'rea
 
 import { getLanguage, tPadded, t, useTexts } from '../data/texts';
 import { protectSpaces, withFrenchSpaces, withGenderColon, withWordJoints } from '../lib/wordJoints';
-import { useSpaceText } from '../theme/signal';
-import { color } from '../theme/tokens';
+import { useSpaceText } from '@kiezcoins/ui/theme/signal';
+import { color } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * `Text` mit Übersetzung: Reine Textstücke in den Kindern laufen durch `t()` (data/texts.ts).

@@ -2,8 +2,8 @@ import { Children, Fragment, isValidElement, type ReactElement, type ReactNode }
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { themed, color, space, groundStyle } from '../theme/tokens';
-import { useDesktop, usePageGutter } from '../theme/layout';
+import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { FixedBarContext } from './Nudge';
 
 /** Figma „ActionBar“: feste Button-Leiste unten, am Handy Buttons volle Breite, Haupt-Button oben; am Desktop eine Reihe, ein einzelner Knopf in Spaltenbreite. */

@@ -9,7 +9,7 @@ import { Text } from './T';
 import { acceptGroupInvite, myGroupInvites, withdrawGroupInvite, type GroupInvite } from '../data/groupInvites';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
-import { themed, color, size, space, text } from '../theme/tokens';
+import { themed, color, size, space, text } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * „Einladungen“ oben unter „Deine Gruppen“ (Daria, 2026-12-01, Team-Einladung, Migration 20261201000400). Aufbau wie

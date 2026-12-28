@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Icon } from './icons/Icon';
 import { Text } from './T';
-import { themed, color, radius, space, withAlpha, text } from '../theme/tokens';
+import { themed, color, radius, space, withAlpha, text } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Markierung eines Posts aus einer Erinnerung (Daria, 2026-11-10): Pille mit Zeichen, Text und Fortschritt,

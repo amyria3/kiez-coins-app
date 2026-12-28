@@ -4,7 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 
 import { t } from '../../data/texts';
 import { cancelSticker, openStickerSettings, stickerWritable, writeSticker, type StickerResult } from '../../lib/nfcSticker';
-import { themed, color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '../Button';
 import { Notice, QuestionHint } from '../Content';
 import { SetupSteps } from '../SetupSteps';

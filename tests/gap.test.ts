@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { gapsFor, widthClassOf } from '../src/theme/gap';
+import { gapsFor, widthClassOf } from '@kiezcoins/ui/theme/gap';
 
 test('Breitenklassen folgen den Schwellen der Desktop-Fassung', () => {
   assert.equal(widthClassOf(1400, false), 0);

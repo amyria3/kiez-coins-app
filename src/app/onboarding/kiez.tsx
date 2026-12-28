@@ -11,11 +11,11 @@ import { salutation } from '../../data/format';
 import { findPlace, LocationDenied, postalCodeOf } from '../../data/location';
 import { POSTAL_CODE_REQUIRED } from '../../data/testPhase';
 import { useStore } from '../../data/store';
-import { themed, color, text } from '../../theme/tokens';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { t } from '../../data/texts';
 import { useNudge } from '../../components/Nudge';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 type Step = 'start' | 'searching' | 'found' | 'manual';
 

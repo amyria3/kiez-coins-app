@@ -1,8 +1,8 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { themed, cardState, color, print, size, space, withAlpha } from '../../theme/tokens';
-import { appLook } from '../../theme/look';
+import { themed, cardState, color, print, size, space, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
 import { SHEET_RATIO } from '../TextSheets';
 
 /**

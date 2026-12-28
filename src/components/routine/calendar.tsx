@@ -10,9 +10,9 @@ import { addDays, capitalize, dayState, END_OF_DAY, isOverdue, isoWeekday, loadR
 import { CALENDAR_TOP, calendarLevelBy, getCalendarLevel, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineData, useRoutineDay, type CalendarLevel } from '../../data/routineView';
 import { doneOn, isUndatedEntry, occursOn, type GroupEntry } from '../../data/groupEntryDates';
 import { localeTag, t } from '../../data/texts';
-import { color, space } from '../../theme/tokens';
-import { useDesktop, usePageGutter } from '../../theme/layout';
-import { appLook } from '../../theme/look';
+import { color, space } from '@kiezcoins/ui/theme/tokens';
+import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { appLook } from '@kiezcoins/ui/theme/look';
 import { Text } from '../T';
 import { KaterCheckIn } from './checkIn';
 import { Icon } from '../icons/Icon';

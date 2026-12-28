@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { NewReminder } from './new';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `routine/bearbeiten?id=…` (Daria, 2026-11-13): Erinnerung bearbeiten. Öffnet über das Menü der Karte („•••“

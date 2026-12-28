@@ -27,10 +27,10 @@ import { createShowcase, currentOwnShowcaseOf, handleFromShowcase, hasDigitalCar
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { LEVEL_WORD, showcaseLevelText } from '../../data/privacy';
-import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
-import { useDesktop, usePageGutter } from '../../theme/layout';
-import { xHeightTop } from '../../theme/fontMetrics';
-import { useLook } from '../../theme/look';
+import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
+import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { xHeightTop } from '@kiezcoins/ui/theme/fontMetrics';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { useSettingsWidth } from '../../components/DesktopNav';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());

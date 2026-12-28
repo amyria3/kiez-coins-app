@@ -14,9 +14,9 @@ import {
   t,
   type Lang,
 } from '../../data/texts';
-import { space } from '../../theme/tokens';
+import { space } from '@kiezcoins/ui/theme/tokens';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/language` (Dein Konto › Sprache). Standard ist die Sprache des Handys.

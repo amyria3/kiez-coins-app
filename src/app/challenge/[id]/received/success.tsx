@@ -5,7 +5,7 @@ import { ResultScreen } from '../../../../components/Screen';
 import { salutation } from '../../../../data/format';
 import { useStore } from '../../../../data/store';
 import { t } from '../../../../data/texts';
-import { useLook } from '../../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';
 
 /** Route `challenge/[id]/received/success`. Figma: `challenge/payment/success`. Status paid. */

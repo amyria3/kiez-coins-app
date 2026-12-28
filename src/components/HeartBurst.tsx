@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { themed, color } from '../theme/tokens';
+import { themed, color } from '@kiezcoins/ui/theme/tokens';
 import { iconSvgs } from './icons/svgs';
 
 /**

@@ -15,7 +15,7 @@ import { customAmountError, RewardField, rewardOf, type RewardValue } from '../.
 import { bountyFits, bountyPresets, clampBounty } from '../../../data/coins';
 import { DEFAULT_PARTICIPATION, ParticipantsField } from '../../../components/compose/ParticipantsField';
 import type { Participation } from '../../../data/remote';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../lib/feedLink';
 
 const durations = [

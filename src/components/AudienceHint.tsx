@@ -5,8 +5,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { CHAT_GAP_SAME, KATER_AVATAR, Notice } from './Content';
 
-import { themed, color, radius, space, text } from '../theme/tokens';
-import { FEED_INSET } from '../theme/layout';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
+import { FEED_INSET } from '@kiezcoins/ui/theme/layout';
 import { HINT_SESSIONS } from '../data/hints';
 
 /**

@@ -10,7 +10,7 @@ import { errorText } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import type { User } from '../../data/types';
-import { color, space, text, themed } from '../../theme/tokens';
+import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { ManageButton, resolveActions } from '../ActionMenu';
 import { Avatar } from '../AuthorRow';
 import { ClampText } from '../ClampText';

@@ -2,7 +2,7 @@
 // Vorher inline in index.html; als eigene Datei, damit die Content-Security-Policy keine Inline-Skripte braucht
 // (Sicherheitsprüfung, 2026-11-15).
 // Volle Breite für die Digitale Visitenkarte für Gäste, bevor die App lädt (Daria, 2026-11-28). Danach hält
-// useWideWeb in src/theme/layout.ts die Klasse; html.kc-breit #root in index.html hebt die 480 px auf.
+// useWideWeb in packages/ui/theme/layout.ts die Klasse; html.kc-breit #root in index.html hebt die 480 px auf.
 // Personenkarte /k/<schlüssel> und die gefundene Karte /karte/<kurzname> ebenso (02.12.2026).
 if (/^\/s\/[^/]+\/visitenkarte\/?$|^\/k\/[0-9a-f]{16}\/?$|^\/karte\/[a-z0-9-]{2,60}\/?$/.test(location.pathname)) document.documentElement.classList.add('kc-breit');
 // Neu geladen nach einem Deploy (01.12.2026, src/components/ErrorScreen.tsx): Den Merker `_v` aus der Adresse nehmen,

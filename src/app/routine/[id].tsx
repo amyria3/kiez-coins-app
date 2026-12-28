@@ -14,9 +14,9 @@ import { playKaterSound, REPLY_DELAY_MS } from '../../lib/katerSound';
 import { bumpRoutine } from '../../data/routineView';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color, space, groundStyle } from '../../theme/tokens';
-import { useDesktop, usePageGutter } from '../../theme/layout';
-import { useLook } from '../../theme/look';
+import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../lib/feedLink';
 
 /**

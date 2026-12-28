@@ -3,7 +3,7 @@ import { Alert, StyleSheet } from 'react-native';
 
 import { useStore } from '../../data/store';
 import type { Challenge, ImageSource } from '../../data/types';
-import { themed, color, text } from '../../theme/tokens';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '../Button';
 import { FieldGroup } from '../Content';
 import { Chip, ChipGroup, PhotoPicker } from '../Form';

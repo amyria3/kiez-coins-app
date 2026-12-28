@@ -9,14 +9,14 @@ import { t } from '../data/texts';
 import { editsDirectly, type ImageSource } from '../data/types';
 import { useCanShare, useShareChallenge } from '../data/shareChallenge';
 
-import { themed, color, font, motion, photoTag, radius, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
+import { themed, color, font, motion, photoTag, radius, size, space, stroke, text, withAlpha, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import type { ChallengePostProps } from './ChallengePost';
 import { Icon, iconEdge } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { Text } from './T';
-import { FEED_POST_MAX_WIDTH, FEED_INSET } from '../theme/layout';
-import { appLook } from '../theme/look';
-import { useAccentColor } from '../theme/signal';
+import { FEED_POST_MAX_WIDTH, FEED_INSET } from '@kiezcoins/ui/theme/layout';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { useAccentColor } from '@kiezcoins/ui/theme/signal';
 import { LikeCount } from './LikeCount';
 import { BeforeAfterText } from './WithMentions';
 import { PhotoFade } from './PhotoFade';
