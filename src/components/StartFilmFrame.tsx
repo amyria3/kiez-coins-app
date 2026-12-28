@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Platform, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,8 +21,16 @@ import { StartFilmVideo } from './StartFilmVideo';
 const FILM = {
   source: require('../../assets/kater/startfilm.mp4'),
   still: require('../../assets/kater/startfilm-ende.png'),
+  /**
+   * Kurze Fassung für jeden weiteren Start am selben Tag: Schlussbild, der Kater blinzelt einmal, 1 s (Maria Arkadieff,
+   * 2026-12-28: „gekürzte Variante von 1 Sekunde“, „KiezCoins steht schon da aber die Katze blinzelt mal“). Erstes und
+   * letztes Bild sind `still`, darum liegt sie einfach über dem Standbild.
+   */
+  blink: require('../../assets/kater/startfilm-blinzeln.mp4'),
   aspect: 1,
 };
+/** Länge der kurzen Fassung; meldet sich das Ende nicht, bleibt spätestens danach das Standbild */
+const BLINK_MS = 1000;
 /** Am Desktop höchstens so breit, damit der Kater nicht das Fenster füllt (etwa die Fläche des früheren 640 × 360) */
 const DESK_FILM_MAX = 480;
 const DESK_FILM_VW = 0.5;
@@ -65,10 +73,12 @@ type Props = {
   onEnd?: () => void;
   /** Spielt nicht: Wer den Film zeigt, entscheidet, was stattdessen kommt */
   onFail?: () => void;
+  /** Ohne `play`: Standbild mit der kurzen Fassung darüber (Kater blinzelt), danach still. Nicht bei „Bewegung reduzieren“. */
+  blink?: boolean;
 };
 
 /** Das Rechteck mit Film oder Standbild. Sobald das erste Bild zu sehen ist, zählt der Film für heute als gezeigt. */
-export function StartFilmFrame({ film, width, height, play, onEnd, onFail }: Props) {
+export function StartFilmFrame({ film, width, height, play, onEnd, onFail, blink = false }: Props) {
   const filmIn = useRef(new Animated.Value(play ? 0 : 1)).current;
   const started = useRef(false);
   const failed = useRef(false);
@@ -105,6 +115,8 @@ export function StartFilmFrame({ film, width, height, play, onEnd, onFail }: Pro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [play]);
 
+  if (!play && blink) return <BlinkFrame film={film} width={width} height={height} />;
+
   return (
     <Animated.View style={{ width, height, opacity: filmIn }} accessible accessibilityRole="image" accessibilityLabel="KiezCoins">
       {play ? (
@@ -113,5 +125,39 @@ export function StartFilmFrame({ film, width, height, play, onEnd, onFail }: Pro
         <Image source={film.still} style={{ width, height }} contentFit="contain" />
       )}
     </Animated.View>
+  );
+}
+
+/** Standbild, darüber einmal die kurze Fassung. Bis zu ihrem ersten Bild und nach ihrem Ende steht nur das Standbild da. */
+function BlinkFrame({ film, width, height }: { film: typeof FILM; width: number; height: number }) {
+  const [blinking, setBlinking] = useState(true);
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((still) => alive && still && setBlinking(false))
+      .catch(() => undefined);
+    const stop = setTimeout(() => setBlinking(false), FIRST_FRAME_WAIT_MS + BLINK_MS);
+    return () => {
+      alive = false;
+      clearTimeout(stop);
+    };
+  }, []);
+
+  return (
+    <View style={{ width, height }} accessible accessibilityRole="image" accessibilityLabel="KiezCoins">
+      <Image source={film.still} style={{ width, height }} contentFit="contain" />
+      {blinking ? (
+        <View style={[StyleSheet.absoluteFill, { opacity: shown ? 1 : 0 }]}>
+          <StartFilmVideo
+            source={film.blink}
+            onFirstFrame={() => setShown(true)}
+            onEnd={() => setBlinking(false)}
+            onError={() => setBlinking(false)}
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
