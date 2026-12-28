@@ -79,6 +79,7 @@ Deno.serve(async (req) => {
       ? (await admin.from('push_subscriptions').select('id, kind, endpoint, p256dh, auth').eq('user_id', row.user_id)).data
       : withLang.data;
     const errors: string[] = [];
+    let ok = 0;
     const payload: Payload = { title: row.title, body: row.body, url: row.url, tag: `${row.category}-${row.id}` };
     // Mehrere Konten auf einem Gerät (Migration 20261130000200): Dort nennt der Titel das Konto, und der Link wechselt
     // beim Tippen in dieses Konto (`?konto=`, src/app/_layout.tsx).
@@ -114,6 +115,7 @@ Deno.serve(async (req) => {
         }
         await admin.from('push_subscriptions').update({ last_ok_at: new Date().toISOString() }).eq('id', d.id);
         sent++;
+        ok++;
       } catch (e) {
         const message = (e as Error).message ?? String(e);
         if (/^gone/.test(message)) await admin.from('push_subscriptions').delete().eq('id', d.id);
@@ -121,6 +123,9 @@ Deno.serve(async (req) => {
       }
     }
     if (errors.length) await admin.from('push_outbox').update({ error: errors.join(' | ').slice(0, 500) }).eq('id', row.id);
+    // Eine Zeile je Mitteilung im Protokoll der Function (Prüfung 2026-12-28: bisher stand dort nichts, ob und wohin
+    // verschickt wurde). Ohne Inhalt und ohne Empfänger:in, nur Art, Zahl der Geräte und Fehler.
+    console.log(`push ${row.id} ${row.category}: ${ok}/${list.length} Geräte${errors.length ? `, Fehler: ${errors.join(' | ').slice(0, 200)}` : ''}`);
   }
   // Nach der Antwort weiterlaufen lassen, damit pg_net nicht wartet
   if (tickets.length) EdgeRuntime.waitUntil(checkReceipts(admin, tickets));
@@ -227,7 +232,9 @@ async function sendWeb(d: Device, payload: Payload) {
     await webpush.sendNotification(
       { endpoint: d.endpoint, keys: { p256dh: d.p256dh ?? '', auth: d.auth ?? '' } },
       JSON.stringify(payload),
-      { TTL: 24 * 60 * 60, urgency: 'normal' },
+      // Gleiche Dringlichkeit wie bei Expo (expoPriority): Nachrichten und Erinnerungen dürfen Chrome und Firefox auf
+      // Android nicht bis zum Aufwachen des Geräts zurückhalten (Prüfung 2026-12-28)
+      { TTL: 24 * 60 * 60, urgency: expoPriority(payload) === 'high' ? 'high' : 'normal' },
     );
   } catch (e) {
     const status = (e as { statusCode?: number }).statusCode;
