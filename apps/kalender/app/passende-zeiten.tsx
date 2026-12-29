@@ -63,7 +63,7 @@ function Settings({ me }: { me: string }) {
   return (
     <View style={styles.all}>
       <Text style={styles.intro}>
-        Für Aufgaben und Habits ohne Uhrzeit schlägt der Kalender eine Zeit vor, die in Deinen Tag passt. Dafür merkt er sich, wann Du ähnliche Aufgaben sonst erledigst. Der Kalender verschiebt nichts von selbst.
+        Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst. Die App verschiebt nichts von selbst.
       </Text>
       <SwitchRow
         label="Passende Zeiten vorschlagen"
