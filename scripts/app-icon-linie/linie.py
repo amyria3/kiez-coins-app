@@ -573,33 +573,45 @@ def main():
     # geben Breite und Lage (links x 243–438, rechts 556–738), die Kuppel wird aus ihnen von Hand gesetzt. Scheitel höher als
     # gelesen (326 statt 358/373), damit die Pupille als kurzer Strich frei im Auge steht (der Koordinator: lieber den Bogen
     # höher als die Pupille kleiner).
+    cK = (482, 500); rK = 620   # Kreis: Kopf etwa 0,6 des Durchmessers (die Ohren brauchen Luft zum Kreis), Hals und Schultern laufen bis zum Kreis
+    ringK_p = kreis_frei(cK[0], cK[1], rK, 0.3); kreis_pruefen('Kater', ringK_p); ringK = smooth_closed(ringK_p)
+    uK = (2 * rK) / (KREIS_DP - FEDER_DP); stK = FEDER_DP * uK
     def glasrand(x): return min(q[1] for sub in parse(glas_K) for _, _, q in flatten(sub, 32) if abs(q[0] - x) < 12)
-    def kuppel(x0, x1, scheitel, kipp=0.0):
-        w = (x1 - x0) / 2; cx = (x0 + x1) / 2; r0, r1 = glasrand(x0 + 4), glasrand(x1 - 4); h = (r0 + r1) / 2 - scheitel
-        # rund über den Scheitel (keine flache Decke mit Ecken, Befund 10:15), Seiten fast senkrecht auf den Glasrand
-        return [(x0 + 4, r0), (x0 + 2, r0 - 0.42 * h), (x0 + 0.14 * w, scheitel + 0.40 * h), (cx - 0.52 * w, scheitel + 0.12 * h),
-                (cx + kipp, scheitel), (cx + 0.52 * w, scheitel + 0.11 * h), (x1 - 0.14 * w, scheitel + 0.38 * h), (x1 - 3, r1 - 0.44 * h), (x1 - 4, r1)]
-    augeL_M = kuppel(ROT['auge_links'][0][0], ROT['auge_links'][-1][0], 326, -6)
-    augeR_M = kuppel(ROT['auge_rechts'][0][0], ROT['auge_rechts'][-1][0], 326, 5)
+    def kuppel(x0, x1, scheitel):
+        # halbe Ellipse über der Basis auf dem Glasrand, 9 Punkte nach dem Winkel, Seiten unten fast senkrecht; ohne Knick
+        # (Befund 10:20: eine Beule rechts oben kippte den Bogen). Breite aus ihren gelesenen Enden.
+        w = (x1 - x0) / 2 - 2; cx = (x0 + x1) / 2; r0, r1 = glasrand(x0 + 4), glasrand(x1 - 4); basis = (r0 + r1) / 2; h = basis - scheitel
+        pts = []
+        for k in range(9):
+            a = math.pi - k * math.pi / 8
+            pts.append((cx + w * math.cos(a), basis - h * math.sin(a)))
+        pts[0] = (pts[0][0], r0); pts[-1] = (pts[-1][0], r1)
+        return pts
+    # Scheitel so tief wie möglich, damit die Augen nicht hoch aufgesetzt wirken (ihr Bogen: 358/373), aber so hoch, dass die
+    # Pupille (18 lang) mit 0,3 Strich Luft nach oben und unten frei steht; beide Augen gleich hoch.
+    PUP = 18
+    scheitelK = min(glasrand(ROT['pupille_links']['x']), glasrand(ROT['pupille_rechts']['x'])) - (PUP + 2.6 * stK) - 1
+    augeL_M = kuppel(ROT['auge_links'][0][0], ROT['auge_links'][-1][0], scheitelK)
+    augeR_M = kuppel(ROT['auge_rechts'][0][0], ROT['auge_rechts'][-1][0], scheitelK)
     # Pupille: ein kurzer senkrechter Strich in der Feder, frei im Auge (ihr roter Schlitz steht frei zwischen Bogen und Glas),
     # mittig zwischen Innenkante des Bogens und Oberkante des Glases; keine Fläche mehr.
-    def pupille(x, scheitel, laenge=22):
+    def pupille(x, scheitel, laenge=PUP):
         oben = scheitel + 0.5 * stK; unten = glasrand(x) - 0.5 * stK; m = (oben + unten) / 2
         return poly_d([(x, m - laenge / 2), (x, m + laenge / 2)]), (oben, unten)
     # Nase und Mund aus ihren drei Strichen (rot-lesen.py): flacher Strich mit kurzen, geraden Enden nach unten (Ecken),
     # gerader Steg, Mund ein einziger flacher Bogen, tiefster Punkt in der Mitte unter dem Steg, Enden leicht nach oben.
-    nasenbalken = [tuple(q) for q in ROT['nase_balken']]
+    # Nasenstrich: ihr Strich ist leicht gewölbt und geht weich in die kurzen Enden über (Befund 10:20: rechte Winkel wirkten
+    # maschinell). Aus ihren fünf Punkten werden sieben: je ein Punkt vor und nach der Rundung, Mitte 4 höher als die Enden.
+    _nb = ROT['nase_balken']; (xl, yt), (_, yb), (xm, _), (xr, _), _ = _nb
+    nasenbalken = [(xl, yt), (xl - 1, yb + 10), (xl + 9, yb - 1), (xm, yb - 5), (xr - 9, yb - 1), (xr + 1, yb + 10), (xr, yt)]
     nasensteg = [tuple(q) for q in ROT['nase_steg']]
-    _m = ROT['mund']; mundM = [tuple(q) for q in [_m[0], _m[2], _m[4], _m[6], _m[-5], _m[-3], _m[-1]]]
+    _m = ROT['mund']; mundM = [tuple(q) for q in _m[::2]] + ([tuple(_m[-1])] if len(_m) % 2 == 0 else [])   # jeder zweite Punkt, Enden laufen schräg und flach aus
     mund_wK = smooth_d(mundM)
     buegelK = [[(224, 540), (184, 505), (134, 468)]]   # nur der linke Bügel: rechts liegt das Glas auf der Kopflinie (ihre Komposition), die Kopflinie setzt dort aus, ein Bügel hätte kein Ziel
     # Körperlinie mit Ecken (Maria 09:33: „braucht mehr ecken“): Schultern, Halsansatz links, Wangenknochen rechts und die
     # Ohrspitzen knicken; dazwischen bleibt die Linie weich. Links und rechts verschieden.
     kopfK = [(62, 975), (100, 850)] + kopfB + [(840, 840), (868, 950)]   # Hals weitet sich zu Schultern, wie in ihrer Zeichnung, bis an den Kreis
     eckenK = (1, 4, 7, 9, 13, 16, 19)   # Schulter l, Halsansatz l (y 600), Ohrspitze l, Ohrgrund l, Ohrspitze r, Wangenknochen r (y 420), Schulter r
-    cK = (482, 500); rK = 620   # Kreis: Kopf etwa 0,6 des Durchmessers (die Ohren brauchen Luft zum Kreis), Hals und Schultern laufen bis zum Kreis
-    ringK_p = kreis_frei(cK[0], cK[1], rK, 0.3); kreis_pruefen('Kater', ringK_p); ringK = smooth_closed(ringK_p)
-    uK = (2 * rK) / (KREIS_DP - FEDER_DP); stK = FEDER_DP * uK
     def kopf_d(pts, st): return smooth_d_ecken(anschluss(pts, [ringK], st), eckenK if pts is kopfK else ())
     def teile_k(mit_schultern=True):
         kopf = kopfK if mit_schultern else kopfB
@@ -612,10 +624,10 @@ def main():
         pupillen = []
         for k, a in (('pupille_links', augeL_M), ('pupille_rechts', augeR_M)):
             d_, (oben, unten) = pupille(ROT[k]['x'], a[4][1])
-            luft = (unten - oben - 22 - stK) / 2   # Luft über und unter dem Strich samt Kappen
+            luft = (unten - oben - PUP - stK) / 2   # Luft über und unter dem Strich samt Kappen
             if luft < 0.3 * stK: raise SystemExit('Pupille %s: nur %.2f Strich Luft, Bogen höher setzen' % (k, luft / stK))
             pupillen.append(d_)
-        balken = smooth_d_ecken(nasenbalken, (1, 3))   # Ecken: die Enden gehen gerade nach unten, nicht eingerollt
+        balken = smooth_d(nasenbalken)
         steg = poly_d(anschluss(nasensteg, [balken, mund_wK], stK, nah=1.2))
         # Reihenfolge von vorn nach hinten, aus ihrer Zeichnung: Kreis ist der Rahmen; Brille vor allem; Augen hinter der Brille;
         # Nase und Mund frei; Kopf hinter der Brille. Die Prüfung unten schlägt an, wenn ein vorderes Ding unterbrochen ist oder
