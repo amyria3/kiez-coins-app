@@ -27,6 +27,8 @@ function setup() {
     const rows = server.get(table) ?? [];
     const id = url.searchParams.get('id')?.replace('eq.', '');
     if (req.method === 'GET') return new Response(JSON.stringify(id ? rows.filter((r) => r.id === id) : rows), { status: 200 });
+    if (req.method === 'POST' && url.pathname.endsWith('/rpc/save_group_entry')) return new Response(JSON.stringify('srv-neu'), { status: 200 });
+    if (req.method === 'POST' && url.pathname.includes('/rpc/')) return new Response('null', { status: 200 });
     if (req.method === 'POST') {
       const row = JSON.parse(body!);
       if (rows.some((r) => r.id === row.id)) return new Response(JSON.stringify({ code: '23505' }), { status: 409 });
@@ -190,4 +192,66 @@ test('Zahl der Wartenden wird gemeldet, auch nach dem Senden', async () => {
   await s.offline.flush('u1');
   const counts = s.events.filter((e) => e.type === 'pending').map((e) => (e as { pending: number }).pending);
   assert.deepEqual(counts, [1, 0]);
+});
+
+test('Nachricht ohne Netz: sofort im Verlauf, Absender ist man selbst', async () => {
+  const s = setup();
+  s.server.set('messages', []);
+  await s.get('messages?select=*&order=created_at.desc&limit=500');
+  s.net.up = false;
+  const res = await s.offline.handle(
+    new Request(`${BASE}/messages?select=*`, { method: 'POST', headers: { ...AUTH, 'content-type': 'application/json', prefer: 'return=representation', accept: 'application/vnd.pgrst.object+json' }, body: JSON.stringify({ recipient_id: 'u2', body: 'Bis gleich' }) }),
+  );
+  const row = (await res.json()) as Record<string, unknown>;
+  assert.equal(row.sender_id, 'u1');
+  assert.equal(row.body, 'Bis gleich');
+  assert.ok(row.created_at && row.id);
+  assert.equal((await s.get('messages?select=*&or=(and(sender_id.eq.u1,recipient_id.eq.u2))')).length, 1);
+});
+
+test('Gemeinsamer Kalender ohne Netz: Antwort wartet, gespeicherte Antwort zeigt sie schon', async () => {
+  const s = setup();
+  s.server.set('group_entries', [{ id: 'g1', want: 'Putzen', group_entry_people: [], group_entry_done: [] }]);
+  const q = 'group_entries?select=id,want,group_entry_people(user_id,answer),group_entry_done(day)';
+  await s.get(q);
+  s.net.up = false;
+  const rpc = (name: string, args: object) =>
+    s.offline.handle(new Request(`${BASE}/rpc/${name}`, { method: 'POST', headers: { ...AUTH, 'content-type': 'application/json' }, body: JSON.stringify(args) }));
+  assert.equal((await rpc('answer_group_entry', { p_id: 'g1', p_answer: 'yes' })).status, 200);
+  await rpc('set_group_entry_done', { p_id: 'g1', p_day: '2026-12-29', p_done: true });
+  const [entry] = await s.get(q);
+  assert.deepEqual((entry.group_entry_people as { answer: string }[]).map((p) => p.answer), ['yes']);
+  assert.deepEqual((entry.group_entry_done as { day: string }[]).map((d) => d.day), ['2026-12-29']);
+  assert.equal(await s.offline.pending('u1'), 2);
+  // Neu anlegen: vorläufige id, gleich sichtbar; der Haken daran wartet auf die echte id
+  const temp = (await (await rpc('save_group_entry', { p_id: null, p_group: 'gr', p_entry: { want: 'Neu' } })).json()) as string;
+  assert.ok((await s.get(q)).some((r) => r.id === temp && r.want === 'Neu'));
+  await rpc('answer_group_entry', { p_id: temp, p_answer: 'no' });
+  s.net.up = true;
+  s.server.set('save_group_entry', []);
+  await s.offline.flush('u1');
+  assert.equal(await s.offline.pending('u1'), 0);
+  const sent = s.calls.filter((c) => c.url.includes('/rpc/') && c.method === 'POST').slice(-4);
+  assert.deepEqual(sent.map((c) => new URL(c.url).pathname.split('/').pop()), ['answer_group_entry', 'set_group_entry_done', 'save_group_entry', 'answer_group_entry']);
+  assert.equal(JSON.parse(sent[3].body!).p_id, 'srv-neu');
+});
+
+test('Anlegen kam vielleicht schon an: vor dem Nachsenden nachsehen, nichts doppelt', async () => {
+  const s = setup();
+  s.server.set('group_entries', [{ id: 'g1', want: 'Putzen', group_entry_people: [], group_entry_done: [] }]);
+  await s.get('group_entries?select=id,want,group_entry_people(user_id)');
+  s.net.up = false;
+  const res = await s.offline.handle(new Request(`${BASE}/rpc/save_group_entry`, { method: 'POST', headers: { ...AUTH, 'content-type': 'application/json' }, body: JSON.stringify({ p_id: null, p_group: 'gr', p_entry: { want: 'Neu' } }) }));
+  const temp = (await res.json()) as string;
+  // So, als wäre die Antwort unterwegs verloren gegangen: Die Zeile steht schon
+  const queued = JSON.parse(s.store.get('offline:u1:queue')!) as { tried?: boolean }[];
+  assert.equal(queued.length, 1);
+  (s.offline as unknown as { spaces: Map<string, Promise<{ queue: { tried?: boolean }[] }>> }).spaces.get('u1')!.then((sp) => (sp.queue[0].tried = true));
+  await new Promise((r) => setTimeout(r, 0));
+  s.server.get('group_entries')!.push({ id: 'g-da', want: 'Neu', group_id: 'gr', created_by: 'u1', created_at: new Date().toISOString() });
+  s.net.up = true;
+  await s.offline.flush('u1');
+  assert.ok(!s.calls.some((c) => c.method === 'POST' && c.url.endsWith('/rpc/save_group_entry') && s.net.up && c !== s.calls.find((x) => x.url.endsWith('/rpc/save_group_entry'))));
+  assert.equal(s.calls.filter((c) => c.method === 'POST' && c.url.endsWith('/rpc/save_group_entry')).length, 1, 'nur der erste Versuch ohne Netz');
+  assert.ok(temp);
 });
