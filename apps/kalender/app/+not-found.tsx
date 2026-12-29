@@ -12,7 +12,7 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 export default function KalenderNotFound() {
   useLook();
   const router = useRouter();
-  const openKiezCoins = () => Linking.openURL('https://app.kiezcoins.de/');
+  const openKiezCoins = () => Linking.openURL('https://app.kiezcoins.de/network/');
   return (
     <NotFound
       answer={(address) => t('Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.', { adresse: address })}
