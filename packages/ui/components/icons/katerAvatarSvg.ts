@@ -2,17 +2,20 @@ import { appLook } from '@kiezcoins/ui/theme/look';
 import { palette } from '@kiezcoins/ui/theme/tokens';
 /**
  * Kater-Avatar: die Bildmarke (Daria, 2026-11-15, Datei assets/marke/bildmarke.svg), lila Kater mit grünen Herzen in
- * der Brille auf gelbgrünem Kreis. Fläche 2204 × 2204. Hintergrund und Kater sind getrennt, damit der Kater in den
+ * der Brille, im Kreis KATER_RING_FILL. Fläche 2204 × 2204. Hintergrund und Kater sind getrennt, damit der Kater in den
  * Kreis hereinfahren kann. Neue Fassung der Bildmarke: Pfade hier ersetzen (Kater und Brille, dann die zwei Herzen).
  */
 /** Kreis der Bildmarke, Gelbgrün wie swatch.gelbgruen (Daria, 2026-11-15) */
 export const KATER_AVATAR_YELLOW = '#F0FFA6';
 /**
  * Fläche im Ring des runden Katers, in jedem Look und an jeder Stelle (Maria, 2026-12-20: „Schwarzer Rand und mit
- * diesem Hintergrund ÜBERALL in diesem Look“). Seit 2026-12-20 abends das volle Gelbgrün des Logo-Kreises statt der
- * gedämpften Fassung #CAD691 (Maria: „Logo-Kreis, sieht eigentlich auch auf dunkel ok“).
+ * diesem Hintergrund ÜBERALL in diesem Look“). Seit 2026-12-29 Senf wie das App-Icon von Build 1.0.1, auch im Logo
+ * neben dem Schriftzug (Maria Arkadieff, 2026-12-29: „Wir können Senfgelb überall, neben dem Kiezcoins-Schriftzug
+ * nutzen, weil wir die senfgelbe Farbe oder eine sehr ähnliche gelbe Farbe nicht mehr für Routine nutzen. Weil Routine
+ * ja verschwindet.“). Vorher das Gelbgrün KATER_AVATAR_YELLOW. Die gelbgrünen Flächen im Look Mono (FancyFill) bleiben,
+ * darüber ist nicht entschieden. Das Profilbild in der Chatliste (KaterProfilbild) ist ein Foto und bleibt.
  */
-export const KATER_RING_FILL = KATER_AVATAR_YELLOW;
+export const KATER_RING_FILL = '#ECCF55';
 /** Ring um den runden Kater: Tinte der Bildmarke, wie in assets/marke/bildmarke-ring-dick.svg */
 export const KATER_RING_INK = '#000027';
 /**
