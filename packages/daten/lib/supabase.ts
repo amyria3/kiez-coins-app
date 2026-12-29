@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { authStorage } from './authStorage';
 import { NoSocket, PRESENTATION, presentationAuthStorage, presentationFetch } from './presentation';
 import { KALENDER_PRESENTATION, kalenderFetch } from './presentationKalender';
+import { clearOffline, offlineFetch, setOfflineSession } from './offline';
 
 // Supabase-Projekt „KiezCoins Data“. URL und Publishable Key sind öffentlich und dürfen in die App;
 // geschützt werden die Daten über Row Level Security. Für ein anderes Projekt in `.env.local` setzen:
@@ -35,8 +36,24 @@ export const supabase = createClient(
           persistSession: true,
           detectSessionInUrl: false,
         },
+        // Ohne Netz oder Server: letzter Stand vom Gerät, Eingaben warten und gehen später raus (offline/core.ts)
+        global: { fetch: offlineFetch },
       },
 );
+
+if (!PRESENTATION) {
+  setOfflineSession(async () => {
+    const { data } = await supabase.auth.getSession();
+    const s = data.session;
+    return s ? { user: s.user.id, token: s.access_token } : null;
+  });
+  // Abmelden löscht den Stand und die wartenden Eingaben dieser Person vom Gerät (Maria, 29.12.2026: private Einträge)
+  let signedIn: string | null = null;
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT' && signedIn) void clearOffline(signedIn);
+    signedIn = session?.user.id ?? null;
+  });
+}
 
 // Token nur erneuern, solange die App im Vordergrund ist (Empfehlung von Supabase für React Native).
 if (Platform.OS !== 'web') {

@@ -8,6 +8,8 @@ import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
 export const styles = themed(() => StyleSheet.create({
   // Hinweis „Dein Post wurde verschoben.“ an der Stelle des Posts (Daria, 2026-11-16)
   movedNotice: { paddingHorizontal: FEED_INSET, paddingVertical: space[8] },
+  // Ohne Netz (PendingHint): eine Zeile über den Posts, eingerückt wie sie
+  pending: { paddingHorizontal: FEED_INSET, paddingBottom: 0, marginBottom: -space[16] },
   loading: { alignItems: 'center', paddingVertical: space[48] },
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },

@@ -291,10 +291,12 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
             key={n}
             style={[
               styles.track,
-              L.solo
-                ? styles.trackSolo
-                : fitWidths
-                  ? { flexBasis: fitWidths[n], flexGrow: 0, flexShrink: 0 }
+              // Mit `fitTracks` nimmt auch die Spur mit einem Reiter ihre gerechnete Breite: Natürlich breiter als
+              // gerechnet ragte „Feed“ über die Zeile hinaus unter den Profilkreis (Kalender am Desktop, 29.12.2026)
+              fitWidths
+                ? { flexBasis: fitWidths[n], flexGrow: 0, flexShrink: 0 }
+                : L.solo
+                  ? styles.trackSolo
                   : { flexGrow: members.length },
             ]}
             onLayout={(e) => {
@@ -319,11 +321,27 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
                   <Text
                     numberOfLines={1}
                     style={[styles.label, styles.labelSelected]}
-                    onLayout={(e) => {
-                      const cw = e.nativeEvent.layout.width;
-                      const key = entries[i].key;
-                      setContent((c) => (c[key] === cw ? c : { ...c, [key]: cw }));
-                    }}
+                    // Am iPhone und unter Android zählt die Breite der gesetzten Zeile (`onTextLayout`), nicht die Hülle des
+                    // Texts: Die Hülle meldete dort nicht die Breite der Schrift, und die Spuren schrumpften auf einen Punkt
+                    // (Maria, 2026-12-29, iPhone: „Was geht hier??“). Der Browser kennt `onTextLayout` nicht.
+                    onTextLayout={
+                      Platform.OS === 'web'
+                        ? undefined
+                        : (e) => {
+                            const cw = Math.max(0, ...e.nativeEvent.lines.map((l) => l.width));
+                            const key = entries[i].key;
+                            if (cw > 0) setContent((c) => (c[key] === cw ? c : { ...c, [key]: cw }));
+                          }
+                    }
+                    onLayout={
+                      Platform.OS === 'web'
+                        ? (e) => {
+                            const cw = e.nativeEvent.layout.width;
+                            const key = entries[i].key;
+                            setContent((c) => (c[key] === cw ? c : { ...c, [key]: cw }));
+                          }
+                        : undefined
+                    }
                   >
                     {entries[i].label}
                   </Text>

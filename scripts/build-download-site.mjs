@@ -2375,6 +2375,7 @@ const themaSeite = (key, L) => {
   const vorn = th.mehrReihenfolge ?? [];
   // Schwebende Themen (Maria, 29.12.2026): je Thema eine gezeichnete Blase; drüberfahren, fokussieren oder tippen zeigt
   // die einzelnen Punkte als eigene Blasen. Ohne JavaScript stehen alle Punkte unter ihrem Thema.
+  const BLASEN_FREIGEGEBEN = false;
   const clusterHtml = (s, i) => `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
     <h2 id="cp-${i}">${esc(s.h[n])}</h2>
     <div class="cl" data-cluster>
@@ -2395,7 +2396,14 @@ ${CLUSTER_SKRIPT}`;
   // Ein Abschnitt aus th.abschnitte; nachKarte: steht nach dem Aufruf, direkt über dem Fuß
   const abschnittHtml = (s) => {
     const i = th.abschnitte.indexOf(s);
-    if (s.cluster) return clusterHtml(s, i);
+    // Blasen erst nach Marias Ja (Thread „Themen-Blasen der Kalender-Seite neu entwerfen“); bis dahin je Thema eine Zeile.
+    if (s.cluster && BLASEN_FREIGEGEBEN) return clusterHtml(s, i);
+    if (s.cluster) return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
+    <h2 id="cp-${i}">${esc(s.h[n])}</h2>
+    <ul class="cp-punkte">
+${s.cluster.map((c) => `      <li><strong>${esc(c.name[n])}.</strong> ${c.punkte.map((p) => verlinkt(p[n])).join(' ')}</li>`).join('\n')}
+    </ul>
+  </section>`;
     const liste = s.nummeriert ? 'ol' : 'ul';
     return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
     <h2 id="cp-${i}">${esc(s.h[n])}</h2>
