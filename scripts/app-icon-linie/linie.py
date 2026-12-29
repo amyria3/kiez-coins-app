@@ -430,7 +430,7 @@ def brille_ein_strich(gl, gr, dip=0.0):
 
 KLARTEXT = 1.5 / 36.0   # Strich zu Icon-Höhe in der App (1,5 pt auf 36 pt)
 import os
-FEDER_DP = float(os.environ.get('FEDER_DP', '1.5'))   # eine Feder überall (Maria, 28.12.2026, 23:10: „überall gleichmäßige Stroke“): 1,5 dp im Startbildschirm (Motiv 37 dp) und in der Mitteilung (Motiv 20 dp)
+FEDER_DP = float(os.environ.get('FEDER_DP', '1.5'))   # 1,5 dp von Maria gewählt (2026-12-29, 11:40, Karte: „kräftig“; die Umgebungsvariable dient nur Vergleichsblättern); eine Feder überall (Maria, 28.12.2026, 23:10: „überall gleichmäßige Stroke“): 1,5 dp im Startbildschirm (Motiv 37 dp) und in der Mitteilung (Motiv 20 dp)
 MOTIV_T, MOTIV_M = 37.0, 20.0
 KREIS_HOEHE = 1214 / 1259   # Kreis etwas breiter als hoch, wie der Kreis in Marias Rahmen 598:337 (Koordinator 29.12., 11:30: ihrer ist breiter als hoch)
 KREIS_DP = 60.0         # großes Icon: gezeichneter Kreis als Rahmen, 60 dp samt Strich im 108er-Bild (sicherer Bereich 66 dp), Maria 28.12.2026, 23:40
