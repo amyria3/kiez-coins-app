@@ -135,7 +135,7 @@ function testGroup(row: Row, kind: 'or' | 'and', inner: string): boolean {
   return kind === 'or' ? results.some(Boolean) : results.every(Boolean);
 }
 
-function matches(row: Row, params: URLSearchParams): boolean {
+export function matches(row: Row, params: URLSearchParams): boolean {
   for (const [key, value] of params) {
     if (RESERVED.has(key)) continue;
     if (key === 'or' || key === 'and') {

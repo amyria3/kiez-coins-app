@@ -26,6 +26,7 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 import { PrivateSignalProvider } from '@kiezcoins/ui/theme/signal';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
+import { keepNewPost } from '../components/FeedList';
 import { kalenderPostEnv } from '../lib/postEnv';
 
 type Kind = 'photo' | 'text';
@@ -80,7 +81,7 @@ function Form({ me }: { me: string }) {
     if (missing) return setShowErrors(true);
     setBusy(true);
     try {
-      await createChallenge(me, {
+      const created = await createChallenge(me, {
         type: 'photo',
         title: title.trim(),
         text: kind === 'photo' ? body.trim() : '',
@@ -93,6 +94,7 @@ function Form({ me }: { me: string }) {
         private: isPrivate,
         localOnly: audience === 'kiez',
       });
+      await keepNewPost(me, created);
       router.replace('/?ansicht=feed');
     } catch (e) {
       Alert.alert(t('Nicht veröffentlicht'), errorText(e));
@@ -140,6 +142,8 @@ function Form({ me }: { me: string }) {
               {kiez ? <Chip label="Kiez" selected={audience === 'kiez'} onPress={() => setAudience('kiez')} /> : null}
               {kiez ? <Chip label="Überall" selected={audience === 'everywhere'} onPress={() => setAudience('everywhere')} /> : null}
             </ChipGroup>
+            {/* Der Feed im Kalender ist privat: Wer öffentlich postet, erfährt vorher, wo der Post dann steht */}
+            {isPrivate ? null : <Text style={styles.hint}>Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.</Text>}
           </FieldGroup>
           <Button label={busy ? 'Wird gepostet …' : 'Posten'} busy={busy} disabled={busy} onPress={() => void post()} />
         </View>
