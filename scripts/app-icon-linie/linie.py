@@ -290,6 +290,70 @@ def anschluss(pts, ziele, st, nah=0.8, enden=(0, -1)):
             out[i] = (n[0] + (m[0]-n[0]) / L * st / 2, n[1] + (m[1]-n[1]) / L * st / 2)
     return out
 
+def bis_zur_linie(pts, ziel, st):
+    """Offene Linie an beiden Enden bis auf die Ziel-Linie verlängern: liegt ein Ende weiter als einen halben Strich von der
+    Mittellinie des Ziels entfernt, wird der nächste Punkt des Ziels als neues Ende angehängt (die Linie läuft dorthin weiter)."""
+    poly = [p for sub in parse(ziel) for _, _, p in flatten(sub, 32)]
+    out = list(pts)
+    for i in (0, -1):
+        e = out[i]; n = min(poly, key=lambda p: (p[0]-e[0])**2 + (p[1]-e[1])**2)
+        if math.hypot(n[0]-e[0], n[1]-e[1]) > 0.5 * st:
+            if i == 0: out.insert(0, n)
+            else: out.append(n)
+    return out
+
+def ebenen_pruefen(name, ebenen, st, flaechen=(), still=False):
+    """Prüfung der Reihenfolge vorn/hinten (Maria 2026-12-29, 10:00: „Nein, nicht die Brille unterbrechen. Das widerspricht der
+    Herangehensweise.“ und 10:01: „korrigieren / doku ergänzen“). ebenen = Liste (Name, [d-Strings], Zahl der Striche oder None,
+    deckt) von vorn nach hinten; deckt = True, wenn das Ding eine Fläche verdeckt (Gläser), False für einen Rahmen (Kreis), in dem
+    alles liegen darf. Meldet:
+      (1) UNTERBROCHEN: ein Ding mit fester Strichzahl besteht aus mehr Stücken als vorgesehen, oder ein Stück hat mehrere M.
+          Das Blatt vom Morgen (Glasring in Stücken) fällt hier durch.
+      (2) LÄUFT DURCH: ein hinteres Ding läuft durch den Strich eines vorderen (Mittellinien näher als 0,35 Strich, abseits der
+          eigenen Enden, denn Enden dürfen anschließen) oder liegt in einer vorderen geschlossenen Form.
+    flaechen = [(Name, [d], Name des vorderen Dings)] für Füllformen hinter einem Ding (Pupillen hinter der Brille): sie dürfen
+    die vordere Linie nicht berühren. Gibt True zurück, wenn alles stimmt."""
+    fehler = []
+    linien = []   # (ebene, pts, geschlossen) aller Stücke
+    for ebene, ds, anzahl, deckt in ebenen:
+        stuecke = 0
+        for d in ds:
+            subs = parse(d)
+            stuecke += len(subs)
+            for sub in subs:
+                pts = [p for _, _, p in flatten(sub, 24)]
+                linien.append((ebene, pts, math.hypot(pts[0][0]-pts[-1][0], pts[0][1]-pts[-1][1]) < 1e-6, deckt))
+        if anzahl is not None and stuecke != anzahl: fehler.append('%s UNTERBROCHEN: %d Stücke statt %d' % (ebene, stuecke, anzahl))
+    namen = [e[0] for e in ebenen]
+    def lauf(pts):
+        s = [0.0]
+        for i in range(1, len(pts)): s.append(s[-1] + math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]))
+        return s
+    for eb_h, pts_h, geschl_h, _ in linien:
+        s = lauf(pts_h); L = s[-1]
+        for eb_v, pts_v, geschl_v, deckt_v in linien:
+            if namen.index(eb_v) >= namen.index(eb_h): continue
+            poly_v = pts_v[:-1] if geschl_v else pts_v
+            treffer = 0; drin = 0
+            for i, q in enumerate(pts_h):
+                if not geschl_h and (s[i] < 0.6 * st or L - s[i] < 0.6 * st): continue   # Enden dürfen an der vorderen Linie ansetzen
+                if _dist_poly(q, poly_v, geschl_v) < 0.35 * st: treffer += 1
+                if deckt_v and _in_poly(q, poly_v): drin += 1
+            if treffer: fehler.append('%s LÄUFT DURCH %s (%d Stellen)' % (eb_h, eb_v, treffer))
+            if drin: fehler.append('%s LIEGT IN %s (%d Stellen)' % (eb_h, eb_v, drin))
+    for fname, ds, vorne in flaechen:
+        vpts = [(pts, g) for eb, pts, g, _ in linien if eb == vorne]
+        for d in ds:
+            for sub in parse(d):
+                for _, _, q in flatten(sub, 16):
+                    if any(_dist_poly(q, pts[:-1] if g else pts, g) < 0.5 * st for pts, g in vpts):
+                        fehler.append('%s BERÜHRT %s' % (fname, vorne)); break
+                else: continue
+                break
+    if not still:
+        print('Ebenen %-12s %s: %s' % (name, ' > '.join(namen), 'ok' if not fehler else '; '.join(fehler)))
+    return not fehler
+
 def extent(paths):
     """Ausdehnung der gezeichneten Kurven selbst (nicht der Stützpunkte)."""
     subs = []
@@ -482,33 +546,37 @@ def main():
         urteil = 'ok' if hi / lo <= 1.7 and lo > 0.6 else 'GERADE SEITE NEBEN ENGER STELLE' if hi / lo > 1.7 else 'ECKE'
         print('Kreis %-10s Krümmungsradius %.2f bis %.2f des mittleren Radius (Verhältnis %.2f): %s' % (name, lo, hi, hi / lo, urteil))
         return urteil == 'ok'
-    # Augen über den Gläsern, aus ihrer Form gelesen: Lid 584:413 (x 222–474, y 347–549) und 584:418 (x 515–747, y 347–531) sind Ovale,
-    # deren oberer Bogen über den Glasrand (y ≈ 437) hinausschaut; Pupillen 584:415/420 sind senkrechte Schlitze (24 breit, 95 hoch),
-    # oben bei y 408 bzw. 392. Sichtbar bleibt, was über dem Glas liegt: Lidbogen und das obere Stück der Pupille, beides endet am Glasrand.
-    # Gläser im großen Icon 12 weiter auseinander als in der Statusleiste (abgenommen, bleibt), damit der Steg zwischen den dunklen Gläsern Luft hat
+    # ---- Marias rote Linien (2026-12-29, 09:01) ----
+    # Auf dem Blatt vom Morgen (Augen als Ovale VOR den Gläsern, Glasring im Auge unterbrochen; Stand 3395a7d2) hat Maria
+    # um 10:00 gesagt: „Nein, nicht die Brille unterbrechen. Das widerspricht der Herangehensweise.“ Und um 10:01 in Rot auf
+    # die Zelle „Kater, dunkel“ gezeichnet, was sie will. Die roten Linien liest rot-lesen.py aus dem Bild (rote Pixel, Kreis des
+    # Icons gefittet, damit in diesen Rahmen umgerechnet) und legt sie in maria-rot-2026-12-29.json ab. Gelesen:
+    #   Gläser: zwei geschlossene Formen, oben flacher, unten rund, ohne Unterbrechung. Sie decken sich mit den bisherigen Gläsern
+    #           (die Abweichung steht unten als Schritt), also bleiben glL_K/glR_K und der Steg, wie sie waren.
+    #   Augen:  nur ein Bogen über jedem Glas, beide Enden auf dem Glasrand, unten offen.
+    #   Pupillen: kurze senkrechte Schlitze über dem Glasrand (x 341 und 655).
+    #   Nase:   oben ein flacher Strich mit kurzen Enden nach unten (x 441–543, y 619–651), davon ein gerader Steg (x 492) zum Mund.
+    #   Mund:   breiter flacher Bogen, Enden leicht nach oben, deckungsgleich mit dem bisherigen Mund.
+    # Warum das Blatt vom Morgen der Herangehensweise widersprach: Die Regel heißt „Verdecktes endet an der vorderen Linie“, und
+    # vorn/hinten ist eine Eigenschaft der Dinge: Die Brille sitzt vor dem Gesicht, also läuft ihre Linie durch, Augen und Kopflinie
+    # enden an ihr. Ich hatte die Pupillen, die in ihrer farbigen Zeichnung auf dem dunklen Glas stehen, als „Auge vor dem Glas“
+    # gelesen; sie sind aber durch das Glas gesehen. Darum steht die Reihenfolge jetzt als EBENEN im Werkzeug und wird geprüft.
+    ROT = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'maria-rot-2026-12-29.json')))['teile']
     glL_K = [(x-12, y) for x, y in glL]; glR_K = [(x+12, y) for x, y in glR]; steg_K = [(glL_K[3]), (495, 484), (glR_K[0])]
-    glas_K = brille_d(glL_K, glR_K, steg_K)
-    # Augen: Lidbogen so breit wie das Glas und deutlich höher als der Glasrand (ihr Lid 222–474 × 347–549 ragt 90 über das Glas),
-    # Pupille als senkrechter Schlitz vom Lid bis zum Glasrand (ihr Schlitz 584:415/420). Erster Versuch mit flachem Bogen und kurzem Strich
-    # las ein frischer Blick als halb geschlossene Lider („blinzelt, schaut nach unten“), darum höher und länger.
-    # Augen (Maria 2026-12-29, 09:33: „hier bitte die linie unterbrechen“, „Ohne diese Fläche“, „Das ist besser“ zur Linienfassung):
-    # In ihrer Zeichnung liegen die Augen VOR den Gläsern (die Pupillen stehen auf dem dunklen Glas, die Lidovale kreuzen den
-    # Glasrand). Also: jedes Auge ein geschlossenes Oval aus ihrer Lidform (584:413 x 222–474, y 347–549; 584:418 x 515–747,
-    # y 347–531, ein Zehntel kleiner, mit den Gläsern um 12 nach außen gerückt), der Glasring setzt im Auge aus, die Pupille
-    # ist ihr senkrechter Schlitz (24 × 95) als Fläche im Auge. Keine Füllung der Gläser mehr.
-    # Größe: das Oval reicht etwa ein Drittel in das Glas hinein (bei ihr 110 von 300), darunter bleibt das Glas als Ring zu sehen;
-    # erster Versuch mit ihrem vollen Oval verschluckte fast das ganze Glas, die Brille war weg.
-    augeL = [(248, 444), (268, 390), (336, 374), (404, 390), (424, 444), (402, 498), (336, 514), (270, 496)]
-    augeR = [(555, 436), (576, 382), (645, 366), (714, 382), (734, 436), (712, 490), (645, 506), (578, 488)]
-    pupL = smooth_closed([(342, 408), (354, 444), (342, 480), (330, 444)])
-    pupR = smooth_closed([(652, 400), (664, 436), (652, 472), (640, 436)])
-    # Nase (Maria 09:34, Pin „nase“ auf der bloßen Linie): ihre Nasen-Mund-Form 584:1823 ist oben ein kleines, breites
-    # Polster (etwa 100 breit, 30 hoch) und darunter ein Steg bis zum Mund. Hier das Polster als kleines rundes Dreieck
-    # zwischen den Gläsern, der Steg als Linie bis zum Mund, der Mund ein Stück tiefer, damit der Steg zu sehen ist.
-    nasePad = smooth_closed([(452, 598), (494, 588), (536, 598), (518, 636), (494, 656), (470, 636)])
+    glas_K = brille_d(glL_K, glR_K, steg_K)   # ein Strich, nie unterbrochen
+    # Abweichung ihrer roten Gläser von den gezeichneten: mittlerer Abstand der roten Mittellinienpunkte zur Glaslinie
+    _gl_pts = [p for sub in parse(glas_K) for _, _, p in flatten(sub, 32)]
+    abw = [min(math.hypot(p[0]-q[0], p[1]-q[1]) for q in _gl_pts) for p in ROT['glas_links'] + ROT['glas_rechts']]
+    S.append(('Kater', 'gemessen', 'Marias rote Gläser (2026-12-29, 10:01) liegen im Mittel %.0f Einheiten (%.1f Striche) neben der gezeichneten Glaslinie, höchstens %.0f; die Gläser bleiben darum, wie sie waren, und laufen durch.' % (sum(abw)/len(abw), sum(abw)/len(abw)/ (FEDER_DP * (2*620)/(KREIS_DP-FEDER_DP)), max(abw))))
+    # Augen: ihr Bogen, die Enden auf den Glasrand gesetzt (Anschluss: Kappe bis zur Mittellinie des Glases)
+    augeL_M = [tuple(p) for p in ROT['auge_links']]; augeR_M = [tuple(p) for p in ROT['auge_rechts']]
+    # Pupillen: ihr Schlitz als schmale Fläche (24 breit wie ihr Figma-Schlitz 584:415), oben unter dem Lidbogen, unten einen halben
+    # Strich vor der Glaslinie (Verdecktes endet mit Lücke); eine Linie in der Feder wäre dafür zu breit (ihr roter Schlitz ist 10 breit).
+    def schlitz(x, oben, unten): return smooth_closed([(x, oben), (x+12, (oben+unten)/2), (x, unten), (x-12, (oben+unten)/2)])
+    # Nase: flacher Strich mit kurzen Enden nach unten (Ecken an beiden Enden des Strichs), Steg bis zum Mund
+    nasenbalken = [(443, 648), (442, 622), (492, 617), (541, 622), (541, 650)]
+    nasensteg = [(492, 620), (492, 745)]
     mund_wK = smooth_d([(x, y + 44) for x, y in p['mouth']])
-    nasenlinie = [(494, 656), (494, 714)]
-    nase = tupfer((494, 548))   # frühere Fassung: Nase als Tupfer (wirkte als Fleck)
     buegelK = [[(224, 540), (184, 505), (134, 468)]]   # nur der linke Bügel: rechts liegt das Glas auf der Kopflinie (ihre Komposition), die Kopflinie setzt dort aus, ein Bügel hätte kein Ziel
     # Körperlinie mit Ecken (Maria 09:33: „braucht mehr ecken“): Schultern, Halsansatz links, Wangenknochen rechts und die
     # Ohrspitzen knicken; dazwischen bleibt die Linie weich. Links und rechts verschieden.
@@ -517,21 +585,51 @@ def main():
     cK = (482, 500); rK = 620   # Kreis: Kopf etwa 0,6 des Durchmessers (die Ohren brauchen Luft zum Kreis), Hals und Schultern laufen bis zum Kreis
     ringK_p = kreis_frei(cK[0], cK[1], rK, 0.3); kreis_pruefen('Kater', ringK_p); ringK = smooth_closed(ringK_p)
     uK = (2 * rK) / (KREIS_DP - FEDER_DP); stK = FEDER_DP * uK
-    def glas_frei(st): return verdeckt(glas_K, st, vorne_flaechen=[augeL, augeR])
-    def augen(st): return [smooth_closed(augeL), smooth_closed(augeR)]
     def kopf_d(pts, st): return smooth_d_ecken(anschluss(pts, [ringK], st), eckenK if pts is kopfK else ())
     def teile_k(mit_schultern=True):
         kopf = kopfK if mit_schultern else kopfB
-        glas = glas_frei(stK)
         # Kopflinie: wo das rechte Glas auf ihr liegt (ihre Komposition: die Brille reicht rechts bis an den Kopfrand), setzt sie aus
-        kd = verdeckt(kopf_d(kopf, stK), stK, vorne_linien=glas)
-        return [ringK] + kd + glas + [mund_wK, nasePad, poly_d(anschluss(nasenlinie, [mund_wK, nasePad], stK, enden=(0, -1)))] + augen(stK) + [smooth_d(anschluss(b, kd + [glas_K], stK)) for b in buegelK]
-    teileK = teile_k()
-    S.append(('Kater', 'von Hand', 'Großes Icon (Maria 23:40): gezeichneter Kreis als Rahmen (16 Punkte, der Radius schwankt langsam um den Kreis herum, leicht oval und leicht dreieckig, 60 dp samt Strich; bis 2026-12-29, 00:55: 9 Punkte mit je eigenem Radius bis 2 %%, rechts entstand eine gerade Seite neben einer engen Stelle), Kopf etwa 0,7 des Durchmessers, Halslinien bis an den Kreis. Augen nach Marias Pins vom 29.12., 09:33 („hier bitte die linie unterbrechen“, „Ohne diese Fläche“, „Das ist besser“ zur Linienfassung): wie in ihrer Zeichnung liegen die Augen vor den Gläsern, jedes Auge ein geschlossenes Oval aus ihrer Lidform, der Glasring setzt im Auge aus, die Pupille ihr senkrechter Schlitz als Fläche. Keine Füllung der Gläser (die dunklen Gläser vom 29.12., 02:30, liegen in varianten/kater-B-themen-glas-dunkel.svg). Nase („nase“, 09:34): ihr Nasenpolster als kleines rundes Dreieck zwischen den Gläsern, darunter der Steg bis zum Mund. Körperlinie mit Ecken („braucht mehr ecken“, 09:33): Schultern, Halsansatz links, Wangenknochen rechts und Ohrspitzen knicken, links und rechts verschieden. Strich 32 (1 dp = 21.2). Die Fassung ohne Augen bleibt als varianten/kater-B-themen-schaut-nach-unten.svg (Maria: „sehr sweet“, anderer Zweck).'))
-    W('kater-B-themen', teileK, stK, b=boxB, u=uK, flaechen=[pupL, pupR])
-    W('varianten/kater-B-themen-hals-offen', teile_k(False), stK, b=boxB, u=uK, flaechen=[pupL, pupR])   # Halslinien enden frei, nicht am Kreis
-    W('varianten/kater-B-themen-ohne-kreis-mit-augen', [smooth_d(kopfB)] + glas_frei(stK) + [mund_wK] + augen(stK) + [smooth_d(anschluss(b, [smooth_d(kopfB), glas_K], stK)) for b in buegelB], stK, b=boxB, u=uK, flaechen=[pupL, pupR])
-    S.append(('Kater', 'von Hand', 'Bügel je Fassung an Glas und Kopflinie angeschlossen: das Ende liegt auf der Mittellinie der anderen Linie, um einen halben Strich zurückgezogen, damit die runde Kappe nicht darüber hinaussteht (Befund 2026-12-29: Knubbel im Glas, Überstand am Kopf).'))
+        kd = verdeckt(kopf_d(kopf, stK), stK, vorne_linien=[glas_K])
+        buegel = [smooth_d(anschluss(bg, kd + [glas_K], stK)) for bg in buegelK]
+        # Lidbogen: ihre Punkte, an beiden Enden bis auf die Glaslinie verlängert (der rote Bogen endet auf dem Glasrand, die
+        # gelesenen Endpunkte liegen durch die Strichdicke ihres Stifts etwas darüber), dann Anschluss: Kappe bis zur Mittellinie
+        augen = [smooth_d(anschluss(bis_zur_linie(a, glas_K, stK), [glas_K], stK, nah=1.2)) for a in (augeL_M, augeR_M)]
+        # Pupille: unten einen Dreiviertelstrich über der Glaslinie an dieser Stelle (sichtbar ein Viertelstrich Luft; ihr roter
+        # Schlitz berührt den Rand, Verdecktes endet aber mit Lücke), 32 hoch
+        def glasrand(x): return min(q[1] for sub in parse(glas_K) for _, _, q in flatten(sub, 32) if abs(q[0] - x) < 12)
+        pupillen = [schlitz(ROT[k]['x'], glasrand(ROT[k]['x']) - 0.75 * stK - 32, glasrand(ROT[k]['x']) - 0.75 * stK) for k in ('pupille_links', 'pupille_rechts')]
+        balken = smooth_d(nasenbalken)   # Enden weich nach unten gebogen, wie ihr roter Strich
+        steg = poly_d(anschluss(nasensteg, [balken, mund_wK], stK, nah=1.2))
+        # Reihenfolge von vorn nach hinten, aus ihrer Zeichnung: Kreis ist der Rahmen; Brille vor allem; Augen hinter der Brille;
+        # Nase und Mund frei; Kopf hinter der Brille. Die Prüfung unten schlägt an, wenn ein vorderes Ding unterbrochen ist oder
+        # ein hinteres durch ein vorderes läuft. Wer die Reihenfolge ändert, ändert sie hier, nicht in der Prüfung.
+        ebenen = [('Kreis', [ringK], 1, False), ('Brille', [glas_K] + buegel, 1 + len(buegel), True),
+                  ('Augen', augen, None, False), ('Nase und Mund', [balken, steg, mund_wK], None, False), ('Kopf', kd, None, False)]
+        return ebenen, pupillen
+    def flach(ebenen): return [d for _, ds, _, _ in ebenen for d in ds]
+    ebenenK, pupillenK = teile_k()
+    if not ebenen_pruefen('Kater groß', ebenenK, stK, flaechen=[('Pupillen', pupillenK, 'Brille')]): raise SystemExit('Kater: Ebenenprüfung rot, nichts geschrieben')
+    # Selbsttest der Prüfung am Blatt vom Morgen (3395a7d2): dort waren die Augen Ovale vor den Gläsern und der Glasring setzte im
+    # Auge aus. Mit der richtigen Reihenfolge (Brille vorn) muss die Prüfung das melden, sonst taugt sie nichts.
+    _augeL_alt = [(248, 444), (268, 390), (336, 374), (404, 390), (424, 444), (402, 498), (336, 514), (270, 496)]
+    _augeR_alt = [(555, 436), (576, 382), (645, 366), (714, 382), (734, 436), (712, 490), (645, 506), (578, 488)]
+    _glas_alt = verdeckt(glas_K, stK, vorne_flaechen=[_augeL_alt, _augeR_alt])
+    _alt = [('Brille', _glas_alt, 1, True), ('Augen', [smooth_closed(_augeL_alt), smooth_closed(_augeR_alt)], None, False)]
+    if ebenen_pruefen('Selbsttest 3395a7d2', _alt, stK): raise SystemExit('Ebenenprüfung erkennt das Blatt vom Morgen nicht')
+    print('Selbsttest: die Ebenenprüfung schlägt am Blatt vom Morgen an (Brille in %d Stücken, Augen vor dem Glas).' % len(_glas_alt))
+    S.append(('Kater', 'von Hand', 'Großes Icon (Maria 23:40): gezeichneter Kreis als Rahmen (16 Punkte, der Radius schwankt langsam um den Kreis herum, leicht oval und leicht dreieckig, 60 dp samt Strich), Kopf etwa 0,7 des Durchmessers, Halslinien bis an den Kreis. Nach Marias roten Linien vom 29.12., 10:01 (nach „Nein, nicht die Brille unterbrechen. Das widerspricht der Herangehensweise.“, 10:00): Gläser und Steg ein durchlaufender Strich; vom Auge nur der Bogen über dem Glas, beide Enden auf dem Glasrand (ihre Bogenpunkte aus dem Bild gelesen); Pupille ein kurzer Schlitz über dem Glasrand als schmale Fläche; Nase ein flacher Strich mit kurzen Enden nach unten und ein Steg zum Mund; Mund wie zuvor. Körperlinie mit Ecken („braucht mehr ecken“, 09:33). Rechts liegt das Glas auf der Kopflinie, die dort aussetzt. Strich 32 (1 dp = 21.2). Reihenfolge vorn/hinten steht als EBENEN im Werkzeug und wird geprüft (ebenen_pruefen); die Fassung vom Morgen mit unterbrochener Brille (3395a7d2) fällt in dieser Prüfung durch. Die Fassung ohne Augen bleibt als varianten/kater-B-themen-schaut-nach-unten.svg (Maria: „sehr sweet“, anderer Zweck).'))
+    W('kater-B-themen', flach(ebenenK), stK, b=boxB, u=uK, flaechen=pupillenK)
+    _eb2, _pu2 = teile_k(False)
+    W('varianten/kater-B-themen-hals-offen', flach(_eb2), stK, b=boxB, u=uK, flaechen=_pu2)   # Halslinien enden frei, nicht am Kreis
+    # Abgleich zum Ansehen: ihre roten Linien über der neuen Fassung (Rot halb durchsichtig), in out/pruefung/
+    rot_d = [smooth_closed([tuple(q) for q in ROT[k]]) for k in ('glas_links', 'glas_rechts')] + [smooth_d([tuple(q) for q in ROT[k]]) for k in ('auge_links', 'auge_rechts')]
+    rot_d += [poly_d([(ROT[k]['x'], ROT[k]['oben']), (ROT[k]['x'], ROT[k]['unten'])]) for k in ('pupille_links', 'pupille_rechts')]
+    rot_d += [poly_d([((a+b_)/2, y) for y, segs in ROT['nase_mund_zeilen'] for a, b_ in segs if b_ - a < 16])]   # Steg und schmale Stücke als Punkte
+    rot_d += [poly_d([(a, y) for y, segs in ROT['nase_mund_zeilen'] for a, b_ in segs if b_ - a >= 16] + [(b_, y) for y, segs in ROT['nase_mund_zeilen'] for a, b_ in segs if b_ - a >= 16])]
+    os.makedirs('%s/pruefung' % OUT, exist_ok=True)
+    s_ = svg(flach(ebenenK), boxB, stK, u=uK, flaechen=pupillenK)
+    s_ = s_.replace('</svg>', '<g fill="none" stroke="#E0553A" stroke-opacity="0.75" stroke-width="%.1f" stroke-linecap="round">%s</g></svg>' % (stK * 0.3, ''.join('<path d="%s"/>' % d for d in rot_d)))
+    open('%s/pruefung/kater-B-themen-rot.svg' % OUT, 'w').write(s_)
     def buegel_an(st): return [smooth_d(anschluss(b, [smooth_d(kopfB), brilleB_d], st)) for b in buegelB]
     stBT = FEDER_DP * HB / MOTIV_T
     W('varianten/kater-B-themen-ohne-kreis-ohne-augen', [smooth_d(kopfB), brilleB_d, mund_w] + buegel_an(stBT), stBT, b=boxB, u=HB / MOTIV_T)
@@ -585,6 +683,7 @@ def main():
     # Laschen liegen vor dem Kasten (Maria 2026-12-29, 09:33, Pin an der linken Lasche: „hier unterbrechen“): die Kastenlinie setzt
     # an jeder Lasche aus, je Seite eine Lücke von einem Dreiviertelstrich; die Lasche läuft durch.
     kastenK_frei = verdeckt(kastenK, stC, vorne_linien=[poly_d(t) for t in tabsK])
+    if not ebenen_pruefen('Kalender groß', [('Kreis', [ringC], 1, False), ('Laschen', [poly_d(t) for t in tabsK], 2, False), ('Punkte', [kreis(*q) for q in punkteB], 7, False), ('Kasten', kastenK_frei, None, False)], stC): raise SystemExit('Kalender: Ebenenprüfung rot, nichts geschrieben')
     W('kalender-B-themen', [ringC] + kastenK_frei + [poly_d(t) for t in tabsK] + [kreis(*q) for q in punkteB], stC, b=kB if False else (0, 0, 1, 1), u=uC)
     W('varianten/kalender-B-themen-laschen-gekreuzt', [ringC, kastenK] + [poly_d(t) for t in tabsK] + [kreis(*q) for q in punkteB], stC, b=kB if False else (0, 0, 1, 1), u=uC)   # Stand vor 09:33
     kB = (100, 180, 955, 885); HkB = 885 - 180
