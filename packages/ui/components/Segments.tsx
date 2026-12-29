@@ -291,10 +291,12 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
             key={n}
             style={[
               styles.track,
-              L.solo
-                ? styles.trackSolo
-                : fitWidths
-                  ? { flexBasis: fitWidths[n], flexGrow: 0, flexShrink: 0 }
+              // Mit `fitTracks` nimmt auch die Spur mit einem Reiter ihre gerechnete Breite: Natürlich breiter als
+              // gerechnet ragte „Feed“ über die Zeile hinaus unter den Profilkreis (Kalender am Desktop, 29.12.2026)
+              fitWidths
+                ? { flexBasis: fitWidths[n], flexGrow: 0, flexShrink: 0 }
+                : L.solo
+                  ? styles.trackSolo
                   : { flexGrow: members.length },
             ]}
             onLayout={(e) => {
