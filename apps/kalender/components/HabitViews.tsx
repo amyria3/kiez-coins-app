@@ -134,11 +134,7 @@ export function HabitStats({ habits, days, data, now, onOpen }: { habits: Remind
                   {`${goalText(r)} · ${t('{done} von {goal}', { done, goal: of })}`}
                 </Text>
               </View>
-              <View style={styles.cells} accessibilityLabel={t('{done} von {goal}', { done, goal: of })}>
-                {row.map((cell, n) => (
-                  <View key={days[n]} style={[styles.cell, cellStyle(cell)]} />
-                ))}
-              </View>
+              <HabitWeek row={row} days={days} label={t('{done} von {goal}', { done, goal: of })} />
             </Pressable>
           );
         })}
@@ -215,6 +211,17 @@ export function MonthStats({
           </View>
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** Die Reihe der letzten Tage: Stats und das geöffnete Habit (Blatt H) zeigen dieselben Felder */
+export function HabitWeek({ row, days, label }: { row: HabitCell[]; days: string[]; label: string }) {
+  return (
+    <View style={styles.cells} accessibilityLabel={label}>
+      {row.map((cell, n) => (
+        <View key={days[n]} style={[styles.cell, cellStyle(cell)]} />
+      ))}
     </View>
   );
 }

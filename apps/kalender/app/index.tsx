@@ -146,6 +146,8 @@ function Day({ me }: { me: string }) {
 
   const open = (row: DayRow) => router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
   const openReminder = (r: Reminder) => router.push(`/neu?id=${r.id}`);
+  // Habit geöffnet (Blatt H): Stats öffnet die Seite des Habits, „Bearbeiten“ dort das Formular
+  const openHabit = (r: Reminder) => router.push(`/habit?id=${r.id}`);
   // Antippen = heute geschafft, noch einmal nimmt es zurück (wie der Haken in KiezCoins)
   const tick = (r: Reminder) =>
     (r.doneToday ? undoReminderDone(r.id) : markReminderDone(r.id))
@@ -320,8 +322,8 @@ function Day({ me }: { me: string }) {
                 days={monthDays(now, month)}
                 month={monthData?.month === month ? monthData : null}
                 now={now}
-                onOpen={openReminder}
-                week={month === 0 ? <HabitStats habits={data.list.filter(isHabit)} days={week} data={data.habitDays} now={now} onOpen={openReminder} /> : null}
+                onOpen={openHabit}
+                week={month === 0 ? <HabitStats habits={data.list.filter(isHabit)} days={week} data={data.habitDays} now={now} onOpen={openHabit} /> : null}
               />
             )
           ) : null
