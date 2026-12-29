@@ -50,16 +50,46 @@ export const vorspann = [
 export const abschnitte = [
   {
     h: ['Was Du damit machen kannst', 'What you can do with it'],
-    punkte: [
-      ['Termine, Aufgaben und Habits stehen nach Uhrzeit in einer Ansicht, für <strong>einen Tag, drei Tage oder eine Woche</strong>.', 'Events, tasks and habits appear by time in one view, for <strong>one day, three days or a week</strong>.'],
-      ['Für Aufgaben ohne Uhrzeit schlägt die App eine <strong>passende Zeit</strong> vor, in der Du frei bist.', 'For tasks without a time, the app suggests a <strong>good time</strong> when you’re free.'],
-      ['Aufgaben ohne Datum kannst Du auf <strong>Stapel</strong> verteilen, zum Beispiel „Haushalt“ oder „Arbeit“.', 'You can sort tasks without a date into <strong>stacks</strong>, for example “Home” or “Work”.'],
-      ['Du kannst <strong>Habits</strong> für feste Wochentage oder x-mal pro Woche anlegen und mit einem Tippen abhaken. Unter <strong>„Stats“</strong> siehst Du, wie Deine Woche gelaufen ist.', 'You can set up <strong>habits</strong> for fixed weekdays or a number of times per week and check them off with one tap. <strong>“Stats”</strong> shows how your week went.'],
-      ['Hat ein Termin einen Ort, schlägt die App die <strong>Fahrzeit</strong> von zu Hause vor, auf Grundlage des Verkehrsmittels: Fahrrad, Bus und Bahn oder Auto.', 'When an event has a place, the app suggests the <strong>travel time</strong> from home based on how you get there: bike, public transit or car.'],
-      ['Du kannst einen <strong>Kalender mit Familie, Freunden oder einer Gruppe teilen</strong>. Bei gemeinsamen Terminen können Menschen in Deiner Gruppe ab- oder zusagen.', 'You can <strong>share a calendar with family, friends or a group</strong>. For shared events, people in your group can accept or decline.'],
-      ['Du kannst in wenigen Sekunden Termine aus <strong>Google Kalender, iCloud und Outlook</strong> importieren. Über einen <strong>Abo-Link</strong> siehst Du Deine Termine aus KiezCoins Calendar auch in Deinem gewohnten Kalender.', 'You can import events from <strong>Google Calendar, iCloud and Outlook</strong> in a few seconds. With a <strong>subscription link</strong>, your KiezCoins Calendar events also show up in the calendar you already use.'],
-      ['Du kannst Deinem Kalender <strong>Deadlines</strong> hinzufügen.', 'You can add <strong>deadlines</strong> to your calendar.'],
-      ['Du kannst Termine und Deadlines <strong>priorisieren</strong>.', 'You can <strong>prioritize</strong> events and deadlines.'],
+    // Als schwebende Themen (Maria, 29.12.2026: „schwebende Themencluster … Geht jemand drüber, erscheinen ebenfalls
+    // schwebend handgezeichnete Bubbles mit einzelnen Punkten“). Ein Satz je Blase.
+    cluster: [
+      {
+        name: ['Dein Tag', 'Your day'],
+        punkte: [
+          ['Termine, Aufgaben und Habits stehen nach Uhrzeit in einer Ansicht, für <strong>einen Tag, drei Tage oder eine Woche</strong>.', 'Events, tasks and habits appear by time in one view, for <strong>one day, three days or a week</strong>.'],
+          ['Für Aufgaben ohne Uhrzeit schlägt die App eine <strong>passende Zeit</strong> vor, in der Du frei bist.', 'For tasks without a time, the app suggests a <strong>good time</strong> when you’re free.'],
+        ],
+      },
+      {
+        name: ['Termine', 'Events'],
+        punkte: [
+          ['Hat ein Termin einen Ort, schlägt die App die <strong>Fahrzeit</strong> von zu Hause vor, auf Grundlage des Verkehrsmittels: Fahrrad, Bus und Bahn oder Auto.', 'When an event has a place, the app suggests the <strong>travel time</strong> from home based on how you get there: bike, public transit or car.'],
+          ['Du kannst Deinem Kalender <strong>Deadlines</strong> hinzufügen.', 'You can add <strong>deadlines</strong> to your calendar.'],
+          ['Du kannst Termine und Deadlines <strong>priorisieren</strong>.', 'You can <strong>prioritize</strong> events and deadlines.'],
+        ],
+      },
+      {
+        name: ['Aufgaben und Habits', 'Tasks and habits'],
+        punkte: [
+          ['Aufgaben ohne Datum kannst Du auf <strong>Stapel</strong> verteilen, zum Beispiel „Haushalt“ oder „Arbeit“.', 'You can sort tasks without a date into <strong>stacks</strong>, for example “Home” or “Work”.'],
+          ['Du kannst <strong>Habits</strong> für feste Wochentage oder x-mal pro Woche anlegen und mit einem Tippen abhaken.', 'You can set up <strong>habits</strong> for fixed weekdays or a number of times per week and check them off with one tap.'],
+          ['Unter <strong>„Stats“</strong> siehst Du, wie Deine Woche gelaufen ist.', '<strong>“Stats”</strong> shows how your week went.'],
+        ],
+      },
+      {
+        name: ['Gemeinsam', 'Together'],
+        punkte: [
+          ['Du kannst einen <strong>Kalender mit Familie, Freunden oder einer Gruppe teilen</strong>.', 'You can <strong>share a calendar with family, friends or a group</strong>.'],
+          ['Bei gemeinsamen Terminen können Menschen in Deiner Gruppe <strong>ab- oder zusagen</strong>.', 'For shared events, people in your group can <strong>accept or decline</strong>.'],
+        ],
+      },
+      {
+        name: ['Andere Kalender', 'Other calendars'],
+        punkte: [
+          ['Du kannst in wenigen Sekunden Termine aus <strong>Google Kalender, iCloud und Outlook</strong> importieren.', 'You can import events from <strong>Google Calendar, iCloud and Outlook</strong> in a few seconds.'],
+          ['Über einen <strong>Abo-Link</strong> siehst Du Deine Termine aus KiezCoins Calendar auch in Deinem gewohnten Kalender.', 'With a <strong>subscription link</strong>, your KiezCoins Calendar events also show up in the calendar you already use.'],
+        ],
+      },
     ],
   },
   {

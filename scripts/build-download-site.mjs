@@ -2175,6 +2175,27 @@ function einrichtungLeiste(e, n) {
 // geht an die Datenbank. Bis sie „bereit“ meldet, steht der Bildschirm aus scripts/site/bildschirme da; ohne JavaScript
 // bleibt es bei ihm. Meldet sie sich nicht, zeigt das Telefon sie trotzdem 6 s nach dem Laden. Die Adresse kommt aus
 // scripts/site/kalender-adresse.mjs (über `vorfuehrung.src` der Themenseite).
+// Themen-Blasen: Drüberfahren, Fokus oder Tippen öffnet die Punkte eines Themas; es bleibt immer eines offen.
+const CLUSTER_SKRIPT = `<script>
+  (function () {
+    document.querySelectorAll('[data-cluster]').forEach(function (cl) {
+      cl.classList.add('is-js');
+      var kerne = [].slice.call(cl.querySelectorAll('.cl-kern'));
+      function oeffne(k) {
+        kerne.forEach(function (b) {
+          var an = b === k, f = document.getElementById(b.getAttribute('aria-controls'));
+          b.setAttribute('aria-expanded', an ? 'true' : 'false');
+          f.classList.toggle('is-offen', an);
+        });
+      }
+      kerne.forEach(function (k) {
+        k.addEventListener('mouseenter', function () { oeffne(k); });
+        k.addEventListener('focus', function () { oeffne(k); });
+        k.addEventListener('click', function () { oeffne(k); });
+      });
+    });
+  })();
+</script>`;
 const VORFUEHRUNG_SKRIPT = `<script>
 (function () {
   var box = document.getElementById('cp-app');
@@ -2218,7 +2239,7 @@ const themaSeite = (key, L) => {
       applicationCategory: th.kategorie,
       operatingSystem: 'iOS, Web',
       description: th.beschreibung[n],
-      featureList: th.abschnitte[0].punkte.map((p) => ohneHtml(verlinkt(p[n]))),
+      featureList: (th.abschnitte[0].cluster ? th.abschnitte[0].cluster.flatMap((c) => c.punkte) : th.abschnitte[0].punkte).map((p) => ohneHtml(verlinkt(p[n]))),
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
       dateModified: th.stand,
     },
@@ -2229,9 +2250,29 @@ const themaSeite = (key, L) => {
     },
   ];
   const vorn = th.mehrReihenfolge ?? [];
+  // Schwebende Themen (Maria, 29.12.2026): je Thema eine gezeichnete Blase; drüberfahren, fokussieren oder tippen zeigt
+  // die einzelnen Punkte als eigene Blasen. Ohne JavaScript stehen alle Punkte unter ihrem Thema.
+  const clusterHtml = (s, i) => `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
+    <h2 id="cp-${i}">${esc(s.h[n])}</h2>
+    <div class="cl" data-cluster>
+      <div class="cl-kerne" role="group" aria-label="${esc(s.h[n])}">
+${s.cluster.map((c, k) => `        <button type="button" class="cl-kern" id="cl-${i}-${k}" aria-controls="cl-${i}-${k}-punkte" aria-expanded="${k === 0}">${esc(c.name[n])}</button>`).join('\n')}
+      </div>
+      <div class="cl-felder">
+${s.cluster.map((c, k) => `        <div class="cl-feld${k === 0 ? ' is-offen' : ''}" id="cl-${i}-${k}-punkte" aria-labelledby="cl-${i}-${k}">
+          <p class="cl-name">${esc(c.name[n])}</p>
+          <ul class="cl-punkte">
+${c.punkte.map((p) => `            <li>${verlinkt(p[n])}</li>`).join('\n')}
+          </ul>
+        </div>`).join('\n')}
+      </div>
+    </div>
+  </section>
+${CLUSTER_SKRIPT}`;
   // Ein Abschnitt aus th.abschnitte; nachKarte: steht nach dem Aufruf, direkt über dem Fuß
   const abschnittHtml = (s) => {
     const i = th.abschnitte.indexOf(s);
+    if (s.cluster) return clusterHtml(s, i);
     const liste = s.nummeriert ? 'ol' : 'ul';
     return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
     <h2 id="cp-${i}">${esc(s.h[n])}</h2>
