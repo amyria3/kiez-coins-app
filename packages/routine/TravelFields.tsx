@@ -86,7 +86,7 @@ export function useTravel({ id, place, live, kind = 'reminder' }: { id?: string;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
 
-  return { mode, setMode, minutes, setMinutes, home, estimate, value, valueFor, save };
+  return { mode, setMode, minutes, setMinutes, home, target, estimate, value, valueFor, save };
 }
 
 /** „Wie kommst Du hin?“ und „Fahrzeit“; Chips wie die übrigen Wahlen im Formular, nochmal tippen nimmt die Wahl weg */
