@@ -66,3 +66,15 @@ describe('Eingeschobenes neben einer Frist (Prüfung 2026-12-29)', () => {
     for (const i of mo.items) assert.ok(i.end <= 18 * 60 || i.start >= 18 * 60 + 30, `${i.row.id} ${i.start}`);
   });
 });
+
+describe('Vorschläge im Raster wie Blatt F (Maria, 2026-12-29)', () => {
+  it('höchstens drei Vorschläge je Tag, je eine Stunde, der Rest wird gezählt', () => {
+    const many = Array.from({ length: 12 }, (_, i) => rem({ id: `t${i}`, want: `Aufgabe ${i}` }));
+    const grid = gridOf(['2026-12-28'], new Date(2026, 11, 28, 10, 40), { list: many, events: [] });
+    const [mo] = grid.days;
+    const suggested = mo.items.filter((i) => i.row.inserted);
+    assert.equal(suggested.length, 3);
+    for (const i of suggested) assert.equal(i.end - i.start, 60);
+    assert.equal(mo.more, 9);
+  });
+});
