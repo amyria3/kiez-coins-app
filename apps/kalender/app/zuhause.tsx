@@ -28,7 +28,7 @@ export default function Zuhause() {
   if (loading) return null;
   if (!session) return <Redirect href="/willkommen" />;
   return (
-    <SubScreen title="Zuhause" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Dein Konto" column={DESKTOP_MENU_WIDTH}>
+    <SubScreen title="Zuhause" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Deinem Konto" column={DESKTOP_MENU_WIDTH}>
       <Home />
     </SubScreen>
   );

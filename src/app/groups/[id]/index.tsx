@@ -10,7 +10,7 @@ import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { useCallback, useRef, useState } from 'react';
 import { InviteFan } from '../../../components/InviteFan';
 import { GroupFromOutside, GroupLevelSection } from '../../../components/groups/GroupLevel';
-import { GroupCalendarSection, SHARE_META, useCalendarShares } from '../../../components/groups/GroupCalendar';
+import { GroupCalendarSection, SHARE_META, useCalendarShares } from '@kiezcoins/routine/GroupCalendar';
 import type { ShareLevel } from '@kiezcoins/daten/data/groupCalendar';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { ShowcaseLink } from '../../../components/ShowcaseLink';
@@ -226,7 +226,7 @@ function GroupPage({ group, fresh, beigetreten }: { group: Group; fresh: boolean
       <GroupLevelSection group={group} isFounder={isFounder} />
 
       {/* Gemeinsamer Kalender (Maria, 2026-12-28): Familie, Paar oder Gruppe teilen Termine und Aufgaben */}
-      <GroupCalendarSection group={group} isFounder={isFounder} shares={shares} onShared={setMyShare} />
+      <GroupCalendarSection group={group} isFounder={isFounder} shares={shares} onShared={setMyShare} setCalendar={groupApi.setCalendar} />
 
       {/* Rangliste nur für die Initiator:in, den Schnellzugriff stellt jedes Mitglied für sich ein */}
       <FieldGroup heading label="Gruppeneinstellungen">

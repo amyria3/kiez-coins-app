@@ -49,7 +49,7 @@ import { StackList, type TaskDrag } from '../components/StackList';
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
-import { FeedList, openInKiezCoins } from '../components/FeedList';
+import { FeedList } from '../components/FeedList';
 import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/suggestStore';
 import { shownSuggestions } from '../lib/shownSuggestions';
 import { setFormSuggestSource } from '../lib/formSuggest';
@@ -209,8 +209,13 @@ function Day({ me }: { me: string }) {
       if (!event) return;
       return desktop ? setOpened({ id: row.id, group: false, event, travel: data?.travel.get(travelKey('calendar', row.id)) }) : router.push(`/termin?id=${encodeURIComponent(row.id)}`);
     }
-    return desktop ? setOpened({ id: row.id, group: row.source === 'group' }) : router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
+    // Eintrag eines gemeinsamen Kalenders (Blatt E): erst ansehen und antworten, „Bearbeiten“ öffnet das Formular
+    if (row.source === 'group') return desktop ? setOpened({ id: row.id, group: true, view: true, day: days[0] }) : router.push(`/eintrag?id=${row.id}&tag=${days[0]}`);
+    return desktop ? setOpened({ id: row.id, group: false }) : router.push(`/neu?id=${row.id}`);
   };
+  // „Bearbeiten“ im Menü: gleich das Formular, auch bei gemeinsamen Einträgen
+  const edit = (row: DayRow) =>
+    row.source === 'group' ? (desktop ? setOpened({ id: row.id, group: true }) : router.push(`/neu?gruppe=${row.id}`)) : open(row);
   const openReminder = (r: Reminder) => (desktop ? setOpened({ id: r.id, group: false }) : router.push(`/neu?id=${r.id}`));
   // Habit geöffnet (Blatt H): Stats öffnet die Seite des Habits, „Bearbeiten“ dort das Formular
   const openHabit = (r: Reminder) => router.push(`/habit?id=${r.id}`);
@@ -297,7 +302,7 @@ function Day({ me }: { me: string }) {
     const ids = rowMenu(row, { reminder: r, canEditGroup: !!entry && entry.createdBy === me });
     const end = (how: 'cancelled' | 'given_up' | 'deleted') => () => r && confirmEnd(r, how, saved('Das ist nicht gespeichert, der Eintrag ist noch da.'));
     return resolveActions(ids, {
-      edit: () => open(row),
+      edit: () => edit(row),
       copy: r ? () => router.push(`/neu?von=${r.id}`) : undefined,
       undo: row.done ? () => tickRow(row) : undefined,
       // Zurück auf heute ohne Meldung wie in KiezCoins: Das Neuladen zeigt den echten Stand
@@ -389,8 +394,8 @@ function Day({ me }: { me: string }) {
       .catch((e) => Alert.alert(t('Hat nicht geklappt'), errorText(e)));
 
   const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : view === 'feed' ? 'Neuer Post' : 'Neuer Termin';
-  // Posten geht vorerst über KiezCoins, wie „Öffentlich posten“ am Habit; das Erstellen-Blatt zieht als Nächstes ins Paket
-  const create = () => (view === 'feed' ? openInKiezCoins('/feed?erstellen=1') : router.push('/neu'));
+  // Im Feed legt der Knopf einen Post an (Blatt H, Seite „Neuer Post“), sonst einen Termin, eine Aufgabe oder ein Habit
+  const create = () => router.push(view === 'feed' ? '/post' : '/neu');
   return (
     <View style={[styles.page, desktop && styles.pageDesktop]}>
       {/* Desktop (Blatt F unten): links Name, Kopf-Aktion und Deine Kalender, rechts der Kalender */}
@@ -558,6 +563,10 @@ function Day({ me }: { me: string }) {
         <EntryAside
           myEmail={session?.user.email}
           entry={opened}
+          groupEntry={opened.view ? data?.group.find((x) => x.id === opened.id) : undefined}
+          me={me}
+          onEdit={() => setOpened({ id: opened.id, group: true })}
+          onChanged={load}
           onClose={() => setOpened(null)}
           onSaved={() => {
             setOpened(null);

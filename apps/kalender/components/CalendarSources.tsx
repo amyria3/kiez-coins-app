@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 
 import { loadLinkedCalendars, setLinkedCalendarShown, type LinkedCalendar } from '@kiezcoins/daten/data/calendar';
 import type { OwnSource } from '@kiezcoins/daten/data/calendarSources';
@@ -13,9 +13,8 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, radius, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
 
-/** Gemeinsame Kalender legt KiezCoins an (Gruppe mit Kalender), dasselbe Konto; im Kalender selbst gibt es das noch nicht */
-const SHARE_URL = 'https://app.kiezcoins.de/gruppen/neu';
-export const shareCalendar = () => void Linking.openURL(SHARE_URL);
+/** „Kalender teilen“ legt im Kalender selbst einen gemeinsamen Kalender an (Seite `teilen`, Blatt E) */
+export const shareCalendar = () => router.push('/teilen');
 
 const OWN: { source: OwnSource; label: string; sign: 'termin' | 'aufgabe' | 'saved' }[] = [
   { source: 'termine', label: 'Meine Termine', sign: 'termin' },
@@ -84,6 +83,7 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
               note={compact ? undefined : g.people.length === 1 ? t('1 Person') : t('{count} Personen', { count: g.people.length })}
               value={g.shown}
               onChange={(v) => flipShared(g, v)}
+              onOpen={() => router.push(`/gruppe?id=${g.id}`)}
             />
           ))}
         </View>
@@ -106,6 +106,7 @@ function Row({
   onChange,
   compact,
   lined,
+  onOpen,
 }: {
   lead: ReactNode;
   label: string;
@@ -116,16 +117,20 @@ function Row({
   onChange: (v: boolean) => void;
   compact?: boolean;
   lined?: boolean;
+  /** Gemeinsamer Kalender: Name antippen öffnet seine Seite (Blatt E „Familie“), der Schalter bleibt der Schalter */
+  onOpen?: () => void;
 }) {
   return (
     <View style={[styles.row, compact && styles.rowCompact, lined && styles.rowLined]}>
-      <View style={styles.lead}>{lead}</View>
-      <View style={styles.texts}>
-        <Text noTranslate={own} numberOfLines={1} style={compact ? styles.labelCompact : styles.label}>
-          {label}
-        </Text>
-        {note ? <Text style={styles.note}>{note}</Text> : null}
-      </View>
+      <Pressable style={({ pressed }) => [styles.open, compact && styles.openCompact, pressed && !!onOpen && styles.pressed]} onPress={onOpen} disabled={!onOpen} accessibilityRole={onOpen ? 'button' : undefined}>
+        <View style={styles.lead}>{lead}</View>
+        <View style={styles.texts}>
+          <Text noTranslate={own} numberOfLines={1} style={compact ? styles.labelCompact : styles.label}>
+            {label}
+          </Text>
+          {note ? <Text style={styles.note}>{note}</Text> : null}
+        </View>
+      </Pressable>
       <Toggle label={label} value={value} onValueChange={onChange} small={compact} />
     </View>
   );
@@ -165,6 +170,10 @@ const styles = themed(() =>
     rowLined: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, paddingVertical: space[12] },
     lead: { minWidth: 14, alignItems: 'flex-start' },
     texts: { flex: 1, minWidth: 0 },
+    // Lead und Name als eine Fläche zum Antippen, in denselben Abständen wie die Zeile
+    open: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space[12] },
+    openCompact: { gap: space[8] },
+    pressed: { opacity: 0.6 },
     label: { ...text.body, color: color.text.primary },
     labelCompact: { ...text.caption, color: color.text.primary },
     note: { ...text.caption, color: color.text.secondary },
