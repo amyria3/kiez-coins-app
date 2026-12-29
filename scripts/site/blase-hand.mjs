@@ -69,7 +69,9 @@ export function ausrutscher(pts, rnd, { je = 22, hoehe = 0.4, zu = false } = {})
  *  Zentripetal, weil ein kurzes Stück zwischen zwei langen (Bogenende neben Bogenanfang) sonst überschwingt und hakt. */
 export function glatt(k, schritt = 1.4, zu = false) {
   const n = k.length, aus = [];
-  const P = i => k[zu ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
+  // offen: Geisterpunkte vor dem ersten und hinter dem letzten Knoten verlängern die Richtung (ein doppelter Endpunkt
+  // ließe die zentripetale Tangente explodieren, das gab einen Haken am Auslauf)
+  const P = i => zu ? k[(i + n) % n] : i < 0 ? [2 * k[0][0] - k[1][0], 2 * k[0][1] - k[1][1]] : i > n - 1 ? [2 * k[n - 1][0] - k[n - 2][0], 2 * k[n - 1][1] - k[n - 2][1]] : k[i];
   const segs = zu ? n : n - 1;
   const dt = (a, b) => Math.max(1e-3, Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])));
   for (let i = 0; i < segs; i++) {
@@ -154,11 +156,10 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
   // ein kurzes Stück aus, dabei weicht er zur Seite ab, wie ein Stift, der absetzt (so enden auch Kamera und Anhang). Eine lange
   // zweite Spur daneben las sich als zweimal gezogen, immer dieselbe Stelle als Stempel (zweiter bis vierter Blick 2026-12-29).
   const n = F.length;
-  const kanten = F.map((p, i) => i).filter(i => (Math.abs(F[i][1] - y0) < 1.5 && F[i][0] > x0 + rMax * 0.6 && F[i][0] < x1 - rMax - schritt)
-    || (Math.abs(F[i][1] - y1) < 1.5 && F[i][0] > x0 + rMax + schritt && F[i][0] < x1 - rMax * 0.6));
+  const kanten = F.map((p, i) => i).filter(i => (Math.abs(F[i][1] - y0) < 1.5 || Math.abs(F[i][1] - y1) < 1.5) && F[i][0] > x0 + rMax + schritt * 0.5 && F[i][0] < x1 - rMax - schritt * 0.5);   // auf der Geraden, nicht am Bogenende
   const start = kanten.length ? kanten[Math.floor(rnd() * kanten.length)] : Math.floor(rnd() * n);
-  const auslauf = 3 + rnd() * 5;                                    // px über den Anfang hinaus
-  const versatz = (rnd() < 0.5 ? -1 : 1) * (0.6 + rnd() * 0.8) * m;  // seitliches Abweichen am Ende
+  const auslauf = 3 + rnd() * 5;                                          // px über den Anfang hinaus
+  const versatz = (rnd() < 0.5 ? -1 : 1) * (0.15 + rnd() * 0.2) * auslauf;  // flaches seitliches Abweichen am Ende (steiler wurde es ein Haken)
   const S = [];
   for (let k = start; k <= start + n; k++) S.push(F[k % n]);
   const a = F[start], b = F[(start + 1) % n]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l;
