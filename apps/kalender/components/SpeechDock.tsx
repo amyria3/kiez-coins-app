@@ -193,7 +193,7 @@ export function SpeechDock({
       if (rounds.current !== round) return;
       rounds.current++;
       stopRecognizing();
-      setView({ step: 'unclear', said: '', why: 'Das Mitschreiben dauert auf diesem iPhone zu lange. Im Kalender ist nichts geändert.' });
+      setView({ step: 'unclear', said: '', why: 'Das Mitschreiben dauert auf diesem Gerät zu lange. Im Kalender ist nichts geändert.' });
     }, ARRIVING_LIMIT_MS);
     try {
       const audio = to16kHz(chunks.current, rate.current);

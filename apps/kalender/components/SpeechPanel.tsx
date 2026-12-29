@@ -138,7 +138,7 @@ export function SpeechPanel({
   } else {
     // Die App spricht zuerst, darunter das Gesagte, darunter ihre Antwort: Frage und Antwort wie im Chat
     rows.push(
-      <Notice key="zuhoeren" message={view.step === 'listening' ? 'Ich höre zu.' : 'Ich habe zugehört.'} />,
+      <Notice key="zuhoeren" message={view.step === 'listening' ? 'Ich höre zu.' : 'Ich habe zugehört, das Mikrofon ist aus.'} />,
     );
     if (said || view.step === 'listening') {
       rows.push(
@@ -148,7 +148,9 @@ export function SpeechPanel({
       );
     }
     if (view.step === 'listening') {
-      rows.push(<Reply key="fertig" label="Fertig" onPress={onFinish} first />);
+      // Beenden schickt das Gesagte zum Mitschreiben, Abbrechen verwirft es und ändert nichts
+      rows.push(<Reply key="fertig" label="Aufnahme beenden" onPress={onFinish} first />);
+      rows.push(<Reply key="abbrechen" label="Abbrechen" onPress={onClose} />);
     } else if (view.step === 'arriving') {
       rows.push(
         <View key="mit" style={styles.change}>
@@ -276,7 +278,7 @@ function Arriving({ since }: { since: number }) {
       message={
         seconds < 5
           ? 'Ich schreibe noch mit …'
-          : t('Ich schreibe noch mit … {seconds} s. Auf diesem iPhone dauert das etwas.', { seconds })
+          : t('Ich schreibe noch mit … {seconds} s', { seconds })
       }
     />
   );
