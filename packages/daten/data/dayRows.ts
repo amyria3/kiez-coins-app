@@ -98,8 +98,9 @@ const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.g
 const clock = (t?: string) => (t && t !== END_OF_DAY ? t : undefined);
 
 /**
- * Alles, was an `day` ansteht, in der Reihenfolge der Ansicht. Heute: Ganztägiges und Überfälliges oben, dann nach
- * Uhrzeit bis jetzt, die Linie, danach was ohne Uhrzeit noch offen ist, dann der Rest des Tages.
+ * Alles, was an `day` ansteht, in der Reihenfolge der Ansicht. Heute: Ganztägiges oben, dann nach Uhrzeit bis jetzt,
+ * die Linie, danach was ohne Uhrzeit noch offen ist (seit gestern Überfälliges vorn), dann der Rest des Tages, zuletzt
+ * was seit zwei Tagen oder länger überfällig ist.
  */
 export function dayRows(
   day: string,
@@ -233,9 +234,40 @@ export function dayRows(
     });
   }
 
-  const top = rows.filter((r) => r.allDay || r.overdue);
-  const untimed = rows.filter((r) => !r.time && !r.allDay && !r.overdue);
+  // Überfälliges steht nicht mehr oben (Maria Arkadieff, 2026-12-29: „lange überfällig ist, mehrere Tage … man kann
+  // davon ausgehen, dass das nicht mehr so dringend ist. Wie ein Termin, der heute stattfinden wird.“). Seit gestern
+  // Überfälliges steht vorn bei dem, was heute ohne Uhrzeit offen ist. Was seit zwei Tagen oder länger überfällig ist,
+  // steht hinter allem anderen des Tages, auch hinter den Terminen am Abend, je älter, desto weiter unten.
+  const top = rows.filter((r) => r.allDay);
+  const late = (r: DayRow) => overdueDays(source.get(r.key), today);
+  const stale = rows.filter((r) => r.overdue && late(r) >= STALE_DAYS).sort((a, b) => late(a) - late(b));
+  const recent = rows.filter((r) => r.overdue && !stale.includes(r));
+  const untimed = [...recent, ...rows.filter((r) => !r.time && !r.allDay && !r.overdue)];
   const timed = rows.filter((r) => r.time).sort((a, b) => (a.time as string).localeCompare(b.time as string));
+  const view = arrange({ top, untimed, timed }, { day, today, isToday, nowTime, now, times, source, plan });
+  // Im Abschnitt „Ab 08:00“ oder „Morgen zu tun“ wartet es mit dem Rest
+  if (view.section) for (const r of stale) r.waiting = true;
+  return { ...view, rows: [...view.rows, ...stale] };
+}
+
+/** Überfällig ab so vielen Tagen gilt als lange überfällig und steht hinter den Terminen des Tages */
+export const STALE_DAYS = 2;
+
+/** Tage seit dem Datum einer überfälligen Aufgabe: gestern 1, vorgestern 2 */
+function overdueDays(r: Reminder | undefined, today: string): number {
+  if (!r?.onDate) return 0;
+  const at = (d: string) => {
+    const [y, m, dd] = d.split('-').map(Number);
+    return Date.UTC(y, m - 1, dd);
+  };
+  return Math.round((at(today) - at(r.onDate)) / 86_400_000);
+}
+
+type Parts = { top: DayRow[]; untimed: DayRow[]; timed: DayRow[] };
+type Context = { day: string; today: string; isToday: boolean; nowTime: string; now: Date; times?: DayTimes; source: Map<string, Reminder>; plan?: DayPlan };
+
+/** Ganztägiges oben, dann nach Uhrzeit bis jetzt, die Linie, was ohne Uhrzeit offen ist, der Rest des Tages */
+function arrange({ top, untimed, timed }: Parts, { day, today, isToday, nowTime, now, times, source, plan }: Context): DayView {
   if (!isToday) {
     for (const r of untimed) r.inserted = day > today || undefined;
     return { rows: [...top, ...timed, ...untimed], nowAt: null };
@@ -250,7 +282,7 @@ export function dayRows(
   if (times && nowTime < times.start) {
     const early = openUntimed.filter((r) => source.get(r.key)?.fitsEarly);
     const rest = openUntimed.filter((r) => !early.includes(r));
-    for (const r of early) Object.assign(r, { inserted: true, fits: 'early' });
+    for (const r of early) Object.assign(r, { inserted: !r.overdue || undefined, fits: 'early' });
     for (const r of rest) r.waiting = true;
     if (!rest.length) return { rows: [...head, ...early, ...after], nowAt: at };
     const soon = after.filter((r) => (r.time as string) < times.start);
@@ -266,7 +298,7 @@ export function dayRows(
     const due = openUntimed.filter((r) => !late.includes(r) && source.get(r.key)?.onDate === day);
     const stay = openUntimed.filter((r) => !late.includes(r) && !due.includes(r) && staysToday(source.get(r.key), now));
     const tomorrow = openUntimed.filter((r) => !late.includes(r) && !due.includes(r) && !stay.includes(r));
-    for (const r of late) Object.assign(r, { inserted: true, fits: 'late' });
+    for (const r of late) Object.assign(r, { inserted: !r.overdue || undefined, fits: 'late' });
     // Frist heute ohne Uhrzeit steht wie in Blatt M mit „bis 23:59“ in der Zeitspalte
     for (const r of due) Object.assign(r, { deadline: true, ...(r.time ? {} : { time: '23:59', until: true }) });
     for (const r of tomorrow) r.waiting = true;
@@ -274,7 +306,8 @@ export function dayRows(
     return { rows: [...lead, ...tomorrow], nowAt: at, section: tomorrow.length ? { at: lead.length, kind: 'tomorrow' } : undefined };
   }
   if (plan) return planned(head, after, openUntimed, { now, nowTime, at, times: times ?? DAY_TIMES, plan });
-  for (const r of openUntimed) r.inserted = true;
+  // Überfälliges ist nicht eingeschoben, es war für einen Tag angesetzt
+  for (const r of openUntimed) if (!r.overdue) r.inserted = true;
   return { rows: [...head, ...openUntimed, ...after], nowAt: at };
 }
 
