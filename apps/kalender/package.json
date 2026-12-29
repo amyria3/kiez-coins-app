@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "KiezCoins Calendar (Name in allen Sprachen, Maria 2026-12-28): eigene App, gleiche Datenbank wie KiezCoins. Teilt Theme, Bauteile, Texte und Daten über packages/.",
-  "main": "expo-router/entry",
+  "main": "index",
   "scripts": {
     "start": "expo start",
     "web": "expo start --web",
