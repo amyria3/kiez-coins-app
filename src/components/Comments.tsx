@@ -12,6 +12,7 @@ import { Avatar, hiddenText, useHideName } from './AuthorRow';
 import { ManageButton, resolveActions } from '@kiezcoins/ui/components/ActionMenu';
 import { COMMENT_MENU } from '@kiezcoins/ui/lib/actions';
 import { ComposerFrame, ComposerPhoto, composerInput, useGrowingInput } from './Composer';
+import { DOUBLE_ENTER, doubleEnterText } from '../lib/doubleEnter';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { t } from '@kiezcoins/sprache/texts';
@@ -241,8 +242,8 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
     mentions.pick(user);
     inputRef.current?.focus();
   };
-  const send = () => {
-    const body = value.trim();
+  const send = (text = value) => {
+    const body = text.trim();
     if (!body && !photo) return;
     const picked = photo;
     // Feld sofort leeren; das Feld bleibt nach dem Abschicken an seiner Stelle, auch wenn der neue Kommentar
@@ -259,7 +260,7 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
       });
     });
   };
-  if (sendRef) sendRef.current = send;
+  if (sendRef) sendRef.current = () => send();
   // Beim Tippen ins Feld: sobald die Tastatur steht, das Feld ins Bild scrollen (Daria, 22.10.2026)
   const boxRef = useRef<View>(null);
   // Browser: Ein Bild aufs Feld ziehen hängt es an (ImageDrop.tsx); darüber zeigt das Feld den Rand wie beim Schreiben
@@ -294,7 +295,12 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
         placeholder={placeholder}
         placeholderTextColor={color.text.placeholder}
         value={value}
-        onChangeText={mentions.input.onChangeText}
+        onChangeText={(next) => {
+          // Zweimal Enter schickt ab, das erste setzt einen Umbruch (lib/doubleEnter.ts)
+          const done = DOUBLE_ENTER ? doubleEnterText(value, next) : null;
+          if (done !== null) send(done);
+          else mentions.input.onChangeText(next);
+        }}
         selection={mentions.input.selection}
         onSelectionChange={mentions.input.onSelectionChange}
         onFocus={() => {
@@ -325,7 +331,7 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
       ) : null}
       {/* Senden geht erst mit dem ersten Buchstaben oder einem Bild, ohne Meldung (Maria Arkadieff, 2026-12-24: „In diesem
           einen Fall ist es ok“); bis dahin matt wie andere inaktive Knöpfe */}
-      <IconButton icon="submit" accessibilityLabel={t('Kommentar senden')} onPress={send} iconSize={size.icon} disabled={!value.trim() && !photo} />
+      <IconButton icon="submit" accessibilityLabel={t('Kommentar senden')} onPress={() => send()} iconSize={size.icon} disabled={!value.trim() && !photo} />
     </ComposerFrame>
     </View>
   );
