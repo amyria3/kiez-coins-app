@@ -26,6 +26,9 @@ jobs:
           cache: npm
       - run: npm ci
         working-directory: .
+      - name: Native Module im Build vollständig
+        run: node ../../scripts/native-module-check.mjs ios
+
       - name: Projekt und Fingerabdruck prüfen
         run: |
           set -eu
