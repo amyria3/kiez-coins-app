@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Redirect, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { loadCalendarGroupPage, setGroupCalendar, type CalendarGroupPage } from '@kiezcoins/daten/data/groupCalendar';
 import type { ShareLevel } from '@kiezcoins/daten/data/groupEntryDates';
@@ -8,6 +8,8 @@ import { useSession } from '@kiezcoins/daten/lib/session';
 import { t } from '@kiezcoins/sprache/texts';
 import { GroupCalendarSection, SHARE_META, useCalendarShares } from '@kiezcoins/routine/GroupCalendar';
 import { InviteFan } from '@kiezcoins/routine/InviteFan';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
@@ -29,8 +31,13 @@ const MAX_MEMBERS = 27;
 export default function GroupPage() {
   useLook();
   const goBack = useGoBack();
+  const router = useRouter();
   const { session, loading } = useSession();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, neu } = useLocalSearchParams<{ id?: string; neu?: string }>();
+  // Gerade angelegt („Kalender teilen“): Bestätigung oben mit dem nächsten Schritt, unten ein Knopf, der den Ablauf
+  // abschließt, wie „Zum Feed der Gruppe“ nach dem Gründen in KiezCoins (Maria, 2026-12-29: „Es ist kein Knopf und
+  // keine Erfolgsmeldung da“). Die Einstellungen darunter speichern sofort.
+  const fresh = neu === '1';
   const me = session?.user.id;
   const [group, setGroup] = useState<CalendarGroupPage | null | undefined>(undefined);
   const load = useCallback(() => {
@@ -53,9 +60,17 @@ export default function GroupPage() {
     return level ? t(SHARE_META[level]) : null;
   };
   return (
-    <SubScreen title={group?.name ?? ''} navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Deinen Kalendern" column={DESKTOP_MENU_WIDTH}>
+    <SubScreen
+      title={group?.name ?? ''}
+      navigation="back"
+      onLeadingPress={goBack}
+      backLabel="Zurück zu Deinen Kalendern"
+      column={DESKTOP_MENU_WIDTH}
+      actions={fresh && group ? <Button label="Zum Kalender" variant="secondary" icon="this-way" onPress={() => router.dismissTo('/')} /> : undefined}
+    >
       {group ? (
         <View style={styles.page}>
+          {fresh ? <Notice message={t('Der Kalender „{name}“ ist angelegt. Lade jetzt die anderen ein.', { name: group.name })} /> : null}
           <Section label="Wer gehört dazu">
             {members.map((m) => {
               const name = m.userId === me ? t('Du') : m.name;
