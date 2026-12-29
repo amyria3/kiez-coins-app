@@ -8,14 +8,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  */
 const DURATION = 240;
 
-/** Gewählter Zustand (gemerkt unter `key`) und Umschalter */
-export function useRailChoice(key: string): [boolean, (next: boolean) => void] {
+/**
+ * Gewählter Zustand (gemerkt unter `key`) und Umschalter. `loaded`: Der gemerkte Stand ist gelesen; bis dahin springt
+ * die Leiste ohne Übergang, damit sie beim Öffnen der Seite nicht sichtbar einfährt.
+ */
+export function useRailChoice(key: string): [boolean, (next: boolean) => void, boolean] {
   const [railed, setRailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let alive = true;
     AsyncStorage.getItem(key)
       .then((v) => alive && v === '1' && setRailed(true))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => alive && setLoaded(true));
     return () => {
       alive = false;
     };
@@ -24,7 +29,7 @@ export function useRailChoice(key: string): [boolean, (next: boolean) => void] {
     setRailed(next);
     AsyncStorage.setItem(key, next ? '1' : '0').catch(() => {});
   };
-  return [railed, choose];
+  return [railed, choose, loaded];
 }
 
 /**
@@ -32,15 +37,15 @@ export function useRailChoice(key: string): [boolean, (next: boolean) => void] {
  * Plus. Beim Ausfahren steht der Inhalt gleich da und wird aufgedeckt. Mit „Bewegung reduzieren“ springt die Leiste.
  * Liefert die Breite und ob gerade der Inhalt der Icon-Leiste gezeigt wird.
  */
-export function useRailMotion(rail: boolean, openWidth: number, railWidth: number) {
+export function useRailMotion(rail: boolean, openWidth: number, railWidth: number, animate = true) {
   const width = useRef(new Animated.Value(rail ? railWidth : openWidth)).current;
   const fade = useRef(new Animated.Value(1)).current;
   const [showRail, setShowRail] = useState(rail);
   const first = useRef(true);
   useEffect(() => {
     const target = rail ? railWidth : openWidth;
-    // Erster Stand ohne Bewegung
-    if (first.current) {
+    // Erster Stand (und alles, bevor der gemerkte gelesen ist) ohne Bewegung
+    if (first.current || !animate) {
       first.current = false;
       width.setValue(target);
       setShowRail(rail);
@@ -68,6 +73,6 @@ export function useRailMotion(rail: boolean, openWidth: number, railWidth: numbe
     return () => {
       alive = false;
     };
-  }, [rail, openWidth, railWidth, width, fade]);
+  }, [rail, openWidth, railWidth, animate, width, fade]);
   return { width, fade, showRail };
 }

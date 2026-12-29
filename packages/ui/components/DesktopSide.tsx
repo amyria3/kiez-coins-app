@@ -41,6 +41,7 @@ const railButton = () => (appLook.handDrawn ? 68 : DESKTOP_RAIL_ITEM);
 
 export function DesktopSide({
   railed,
+  ready = true,
   onRail,
   brand,
   barHeight,
@@ -51,6 +52,8 @@ export function DesktopSide({
 }: {
   /** Eingefahren (gewählt oder, weil der Platz fehlt, erzwungen) */
   railed: boolean;
+  /** Gemerkter Stand gelesen (`useRailChoice`); vorher ohne Übergang */
+  ready?: boolean;
   onRail: (next: boolean) => void;
   /** Name der App, offen in der Kopfzeile */
   brand: ReactNode;
@@ -65,7 +68,7 @@ export function DesktopSide({
   /** Inhalt der offenen Spalte */
   children: ReactNode;
 }) {
-  const motion = useRailMotion(railed, DESKTOP_SIDE_WIDTH, DESKTOP_RAIL_WIDTH);
+  const motion = useRailMotion(railed, DESKTOP_SIDE_WIDTH, DESKTOP_RAIL_WIDTH, ready);
   const rail = motion.showRail;
   return (
     <Animated.View style={[styles.side, { width: motion.width }]}>

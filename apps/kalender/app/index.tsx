@@ -113,7 +113,7 @@ function Day({ me }: { me: string }) {
   // Höhe der Kopfleiste am Desktop: Der Name links steht auf ihrer Mittellinie
   const [barHeight, setBarHeight] = useState(0);
   // Seitenleiste am Desktop eingefahren: Icon-Leiste mit Zeichen und „+“ (Maria, 2026-12-29), das Gerät merkt es sich
-  const [railed, setRailed] = useRailChoice('kalender.seitenleiste.eingefahren');
+  const [railed, setRailed, railKnown] = useRailChoice('kalender.seitenleiste.eingefahren');
   // Aus einer Mitteilung (Tagesplan): /?tag=JJJJ-MM-TT öffnet diesen Tag, solange er in den geladenen 14 Tagen liegt
   const { tag, ansicht } = useLocalSearchParams<{ tag?: string; ansicht?: string }>();
   // /feed (und /?ansicht=feed) öffnet den Feed, wie /network/feed in KiezCoins
@@ -422,6 +422,7 @@ function Day({ me }: { me: string }) {
       {desktop ? (
         <DesktopSide
           railed={rail}
+          ready={railKnown}
           onRail={setRailed}
           barHeight={barHeight}
           top={insets.top + ROW_ONE}
