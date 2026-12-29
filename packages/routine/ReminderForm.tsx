@@ -52,6 +52,7 @@ export function ReminderForm({
   copyOf,
   day: tag,
   stack: stackParam,
+  prefill,
   withTravel = false,
   suggestTime,
   onSaved,
@@ -70,6 +71,11 @@ export function ReminderForm({
   day?: string;
   /** „Aufgabe hinzufügen“ auf einem Stapel (Daria, 2026-11-30): dieser Stapel, ohne Datum vorgewählt */
   stack?: string;
+  /**
+   * Vorlage für einen neuen Termin, z. B. aus einer weitergeleiteten Nachricht (Kalender, 2026-12-29): Titel,
+   * Beschreibung, Tag, Uhrzeit, Ort und Link stehen schon im Formular, die Person ändert und speichert.
+   */
+  prefill?: { want: string; description?: string; onDate?: string; atTime?: string; untilTime?: string; place?: string; link?: string };
   /** Fahrzeit (Blatt G): nur im Kalender, der sie zeigt; KiezCoins zeigt sie (noch) nicht */
   withTravel?: boolean;
   /**
@@ -197,6 +203,26 @@ export function ReminderForm({
       setDate(`${d}.${m}.${y}`);
     }
   }, [tag]);
+  // Vorlage (aus einer Nachricht): einmal beim Öffnen übernehmen
+  useEffect(() => {
+    if (!prefill) return;
+    setWant(prefill.want);
+    setDescription(prefill.description ?? '');
+    setExtras({ place: prefill.place ?? '', phone: '', link: prefill.link ?? '' });
+    setTimeKind(kindOfTimes(prefill.atTime, prefill.untilTime));
+    setFrom(prefill.atTime ?? '');
+    setUntil(prefill.untilTime ?? '');
+    setMode('once');
+    const d = prefill.onDate;
+    if (!d || d <= localDate()) setDay('today');
+    else if (d === localDate(addDays(1))) setDay('tomorrow');
+    else {
+      const [y, m, dd] = d.split('-');
+      setDay('other');
+      setDate(`${dd}.${m}.${y}`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Zuletzt gewählter Kalender, nur beim Anlegen und nur, solange ich dort noch eintragen darf
   useEffect(() => {
     if (editing || copyOf) return;
