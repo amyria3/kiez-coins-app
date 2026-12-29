@@ -1721,5 +1721,6 @@
   "Angemeldet bleiben": "Rester connecté",
   "Trotzdem abmelden": "Se déconnecter quand même",
   "Auf dem Gerät ist kein Platz mehr.": "Il n’y a plus de place sur cet appareil.",
-  "„{name}“": "« {name} »"
+  "„{name}“": "« {name} »",
+  "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {Une modification attend} other {# modifications attendent}} le réseau."
 }

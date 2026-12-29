@@ -2398,5 +2398,6 @@
   "Angemeldet bleiben": "Stay signed in",
   "Trotzdem abmelden": "Sign out anyway",
   "Auf dem Gerät ist kein Platz mehr.": "There’s no space left on this device.",
-  "„{name}“": "“{name}”"
+  "„{name}“": "“{name}”",
+  "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {One change is} other {# changes are}} waiting for a connection."
 }

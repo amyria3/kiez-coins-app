@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useOfflineSynced } from '@kiezcoins/daten/lib/offline';
+import { retryPendingNow, useOfflinePending, useOfflineSynced } from '@kiezcoins/daten/lib/offline';
+import { PendingHint } from '@kiezcoins/ui/components/PendingHint';
 import { Alert, Linking, StyleSheet, View } from 'react-native';
 import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -182,6 +183,7 @@ function Day({ me }: { me: string }) {
   useFocusEffect(load);
   // Ohne Netz Eingetragenes ist angekommen: neu laden, damit der Stand der Datenbank dasteht
   useOfflineSynced(load);
+  const pending = useOfflinePending(me);
   // Die Linie geht mit der Uhr
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -516,6 +518,9 @@ function Day({ me }: { me: string }) {
                 </>
               )}
             </View>
+            {/* Wartet etwas auf Netz: eine leise Zeile dicht unter dem Titel, mit Luft zur Liste. Am Handy ist der Kopf so hoch
+                wie der Profilkreis, darum rückt sie dort weiter hoch. */}
+            <PendingHint count={pending} onPress={() => void retryPendingNow()} style={desktop ? styles.pendingDesk : styles.pending} />
             {view === 'feed' ? (
               <FeedList me={me} />
             ) : themed ? (
@@ -682,6 +687,8 @@ const styles = themed(() =>
     contentWide: { maxWidth: 1100 },
     switch: { paddingBottom: space[16], maxWidth: LIST_WIDTH },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[16] },
+    pending: { marginTop: -space[12] },
+    pendingDesk: { marginTop: -space[8] },
     heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
     title: { ...text.headline, color: color.text.primary },
     date: { ...text.body, color: color.text.secondary },

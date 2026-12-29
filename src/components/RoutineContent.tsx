@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useOfflineSynced } from '@kiezcoins/daten/lib/offline';
+import { retryPendingNow, useOfflinePending, useOfflineSynced } from '@kiezcoins/daten/lib/offline';
+import { PendingHint } from '@kiezcoins/ui/components/PendingHint';
+import { useSession } from '@kiezcoins/daten/lib/session';
 import { ActivityIndicator, Alert, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -111,6 +113,8 @@ export function RoutineContent({
   useFocusEffect(reload);
   // Ohne Netz Eingetragenes ist angekommen: neu laden, damit der Stand der Datenbank dasteht
   useOfflineSynced(reload);
+  // Sitzung statt Profil: Ohne Netz ist das Profil vielleicht noch nicht geladen, die Sitzung liegt auf dem Gerät
+  const pending = useOfflinePending(useSession().session?.user.id);
   // In der rechten Spalte gespeichert (Daria, 2026-11-30): Die Seite bleibt vorn, also neu laden auf Zuruf
   const version = useRoutineVersion();
   const firstVersion = useRef(version);
@@ -307,6 +311,8 @@ export function RoutineContent({
           onScroll={scrolled}
           scrollEventThrottle={16}
           contentContainerStyle={[styles.content, { gap: g.block, paddingTop: topPad, paddingBottom: 0 }]}>
+          {/* Wartet etwas auf Netz: eine leise Zeile über der Liste, wie im Kalender (PendingHint) */}
+          {pending ? <PendingHint count={pending} onPress={() => void retryPendingNow()} style={styles.pending} /> : null}
           <RoutineList
             list={list}
             events={events}
@@ -348,4 +354,6 @@ const styles = themed(() => StyleSheet.create({
   centerScroll: { flexGrow: 1, justifyContent: 'center' },
   // Rand 16 wie die Zeile der Umschalter, damit Stapel und Schalter auf jeder Breite bündig sind (Daria, 2026-11-29)
   content: { paddingHorizontal: FEED_INSET, paddingTop: space[16], gap: space[24] },
+  // Hinweis über der Liste: gehört zum Tag darunter, darum näher an ihm als an der Leiste darüber (gap 40 bzw. 48)
+  pending: { paddingBottom: 0, marginBottom: -space[24] },
 }));

@@ -1738,5 +1738,6 @@
   "Angemeldet bleiben": "البقاء مسجّلًا",
   "Trotzdem abmelden": "تسجيل الخروج رغم ذلك",
   "Auf dem Gerät ist kein Platz mehr.": "لم تعد هناك مساحة على هذا الجهاز.",
-  "„{name}“": "«{name}»"
+  "„{name}“": "«{name}»",
+  "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {تعديل واحد ينتظر} other {# تعديلات تنتظر}} الاتصال."
 }

@@ -1696,5 +1696,6 @@
   "Angemeldet bleiben": "Остаться в системе",
   "Trotzdem abmelden": "Всё равно выйти",
   "Auf dem Gerät ist kein Platz mehr.": "На устройстве больше нет места.",
-  "„{name}“": "«{name}»"
+  "„{name}“": "«{name}»",
+  "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {# изменение ждёт} few {# изменения ждут} many {# изменений ждут} other {# изменения ждут}} сети."
 }

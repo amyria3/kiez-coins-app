@@ -1713,5 +1713,6 @@
   "Angemeldet bleiben": "להישאר מחובר",
   "Trotzdem abmelden": "להתנתק בכל זאת",
   "Auf dem Gerät ist kein Platz mehr.": "אין יותר מקום במכשיר.",
-  "„{name}“": "„{name}”"
+  "„{name}“": "„{name}”",
+  "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {שינוי אחד ממתין} other {# שינויים ממתינים}} לרשת."
 }
