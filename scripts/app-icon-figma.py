@@ -20,6 +20,8 @@ Aufruf im Repo-Ordner: python3 scripts/app-icon-figma.py [--einsetzen]   (brauch
   --kalender: schreibt die Kalender-Dateien nach apps/kalender/assets/app-icon/ und trägt sie in
   apps/kalender/app.json ein (Icon, Android adaptiv mit Monochrom, Mitteilungssymbol, Favicon). Zählt zum
   Fingerprint der Kalender-App, also vor deren erstem Store-Build.
+  --kalender-web: nur das Browser-Symbol des Kalenders (favicon.png, apple-touch-icon.png in apps/kalender/public/,
+  verlinkt in dessen index.html). Ändert den Fingerprint nicht, darf also jederzeit laufen.
   --einsetzen: schreibt die KiezCoins-Dateien an ihre Plätze in assets/, public/, website/ und setzt den
   Android-Grund in app.json. Native Icons zählen zum Fingerprint von expo-updates, also nur zusammen mit
   dem nächsten Store-Build (Maria, 28.12.2026: wirksam mit dem nächsten geplanten Build).
@@ -161,5 +163,11 @@ if '--kalender' in sys.argv:
         f.write('\n')
     print('Kalender eingesetzt. Wirkt mit dem nächsten Store-Build der Kalender-App.')
 
-if not einsetzen and '--kalender' not in sys.argv:
+if '--kalender-web' in sys.argv:
+    dateien = bauen('kalender')
+    speichern(dateien['assets/favicon.png'], 'apps/kalender/public/favicon.png')
+    speichern(dateien['public/apple-touch-icon.png'], 'apps/kalender/public/apple-touch-icon.png')
+    print('Browser-Symbol des Kalenders eingesetzt.')
+
+if not einsetzen and not any(a.startswith('--kalender') for a in sys.argv):
     print(f'Fertig in {FERTIG}/. Einsetzen mit --einsetzen, zusammen mit dem nächsten Store-Build.')
