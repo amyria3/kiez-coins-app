@@ -467,8 +467,12 @@ def kreis_lupe(cx, cy, r, drehung=0.0, spiegel=False, n=24, staerke=0.5, ry=None
     pts = []
     for i in range(n):
         a = i * 2 * math.pi / n; ap = (-a if spiegel else a) + drehung
-        pts.append((cx + math.cos(a) * r * (1 + dev(ap)), cy + math.sin(a) * (ry or r) * (1 + dev(ap))))   # ry: Höhe, wenn der Kreis etwas breiter als hoch sein soll (Marias Rahmen 598:337: 1259 × 1214)
-    return pts
+        pts.append((cx + math.cos(a) * r * (1 + dev(ap)), cy + math.sin(a) * (ry or r) * (1 + dev(ap))))
+    # Breite und Höhe genau einhalten (ry: Höhe, wenn der Kreis etwas breiter als hoch sein soll, Marias Rahmen 598:337: 1259 × 1214):
+    # das Profil allein macht den Ring sonst unten voller und damit höher als breit (Befund des Koordinators 29.12., 11:30).
+    x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts); y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+    sx, sy = 2 * r / (x1 - x0), 2 * (ry or r) / (y1 - y0); mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    return [(cx + (p[0] - mx) * sx, cy + (p[1] - my) * sy) for p in pts]
 
 def kreis_pruefen(name, pts):
     # Prüfung: Krümmungsradius entlang der Kurve durch die Punkte (dicht abgetastet) darf nirgends weit vom Kreis abweichen;
