@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { MAX_MS, SILENCE_MS, level, louder, sentenceDone, to16kHz, toMono, wav, withoutNoise } from '../apps/kalender/lib/speechAudio';
+import { MAX_MS, SILENCE_MS, level, louder, sentenceDone, pcm16, to16kHz, toMono, wav, withoutNoise } from '../apps/kalender/lib/speechAudio';
 
 test('16 kHz bleibt, wie es ist, Stücke werden aneinandergehängt', () => {
   const out = to16kHz([new Float32Array([0.1, 0.2]), new Float32Array([0.3])], 16000);
@@ -62,4 +62,12 @@ test('wav: Kopf und 16-Bit-Werte', () => {
   assert.equal(view.getUint32(24, true), 16000);
   assert.equal(view.getInt16(46, true), 32767);
   assert.equal(view.getInt16(48, true), -32767);
+});
+
+test('pcm16: whisper.rn liest Rohdaten als 16-Bit-Werte', () => {
+  const view = new DataView(pcm16(new Float32Array([0.5, -1, 2])));
+  assert.equal(view.byteLength, 6);
+  assert.equal(view.getInt16(0, true), 16384);
+  assert.equal(view.getInt16(2, true), -32767);
+  assert.equal(view.getInt16(4, true), 32767);
 });

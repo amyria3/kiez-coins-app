@@ -4,6 +4,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { initWhisper, type WhisperContext } from 'whisper.rn/index';
 import { ShownError } from '@kiezcoins/daten/lib/errors';
 import { t } from '@kiezcoins/sprache/texts';
+import { pcm16 } from './speechAudio';
 
 /**
  * Eigene Spracherkennung (Maria, 2026-12-29: Siri versteht zu schlecht, „unsere App [soll] eine eigene Technologie dafür
@@ -95,13 +96,15 @@ let running: (() => Promise<void>) | null = null;
 
 /** Ton als Float32 in 16 kHz, mono → Text und erkannte Sprache. Läuft ganz auf dem Handy. */
 export async function recognize(audio: Float32Array, _newSentence = false): Promise<Heard> {
+  // Ohne Ton gar nicht erst rechnen: whisper.rn bricht dann mit „Invalid audio data“ ab
+  if (audio.length < 1600) return { text: '', language: '' };
   // Jeder Schritt mit eigenem Text, damit ein Foto des Fensters zeigt, wo es hängt
   const c = await warmUp().catch((error: unknown) => {
     throw new ShownError(t('Die App konnte das Sprachmodell nicht laden: {reason}', { reason: error instanceof Error ? error.message : String(error) }));
   });
   // temperatureInc 0: kein zweiter und dritter Durchgang, wenn Whisper unsicher ist. Der kostet auf älteren
   // iPhones jeweils so viel wie der erste.
-  const { stop, promise } = c.transcribeData(audio.buffer as ArrayBuffer, { language: 'auto', maxThreads: 4, temperatureInc: 0 });
+  const { stop, promise } = c.transcribeData(pcm16(audio), { language: 'auto', maxThreads: 4, temperatureInc: 0 });
   running = stop;
   try {
     const { result, language } = await promise.catch((error: unknown) => {

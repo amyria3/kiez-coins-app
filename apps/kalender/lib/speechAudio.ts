@@ -67,6 +67,17 @@ export function withoutNoise(text: string): string {
   return /\p{L}/u.test(rest) ? rest : '';
 }
 
+/**
+ * Ton als 16-Bit-PCM (little endian). whisper.rn liest Rohdaten in `transcribeData` nur so (decodePcm16 in
+ * RNWhisperJSI.cpp). Float32 direkt übergeben las es als 16-Bit-Werte: Rauschen, daraus wurde „*shriek*“.
+ */
+export function pcm16(audio: Float32Array): ArrayBuffer {
+  const out = new ArrayBuffer(audio.length * 2);
+  const view = new DataView(out);
+  for (let i = 0; i < audio.length; i++) view.setInt16(i * 2, Math.round(Math.max(-1, Math.min(1, audio[i])) * 32767), true);
+  return out;
+}
+
 /** Ton als WAV-Datei (16 Bit, mono), zum Anhören der Aufnahme */
 export function wav(audio: Float32Array, rate: number): Uint8Array {
   const bytes = new Uint8Array(44 + audio.length * 2);
