@@ -4,7 +4,7 @@ import { normalizeLink } from '@kiezcoins/ui/lib/places';
 import { supabase } from '../lib/supabase';
 import { pastDayEntries, type PastEntry, type PastRow } from './pastDay';
 import { weekStart, dayStart, isoWeekday, isOverdue, kindOf, localDate, addDays, routineLabel } from './reminderDates';
-export { weekStart, isoWeekday, kindOf, isOverdue, isUndated, isOnce, onlyOnStack, dayState, goalOf, plannedGoalOf, canSkip, canPostpone, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
+export { pausesLeft, pauseUnits, SKIPS_PER_WEEK, PAUSE_MIN_UNITS, weekStart, isoWeekday, kindOf, isOverdue, isUndated, isOnce, onlyOnStack, dayState, goalOf, plannedGoalOf, canSkip, canPostpone, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
 export type { ReminderKind } from './reminderDates';
 
 /**
@@ -43,7 +43,7 @@ export type Reminder = {
   /** Erledigt in dieser Woche (ab Montag) */
   doneThisWeek: number;
   doneToday: boolean;
-  /** Einmal aussetzen (Daria, 2026-11-27, „Skip one“): ausgesetzte Tage dieser Woche, höchstens einer */
+  /** Ausgesetzte Tage (Pausentage) dieser Woche; der Vorrat ist gemeinsam für alle Habits (`pausesLeft`) */
   skippedThisWeek?: number;
   skippedToday?: boolean;
   /** Auf morgen geschoben (Daria, 2026-11-29): heute ruht sie, morgen ist sie wieder da. Nur „x-mal pro Woche“. */
