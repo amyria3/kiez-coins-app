@@ -80,10 +80,13 @@ export async function removeFriend(meId: string, otherId: string) {
 
 export type FriendLists = { friends: User[]; incoming: User[]; outgoing: User[] };
 
-/** Freund:innen und offene Anfragen. null bei einem Fehler. */
-export async function loadFriends(meId: string): Promise<FriendLists | null> {
+/** Freund:innen und offene Anfragen. null bei einem Fehler; `onError` bekommt dann den Grund (z. B. kein Netz). */
+export async function loadFriends(meId: string, onError?: (error: unknown) => void): Promise<FriendLists | null> {
   const { data, error } = await supabase.from('friendships').select('requester_id, addressee_id, status');
-  if (error) return null;
+  if (error) {
+    onError?.(error);
+    return null;
+  }
   const rows = (data ?? []) as FriendshipRow[];
   const otherOf = (r: FriendshipRow) => (r.requester_id === meId ? r.addressee_id : r.requester_id);
   const ids = [...new Set(rows.map(otherOf))];

@@ -21,7 +21,7 @@ import { loadConversations, subscribeMessages, type ChatMessage, type Conversati
 import { formatRelative } from '../../data/format';
 import { KATER_CHAT_ID, lineLabel, useKaterChat, useKaterOffline } from '../../data/katerKi';
 import { useFeature } from '../../data/unlock';
-import { acceptFriend, errorDetail, errorText, removeFriend, type FriendLists } from '../../data/remote';
+import { acceptFriend, errorText, removeFriend, type FriendLists } from '../../data/remote';
 import { useStore } from '../../data/store';
 import type { User } from '../../data/types';
 import { themed, color, font, radius, size, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
@@ -87,8 +87,9 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
     },
     [currentUserId],
   );
-  // Grund, wenn das Laden scheitert. Nur fehlende Tabellen heißen „Update fehlt“ (Daria, 30.10.2026).
-  const [loadError, setLoadError] = useState<{ missing: boolean; detail: string } | null>(null);
+  // Grund, wenn das Laden scheitert, als Satz für die Person (errorText: kein Netz, fehlende Rechte, sonst bei uns).
+  // Die frühere Meldung „Chats sind noch nicht freigeschaltet“ für eine fehlende Tabelle ist entfallen (Maria, 2026-12-29).
+  const [loadError, setLoadError] = useState('');
 
   const refresh = useCallback(async () => {
     if (live && !currentUserId) return;
@@ -96,10 +97,9 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
     const demoFriends = users.filter((u) => u.id !== currentUserId && !u.group).slice(0, 2);
     try {
       setData(await loadConversations(currentUserId || 'ich', live, demoFriends));
-      setLoadError(null);
+      setLoadError('');
     } catch (error) {
-      const code = (error as { code?: string })?.code;
-      setLoadError({ missing: code === '42P01' || code === 'PGRST205', detail: errorDetail(error) });
+      setLoadError(errorText(error));
       setData(null);
     }
   }, [currentUserId, live, users, setData]);
@@ -253,15 +253,7 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
           accent
         />
 
-        {data === null ? (
-          <Notice
-            message={
-              loadError && !loadError.missing
-                ? `${t('Chats nicht geladen.')} (${loadError.detail})`
-                : t('Chats sind noch nicht freigeschaltet. Die Datenbank braucht dafür ein Update.')
-            }
-          />
-        ) : null}
+        {data === null && loadError ? <Notice message={loadError} /> : null}
 
         {tab === 'chats' ? (
           <>

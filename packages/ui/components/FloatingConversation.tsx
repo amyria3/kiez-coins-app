@@ -1,8 +1,9 @@
-import { type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@kiezcoins/sprache/texts';
+import { useReduceMotion } from '../lib/reduceMotion';
 import { useDesktop, usePageGutter } from '../theme/layout';
 import { color, groundStyle, space, themed } from '../theme/tokens';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KATER_AVATAR, KaterCard, Notice } from './Content';
@@ -25,6 +26,31 @@ export type ConversationItem =
 const fromUs = (item: ConversationItem) => !('reply' in item);
 
 /**
+ * Die Konversation fällt wie eine Treppe in sich zusammen, langsam los und immer schneller (Maria, 2026-12-29: „Sie soll
+ * wirklich runterfallen“, „als Treppe, wie so eine Art Implosion … fängt etwas langsamer an und wird immer schneller“):
+ * Die erste Blase fällt in FOLD_FIRST_MS, jede weitere in FOLD_FASTER der Zeit der vorigen. Die nächste startet, wenn
+ * die vorige drei Viertel ihres Falls hinter sich hat.
+ */
+const FOLD_FIRST_MS = 440;
+const FOLD_FASTER = 0.72;
+const FOLD_OVERLAP = 0.75;
+const foldMs = (k: number) => Math.round(FOLD_FIRST_MS * FOLD_FASTER ** k);
+/** Mit „Bewegung reduzieren“: so lange blendet die ganze Konversation aus */
+const FADE_MS = 320;
+/** Bis die letzte Nachricht der App erschienen ist: Pause nach der eigenen Antwort und Aufleuchten (`Content`) */
+const LAST_MESSAGE_IN = 700 + 660;
+/** Lesezeit der letzten Nachricht: mindestens so lange, sonst je Zeichen (etwa 1000 Zeichen in der Minute) */
+const READ_MIN = 2500;
+const READ_PER_CHAR = 60;
+
+/** Wie lange die letzte Nachricht stehen bleibt, bevor eine beendete Konversation von selbst zuklappt */
+function readingTime(items: ConversationItem[]): number {
+  const last = items[items.length - 1];
+  const text = !last ? '' : 'app' in last ? last.app : 'kater' in last ? last.kater : last.reply;
+  return LAST_MESSAGE_IN + Math.max(READ_MIN, text.length * READ_PER_CHAR);
+}
+
+/**
  * Konversation, die über anderem Inhalt schwebt, z. B. über dem Feed (Maria, 2026-12-20).
  *
  * - Mehrschrittige Interaktionen laufen als Frage und Antwort: die App links (`Notice`), die Person rechts zum
@@ -41,6 +67,15 @@ const fromUs = (item: ConversationItem) => !('reply' in item);
  *   Kater mit seinem Text der Sprecher.
  * - `position`: unten über der Leiste (Standard), oben unter der Statusleiste, oder `cover` über der ganzen App.
  *   `closable={false}` nur, wenn es ohne die Antwort nicht weitergeht (Pflicht-Update).
+ * - Schließen faltet die Konversation von oben zusammen (`FoldAway`): Die oberste Blase fällt hinter die darunter und
+ *   verschwindet, dann die nächste und so weiter, und erst danach meldet das Bauteil `onClose` (Maria, 2026-12-29:
+ *   „automatisch und animiert schließen, stufenweiser Kollaps“, „Die obere Nachricht fällt hinter die darunterliegende
+ *   und verschwindet, danach die, danach die etc.“). Mit „Bewegung reduzieren“ blendet die ganze Konversation in einem
+ *   Zug aus, ohne dass etwas rückt.
+ * - `done`: Die Konversation ist zu Ende und nichts ist mehr offen, z. B. nach „Erfolgreich eingeschaltet!“. Dann
+ *   schließt sie von selbst, sobald die letzte Nachricht erschienen ist und Zeit zum Lesen hatte. Solange die Person die
+ *   Konversation berührt oder mit der Maus darüber steht, wartet sie. Läuft ein Vorleseprogramm, schließt sie nicht von
+ *   selbst (es liest sonst ins Leere). „Konversation schließen“ bleibt stehen, damit niemand warten muss.
  */
 export function FloatingConversation({
   items,
@@ -49,6 +84,7 @@ export function FloatingConversation({
   closable = true,
   sticker,
   bottom,
+  done = false,
 }: {
   items: ConversationItem[];
   onClose: () => void;
@@ -61,7 +97,65 @@ export function FloatingConversation({
    * dem Knopf unten. Ohne Angabe der Rand des Geräts.
    */
   bottom?: number;
+  /** Nichts mehr offen: nach der Lesezeit von selbst schließen */
+  done?: boolean;
 }) {
+  const reduceMotion = useReduceMotion();
+  // Zahl der schon zugeklappten Blasen, `null` solange nicht geschlossen wird
+  const [collapsed, setCollapsed] = useState<number | null>(null);
+  const fade = useRef(new Animated.Value(1)).current;
+  const total = items.length + (closable ? 1 : 0);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const close = useCallback(() => setCollapsed((n) => n ?? 0), []);
+  useEffect(() => {
+    if (collapsed === null) return;
+    if (reduceMotion) {
+      const run = Animated.timing(fade, { toValue: 0, duration: FADE_MS, useNativeDriver: false });
+      run.start(({ finished }) => finished && closeRef.current());
+      return () => run.stop();
+    }
+    // Die nächste Blase klappt zu, nach der letzten wartet das Bauteil, bis ihr Platz zugegangen ist
+    const timer = setTimeout(
+      () => (collapsed < total ? setCollapsed(collapsed + 1) : closeRef.current()),
+      collapsed === 0 ? 0 : collapsed < total ? foldMs(collapsed - 1) * FOLD_OVERLAP : foldMs(total - 1),
+    );
+    return () => clearTimeout(timer);
+  }, [collapsed, total, reduceMotion, fade]);
+
+  // Von selbst schließen: erst nach der Lesezeit, nicht während die Person dran ist, nie mit Vorleseprogramm
+  const [held, setHeld] = useState(false);
+  const read = readingTime(items);
+  useEffect(() => {
+    if (!done || held || collapsed !== null) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Im Browser antwortet react-native-web hier immer mit „ja“, erkennen lässt sich ein Vorleseprogramm dort nicht
+    (Platform.OS === 'web' ? Promise.resolve(false) : AccessibilityInfo.isScreenReaderEnabled())
+      .catch(() => false)
+      .then((reader) => {
+        if (alive && !reader) timer = setTimeout(close, read);
+      });
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [done, held, collapsed, read, close]);
+  const hold = done
+    ? {
+        onTouchStart: () => setHeld(true),
+        onTouchEnd: () => setHeld(false),
+        onTouchCancel: () => setHeld(false),
+        onPointerEnter: () => setHeld(true),
+        onPointerLeave: () => setHeld(false),
+      }
+    : {};
+  // Höhen der Blasen, damit jede genau hinter die nächste fällt
+  const [heights, setHeights] = useState<Record<number, number>>({});
+  const measure = (i: number) => (height: number) => setHeights((all) => (all[i] === height ? all : { ...all, [i]: height }));
+  const closing = collapsed !== null;
+  const shown = (i: number) => reduceMotion || collapsed === null || i >= collapsed;
+
   const insets = useSafeAreaInsets();
   const { desktop } = useDesktop();
   const column = useColumnFrame();
@@ -75,40 +169,50 @@ export function FloatingConversation({
     // Wechsel der Seite wie im Chat (SetupSteps), dieselbe Seite direkt darunter
     const gap = !prev ? undefined : fromUs(prev) === fromUs(item) ? styles.same : styles.change;
     nodes.push(
-      <View key={i} style={gap}>
-        {'app' in item ? (
-          <Notice message={item.app} avatarSlot={slot} inline={item.inline} />
-        ) : 'kater' in item ? (
-          <KaterCard floating title={item.title}>
-            {item.kater}
-          </KaterCard>
-        ) : (
-          <ChatReply label={item.reply} sent={!!item.sent} onPress={item.onPress} />
-        )}
-      </View>,
+      <FoldAway key={i} gone={!shown(i)} duration={foldMs(i)} drop={heights[i + 1]} onHeight={measure(i)}>
+        <View style={gap}>
+          {'app' in item ? (
+            <Notice message={item.app} avatarSlot={slot} inline={item.inline} />
+          ) : 'kater' in item ? (
+            <KaterCard floating title={item.title}>
+              {item.kater}
+            </KaterCard>
+          ) : (
+            <ChatReply label={item.reply} sent={!!item.sent} onPress={item.onPress} />
+          )}
+        </View>
+      </FoldAway>,
     );
   });
   const last = items[items.length - 1];
   const open = last && 'reply' in last && !last.sent;
   if (closable) {
     nodes.push(
-      <View key="schliessen" style={open ? styles.same : styles.change}>
-        <ChatReply label={t('Konversation schließen')} sent={false} onPress={onClose} />
-      </View>,
+      <FoldAway key="schliessen" gone={!shown(items.length)} duration={foldMs(items.length)} onHeight={measure(items.length)}>
+        <View style={open ? styles.same : styles.change}>
+          <ChatReply label={t('Konversation schließen')} sent={false} onPress={close} />
+        </View>
+      </FoldAway>,
     );
   }
   if (sticker) {
     nodes.push(
       <View key="sticker" style={[styles.sticker, desktop && (docked ? styles.stickerDock : styles.stickerDesk)]} pointerEvents="box-none">
-        {sticker}
+        {/* Klebt an der ersten Blase und geht mit ihr */}
+        <FoldAway gone={!shown(0)} duration={foldMs(0)}>
+          {sticker}
+        </FoldAway>
       </View>,
     );
   }
+  // Während des Schließens nimmt die Konversation kein Tippen mehr an; mit „Bewegung reduzieren“ blendet sie als Ganzes aus
+  const live = { pointerEvents: closing ? ('none' as const) : ('box-none' as const), ...hold };
   if (position === 'cover') {
+    // Die ganze Fläche fängt das Tippen ab, damit darunter nichts angetippt wird
     return (
-      <View style={[styles.cover, { paddingTop: insets.top + space[8] }]}>
+      <Animated.View style={[styles.cover, { paddingTop: insets.top + space[8], opacity: fade }]} {...live} pointerEvents={closing ? 'none' : 'auto'}>
         <View style={styles.panel}>{nodes}</View>
-      </View>
+      </Animated.View>
     );
   }
   // Am Desktop gibt es keine Leiste unten. Über die ganze Fensterbreite lief die Konversation über Seitenleiste und
@@ -119,7 +223,9 @@ export function FloatingConversation({
   if (desktop && docked) {
     return (
       <DesktopDock>
-        <View style={sticker ? styles.dockSticker : undefined}>{nodes}</View>
+        <Animated.View style={[sticker ? styles.dockSticker : null, { opacity: fade }]} {...live}>
+          {nodes}
+        </Animated.View>
       </DesktopDock>
     );
   }
@@ -139,9 +245,68 @@ export function FloatingConversation({
       ? { top: insets.top + space[8] }
       : { bottom: bottom ?? insets.bottom + space[12] };
   return (
-    <View style={[styles.wrap, place]} pointerEvents="box-none">
+    <Animated.View style={[styles.wrap, place, { opacity: fade }]} {...live}>
       <View style={[styles.panel, side && styles.panelDesk]}>{nodes}</View>
-    </View>
+    </Animated.View>
+  );
+}
+
+/**
+ * Eine Blase fällt hinter die nächste: Sie fällt nach unten, bis ihre Unterkante auf der Unterkante der nächsten liegt,
+ * behält dabei ihre Größe (Maria, 2026-12-29: „nicht die Größe ändern und schneller fallen“) und blendet erst ganz am Ende
+ * aus, wenn sie schon dahinter liegt. Ihr Platz geht in derselben Zeit zu; sie hängt unten an ihrem Platz, damit sie nicht abgeschnitten wird. Hinter
+ * der nächsten liegt sie, weil später Gezeichnetes oben liegt.
+ */
+function FoldAway({
+  gone,
+  duration,
+  drop,
+  onHeight,
+  children,
+}: {
+  gone: boolean;
+  /** Dauer des Falls, je weiter unten, desto kürzer (`foldMs`) */
+  duration: number;
+  /** Höhe der Blase darunter: So weit fällt sie, bis ihre Unterkante auf deren Unterkante liegt. Ohne die eigene Höhe */
+  drop?: number;
+  onHeight?: (height: number) => void;
+  children: ReactNode;
+}) {
+  const value = useRef(new Animated.Value(0)).current;
+  const [height, setHeight] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(true);
+  useEffect(() => {
+    if (!gone) return;
+    const run = Animated.timing(value, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: false });
+    run.start(({ finished }) => finished && setMounted(false));
+    return () => run.stop();
+  }, [gone, value, duration]);
+  if (!mounted) return null;
+  const h = height ?? 0;
+  // Fallen wie mit Schwerkraft: langsam los, dann schneller; der Platz geht im selben Takt zu
+  const fall = value.interpolate({ inputRange: [0, 1], outputRange: [0, 1], easing: Easing.in(Easing.quad) });
+  return (
+    <Animated.View style={[styles.fold, gone && height !== null && { height: fall.interpolate({ inputRange: [0, 1], outputRange: [h, 0] }) }]}>
+      <Animated.View
+        onLayout={
+          gone
+            ? undefined
+            : (e) => {
+                setHeight(e.nativeEvent.layout.height);
+                onHeight?.(e.nativeEvent.layout.height);
+              }
+        }
+        style={{
+          // Sichtbar, bis sie hinter der nächsten liegt; erst ganz am Ende blendet sie aus (Maria, 2026-12-29: „später ausblenden“)
+          opacity: value.interpolate({ inputRange: [0, 0.92, 1], outputRange: [1, 1, 0] }),
+          transform: [
+            { translateY: fall.interpolate({ inputRange: [0, 1], outputRange: [0, drop ?? h] }) },
+          ],
+        }}
+      >
+        {children}
+      </Animated.View>
+    </Animated.View>
   );
 }
 
@@ -177,6 +342,8 @@ const styles = themed(() => StyleSheet.create({
   stickerDock: { top: 0, right: -space[8] },
   // Am Desktop ohne eigene Fläche (`panelDesk`, ohne Innenabstand oben): ganz über der ersten Nachricht
   stickerDesk: { top: STICKER_OVERLAP - BELL_STICKER_SIZE, right: -space[8] },
+  // Die fallende Blase hängt unten an ihrem schrumpfenden Platz und ragt nach oben heraus, statt abgeschnitten zu werden
+  fold: { justifyContent: 'flex-end' },
   change: { marginTop: CHAT_GAP_CHANGE },
   same: { marginTop: CHAT_GAP_SAME },
 }));
