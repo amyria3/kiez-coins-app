@@ -11,7 +11,7 @@ import { Button } from '@kiezcoins/ui/components/Button';
 import { KaterCard, Notice, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { PageHead, SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
-import { useDesktop } from '@kiezcoins/ui/theme/layout';
+import { DESKTOP_FLOW_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { markOnboarded } from '../lib/onboarding';
@@ -59,6 +59,8 @@ export default function Verbinden() {
       title=""
       navigation="back"
       onLeadingPress={() => {}}
+      // Am Desktop in der Spalte der Vorlage „Ablauf“ wie Schritt 1 (2026-12-29, Prüfung: sonst volle Breite)
+      column={DESKTOP_FLOW_WIDTH}
       // Angemeldet gibt es kein Zurück zum Anmelden: statt der Leiste nur ihr Raum, wie auf der ersten Seite
       header={<View style={{ height: size.control }} />}
       actions={<Button label="Weiter" busy={busy} disabled={busy} onPress={done} />}

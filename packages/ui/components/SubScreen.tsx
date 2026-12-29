@@ -46,6 +46,12 @@ type SubScreenProps = {
   backLabel?: string;
   /** Suche in der Seite: Lupe im Kopf, das Feld fährt unter dem Seitentitel aus (z. B. „Dein Konto“) */
   search?: PageSearch;
+  /**
+   * Breite der Spalte am Desktop für Apps ohne Rahmen mit Seitenleiste (Kalender, 2026-12-29): Kopf und Inhalt stehen
+   * so breit wie in KiezCoins mittig im Fenster, die Rollfläche bleibt fensterbreit, damit ihr Balken am Fensterrand
+   * steht. In KiezCoins gibt `DesktopFrame` die Breite vor, dort bleibt das leer.
+   */
+  column?: number;
 };
 
 /** Stift = direkt bearbeiten (Daria, 2026-12-02, Gruppe: „Stift hier“). Speichert beim Verlassen oder mit Enter, Esc bricht ab. */
@@ -214,10 +220,11 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   );
 }
 
-export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif, rename, actionsStacked, backLabel, search }: SubScreenProps) {
+export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif, rename, actionsStacked, backLabel, search, column }: SubScreenProps) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const { desktop: deskActions } = useDesktop();
+  const columnStyle = column && deskActions ? { width: '100%' as const, maxWidth: column, alignSelf: 'center' as const } : null;
   // Deaktivierte Buttons können zu dem Feld scrollen, das noch fehlt (Nudge.tsx)
   const scrollRef = useRef<ScrollView>(null);
   const nudgeScroll = useNudgeScroll(scrollRef);
@@ -234,14 +241,16 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
     // Abschnittsüberschriften im Inhalt melden sich für den Schnellsprung im Kopf an (SectionIndex.tsx)
     <SectionIndexProvider>
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} trailing={trailing} backLabel={backLabel ? t(backLabel) : undefined} tool={search ? <PageSearchBar search={search} onWideChange={setSearchWide} /> : undefined} toolWide={!!search && searchWide} />}
-      <View style={[styles.barLine, scrolled && styles.barLineOn]} />
+      <View style={columnStyle}>
+        {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} trailing={trailing} backLabel={backLabel ? t(backLabel) : undefined} tool={search ? <PageSearchBar search={search} onWideChange={setSearchWide} /> : undefined} toolWide={!!search && searchWide} />}
+      </View>
+      <View style={[styles.barLine, scrolled && styles.barLineOn, columnStyle]} />
       <KeyboardArea style={styles.flex}>
         <NudgeScrollProvider value={nudgeScroll}>
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
-          contentContainerStyle={[styles.content, { paddingHorizontal: gutter }, tabBar ? styles.contentTabBar : null]}
+          contentContainerStyle={[styles.content, { paddingHorizontal: gutter }, columnStyle, tabBar ? styles.contentTabBar : null]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           scrollEventThrottle={32}

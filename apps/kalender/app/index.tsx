@@ -7,13 +7,16 @@ import { upcomingCalendarEvents, type CalendarEvent } from '@kiezcoins/daten/dat
 import { DAY_TIMES, dayRows, type DayRow, type DayTimes } from '@kiezcoins/daten/data/dayRows';
 import { loadDayTimes } from '@kiezcoins/daten/data/dayTimes';
 import { daysFrom, gridOf } from '@kiezcoins/daten/data/gridDays';
-import { answerGroupEntry, loadGroupEntries, setGroupEntryDone, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
-import { useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
+import { answerGroupEntry, deleteGroupEntry, loadGroupEntries, setGroupEntryDone, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
+import { hideEvent, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
 import { loadHabitDays } from '@kiezcoins/daten/data/habitDays';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
-import { markReminderDone, undoReminderDone } from '@kiezcoins/daten/data/reminders';
+import { markReminderDone, postponeReminder, undoPostpone, undoReminderDone } from '@kiezcoins/daten/data/reminders';
+import { capitalize } from '@kiezcoins/daten/data/reminderDates';
+import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
+import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { loadStacks, type Stack } from '@kiezcoins/daten/data/stacks';
 import { stackShelf } from '@kiezcoins/daten/data/stackView';
 import { errorText } from '@kiezcoins/daten/lib/errors';
@@ -31,6 +34,7 @@ import { HabitList, HabitStats } from '../components/HabitViews';
 import { StackList } from '../components/StackList';
 import { TimeGrid } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
+import { rowMenu } from '../lib/rowMenu';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
 type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes };
@@ -138,6 +142,36 @@ function Day({ me }: { me: string }) {
     const r = data?.list.find((x) => x.id === row.id);
     if (r) tick(r);
   };
+  // Menü an der Zeile (Halten, am Desktop •••): dieselben Handlungen und Rückfragen wie an den Karten in KiezCoins
+  const saved = (failed: string) => (ok: boolean) => (ok ? load() : Alert.alert(t('Hat nicht geklappt'), t(failed)));
+  const menuOf = (row: DayRow): ActionItem[] => {
+    const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
+    const entry = row.source === 'group' ? data?.group.find((x) => x.id === row.id) : undefined;
+    const event = row.source === 'event' ? data?.events.find((x) => x.id === row.id) : undefined;
+    // Ohne die Gruppen im Konto des Kalenders: eintragen darf sicher, wer den Eintrag angelegt hat
+    const ids = rowMenu(row, { reminder: r, canEditGroup: !!entry && entry.createdBy === me });
+    const end = (how: 'cancelled' | 'given_up' | 'deleted') => () => r && confirmEnd(r, how, saved('Das ist nicht gespeichert, der Eintrag ist noch da.'));
+    return resolveActions(ids, {
+      edit: () => open(row),
+      copy: r ? () => router.push(`/neu?von=${r.id}`) : undefined,
+      undo: row.done ? () => tickRow(row) : undefined,
+      // Zurück auf heute ohne Meldung wie in KiezCoins: Das Neuladen zeigt den echten Stand
+      undoPostpone: r ? () => void undoPostpone(r.id).then(load, load) : undefined,
+      tomorrow: r ? () => void postponeReminder(r).then(saved('Auf morgen ist nicht gespeichert. Das liegt bei uns, nicht an Dir.')) : undefined,
+      cancel: end('cancelled'),
+      abort: end('cancelled'),
+      giveUp: end('given_up'),
+      delete: entry
+        ? () =>
+            Alert.alert(t('Für alle löschen?'), t('„{want}“ verschwindet für alle in „{group}“. Alle, die dabei sind, bekommen eine Mitteilung.', { want: capitalize(entry.want), group: entry.groupName }), [
+              { text: t('Zurück'), style: 'cancel' },
+              { text: t('Für alle löschen'), style: 'destructive', onPress: () => void deleteGroupEntry(entry.id).then(load, (e) => Alert.alert(t('Hat nicht geklappt'), errorText(e))) },
+            ])
+        : end('deleted'),
+      erase: r ? () => confirmErase(r, saved('Das ist nicht gespeichert, der Eintrag ist noch da.')) : undefined,
+      hide: event ? () => hideEvent(event) : undefined,
+    });
+  };
   const join = (row: DayRow) =>
     answerGroupEntry(row.id, 'yes')
       .then(load)
@@ -202,7 +236,7 @@ function Day({ me }: { me: string }) {
                 ) : (
                   'An diesem Tag steht nichts im Kalender.'
                 )}</Text> : null}
-            {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} /> : null}
+            {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} /> : null}
           </View>
         ) : grid ? (
           <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} />

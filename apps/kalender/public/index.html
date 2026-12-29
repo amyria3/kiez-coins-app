@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Seite des Kalenders im Browser (2026-12-29, Prüfung vor dem Start): Bisher lief er mit der Vorlage von Expo, ohne die
+         Grundlagen der Web-App von KiezCoins (public/index.html). Übernommen ist, was jede Seite braucht; Startbildschirm,
+         Desktop-Rahmen und Look-Klassen von KiezCoins gehören nicht hierher. -->
+    <!-- viewport-fit=cover: Die App reicht bis unter Statusleiste und Home-Balken, die Abstände kommen aus useSafeAreaInsets.
+         maximum-scale=1: Safari zoomt beim Antippen eines Felds nicht in die Seite. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>KiezCoins Calendar</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Calendar" />
+    <!-- Grund des Kalenders (klartext.ground in packages/ui/theme/tokens.ts): Er startet hell, die Leiste wechselt beim Laden
+         nicht die Farbe -->
+    <meta name="theme-color" content="#EDEBE2" />
+    <meta name="format-detection" content="telephone=no" />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        /* Grund des Kalenders schon vor dem Skript: kein weißes Bild beim Laden (langsames Netz: viele Sekunden) */
+        background-color: #edebe2;
+        color-scheme: light;
+        /* Kein Mitfedern der ganzen Seite, wenn man an einer Stelle zieht, die nicht scrollt */
+        overscroll-behavior: none;
+      }
+      /* Offene Tastatur: Die Seite wird so hoch wie der sichtbare Teil darüber. --keyboard-inset setzt KeyboardProvider
+         (packages/ui/components/Keyboard.tsx) aus window.visualViewport. Ohne diese Regel schob Safari die Seite nach oben und
+         ein Tippen landete nach dem Schließen der Tastatur auf dem Element darüber. */
+      body {
+        height: calc(100% - var(--keyboard-inset, 0px));
+      }
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+      }
+      /* Vom Browser ausgefüllte Felder (Passwort, E-Mail): heller Grund und Tinte statt Gelb oder Hellblau */
+      input:-webkit-autofill,
+      input:-webkit-autofill:hover,
+      input:-webkit-autofill:focus {
+        -webkit-text-fill-color: #0d0e19;
+        caret-color: #0d0e19;
+        -webkit-box-shadow: 0 0 0 1000px #f8f7f3 inset;
+        box-shadow: 0 0 0 1000px #f8f7f3 inset;
+        transition: background-color 9999s ease-out 0s;
+      }
+      /* Markierter Text wie mit Textmarker (color.selection, gesetzt in look.ts), sonst Senf mit Tinte */
+      ::selection {
+        background-color: var(--kc-selection, #f0d266);
+        color: var(--kc-on-selection, #0d0e19);
+      }
+      /* Eingabefelder zeigen den Fokus über ihren eigenen Rahmen, ohne Browser-Umrandung */
+      input:focus,
+      textarea:focus {
+        outline: none;
+      }
+      input,
+      textarea {
+        caret-color: #0d0e19;
+        /* Luft, falls Safari das Feld beim Antippen selbst ins Bild schiebt */
+        scroll-margin: 24px;
+      }
+      /* Tastatur-Fokus auf Knöpfen und Links: Linie in der Tinte des Looks (--kc-focus, look.ts) */
+      :focus-visible {
+        outline: 2px solid var(--kc-focus, #0d0e19);
+        outline-offset: 2px;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Der Kalender braucht JavaScript.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
