@@ -9,6 +9,7 @@ import { Chip, ChipGroup, SwitchRow, TextField } from '@kiezcoins/ui/components/
 import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
 import { ReminderExtrasFields, type Extras } from './ReminderExtras';
 import { TravelFields, useTravel } from './TravelFields';
+import { NoteField } from './NoteField';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';
 import { RemindChoice } from './RemindChoice';
 import { DaytimeField, DurationField, NO_PLAN } from './PlanFields';
@@ -686,6 +687,9 @@ export function ReminderForm({
           </ChipGroup>
         </FieldGroup>
       ) : null}
+      {/* Eigene Notiz am Eintrag eines gemeinsamen Kalenders (Blatt G „Nur für Dich“): Die Beschreibung sehen alle in
+          der Gruppe, die Notiz nur Du. Nur im Kalender und nur beim Bearbeiten, wenn es den Eintrag schon gibt. */}
+      {withTravel && groupEditId && live ? <NoteField kind="group" id={groupEditId} label="Notiz (nur für Dich)" /> : null}
       {missing ? <Notice variant="warning" message="Diese Erinnerung gibt es nicht mehr." /> : null}
       {/* Wer sieht es? „FAQ muss den Code spiegeln“: Im gemeinsamen Kalender sehen es alle in der Gruppe */}
       {groupOf ? (
