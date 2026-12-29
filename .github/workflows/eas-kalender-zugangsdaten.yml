@@ -1,0 +1,107 @@
+# Einmalig (2026-12-29, TestFlight-Test „Sprechen“, Freigabe im Projekt): ordnet dem Kalender (kiezcoins-calendar,
+# de.kiezcoins.calendar) das vorhandene Verteilungszertifikat von KiezCoins zu und legt das eine Bereitstellungsprofil
+# für App Store an. Schaltet an der App-ID genau die Fähigkeiten aus den Entitlements ein (Mitteilungen,
+# Extended Virtual Addressing). Bricht ab, sobald ein neues Zertifikat, ein Löschen oder eine Rückfrage nötig wäre.
+# Gibt nie Zertifikat, Passwort oder Schlüssel aus. Wird nach dem Lauf wieder gelöscht.
+name: EAS Kalender-Zugangsdaten (einmalig)
+on:
+  push:
+    branches: [claude/project-thread-989xf6]
+    paths: [.github/workflows/eas-kalender-zugangsdaten.yml]
+permissions:
+  contents: read
+jobs:
+  einrichten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm i -g eas-cli@27.10.0 --silent
+      - name: Schlüssel bereitlegen
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -eu
+          printf '%s\n' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          {
+            echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc.p8"
+            echo "EXPO_ASC_KEY_ID=$ASC_KEY_ID"
+            echo "EXPO_ASC_ISSUER_ID=$ASC_ISSUER_ID"
+            echo "EXPO_APPLE_TEAM_ID=$APPLE_TEAM_ID"
+            echo "EXPO_APPLE_TEAM_TYPE=INDIVIDUAL"
+          } >> "$GITHUB_ENV"
+      - name: Zuordnen
+        run: |
+          cat > "$RUNNER_TEMP/zuordnen.cjs" <<'JS'
+          const root = require('child_process').execSync('npm root -g').toString().trim() + '/eas-cli/build';
+          const r = (p) => require(`${root}/${p}`);
+          const { createGraphqlClient } = r('commandUtils/context/contextUtils/createGraphqlClient');
+          const { AppQuery } = r('graphql/queries/AppQuery');
+          const { AppleDistributionCertificateQuery } = r('credentials/ios/api/graphql/queries/AppleDistributionCertificateQuery');
+          const { CredentialsContext } = r('credentials/context');
+          const { SetUpTargetBuildCredentials } = r('credentials/ios/actions/SetUpTargetBuildCredentials');
+          const { SetUpDistributionCertificate } = r('credentials/ios/actions/SetUpDistributionCertificate');
+          const prompts = r('prompts');
+          const Ios = r('credentials/ios/api/GraphqlClient');
+          const { getRequestContext } = r('credentials/ios/appstore/authenticate');
+          const { BundleId } = require(require.resolve('@expo/apple-utils', { paths: [root] }));
+
+          const PROJECT_ID = 'bb4758e8-f8ec-420c-af4a-2ed0d358f874';
+          const BUNDLE = 'de.kiezcoins.calendar';
+          const SERIAL = '5184B8E237DF6E3BCAF41C080F91E40';
+          const stop = (why) => { throw new Error('Abbruch: ' + why); };
+
+          // Sicherungen: keine Rückfrage, kein neues Zertifikat, nichts löschen
+          for (const k of ['promptAsync', 'confirmAsync', 'selectAsync', 'toggleConfirmAsync', 'pressAnyKeyToContinueAsync']) {
+            if (prompts[k]) prompts[k] = async () => stop('eas-cli wollte eine Rückfrage stellen (' + k + ')');
+          }
+          SetUpDistributionCertificate.prototype.createNewDistCertAsync = async () => stop('eas-cli wollte ein neues Zertifikat anlegen');
+          SetUpDistributionCertificate.prototype.reuseDistCertAsync = async () => stop('Auswahl eines anderen Zertifikats');
+          const valid = SetUpDistributionCertificate.prototype.getValidDistCertsAsync;
+          SetUpDistributionCertificate.prototype.getValidDistCertsAsync = async function (ctx) {
+            const list = await valid.call(this, ctx);
+            console.log('Gültige Zertifikate laut Apple:', list.map((c) => c.serialNumber).join(', ') || 'keins');
+            if (list.length !== 1 || list[0].serialNumber !== SERIAL) stop('nicht genau das eine bekannte Zertifikat');
+            return list;
+          };
+          for (const k of ['deleteProvisioningProfilesAsync', 'deleteDistributionCertificateAsync', 'deletePushKeyAsync', 'deleteAscApiKeyAsync']) {
+            Ios[k] = async () => stop('eas-cli wollte etwas löschen (' + k + ')');
+          }
+
+          (async () => {
+            const graphqlClient = createGraphqlClient({ accessToken: process.env.EXPO_TOKEN, sessionSecret: null });
+            const project = await AppQuery.byIdAsync(graphqlClient, PROJECT_ID);
+            const account = project.ownerAccount;
+            const certs = await AppleDistributionCertificateQuery.getAllForAccountAsync(graphqlClient, account.name);
+            if (certs.some((c) => (c.iosAppBuildCredentialsList ?? []).some((b) => b.iosAppCredentials?.appleAppIdentifier?.bundleIdentifier === BUNDLE)))
+              stop('dem Kalender ist schon ein Zertifikat zugeordnet');
+            const entitlements = { 'aps-environment': 'production', 'com.apple.developer.kernel.extended-virtual-addressing': true };
+            const ctx = new CredentialsContext({
+              projectInfo: { exp: { name: 'KiezCoins Calendar', slug: 'kiezcoins-calendar', ios: { bundleIdentifier: BUNDLE } }, projectId: PROJECT_ID },
+              nonInteractive: false,
+              autoAcceptCredentialReuse: true,
+              graphqlClient,
+              analytics: { logEvent() {}, setActor() {} },
+              vcsClient: null,
+              user: null,
+              projectDir: process.cwd(),
+            });
+            const app = { account, projectName: 'kiezcoins-calendar', bundleIdentifier: BUNDLE };
+            const target = { targetName: 'KiezCoinsCalendar', bundleIdentifier: BUNDLE, entitlements, buildConfiguration: 'Release' };
+            const creds = await new SetUpTargetBuildCredentials({ app, target, distribution: 'store', entitlements }).runAsync(ctx);
+            console.log('Zugeordnet: Zertifikat', creds.distributionCertificate?.serialNumber, '| Profil', creds.provisioningProfile?.developerPortalIdentifier, creds.provisioningProfile?.status, 'bis', creds.provisioningProfile?.expiration);
+            const bundleId = await BundleId.findAsync(getRequestContext(ctx.appStore.authCtx), { identifier: BUNDLE });
+            const caps = await bundleId.getBundleIdCapabilitiesAsync();
+            console.log('Fähigkeiten der App-ID:', caps.map((c) => c.attributes?.capabilityType).join(', '));
+          })().catch((e) => { console.error(e.message); process.exit(1); });
+          JS
+          node "$RUNNER_TEMP/zuordnen.cjs"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/asc.p8"
