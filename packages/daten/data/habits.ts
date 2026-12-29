@@ -38,23 +38,25 @@ export function habitRow(r: Reminder, days: string[], data: HabitDays, now: Date
   });
 }
 
-/** „4 von 6“: an festen Tagen geschafft von geplant (bis heute), bei x-mal pro Woche diese Woche von Ziel */
+/** „4 von 6“: an festen Tagen geschafft von geplant (bis gestern, heute nur wenn schon geschafft), bei x-mal pro Woche geschafft in den gezeigten Tagen von Ziel */
 export function habitCount(r: Reminder, row: HabitCell[]): { done: number; of: number } {
-  if (r.perWeek) return { done: r.doneThisWeek, of: goalOf(r) };
-  return { done: row.filter((c) => c === 'done').length, of: row.filter((c) => c === 'done' || c === 'missed' || c === 'open').length };
+  // x-mal pro Woche: zählt dieselben Tage wie die Felder daneben (Blatt H: zwei grüne Felder, „2 von 3“)
+  if (r.perWeek) return { done: row.filter((c) => c === 'done').length, of: goalOf(r) };
+  // Heute noch offen zählt nicht mit (Blatt H: „4 von 6“ bei offenem Montag); geschafft zählt sofort
+  return { done: row.filter((c) => c === 'done').length, of: row.filter((c) => c === 'done' || c === 'missed').length };
 }
 
 /**
  * Abhaken (Blatt H): „Heute“ die festen Tage von heute, „Diese Woche noch“ x-mal pro Woche mit offenem Ziel. Ein Habit
- * mit Pause heute (krank, Pausentag) bleibt blass stehen, damit sich die Pause dort zurücknehmen lässt; es steht nach
- * den geschafften.
+ * mit Pause heute (krank, Pausentag) bleibt blass stehen, damit sich die Pause dort zurücknehmen lässt. Reihenfolge nach
+ * Uhrzeit, Geschafftes rückt nicht nach unten.
  */
 export function habitsToTick(list: Reminder[], now: Date): { today: Reminder[]; week: Reminder[] } {
   const weekday = isoWeekday(now);
   const habits = list.filter(isHabit);
   const today = habits.filter((r) => r.weekdays?.includes(weekday));
   const week = habits.filter((r) => !r.weekdays?.length && r.perWeek && (r.doneToday || r.skippedToday || r.doneThisWeek < goalOf(r)) && !r.postponedToday);
-  const rest = (r: Reminder) => (r.skippedToday ? 2 : r.doneToday ? 1 : 0);
-  const byTime = (a: Reminder, b: Reminder) => rest(a) - rest(b) || (a.atTime ?? '99').localeCompare(b.atTime ?? '99');
+  // Nach Uhrzeit wie der Tag; geschaffte und pausierte bleiben an ihrer Stelle (Blatt H: Yoga 08:00 steht geschafft oben)
+  const byTime = (a: Reminder, b: Reminder) => (a.atTime ?? '99').localeCompare(b.atTime ?? '99');
   return { today: today.sort(byTime), week: week.sort(byTime) };
 }

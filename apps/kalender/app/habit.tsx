@@ -31,7 +31,8 @@ export default function HabitDetail() {
   const router = useRouter();
   const goBack = useGoBack();
   const { session, loading } = useSession();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  // `von=habits`: aus Habits geöffnet, der Weg zurück heißt dann so (sonst aus Stats)
+  const { id, von } = useLocalSearchParams<{ id?: string; von?: string }>();
   const [state, setState] = useState<{ r: Reminder | null; days: HabitDays } | null>(null);
   const [busy, setBusy] = useState(false);
   const now = new Date();
@@ -77,7 +78,7 @@ export default function HabitDetail() {
       subtitle={r ? (r.perWeek && r.atTime ? `${goalText(r)} · ${t('um {time}', { time: r.atTime })}` : goalText(r)) : undefined}
       navigation="back"
       onLeadingPress={goBack}
-      backLabel="Zurück zu Stats"
+      backLabel={von === 'habits' ? 'Zurück zu Habits' : 'Zurück zu Stats'}
       column={DESKTOP_MENU_WIDTH}
       trailing={
         r ? (

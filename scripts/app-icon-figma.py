@@ -6,7 +6,8 @@ Baut die App-Icons von KiezCoins und der Kalender-App aus Marias Figma-Zeichnung
 Quellen in design/app-icon/ (1024er-Exporte aus Figma, unverändert):
   kiezcoins.png, kalender.png: das App-Icon mit Herzen (Startbildschirm, Store, Web-App).
   kiezcoins-ohne-herzen.png, kalender-ohne-herzen.png: dieselbe Zeichnung, Herzen ausgeblendet.
-  *-monochrom.png: Vorlage fürs Android-Monochrom, siehe monochrom().
+  linie/*-B-themen.png, linie/*-B-mitteilung.png: einfarbige Fassungen als Linie (Weg B, Maria 28.12.2026, 23:10),
+  gerendert aus den SVGs daneben mit scripts/app-icon-linie/png.mjs, siehe linie().
   kiezcoins-erweitert*.png: 1624 groß, der 1024er-Rahmen sitzt bei 300/300. Marias Körperumriss läuft im
   Rahmen nach unten und zur Seite weiter, Figma schneidet ihn nur ab. Android braucht diesen Rand, weil
   das Bild dort kleiner sitzt, damit Ohrspitzen im Kreis bleiben.
@@ -16,6 +17,11 @@ mit Herzen): Favicon und Android-Monochrom (Mitteilungen, eingefärbte Icons).
 
 Aufruf im Repo-Ordner: python3 scripts/app-icon-figma.py [--einsetzen]   (braucht Pillow)
   ohne Schalter: schreibt alles nach design/app-icon/fertig/ zum Ansehen.
+  --kalender: schreibt die Kalender-Dateien nach apps/kalender/assets/app-icon/ und trägt sie in
+  apps/kalender/app.json ein (Icon, Android adaptiv mit Monochrom, Mitteilungssymbol, Favicon). Zählt zum
+  Fingerprint der Kalender-App, also vor deren erstem Store-Build.
+  --kalender-web: nur das Browser-Symbol des Kalenders (favicon.png, apple-touch-icon.png in apps/kalender/public/,
+  verlinkt in dessen index.html). Ändert den Fingerprint nicht, darf also jederzeit laufen.
   --einsetzen: schreibt die KiezCoins-Dateien an ihre Plätze in assets/, public/, website/ und setzt den
   Android-Grund in app.json. Native Icons zählen zum Fingerprint von expo-updates, also nur zusammen mit
   dem nächsten Store-Build (Maria, 28.12.2026: wirksam mit dem nächsten geplanten Build).
@@ -63,26 +69,18 @@ def android_vorn(app, bild, versatz, grund=GRUND_RGB + (255,)):
     return leinwand
 
 
-def monochrom(app, versatz):
-    """Aus *-monochrom.png: dieselben Vektoren in Figma weiß auf schwarz umgefärbt (Körper und Flächen weiß,
-    Umriss, Lider, Pupillen, Brille schwarz, Herzen aus). Helligkeit wird Deckkraft, so bleiben die Kanten so sauber
-    wie die Vektoren (28.12.2026; aus den Farben herausgerechnet zerfranste der Umriss)."""
-    name = 'kiezcoins-erweitert-monochrom.png' if app == 'kiezcoins' else 'kalender-monochrom.png'
-    hell = laden(name).convert('L')
-    weiss = Image.new('RGBA', hell.size, (255, 255, 255, 0))
-    weiss.putalpha(hell)
-    rand = android_vorn(app, weiss, versatz, grund=None)
-    return rand
-
-
-def eng(mono):
-    """Mitteilungs-Icon: Monochrom eng beschnitten. Android setzt die ganze Datei in 24 dp, mit dem
-    108-dp-Rand wäre der Kater dort nur halb so groß."""
-    c = mono.crop(mono.getchannel('A').getbbox())
-    s = max(c.size)
-    q = Image.new('RGBA', (s, s), (0, 0, 0, 0))
-    q.paste(c, ((s - c.width) // 2, (s - c.height) // 2))
-    return q.resize((192, 192), Image.LANCZOS)
+def linie(app, fassung):
+    """Einfarbige Fassung als Linie, weiß auf durchsichtig. Die PNG ist schon so hoch gerendert wie das Motiv
+    (mal 4), hier wird sie nur verkleinert und mittig gesetzt.
+    themen: Android-Monochrom-Ebene, 108 dp (1024 px). mitteilung: Mitteilungssymbol, die ganze Datei sind 24 dp (192 px).
+    Wie groß das Motiv ist, steht als data-hoehe-dp im SVG."""
+    motiv = 'kater' if app == 'kiezcoins' else 'kalender'
+    bild = laden(f'linie/{motiv}-B-{fassung}.png')
+    px = 1024 if fassung == 'themen' else 192
+    klein = bild.resize((round(bild.width / 4), round(bild.height / 4)), Image.LANCZOS)
+    leinwand = Image.new('RGBA', (px, px), (0, 0, 0, 0))
+    leinwand.alpha_composite(klein, ((px - klein.width) // 2, (px - klein.height) // 2))
+    return leinwand
 
 
 def rund(vorn, groesse):
@@ -109,8 +107,8 @@ def bauen(app):
         'assets/icon.png': rgb(gross),
         'assets/android-icon-foreground.png': vorn,
         'assets/android-icon-background.png': Image.new('RGB', (1024, 1024), GRUND_RGB),
-        'assets/android-icon-monochrome.png': monochrom(app, versatz),
-        'assets/notification-icon.png': eng(monochrom(app, versatz)),
+        'assets/android-icon-monochrome.png': linie(app, 'themen'),
+        'assets/notification-icon.png': linie(app, 'mitteilung'),
         'public/apple-touch-icon.png': rgb(gross).resize((180, 180), Image.LANCZOS),
         'public/icon-192.png': rgb(gross).resize((192, 192), Image.LANCZOS),
         'public/icon-512.png': rgb(gross).resize((512, 512), Image.LANCZOS),
@@ -141,5 +139,35 @@ if einsetzen:
     if os.path.isdir('../store-grafiken'):
         shutil.copy(os.path.join(FERTIG, 'kiezcoins/public/icon-512.png'), '../store-grafiken/app-icon-512.png')
     print('Eingesetzt. Native Icons wirken erst mit dem nächsten Store-Build.')
-else:
+
+if '--kalender' in sys.argv:
+    KAL = 'apps/kalender'
+    for ziel, im in bauen('kalender').items():
+        if ziel.startswith('assets/') or ziel.startswith('public/'):
+            speichern(im, os.path.join(KAL, 'assets/app-icon', os.path.basename(ziel)))
+    with open(os.path.join(KAL, 'app.json'), encoding='utf-8') as f:
+        conf = json.load(f)
+    e = conf['expo']
+    e['icon'] = './assets/app-icon/icon.png'
+    e['android']['adaptiveIcon'] = {
+        'foregroundImage': './assets/app-icon/android-icon-foreground.png',
+        'backgroundColor': GRUND,
+        'monochromeImage': './assets/app-icon/android-icon-monochrome.png',
+    }
+    e['web']['favicon'] = './assets/app-icon/favicon.png'
+    for plugin in e['plugins']:
+        if isinstance(plugin, list) and plugin[0] == 'expo-notifications':
+            plugin[1]['icon'] = './assets/app-icon/notification-icon.png'
+    with open(os.path.join(KAL, 'app.json'), 'w', encoding='utf-8') as f:
+        json.dump(conf, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+    print('Kalender eingesetzt. Wirkt mit dem nächsten Store-Build der Kalender-App.')
+
+if '--kalender-web' in sys.argv:
+    dateien = bauen('kalender')
+    speichern(dateien['assets/favicon.png'], 'apps/kalender/public/favicon.png')
+    speichern(dateien['public/apple-touch-icon.png'], 'apps/kalender/public/apple-touch-icon.png')
+    print('Browser-Symbol des Kalenders eingesetzt.')
+
+if not einsetzen and not any(a.startswith('--kalender') for a in sys.argv):
     print(f'Fertig in {FERTIG}/. Einsetzen mit --einsetzen, zusammen mit dem nächsten Store-Build.')

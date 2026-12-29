@@ -36,7 +36,7 @@ import { Button } from '@kiezcoins/ui/components/Button';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
-import { color, font, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
@@ -327,7 +327,7 @@ function Day({ me }: { me: string }) {
         <ScrollView
           contentContainerStyle={[
             desktop ? styles.deskContent : [styles.content, span > 1 && styles.contentWide],
-            { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + (desktop ? space[32] : size.control + space[32]) },
+            { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + (desktop || view === 'stats' ? space[32] : size.control + space[48]) },
           ]}
         >
           {desktop ? (
@@ -393,10 +393,15 @@ function Day({ me }: { me: string }) {
                   <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
                 </>
               ) : null}
-              {/* Kopf-Aktion wie im Entwurf (Blatt F): „Neuer Stapel“ rechts neben dem Titel */}
+              {/* Kopf-Aktion wie im Entwurf: „Neuer Stapel“ (Blatt F), „Neues Habit“ (Blatt H) rechts neben dem Titel */}
               {view === 'stapel' ? (
                 <Text style={styles.headAction} accessibilityRole="button" onPress={() => void newStack()}>
                   Neuer Stapel
+                </Text>
+              ) : view === 'habits' ? (
+                // Blatt H: „Neues Habit“ rechts neben dem Titel
+                <Text style={styles.headAction} accessibilityRole="button" onPress={() => router.push('/neu')}>
+                  Neues Habit
                 </Text>
               ) : null}
               {desktop ? null : (
@@ -412,7 +417,7 @@ function Day({ me }: { me: string }) {
                 view === 'stapel' ? (
                   <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
                 ) : view === 'habits' ? (
-                  <HabitList list={data.list} now={now} onTick={tick} menuOf={habitMenuOf} desktop={desktop} />
+                  <HabitList list={data.list} now={now} onTick={tick} onOpen={(r) => router.push(`/habit?id=${r.id}&von=habits`)} menuOf={habitMenuOf} desktop={desktop} />
                 ) : (
                   <MonthStats
                     habits={data.list.filter(isHabit)}
@@ -446,8 +451,9 @@ function Day({ me }: { me: string }) {
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
         <StackDialogHost />
         {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H); am Desktop steht sie in der linken Spalte */}
-        {desktop ? null : (
-          <View style={[styles.bottom, { paddingBottom: insets.bottom + space[16] }]}>
+        {/* Stats hat im Entwurf keinen Knopf (Blatt H); der Grund unter dem Knopf deckt die Liste ab */}
+        {desktop || view === 'stats' ? null : (
+          <View style={[styles.bottom, groundStyle, { paddingBottom: insets.bottom + space[16] }]}>
             <View style={styles.bottomInner}>
               <Button label={newLabel} icon="plus" onPress={() => router.push('/neu')} />
             </View>
@@ -563,7 +569,7 @@ const styles = themed(() =>
     // Klein und halbfett wie im Entwurf (Blatt F „Neuer Stapel“, Blatt H „Neues Habit“)
     headAction: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingHorizontal: space[8], paddingVertical: space[12] },
     // Absolut gesetzt wirkt `alignSelf` nicht: die Leiste geht über die ganze Breite, der Knopf steht mittig darin
-    bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[16], alignItems: 'center' },
+    bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: space[12], paddingHorizontal: space[16], alignItems: 'center', backgroundColor: color.bg.screen },
     bottomInner: { width: '100%', maxWidth: LIST_WIDTH },
   }),
 );

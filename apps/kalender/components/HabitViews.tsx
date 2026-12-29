@@ -12,14 +12,14 @@ import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Text } from '@kiezcoins/ui/components/T';
-import { color, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
 
-type TickProps = { onTick: (r: Reminder) => void; menuOf: (r: Reminder) => ActionItem[]; desktop: boolean };
+type TickProps = { onTick: (r: Reminder) => void; onOpen: (r: Reminder) => void; menuOf: (r: Reminder) => ActionItem[]; desktop: boolean };
 
 /**
- * Habits zum Abhaken (Blatt H): „Heute“ und „Diese Woche noch“. Die Zeile antippen heißt geschafft, noch einmal nimmt
- * es zurück. Gedrückt halten (am Desktop auch ••• beim Darüberfahren) öffnet das Menü: Heute geschafft, Ich bin heute
+ * Habits zum Abhaken (Blatt H): „Heute“ und „Diese Woche noch“. Das Quadrat antippen heißt geschafft, noch einmal nimmt
+ * es zurück; die Zeile antippen öffnet das Habit (wie im Tag: Zeichen hakt ab, Titel öffnet). Gedrückt halten (am Desktop auch ••• beim Darüberfahren) öffnet das Menü: Heute geschafft, Ich bin heute
  * krank, Pausentag nehmen, Bearbeiten. Ein Habit mit Pause steht blass da und zählt nicht als verpasst.
  */
 export function HabitList({ list, now, ...props }: { list: Reminder[]; now: Date } & TickProps) {
@@ -51,7 +51,7 @@ function Section({ title, items, ...props }: { title: string; items: Reminder[] 
 }
 
 /** Wie die Zeile im Tag (DayList): die Fläche zum Antippen liegt als eigener Knopf hinter der Zeile, ••• darüber */
-function HabitRow({ r, line, openMenu, onTick, desktop }: { r: Reminder; line: boolean; openMenu: () => void } & TickProps) {
+function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder; line: boolean; openMenu: () => void } & TickProps) {
   const [hover, setHover] = useState(false);
   const [hoverMore, setHoverMore] = useState(false);
   const [down, setDown] = useState(false);
@@ -61,22 +61,28 @@ function HabitRow({ r, line, openMenu, onTick, desktop }: { r: Reminder; line: b
   return (
     <View style={[styles.row, line && styles.rowLine, down && styles.pressed]}>
       <Pressable
-        // Mit Pause heute öffnet Antippen das Menü: dort steht „Pause zurücknehmen“
-        onPress={paused ? openMenu : () => onTick(r)}
+        onPress={() => onOpen(r)}
         onLongPress={openMenu}
         delayLongPress={400}
         onPressIn={() => setDown(true)}
         onPressOut={() => setDown(false)}
         onHoverIn={desktop ? () => setHover(true) : undefined}
         onHoverOut={desktop ? () => setHover(false) : undefined}
+        accessibilityRole="button"
+        accessibilityLabel={capitalize(r.want)}
+        style={StyleSheet.absoluteFill}
+      />
+      <Pressable
+        // Mit Pause heute öffnet das Quadrat das Menü: dort steht „Pause zurücknehmen“
+        onPress={paused ? openMenu : () => onTick(r)}
+        hitSlop={12}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: r.doneToday }}
         accessibilityLabel={t(r.doneToday ? '{name}: geschafft, tippen nimmt es zurück' : '{name}: heute geschafft', { name: capitalize(r.want) })}
-        style={StyleSheet.absoluteFill}
-      />
-      <View pointerEvents="none" style={styles.signCol}>
+        style={styles.signCol}
+      >
         <Sign sign={r.doneToday ? 'habitDone' : 'habit'} quiet={paused} />
-      </View>
+      </Pressable>
       <View pointerEvents="none" style={styles.body}>
         <Text noTranslate style={[styles.title, quiet && styles.quiet]}>
           {capitalize(r.want)}
@@ -110,10 +116,11 @@ export function HabitStats({ habits, days, data, now, onOpen }: { habits: Remind
       <View style={styles.head}>
         <Text style={[styles.name, styles.grow]}>Letzte 7 Tage</Text>
         <View style={styles.cells}>
-          {days.map((day) => {
+          {days.map((day, i) => {
             const [y, m, d] = day.split('-').map(Number);
+            // Heute (die letzte Spalte) halbfett und dunkel wie im Entwurf
             return (
-              <Text key={day} noTranslate style={styles.dayLetter}>
+              <Text key={day} noTranslate style={[styles.dayLetter, i === days.length - 1 && styles.today]}>
                 {weekdayShort(isoWeekday(new Date(y, m - 1, d)))}
               </Text>
             );
@@ -131,7 +138,7 @@ export function HabitStats({ habits, days, data, now, onOpen }: { habits: Remind
                   {capitalize(r.want)}
                 </Text>
                 <Text noTranslate numberOfLines={1} style={styles.sub}>
-                  {`${goalText(r)} · ${t('{done} von {goal}', { done, goal: of })}`}
+                  {`${ruleText(r)} · ${t('{done} von {goal}', { done, goal: of })}`}
                 </Text>
               </View>
               <HabitWeek row={row} days={days} label={t('{done} von {goal}', { done, goal: of })} />
@@ -215,6 +222,10 @@ export function MonthStats({
   );
 }
 
+/** In Stats ohne Uhrzeit wie im Entwurf („jeden Tag · 4 von 6“), damit die Zeile neben den Feldern Platz hat */
+const ruleText = (r: Reminder) =>
+  r.perWeek ? goalText(r) : r.weekdays?.length === 7 ? t('Jeden Tag') : (r.weekdays ?? []).map(weekdayShort).join(', ');
+
 /** Die Reihe der letzten Tage: Stats und das geöffnete Habit (Blatt H) zeigen dieselben Felder */
 export function HabitWeek({ row, days, label }: { row: HabitCell[]; days: string[]; label: string }) {
   return (
@@ -235,9 +246,10 @@ const cellStyle = (cell: HabitCell) =>
         ? { backgroundColor: color.line.section }
         : cell === 'open'
           ? { borderWidth: 1.5, borderColor: color.text.primary }
-          : { backgroundColor: color.bg.surface };
+          : { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: color.line.section };
 
-const CELL = 20;
+// Wie im Entwurf (Blatt H): Felder 22, Rundung 6, Abstand 6, freie Tage gestrichelt
+const CELL = 22;
 
 const styles = themed(() =>
   StyleSheet.create({
@@ -257,9 +269,10 @@ const styles = themed(() =>
     title: { ...text.bodyLarge, color: color.text.primary },
     quiet: { color: color.text.secondary },
     sub: { ...text.small, color: color.text.secondary },
-    cells: { flexDirection: 'row', gap: 4 },
+    cells: { flexDirection: 'row', gap: 6 },
     dayLetter: { ...text.caption, color: color.text.secondary, width: CELL, textAlign: 'center' },
-    cell: { width: CELL, height: CELL, borderRadius: 3 },
+    today: { fontFamily: font.medium, color: color.text.primary },
+    cell: { width: CELL, height: CELL, borderRadius: 6 },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
     // Monat in Zahlen: drei Kacheln wie im Entwurf (Fläche, Rundung 16, Zahl groß, Beschriftung klein)
     tiles: { flexDirection: 'row', gap: space[12] },
