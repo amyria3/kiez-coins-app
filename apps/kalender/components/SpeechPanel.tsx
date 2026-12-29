@@ -1,0 +1,248 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+
+import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice, SaidBubble } from '@kiezcoins/ui/components/Content';
+import { GearsLoader, SMALL_GEARS } from '@kiezcoins/ui/components/GearsLoader';
+import { Text } from '@kiezcoins/ui/components/T';
+import { dragPan } from '@kiezcoins/ui/lib/dragPan';
+import { useLook } from '@kiezcoins/ui/theme/look';
+import { color, groundStyle, radius, space, stroke, text, themed } from '@kiezcoins/ui/theme/tokens';
+
+/**
+ * Was das Fenster gerade zeigt. Die Reihenfolge ist der Weg eines Satzes (Maria Arkadieff, 2026-12-29: „wenn Sachen
+ * angekommen sind und verarbeitet werden, oder wenn ich auf Input warte, der noch übertragen wird“):
+ * - `listening`: hört zu; der Pegel zeigt, dass der Ton ankommt, die Wörter erscheinen rechts, sobald sie erkannt sind
+ * - `arriving`: Satz zu Ende, die letzten Wörter werden noch erkannt
+ * - `working`: Satz angekommen (Blase gefärbt), die App sucht den Termin und ändert ihn
+ * - `done`: Ergebnis, mit „Rückgängig“
+ * - `unclear`: nichts oder nichts Passendes verstanden, mit „Nochmal sprechen“
+ * - `ask`, `download`: Einschalten beim ersten Mal, der günstige Moment (die Person will gerade sprechen)
+ */
+export type SpeechView =
+  | { step: 'ask' }
+  | { step: 'download'; share: number }
+  | { step: 'listening'; said: string; levels: number[] }
+  | { step: 'arriving'; said: string }
+  | { step: 'working'; said: string }
+  | { step: 'done'; said: string; result: string }
+  | { step: 'unclear'; said: string; why: string };
+
+/** So viele Striche hat der Pegel, der jüngste rechts */
+export const LEVEL_BARS = 7;
+
+/**
+ * Sprechen als schwebendes Fenster über dem Kalender (Maria Arkadieff, 2026-12-29: „wenn Sprechen auf einer getrennten
+ * Seite stattfindet, dann macht es keinen Sinn … schwebendes Bauteil, ein bisschen größer und auf dem Bildschirm
+ * verschiebbar, damit ich gleichzeitig sehen kann, was passiert“). Der Kalender bleibt dahinter sichtbar und bedienbar.
+ *
+ * Aufbau wie jede schwebende Konversation der App (`FloatingConversation` in KiezCoins): die App links (`Notice`), die
+ * Person rechts, geschlossen wird über die letzte Antwort „Konversation schließen“, nicht über ein Kreuz. Verschieben an
+ * der ganzen Fläche wie die schwebende Pille (`PillShell`), die Punkte oben links zeigen es an.
+ */
+export function SpeechPanel({
+  view,
+  bottom,
+  onEnable,
+  onCancel,
+  onAgain,
+  onUndo,
+  onClose,
+}: {
+  view: SpeechView;
+  /** Abstand zum unteren Rand, über der Leiste mit „Neuer Termin“ */
+  bottom: number;
+  onEnable: () => void;
+  onCancel: () => void;
+  onAgain: () => void;
+  onUndo: () => void;
+  onClose: () => void;
+}) {
+  useLook();
+  const pos = useRef(new Animated.ValueXY()).current;
+  const pan = useRef(
+    dragPan({
+      // Ab 4 Punkten Bewegung ist es Ziehen statt Tippen, wie bei der Pille
+      onMoveShouldSetPanResponderCapture: (_e, g) => Math.hypot(g.dx, g.dy) > 4,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => pos.extractOffset(),
+      onPanResponderMove: Animated.event([null, { dx: pos.x, dy: pos.y }], { useNativeDriver: false }),
+      onPanResponderRelease: () => pos.flattenOffset(),
+      onPanResponderTerminate: () => pos.flattenOffset(),
+    }),
+  ).current;
+
+  const rows: ReactNode[] = [];
+  const said = 'said' in view ? view.said : '';
+  if (view.step === 'ask') {
+    rows.push(<Notice key="frage" message="Termine per Sprache ändern? Dafür lädt der Kalender einmal das Sprachmodell (574 MB, am besten im WLAN). Was Du sagst, versteht er auf dem Handy, es verlässt es nicht." />);
+    rows.push(<Reply key="an" label="Sprache einschalten" onPress={onEnable} first />);
+    rows.push(<Reply key="nicht" label="Nicht jetzt" onPress={onClose} />);
+  } else if (view.step === 'download') {
+    rows.push(
+      <Notice key="laden" message={`Das Sprachmodell lädt … ${Math.round(view.share * 100)} %`}>
+        <View style={styles.track}>
+          <View style={[styles.fill, { width: `${Math.round(view.share * 100)}%` }]} />
+        </View>
+      </Notice>,
+    );
+    rows.push(<Reply key="abbrechen" label="Abbrechen" onPress={onCancel} first />);
+  } else {
+    // Die App spricht zuerst, darunter das Gesagte, darunter ihre Antwort: Frage und Antwort wie im Chat
+    rows.push(
+      <Notice key="zuhoeren" message={view.step === 'listening' ? 'Ich höre zu.' : 'Ich habe zugehört.'} />,
+    );
+    if (said || view.step === 'listening') {
+      rows.push(
+        <View key="gesagt" style={styles.change}>
+          {said ? <SaidBubble said={said} done={view.step !== 'listening' && view.step !== 'arriving'} /> : <Waiting />}
+        </View>,
+      );
+    }
+    if (view.step === 'arriving') {
+      rows.push(
+        <View key="mit" style={styles.change}>
+          <Notice message="Ich schreibe noch mit …" />
+        </View>,
+      );
+    } else if (view.step === 'working') {
+      rows.push(
+        <View key="arbeit" style={styles.change}>
+          <Notice message="Angekommen. Ich suche den Termin …" />
+        </View>,
+      );
+    } else if (view.step === 'done') {
+      rows.push(
+        <View key="fertig" style={styles.change}>
+          <Notice message={view.result} />
+        </View>,
+      );
+      rows.push(<Reply key="zurueck" label="Rückgängig" onPress={onUndo} first />);
+      rows.push(<Reply key="schliessen" label="Konversation schließen" onPress={onClose} />);
+    } else if (view.step === 'unclear') {
+      rows.push(
+        <View key="unklar" style={styles.change}>
+          <Notice message={view.why} />
+        </View>,
+      );
+      rows.push(<Reply key="nochmal" label="Nochmal sprechen" onPress={onAgain} first />);
+      rows.push(<Reply key="schliessen" label="Konversation schließen" onPress={onClose} />);
+    }
+  }
+
+  return (
+    <View style={[styles.wrap, { bottom }]} pointerEvents="box-none">
+      <Animated.View style={[styles.panel, { transform: pos.getTranslateTransform() }]} {...pan.panHandlers}>
+        <View style={styles.head} accessibilityHint="Ziehen verschiebt das Fenster">
+          <Svg width={10} height={16}>
+            {[2, 8].flatMap((x) => [2, 8, 14].map((y) => <Circle key={`${x}${y}`} cx={x} cy={y} r={1.4} fill={color.text.secondary} />))}
+          </Svg>
+          <Text style={styles.title}>Sprechen</Text>
+          {/* Immer an derselben Stelle oben rechts, was gerade läuft: Pegel beim Zuhören, Punkte beim Mitschreiben,
+              Zahnrad beim Verarbeiten. So sieht man es mit einem Blick, auch wenn die Blasen darunter wechseln. */}
+          <View style={styles.state}>
+            {view.step === 'listening' ? (
+              <Level levels={view.levels} />
+            ) : view.step === 'arriving' ? (
+              <Dots ink={color.text.primary} />
+            ) : view.step === 'working' || view.step === 'download' ? (
+              <GearsLoader size={20} only={SMALL_GEARS} tint={color.text.primary} />
+            ) : null}
+          </View>
+        </View>
+        {rows}
+      </Animated.View>
+    </View>
+  );
+}
+
+/** Antwort der Person zum Antippen; die erste mit Abstand wie beim Wechsel der Seite */
+function Reply({ label, onPress, first }: { label: string; onPress: () => void; first?: boolean }) {
+  return (
+    <View style={first ? styles.change : styles.same}>
+      <ChatReply label={label} sent={false} onPress={onPress} />
+    </View>
+  );
+}
+
+/**
+ * Pegel: senkrechte Striche, jeder ein Zehntel Sekunde, der jüngste rechts. Bewegen sie sich, kommt der Ton an; stehen
+ * sie flach, hört das Mikrofon nichts.
+ */
+function Level({ levels }: { levels: number[] }) {
+  const bars = [...Array(Math.max(0, LEVEL_BARS - levels.length)).fill(0), ...levels.slice(-LEVEL_BARS)] as number[];
+  return (
+    <View style={styles.level} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {bars.map((v, i) => (
+        <View key={i} style={[styles.bar, { height: 3 + Math.min(1, v * 8) * 15 }]} />
+      ))}
+    </View>
+  );
+}
+
+/** Platzhalter rechts, bis das erste Wort erkannt ist: drei Punkte wie beim Schreiben im Chat */
+function Waiting() {
+  return (
+    <View style={styles.waiting}>
+      <Dots ink={color.text.secondary} />
+    </View>
+  );
+}
+
+function Dots({ ink }: { ink: string }) {
+  const phase = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(phase, { toValue: 3, duration: 1200, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [phase]);
+  return (
+    <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {[0, 1, 2].map((i) => (
+        <Animated.View
+          key={i}
+          style={[styles.dot, { backgroundColor: ink, opacity: phase.interpolate({ inputRange: [0, i, i + 0.5, i + 1, 3], outputRange: [0.3, 0.3, 1, 0.3, 0.3], extrapolate: 'clamp' }) }]}
+        />
+      ))}
+    </View>
+  );
+}
+
+const styles = themed(() =>
+  StyleSheet.create({
+    // Über die volle Breite gelegt, das Fenster selbst mittig und höchstens so breit wie eine Konversation am Desktop
+    wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: space[12], zIndex: 20 },
+    // Eigene Fläche mit Schatten wie ein schwebendes Menü (FloatingMenu), damit der Kalender dahinter sichtbar bleibt
+    // und das Fenster sich trotzdem abhebt
+    panel: {
+      width: '100%',
+      maxWidth: 420,
+      backgroundColor: color.bg.screen,
+      ...groundStyle,
+      borderRadius: radius.xl,
+      borderWidth: stroke.ultraThin,
+      borderColor: color.line.hairline,
+      paddingTop: space[8],
+      paddingBottom: space[16],
+      paddingHorizontal: space[16],
+      elevation: 24,
+      shadowColor: color.shade.black,
+      shadowOpacity: 0.18,
+      shadowRadius: 16,
+      shadowOffset: { width: 0, height: 6 },
+      cursor: 'grab',
+    } as object,
+    head: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingBottom: space[12] },
+    title: { ...text.small, color: color.text.secondary },
+    change: { marginTop: CHAT_GAP_CHANGE },
+    same: { marginTop: CHAT_GAP_SAME },
+    state: { flex: 1, alignItems: 'flex-end', justifyContent: 'center', height: 20 },
+    level: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 18 },
+    bar: { width: 3, borderRadius: 1.5, backgroundColor: color.text.primary },
+    dots: { flexDirection: 'row', gap: 5, alignItems: 'center', height: 18 },
+    dot: { width: 6, height: 6, borderRadius: 3 },
+    waiting: { alignSelf: 'flex-end', paddingVertical: space[8], paddingHorizontal: space[16] },
+    track: { height: 4, borderRadius: 2, backgroundColor: color.line.hairline, marginTop: space[8], overflow: 'hidden' },
+    fill: { height: 4, backgroundColor: color.system.text },
+  }),
+);
