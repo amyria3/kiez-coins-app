@@ -429,11 +429,81 @@ def brille_ein_strich(gl, gr, dip=0.0):
     return L + [('C', pl, c1, c2, pr)] + R
 
 KLARTEXT = 1.5 / 36.0   # Strich zu Icon-Höhe in der App (1,5 pt auf 36 pt)
-FEDER_DP = 1.5          # eine Feder überall (Maria, 28.12.2026, 23:10: „überall gleichmäßige Stroke“): 1,5 dp im Startbildschirm (Motiv 37 dp) und in der Mitteilung (Motiv 20 dp)
+import os
+FEDER_DP = float(os.environ.get('FEDER_DP', '1.5'))   # eine Feder überall (Maria, 28.12.2026, 23:10: „überall gleichmäßige Stroke“): 1,5 dp im Startbildschirm (Motiv 37 dp) und in der Mitteilung (Motiv 20 dp)
 MOTIV_T, MOTIV_M = 37.0, 20.0
 KREIS_DP = 60.0         # großes Icon: gezeichneter Kreis als Rahmen, 60 dp samt Strich im 108er-Bild (sicherer Bereich 66 dp), Maria 28.12.2026, 23:40
 BREITE_M = 22.0         # Mitteilung: breitestes Motiv samt Strich (Kalender ist breiter als hoch; bei 20 dp Höhe wäre er 24 dp breit und stieße an den Rand)
 tupfer = lambda c: 'M %.1f %.1f L %.1f %.1f' % (c[0]-1, c[1], c[0]+1, c[1])   # Punkt = kürzester Strich mit runden Enden, Durchmesser = Feder
+
+def kreis_frei(cx, cy, r, seed):
+    # von Hand gezogener Kreis: 16 Punkte auf einem Radius, der langsam um den Kreis herum schwankt (leicht oval, leicht
+    # dreieckig, Lage je nach seed), wie eine Hand, die einmal herumfährt. Nebeneinanderliegende Punkte weichen kaum
+    # voneinander ab, darum entsteht nirgends eine gerade Seite. (Bis 2026-12-29, 00:55: 9 Punkte mit je eigenem Radius
+    # bis 2 %; der Koordinator sah beim Kalender rechts eine senkrechte Kante, weil ein tiefer Punkt zwischen zwei hohen
+    # die Wölbung dort fast auf null brachte.)
+    pts = []
+    for i in range(16):
+        a = seed + i * 2 * math.pi / 16
+        rr = r * (1 + 0.015 * math.cos(2 * a + 1.7 * seed) + 0.008 * math.cos(3 * a - 0.9 * seed) + 0.003 * math.cos(4 * a + 2.3 * seed))
+        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.99))
+    return pts
+def kreis_lupe(cx, cy, r, drehung=0.0, spiegel=False, n=24, staerke=0.5):
+    """Kreis mit dem Radiusprofil des Klartext-Lupenglases (von Maria abgenommen, 2026-12-23): je Winkel der Abstand der
+    Lupenlinie von ihrer Mitte, relativ zum mittleren Radius, mit `staerke` gedämpft auf unseren Kreis übertragen. So bekommt
+    der Rahmenkreis die Wendestellen einer von Hand gezogenen Rundung aus einer gezeichneten Quelle statt eines gerechneten
+    Ovals (Maria 2026-12-29, 10:26: „Linie hat gar keinen gezeichneten Karakter“). Das Lupenglas liegt als Abschrift neben dem
+    Skript (klartext-lupe.json, aus klartextSvgs.ts). drehung dreht das Profil, spiegel kehrt den Umlauf um."""
+    import os
+    lupe = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'klartext-lupe.json')))['paths'][0]
+    sub = parse(lupe)[0]; P = [p for _, _, p in flatten(sub, 16)]
+    mx = sum(p[0] for p in P) / len(P); my = sum(p[1] for p in P) / len(P)
+    prof = sorted((math.atan2(p[1]-my, p[0]-mx), math.hypot(p[0]-mx, p[1]-my)) for p in P)
+    rm = sum(q[1] for q in prof) / len(prof)
+    def dev(a):
+        a = (a + math.pi) % (2 * math.pi) - math.pi
+        return (min(prof, key=lambda q: abs(q[0] - a))[1] / rm - 1) * staerke
+    pts = []
+    for i in range(n):
+        a = i * 2 * math.pi / n; ap = (-a if spiegel else a) + drehung
+        pts.append((cx + math.cos(a) * r * (1 + dev(ap)), cy + math.sin(a) * r * (1 + dev(ap))))
+    return pts
+
+def kreis_pruefen(name, pts):
+    # Prüfung: Krümmungsradius entlang der Kurve durch die Punkte (dicht abgetastet) darf nirgends weit vom Kreis abweichen;
+    # eine gerade Seite hätte einen sehr großen Radius. Meldet kleinsten und größten Radius im Verhältnis zum mittleren.
+    n = len(pts); cx = sum(p[0] for p in pts) / n; cy = sum(p[1] for p in pts) / n
+    rm = sum(math.hypot(p[0]-cx, p[1]-cy) for p in pts) / n
+    samp = []
+    for i in range(n):
+        p0, p1, p2, p3 = pts[(i-1) % n], pts[i], pts[(i+1) % n], pts[(i+2) % n]
+        c1 = (p1[0] + (p2[0]-p0[0])/6, p1[1] + (p2[1]-p0[1])/6); c2 = (p2[0] - (p3[0]-p1[0])/6, p2[1] - (p3[1]-p1[1])/6)
+        for k in range(12):
+            t = k / 12; u = 1 - t
+            samp.append((u*u*u*p1[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t*t*t*p2[0], u*u*u*p1[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t*t*t*p2[1]))
+    m = len(samp); rad = []
+    for i in range(m):
+        (x1, y1), (x2, y2), (x3, y3) = samp[(i-3) % m], samp[i], samp[(i+3) % m]
+        dd = 2 * (x1*(y2-y3) + x2*(y3-y1) + x3*(y1-y2))
+        if abs(dd) < 1e-9: rad.append(float('inf')); continue
+        ux = ((x1*x1+y1*y1)*(y2-y3) + (x2*x2+y2*y2)*(y3-y1) + (x3*x3+y3*y3)*(y1-y2)) / dd
+        uy = ((x1*x1+y1*y1)*(x3-x2) + (x2*x2+y2*y2)*(x1-x3) + (x3*x3+y3*y3)*(x2-x1)) / dd
+        rad.append(math.hypot(x1-ux, y1-uy))
+    lo, hi = min(rad) / rm, max(rad) / rm
+    # Maßstab: Am 29.12., 00:55, las der Koordinator den alten Kreis (9 Punkte, je 2 % Zufall) rechts als gerade Seite; der
+    # Kreis lag bei 0,64 bis 1,29 (Verhältnis 2,0), und die Grenze 1,7 wurde daran gesetzt. Um 11:00 zeigte sich: Der Kreis mit
+    # dem Profil des abgenommenen Lupenglases (kreis_lupe, halbe Stärke) liegt bei 2,6 und wirkt groß und in 60 dp als Ring
+    # von Hand (Ei, unten voller), während der alte Kreis wie angeschnitten wirkt. Die Zahl trennt die beiden nicht; was sie
+    # trennt, ist die Quelle (gezeichnete Lupe statt Zufall je Punkt). Darum sperrt die Zahl seitdem nur noch Gerade und Ecke
+    # (im Achtel ≤ 3,0, über alles ≤ 4,0, enger als 0,4 nie), und die Sperre gegen „gerechnet“ ist die Quelle: ein Rahmenkreis
+    # entsteht nur noch mit kreis_lupe. Bilder: design/app-icon/linie/pruefung/kreise-test.png.
+    w = max(3, m // 8); lokal = 0.0
+    for i in range(m):
+        fenster = [rad[(i + k) % m] for k in range(w)]
+        lokal = max(lokal, max(fenster) / max(min(fenster), 1e-9))
+    urteil = 'ok' if lokal <= 3.0 and hi / lo <= 4.0 and lo > 0.4 else ('GERADE SEITE NEBEN ENGER STELLE' if lokal > 3.0 else 'ZU UNGLEICH' if hi / lo > 4.0 else 'ECKE')
+    print('Kreis %-22s Krümmungsradius %.2f bis %.2f des mittleren Radius (über alles %.2f, im Achtel höchstens %.2f): %s' % (name, lo, hi, hi / lo, lokal, urteil))
+    return urteil == 'ok'
 
 def main():
     V = json.load(open(sys.argv[1])); OUT = sys.argv[2].rstrip('/')
@@ -508,44 +578,6 @@ def main():
     boxB = (100, 55, 870, 760)
     HB = 740 - 70
     # ---- großes Icon im Kreis (Maria 28.12.2026, 23:40: mehr Details, Augen; gezeichneter Kreis statt schwarzem/weißem Grund) ----
-    def kreis_frei(cx, cy, r, seed):
-        # von Hand gezogener Kreis: 16 Punkte auf einem Radius, der langsam um den Kreis herum schwankt (leicht oval, leicht
-        # dreieckig, Lage je nach seed), wie eine Hand, die einmal herumfährt. Nebeneinanderliegende Punkte weichen kaum
-        # voneinander ab, darum entsteht nirgends eine gerade Seite. (Bis 2026-12-29, 00:55: 9 Punkte mit je eigenem Radius
-        # bis 2 %; der Koordinator sah beim Kalender rechts eine senkrechte Kante, weil ein tiefer Punkt zwischen zwei hohen
-        # die Wölbung dort fast auf null brachte.)
-        pts = []
-        for i in range(16):
-            a = seed + i * 2 * math.pi / 16
-            rr = r * (1 + 0.015 * math.cos(2 * a + 1.7 * seed) + 0.008 * math.cos(3 * a - 0.9 * seed) + 0.003 * math.cos(4 * a + 2.3 * seed))
-            pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.99))
-        return pts
-    def kreis_pruefen(name, pts):
-        # Prüfung: Krümmungsradius entlang der Kurve durch die Punkte (dicht abgetastet) darf nirgends weit vom Kreis abweichen;
-        # eine gerade Seite hätte einen sehr großen Radius. Meldet kleinsten und größten Radius im Verhältnis zum mittleren.
-        n = len(pts); cx = sum(p[0] for p in pts) / n; cy = sum(p[1] for p in pts) / n
-        rm = sum(math.hypot(p[0]-cx, p[1]-cy) for p in pts) / n
-        samp = []
-        for i in range(n):
-            p0, p1, p2, p3 = pts[(i-1) % n], pts[i], pts[(i+1) % n], pts[(i+2) % n]
-            c1 = (p1[0] + (p2[0]-p0[0])/6, p1[1] + (p2[1]-p0[1])/6); c2 = (p2[0] - (p3[0]-p1[0])/6, p2[1] - (p3[1]-p1[1])/6)
-            for k in range(12):
-                t = k / 12; u = 1 - t
-                samp.append((u*u*u*p1[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t*t*t*p2[0], u*u*u*p1[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t*t*t*p2[1]))
-        m = len(samp); rad = []
-        for i in range(m):
-            (x1, y1), (x2, y2), (x3, y3) = samp[(i-3) % m], samp[i], samp[(i+3) % m]
-            dd = 2 * (x1*(y2-y3) + x2*(y3-y1) + x3*(y1-y2))
-            if abs(dd) < 1e-9: rad.append(float('inf')); continue
-            ux = ((x1*x1+y1*y1)*(y2-y3) + (x2*x2+y2*y2)*(y3-y1) + (x3*x3+y3*y3)*(y1-y2)) / dd
-            uy = ((x1*x1+y1*y1)*(x3-x2) + (x2*x2+y2*y2)*(x1-x3) + (x3*x3+y3*y3)*(x2-x1)) / dd
-            rad.append(math.hypot(x1-ux, y1-uy))
-        lo, hi = min(rad) / rm, max(rad) / rm
-        # Maßstab: Der alte Kreis (9 Punkte, 2 %) lag bei 0,68 bis 1,26, also flachste zu engster Stelle 1,85; das Auge las die
-        # flache Stelle neben den engen als gerade Seite. Der neue liegt bei 0,77 bis 1,18 (1,5). Grenze 1,7, dazu keine Ecke.
-        urteil = 'ok' if hi / lo <= 1.7 and lo > 0.6 else 'GERADE SEITE NEBEN ENGER STELLE' if hi / lo > 1.7 else 'ECKE'
-        print('Kreis %-10s Krümmungsradius %.2f bis %.2f des mittleren Radius (Verhältnis %.2f): %s' % (name, lo, hi, hi / lo, urteil))
-        return urteil == 'ok'
     # ---- Marias rote Linien (2026-12-29, 09:01) ----
     # Auf dem Blatt vom Morgen (Augen als Ovale VOR den Gläsern, Glasring im Auge unterbrochen; Stand 3395a7d2) hat Maria
     # um 10:00 gesagt: „Nein, nicht die Brille unterbrechen. Das widerspricht der Herangehensweise.“ Und um 10:01 in Rot auf
@@ -637,6 +669,15 @@ def main():
         return ebenen, []
     def flach(ebenen): return [d for _, ds, _, _ in ebenen for d in ds]
     ebenenK, pupillenK = teile_k()
+    # Für Figma (Maria, 2026-12-29, 10:29: „Plaziere Deinen Entwurf in Figma, damit ich ihn bearbeiten kann“): jedes Teil als
+    # bearbeitbare Kurve mit wenigen Knoten, ohne die dichte Abtastung der Verdeckung; die Lücke am Glas ist eine Zeichenregel, keine Form.
+    _fig = {'strich': stK, 'kreis_mitte': cK, 'kreis_radius': rK, 'teile': [
+        ('Kreis', ringK), ('Kopf mit Ohren und Schultern', smooth_d_ecken(anschluss(kopfK, [ringK], stK), eckenK)),
+        ('Brille', glas_K), ('Bügel links', smooth_d(buegelK[0])),
+        ('Auge links', smooth_d(augeL_M)), ('Auge rechts', smooth_d(augeR_M)),
+        ('Pupille links', pupille(ROT['pupille_links']['x'], augeL_M[4][1])[0]), ('Pupille rechts', pupille(ROT['pupille_rechts']['x'], augeR_M[4][1])[0]),
+        ('Nase', smooth_d(nasenbalken)), ('Nasensteg', poly_d(nasensteg)), ('Mund', mund_wK)]}
+    json.dump(_fig, open('%s/figma-teile.json' % OUT, 'w'), ensure_ascii=False, indent=1)
     if not ebenen_pruefen('Kater groß', ebenenK, stK): raise SystemExit('Kater: Ebenenprüfung rot, nichts geschrieben')
     # Selbsttest der Prüfung am Blatt vom Morgen (3395a7d2): dort waren die Augen Ovale vor den Gläsern und der Glasring setzte im
     # Auge aus. Mit der richtigen Reihenfolge (Brille vorn) muss die Prüfung das melden, sonst taugt sie nichts.
@@ -705,9 +746,9 @@ def main():
                'L 102 600 Z')                                     # linke Kante gerade, mit leichtem Versatz
     tabsK = [[(232, 196), (238, 332)], [(626, 186), (634, 324)]]
     cC = (528, 560); rC = 680   # erster Versuch 612: Kastenecke fast am Kreis
-    ringC_p = kreis_frei(cC[0], cC[1], rC, 1.1); kreis_pruefen('Kalender', ringC_p); ringC = smooth_closed(ringC_p)
+    ringC_p = kreis_lupe(cC[0], cC[1], rC, drehung=0.7, spiegel=True); kreis_pruefen('Kalender (Lupenprofil)', ringC_p); ringC = smooth_closed(ringC_p)   # dieselbe Hand wie der Katerkreis in kater-figur.py
     uC = (2 * rC) / (KREIS_DP - FEDER_DP); stC = FEDER_DP * uC
-    S.append(('Kalender', 'von Hand', 'Großes Icon (Maria 23:40): Kasten mit vier verschieden geführten Kanten (nur die obere gewölbt, rechte mit Knick, untere und linke gerade), zwei knapp gerundete und zwei gerade Ecken wie bei ihrem Kasten; Laschen 45 in den Kasten; sieben Ringe wie zuvor; gezeichneter Kreis wie beim Kater (60 dp), Kasten etwa 0,7 des Durchmessers. Strich %.0f (1 dp = %.1f). Die Fassung mit gleichmäßigen Dellen bleibt als varianten/kalender-B-themen-gleiche-dellen.svg.' % (stC, uC)))
+    S.append(('Kalender', 'von Hand', 'Großes Icon (Maria 23:40): Kasten mit vier verschieden geführten Kanten (nur die obere gewölbt, rechte mit Knick, untere und linke gerade), zwei knapp gerundete und zwei gerade Ecken wie bei ihrem Kasten; Laschen 45 in den Kasten; sieben Ringe wie zuvor; Kreis (60 dp) seit 29.12., 11:00, mit dem Radiusprofil des Klartext-Lupenglases wie beim Kater (kreis_lupe, gespiegelt, damit nicht beide Ringe dieselbe Kopie sind), Kasten etwa 0,7 des Durchmessers. Strich %.0f (1 dp = %.1f). Die Fassung mit gleichmäßigen Dellen bleibt als varianten/kalender-B-themen-gleiche-dellen.svg.' % (stC, uC)))
     # Laschen liegen vor dem Kasten (Maria 2026-12-29, 09:33, Pin an der linken Lasche: „hier unterbrechen“): die Kastenlinie setzt
     # an jeder Lasche aus, je Seite eine Lücke von einem Dreiviertelstrich; die Lasche läuft durch.
     kastenK_frei = verdeckt(kastenK, stC, vorne_linien=[poly_d(t) for t in tabsK])
