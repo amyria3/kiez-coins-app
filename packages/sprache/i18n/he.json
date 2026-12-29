@@ -1717,5 +1717,6 @@
   "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {שינוי אחד ממתין} other {# שינויים ממתינים}} לרשת.",
   "Gerade kein Netz – Du siehst den letzten gespeicherten Stand!": "אין חיבור כרגע – אתה רואה את המצב השמור האחרון!",
   "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "תמונה שחיכתה לחיבור כבר לא נמצאת במכשיר הזה. הפוסט יופיע בלעדיה.",
-  "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "השרת לא קיבל תמונה שחיכתה לחיבור."
+  "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "השרת לא קיבל תמונה שחיכתה לחיבור.",
+  "Wartet auf Netz": "ממתינה לרשת"
 }

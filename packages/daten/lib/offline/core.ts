@@ -524,6 +524,21 @@ export class Offline {
     return this.localFiles.get(path);
   }
 
+  /** ids der ohne Netz neu angelegten Zeilen dieser Tabelle, die noch warten (z. B. Nachrichten im Chat) */
+  async pendingIds(user: string, table: string): Promise<Set<string>> {
+    const ids = new Set<string>();
+    for (const item of (await this.space(user)).queue) {
+      if (item.method !== 'POST' || item.table !== table || !item.body) continue;
+      try {
+        const body = JSON.parse(item.body) as Row | Row[];
+        for (const row of Array.isArray(body) ? body : [body]) if (typeof row?.id === 'string') ids.add(row.id);
+      } catch {
+        // Kein JSON: nichts zu markieren
+      }
+    }
+    return ids;
+  }
+
   async pending(user: string): Promise<number> {
     return (await this.space(user)).queue.length;
   }

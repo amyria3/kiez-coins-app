@@ -1718,5 +1718,6 @@
   "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {# зміна чекає} few {# зміни чекають} many {# змін чекають} other {# зміни чекають}} на мережу.",
   "Gerade kein Netz – Du siehst den letzten gespeicherten Stand!": "Зараз немає мережі – ти бачиш останній збережений стан!",
   "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "Фото, що чекало на мережу, більше немає на цьому пристрої. Допис з’явиться без нього.",
-  "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "Сервер не прийняв фото, що чекало на мережу."
+  "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "Сервер не прийняв фото, що чекало на мережу.",
+  "Wartet auf Netz": "Чекає на мережу"
 }

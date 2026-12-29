@@ -185,6 +185,23 @@ export async function readyToSignOut(user: string | undefined): Promise<boolean>
   );
 }
 
+/** ids der ohne Netz angelegten Zeilen einer Tabelle, die noch auf Netz warten (Chat markiert sie) */
+export function useOfflinePendingIds(user: string | undefined, table: string): ReadonlySet<string> {
+  const [ids, setIds] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    if (!user) return setIds(new Set());
+    let live = true;
+    const read = () => void offline.pendingIds(user, table).then((next) => live && setIds(next));
+    read();
+    const off = onOffline((e) => (e.type === 'pending' || e.type === 'queued' || e.type === 'synced') && e.user === user && read());
+    return () => {
+      live = false;
+      off();
+    };
+  }, [user, table]);
+  return ids;
+}
+
 /** Wie viele Eingaben dieser Person noch auf Netz warten; 0 ohne Anmeldung */
 export function useOfflinePending(user: string | undefined): number {
   const [n, setN] = useState(0);
