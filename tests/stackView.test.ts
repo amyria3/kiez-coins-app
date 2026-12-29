@@ -25,7 +25,7 @@ describe('Einmalig ohne Datum', () => {
     assert.equal(onlyOnStack(r('a', { stackId: 's1', onDate: '2026-12-01' })), false);
   });
   it('lässt sich nicht aussetzen und ist nie außer Reichweite', () => {
-    assert.equal(canSkip(r('a', {}), NOW), false);
+    assert.equal(canSkip(r('a', {}), 1, NOW), false);
     assert.equal(outOfReachOf(r('a', {}), NOW), 0);
   });
   it('ruht, sobald sie heute erledigt ist', () => {

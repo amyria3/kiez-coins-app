@@ -18,7 +18,7 @@ import { useFeature } from './unlock';
 import { errorText, isPrivateShowcasePhoto, photoUrl, showcaseVisibilityOf, signPhotos, syncShowcasePhotos, uploadPhoto } from './remote';
 import { useStore } from './store';
 import { t } from '@kiezcoins/sprache/texts';
-import { merkeGrenze } from './grenze';
+import { merkeGrenze } from '@kiezcoins/daten/lib/grenze';
 import type { ImageSource } from './types';
 
 /** Zahlungslink im Schaufenster: Titel, Betrag (frei, z. B. „24 €“) und Link zum Anbieter */

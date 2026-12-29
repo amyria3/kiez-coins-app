@@ -6,7 +6,7 @@ import { daySummary } from '../../data/daySummary';
 import type { PastEntry } from '@kiezcoins/daten/data/pastDay';
 import { useCardMotion } from '../../data/features';
 import { allDoneLine, dayName } from '../../data/katerRoutine';
-import { addDays, capitalize, dueAt, isOnce, isOverdue, kindOf, loadPastDay, localDate, onlyOnStack, type Reminder, type ReminderEnd } from '@kiezcoins/daten/data/reminders';
+import { addDays, capitalize, dueAt, isOnce, isOverdue, kindOf, pausesLeft, loadPastDay, localDate, onlyOnStack, type Reminder, type ReminderEnd } from '@kiezcoins/daten/data/reminders';
 import type { Stack } from '@kiezcoins/daten/data/stacks';
 import { stackNameOf, stackShelf } from '@kiezcoins/daten/data/stackView';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
@@ -208,8 +208,10 @@ export const RoutineList = memo(function RoutineList({
     stack: onShelf ? undefined : stackNameOf(r, stacks),
     onStack: stacks && onStack && isOnce(r) ? () => onStack(r) : undefined,
   });
+  // Pausentage: ein Vorrat für alle Habits der Woche (Maria, 2026-12-29)
+  const pauses = pausesLeft(list);
   const taskCard = (r: Reminder, onShelf = false) => (
-    <TaskCard key={`r:${r.id}`} reminder={r} {...stackProps(r, onShelf)} onDone={() => onDone(r)} onGiveUp={() => onEnd(r, 'given_up')} onCancel={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onErase={() => onErase(r)} onUndo={() => onUndo(r)} onSkip={onSkip && (() => onSkip(r))} onUndoSkip={onUndoSkip && (() => onUndoSkip(r))} onPostpone={onPostpone && (() => onPostpone(r))} onUndoPostpone={onUndoPostpone && (() => onUndoPostpone(r))} />
+    <TaskCard key={`r:${r.id}`} reminder={r} {...stackProps(r, onShelf)} onDone={() => onDone(r)} onGiveUp={() => onEnd(r, 'given_up')} onCancel={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onErase={() => onErase(r)} onUndo={() => onUndo(r)} onSkip={onSkip && (() => onSkip(r))} pausesLeft={pauses} onUndoSkip={onUndoSkip && (() => onUndoSkip(r))} onPostpone={onPostpone && (() => onPostpone(r))} onUndoPostpone={onUndoPostpone && (() => onUndoPostpone(r))} />
   );
   const eventCard = (r: Reminder, bg: string, onShelf = false) => (
     <EventCard key={`r:${r.id}`} reminder={r} bg={bg} {...stackProps(r, onShelf)} onDone={() => onDone(r)} onEnd={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onErase={() => onErase(r)} onUndo={() => onUndo(r)} />

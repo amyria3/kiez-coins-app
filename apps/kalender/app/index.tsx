@@ -19,7 +19,7 @@ import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
 import { loadHabitDays, loadMonth } from '@kiezcoins/daten/data/habitDays';
 import { monthDays } from '@kiezcoins/daten/data/monthStats';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
-import { loadDoneTimes, loadSuggestTimes, markReminderDone, moveReminder, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
+import { canSkip, loadDoneTimes, loadSuggestTimes, markReminderDone, moveReminder, pausesLeft, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
@@ -40,6 +40,7 @@ import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/
 import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
+import { AskPush } from '../components/AskPush';
 import { EntryAside, type OpenEntry } from '../components/EntryAside';
 import { StackAside } from '../components/StackAside';
 import { HabitList, HabitStats, MonthStats } from '../components/HabitViews';
@@ -309,12 +310,14 @@ function Day({ me }: { me: string }) {
   };
   // Menü am Habit (Blatt H): krank und Pausentag sind beide eine Pause für heute, grau, zählt nicht als verpasst
   const pause = (r: Reminder) => () => void skipReminderToday(r.id).then(saved('Die Pause ist nicht gespeichert, das Habit ist noch offen.'));
+  const pauses = pausesLeft(data?.list ?? []);
   const habitMenuOf = (r: Reminder): ActionItem[] =>
-    resolveActions(habitMenu({ doneToday: r.doneToday, pausedToday: !!r.skippedToday }), {
+    resolveActions(habitMenu({ doneToday: r.doneToday, pausedToday: !!r.skippedToday, canPause: canSkip(r, pauses) }), {
       done: () => tick(r),
       undo: () => tick(r),
       sick: pause(r),
-      pauseDay: pause(r),
+      // Ein Vorrat für alle Habits der Woche, „noch 2“ steht grau im Eintrag (Blatt H)
+      pauseDay: { onPress: pause(r), detail: t('noch {n}', { n: String(pauses) }) },
       undoPause: () => void undoReminderSkip(r.id).then(saved('Die Pause ist noch da, das Zurücknehmen ist nicht gespeichert.')),
       // Brücke, bis der Feed im Kalender ist: Erstellen-Blatt von KiezCoins mit dem Habit. Dieselbe Adresse öffnet am
       // Handy die KiezCoins-App, wenn sie installiert ist, sonst den Browser.
@@ -517,6 +520,8 @@ function Day({ me }: { me: string }) {
         </ScrollView>
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
         <StackDialogHost />
+        {/* Krabbe fragt nach Mitteilungen (Blatt M), nur am Handy */}
+        {desktop ? null : <AskPush userId={me} />}
         {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H); am Desktop steht sie in der linken Spalte */}
         {/* Stats hat im Entwurf keinen Knopf (Blatt H); der Grund unter dem Knopf deckt die Liste ab */}
         {desktop || view === 'stats' ? null : (

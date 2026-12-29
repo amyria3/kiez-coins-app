@@ -485,6 +485,7 @@ export function Notice({
   link,
   children,
   avatarSlot,
+  inline,
 }: {
   message: string;
   /**
@@ -502,6 +503,11 @@ export function Notice({
   action?: { label: string; onPress: () => void };
   /** Inhalt unter dem Text in derselben Blase, z. B. die Belohnung eines Rätsels (Daria, 2026-12-12) */
   children?: ReactNode;
+  /**
+   * Worte im Text als Link, z. B. „in den Einstellungen“ (Maria Arkadieff, 2026-12-28: Nennt ein Text eine Einstellung,
+   * ist er ein Link dorthin, „immer!“)
+   */
+  inline?: { words: string; onPress: () => void };
 }) {
   const t = useTexts();
   const [copied, setCopied] = useState(false);
@@ -566,6 +572,22 @@ export function Notice({
             />
           </View>
         </View>
+      ) : inline ? (
+        <Text noTranslate selectable style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]}>
+          {(() => {
+            const full = t(message);
+            const words = t(inline.words);
+            const at = full.indexOf(words);
+            if (at < 0) return full;
+            return [
+              full.slice(0, at),
+              <Text key="link" noTranslate accessibilityRole="link" style={styles.link} onPress={inline.onPress}>
+                {words}
+              </Text>,
+              full.slice(at + words.length),
+            ];
+          })()}
+        </Text>
       ) : children ? (
         <View style={styles.noticeWithContent}>
           <LinkedText style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />

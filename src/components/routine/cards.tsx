@@ -372,6 +372,7 @@ export function TaskCard({
   onDragDelete,
   onUndo,
   onSkip,
+  pausesLeft = 0,
   onUndoSkip,
   onPostpone,
   onUndoPostpone,
@@ -395,6 +396,8 @@ export function TaskCard({
   onUndo?: () => void;
   /** Einmal aussetzen und zurücknehmen (Daria, 2026-11-27, „Skip one“) */
   onSkip?: () => void;
+  /** Übrige Pausentage im gemeinsamen Vorrat der Woche (`pausesLeft` über alle Aufgaben) */
+  pausesLeft?: number;
   onUndoSkip?: () => void;
   /** Auf morgen schieben und zurückholen (Daria, 2026-11-29) */
   onPostpone?: () => void;
@@ -414,7 +417,7 @@ export function TaskCard({
   const greyed = Math.min(planned - done, planned - goal + outOfReachOf(r));
   const resting = r.doneToday || !!r.skippedToday || !!r.postponedToday || r.doneThisWeek >= goal;
   // „Aussetzen“ steht als Knopf statt „Aufgeben“ (Daria, 2026-11-27); Aufgeben wandert dann ins Menü
-  const skip = onSkip && canSkip(r) ? onSkip : undefined;
+  const skip = onSkip && canSkip(r, pausesLeft) ? onSkip : undefined;
   // Fortschritt neben dem Kater statt darunter: Die Karte wird kompakter, wo der Platz reicht (Daria, 2026-11-27)
   const label = t('{done} von {goal} diese Woche', { done, goal });
   const progress =

@@ -192,12 +192,13 @@ export function taskMenu(r: {
  * Öffentlich posten. Eine Pause wird grau und zählt nicht als verpasst; heute lässt sie sich zurücknehmen. Bearbeiten
  * öffnet das Habit (Stift bzw. letzter Eintrag).
  */
-export function habitMenu(r: { doneToday: boolean; pausedToday: boolean }): ActionId[] {
+export function habitMenu(r: { doneToday: boolean; pausedToday: boolean; canPause?: boolean }): ActionId[] {
   return when([
     !r.doneToday && !r.pausedToday && 'done',
     r.doneToday && 'undo',
     !r.doneToday && !r.pausedToday && 'sick',
-    !r.doneToday && !r.pausedToday && 'pauseDay',
+    // Pausentag nur, solange der gemeinsame Vorrat der Woche reicht (Maria, 2026-12-29)
+    !r.doneToday && !r.pausedToday && r.canPause !== false && 'pauseDay',
     r.pausedToday && 'undoPause',
     'postPublic',
     'edit',
