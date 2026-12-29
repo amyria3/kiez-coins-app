@@ -16,7 +16,7 @@ import { onlyShown } from '@kiezcoins/daten/data/calendarSources';
 import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
 import { loadHabitDays } from '@kiezcoins/daten/data/habitDays';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
-import { markReminderDone, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
+import { markReminderDone, moveReminder, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
@@ -39,7 +39,7 @@ import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
 import { HabitList, HabitStats } from '../components/HabitViews';
 import { StackList } from '../components/StackList';
-import { TimeGrid } from '../components/TimeGrid';
+import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
@@ -155,6 +155,14 @@ function Day({ me }: { me: string }) {
   };
   // Menü an der Zeile (Halten, am Desktop •••): dieselben Handlungen und Rückfragen wie an den Karten in KiezCoins
   const saved = (failed: string) => (ok: boolean) => (ok ? load() : Alert.alert(t('Hat nicht geklappt'), t(failed)));
+  // Am Desktop gezogen (Blatt F): neuer Tag und neue Uhrzeit, ein Ende wandert mit
+  const move = (row: DayRow, to: MoveTarget) => {
+    const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const minutesOf = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
+    const length = row.time && row.endTime ? minutesOf(row.endTime) - minutesOf(row.time) : null;
+    const until = length && length > 0 ? hhmm(Math.min(24 * 60 - 1, to.minute + length)) : null;
+    void moveReminder(row.id, to.day, hhmm(to.minute), until).then(saved('Der Eintrag ist nicht verschoben.'));
+  };
   const menuOf = (row: DayRow): ActionItem[] => {
     const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
     const entry = row.source === 'group' ? data?.group.find((x) => x.id === row.id) : undefined;
@@ -328,7 +336,7 @@ function Day({ me }: { me: string }) {
               {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} /> : null}
             </View>
           ) : grid ? (
-            <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} />
+            <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} />
           ) : null}
         </ScrollView>
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
