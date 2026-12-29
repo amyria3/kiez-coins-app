@@ -72,6 +72,9 @@ import { useIntroDone } from '../../lib/intro';
 import { PageSlideProvider, slideNext, takeSlide, type SlideDir } from '../../lib/pageSlide';
 import { TAB_OF_PARAM, matchesTab, touchPoint, STORIES, HEADER_HIDE_MS, PULL_SEARCH, PULL_HEADER, COMPOSE_HEADER, TAB_ORDER, ME_TABS, SWIPE_DISTANCE, EMPTY_KINDS, FeedItem, SEARCH_GROW } from '../../components/feed/feedConstants';
 import { styles } from '../../components/feed/feedStyles';
+import { PendingHint } from '@kiezcoins/ui/components/PendingHint';
+import { retryPendingNow, useOfflinePending } from '@kiezcoins/daten/lib/offline';
+import { useSession } from '@kiezcoins/daten/lib/session';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { findGroup, groupSegment, placeParts, readPlace, sameParts } from '../../lib/appPlace';
 import { rememberFeedPlace } from '../../lib/feedLink';
@@ -97,6 +100,9 @@ export default function FeedScreen() {
   const routineStandard = useRoutineIsStandard();
   const insets = useSafeAreaInsets();
   const { challenges, users, feedState, feedError, mode, currentUserId, profile, dispatch, load, groups } = useStore();
+  // Sitzung statt Profil: Ohne Netz ist das Profil vielleicht nicht geladen (wie RoutineContent)
+  const sessionUser = useSession().session?.user.id;
+  const pending = useOfflinePending(mode === 'live' ? sessionUser : undefined);
   const requireKiez = useRequireKiez();
   const [surveyVisible, closeSurvey] = useSurveyPrompt();
   // `gruppe`: aus der Gruppenseite („Aufgaben ansehen“) direkt in den Reiter „Gruppen“
@@ -625,8 +631,18 @@ export default function FeedScreen() {
     };
   }, [challenges]);
   const kiezName = profile.kiez?.split(',')[0];
-  const showState =
-    feedState === 'filled' || feedState === 'loading' ? (posts.length === 0 ? 'empty' : null) : feedState;
+  // Ohne Netz, aber mit gespeichertem Stand (data/startCache.ts): die Posts zeigen, darüber eine leise Zeile, statt
+  // sie hinter „Du bist offline“ zu verstecken (Maria, 29.12.2026: ohne Verbindung den letzten Stand)
+  const offlineWithPosts = feedState === 'offline' && challenges.length > 0;
+  const showState = offlineWithPosts
+    ? posts.length === 0
+      ? 'empty'
+      : null
+    : feedState === 'filled' || feedState === 'loading'
+      ? posts.length === 0
+        ? 'empty'
+        : null
+      : feedState;
 
   const selectTab = (key: FeedTab) => {
     setTab(key);
@@ -956,6 +972,7 @@ export default function FeedScreen() {
   // Kopf der Gruppe direkt unter der Switch, vor den Hinweisen (Daria, 02.12.2026: „direkt darunter ein flex-col mit
   // beiden Buttons“)
   const groupHead = tab === 'groups' && !loading && groups.length > 0;
+  if ((offlineWithPosts || pending) && !loading) items.push({ kind: 'pending' });
   if (groupHead) items.push({ kind: 'groupBar' });
   // Ab 1200 px stehen die Hinweise in der rechten Spalte unter dem Gruß des Katers (Daria, 2026-12-21)
   const audienceInAside = wideNav && !composing && !routineActive;
@@ -1121,6 +1138,8 @@ export default function FeedScreen() {
             onPress={() => router.push({ pathname: '/before-after/[id]', params: { id: item.challenge.id } })}
           />
         );
+      case 'pending':
+        return <PendingHint count={pending} offline={offlineWithPosts} onPress={() => void retryPendingNow()} style={styles.pending} />;
       case 'planned':
         return planned ? <PlannedHint title={planned.plannedTitle} message={planned.plannedHint} /> : null;
       case 'loading':

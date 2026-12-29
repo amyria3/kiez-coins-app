@@ -184,9 +184,13 @@ export async function loadLikers(challengeId: string): Promise<User[] | null> {
 }
 
 /** Lädt Feed, eigene Likes, Operationsnamen, Freigaben und alle beteiligten Profile. */
-/** `mine`: nur eigene Beiträge, ohne die Grenze von 200 über alle (Feed im Kalender, 2026-12-29) */
-export async function loadLiveData(userId: string, { mine = false }: { mine?: boolean } = {}): Promise<LiveData> {
-  const all = supabase.from('challenges').select(CHALLENGE_COLUMNS);
+/**
+ * `mine`: nur eigene Beiträge, ohne die Grenze von 200 über alle (Feed im Kalender, 2026-12-29). `onlyPrivate`: nur
+ * „Nur für Dich“ (privater Feed im Kalender, Maria 2026-12-29: „den PRIVATEN FEED! NICHT DEN KIEZ-Feed!“).
+ */
+export async function loadLiveData(userId: string, { mine = false, onlyPrivate = false }: { mine?: boolean; onlyPrivate?: boolean } = {}): Promise<LiveData> {
+  const own = supabase.from('challenges').select(CHALLENGE_COLUMNS);
+  const all = onlyPrivate ? own.eq('visibility', 'private') : own;
   // Drei Runden statt sechs: alles, was nicht voneinander abhängt, geht gleichzeitig raus (2026-11-05)
   const [challengesRes, likesRes, namesRes, sharesRes, payoutRes, views, groups, blocked] = await Promise.all([
     (mine ? all.eq('author_id', userId) : all).order('created_at', { ascending: false }).limit(200),

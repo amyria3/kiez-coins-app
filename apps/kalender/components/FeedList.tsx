@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { useAccount } from '@kiezcoins/daten/lib/account';
+import { keepForOffline, keptForOffline, offlineReady, useOfflineSynced } from '@kiezcoins/daten/lib/offline';
 import { ChallengePost } from '@kiezcoins/posts/components/ChallengePost';
+import { withLocalPhotos } from '@kiezcoins/posts/data/localPhotos';
 import { loadLiveData } from '@kiezcoins/posts/data/remote/load';
 import { setLike } from '@kiezcoins/posts/data/remote/likes';
 import { isPostOnly, type Challenge, type Group, type User } from '@kiezcoins/posts/data/types';
@@ -16,6 +18,24 @@ import { kalenderPostEnv } from '../lib/postEnv';
 /** Ein Post öffnet sich in KiezCoins, bis der Kalender eine eigene Post-Ansicht hat (gleiche Brücke wie „Öffentlich posten“) */
 export const openInKiezCoins = (path: string) => void Linking.openURL(`https://app.kiezcoins.de/network${path}`);
 
+const FEED_KEY = 'kalender-feed';
+
+/**
+ * Privater Feed (Maria, 29.12.2026: „den PRIVATEN FEED! NICHT DEN KIEZ-Feed!“): nur eigene Posts „Nur für Dich“, nichts,
+ * was im Kiez, überall, in einer Gruppe oder einem Schaufenster steht. Gilt auch für den aufgehobenen Stand ohne Netz,
+ * damit dort nichts aus der Zeit davor übrig bleibt.
+ */
+const inPrivateFeed = (me: string) => (c: Challenge) =>
+  c.authorId === me && !!c.private && !c.groupId && !c.showcase && isPostOnly(c.type) && c.status !== 'draft';
+
+/** Einen eben angelegten Post in den aufgehobenen Stand legen, damit er ohne Netz im Feed steht */
+export async function keepNewPost(me: string, post: Challenge) {
+  if (!inPrivateFeed(me)(post)) return;
+  const kept = await keptForOffline<Feed>(me, FEED_KEY);
+  const base = kept ?? { posts: [], users: [], groups: [], blockedIds: [] };
+  await keepForOffline(me, FEED_KEY, { ...base, posts: [post, ...base.posts.filter((p) => p.id !== post.id)] });
+}
+
 type Feed = {
   posts: Challenge[];
   users: User[];
@@ -25,25 +45,34 @@ type Feed = {
 
 
 /**
- * Feed im Kalender (Blatt H, Maria 2026-12-28: „Feed ist etwas, wo ich poste“): nur Deine eigenen Posts, Fotos und
- * Notizen, keine Challenge-Karte. Dieselbe Post-Karte wie in KiezCoins (`@kiezcoins/posts`), dieselben Daten.
+ * Feed im Kalender (Blatt H, Maria 2026-12-28: „Feed ist etwas, wo ich poste“): Dein privater Feed, nur Posts „Nur für
+ * Dich“, Fotos und Notizen, keine Challenge-Karte. Dieselbe Post-Karte wie in KiezCoins (`@kiezcoins/posts`), dieselben Daten.
  */
 export function FeedList({ me }: { me: string }) {
   const { kiez } = useAccount();
   const [feed, setFeed] = useState<Feed | null | undefined>(undefined);
 
+  // Ohne Netz der zuletzt geladene Stand samt eigener wartender Posts (Maria, 29.12.2026: ohne Verbindung speichern)
   const load = useCallback(() => {
-    loadLiveData(me, { mine: true }).then(
-      (d) =>
-        setFeed({
-          posts: d.challenges.filter((c) => c.authorId === me && isPostOnly(c.type) && c.status !== 'draft'),
+    loadLiveData(me, { mine: true, onlyPrivate: true }).then(
+      (d) => {
+        const next = {
+          posts: d.challenges.filter(inPrivateFeed(me)),
           users: d.users,
           groups: d.groups,
           blockedIds: d.blockedIds,
-        }),
-      () => setFeed(null),
+        };
+        setFeed(next);
+        void keepForOffline(me, FEED_KEY, next);
+      },
+      async () => {
+        const kept = await keptForOffline<Feed>(me, FEED_KEY);
+        await offlineReady(me);
+        setFeed(kept ? { ...kept, posts: withLocalPhotos(kept.posts.filter(inPrivateFeed(me))) } : null);
+      },
     );
   }, [me]);
+  useOfflineSynced(load);
   useEffect(load, [load]);
 
   const env = useMemo(() => kalenderPostEnv(me, kiez, feed), [me, kiez, feed]);
@@ -70,7 +99,7 @@ export function FeedList({ me }: { me: string }) {
 
   if (feed === undefined) return null;
   if (feed === null) return <Text style={styles.empty}>Deine Posts sind gerade nicht zu laden. Versuch es gleich noch einmal.</Text>;
-  if (!feed.posts.length) return <Text style={styles.empty}>Noch kein Post. Mit „Neuer Post“ legst Du den ersten an.</Text>;
+  if (!feed.posts.length) return <Text style={styles.empty}>Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.</Text>;
   const meUser = feed.users.find((u) => u.id === me);
   return (
     <PostEnvProvider value={env}>

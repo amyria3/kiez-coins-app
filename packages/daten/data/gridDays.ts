@@ -9,8 +9,10 @@ import type { SavedShowcaseEvent } from './savedEvents';
 
 /** Ohne Ende gilt ein Eintrag eine Stunde, wie in KiezCoins (`groupEndOf`, Routine) */
 const DEFAULT_MINUTES = 60;
-/** Eingeschobenes ohne Uhrzeit bekommt eine halbe Stunde */
-const INSERTED_MINUTES = 30;
+/** Platz der Beschriftung unter einer Frist („bis 18:00 Steuer abgeben“), frei vom Einschieben */
+const DEADLINE_LABEL_MINUTES = 30;
+/** Neben einem Kasten steht die Frist wie ein Kasten: Uhrzeit und zwei Zeilen Titel brauchen eine Stunde */
+const DEADLINE_MINUTES = 60;
 /** Höchstens drei Vorschläge je Tag, je eine Stunde wie in Blatt F (Maria, 2026-12-29: „wie in den Mockups“) */
 const SUGGEST_MAX = 3;
 const SUGGEST_MINUTES = 60;
@@ -37,8 +39,11 @@ export type GridDay = {
   day: string;
   /** Kästen im Raster */
   items: GridItem[];
-  /** Fristen („bis 18:00“) als Linie über die Spalte */
-  deadlines: { row: DayRow; at: number }[];
+  /**
+   * Fristen („bis 18:00“): Linie mit Beschriftung darunter. Trifft eine Frist auf einen Kasten, stehen beide
+   * nebeneinander in eigenen Spuren (Daria, 2026-12-29: „flex nutzen damit beides Platz hat“), sonst über die Spalte.
+   */
+  deadlines: { row: DayRow; at: number; lane: number; lanes: number }[];
   /** Wann andere aus gemeinsamen Kalendern keine Zeit haben (Blatt F: blasse Fläche „Tom hat keine Zeit“) */
   busy: { name: string; title?: string; start: number; end: number }[];
   /** Ganztägiges über dem Raster */
@@ -77,7 +82,7 @@ export function gridOf(
     const planned = plan && day === today;
     const { rows } = dayRows(day, now, { ...data, plan: planned ? plan : undefined });
     const allDay = rows.filter((r) => r.allDay);
-    const deadlines = rows.filter((r) => r.until && r.time).map((row) => ({ row, at: minutesOf(row.time as string) }));
+    const marks = rows.filter((r) => r.until && r.time).map((row) => ({ row, at: minutesOf(row.time as string) }));
     const boxes: { row: DayRow; start: number; end: number }[] = rows
       .filter((r) => r.time && !r.until && !r.allDay)
       .map((row) => {
@@ -92,7 +97,7 @@ export function gridOf(
     const toPlace = planned ? untimed.filter((r) => !r.unplanned) : untimed;
     // Die Beschriftung einer Frist („bis 18:00 Steuer abgeben“) steht unter ihrer Linie und braucht eine halbe Stunde:
     // Dort wird nichts eingeschoben, sonst lagen Frist und Aufgabe übereinander (Prüfung 2026-12-29)
-    const labels = deadlines.map((d) => ({ start: d.at, end: d.at + INSERTED_MINUTES }));
+    const labels = marks.map((d) => ({ start: d.at, end: d.at + DEADLINE_LABEL_MINUTES }));
     for (const row of toPlace.slice(0, SUGGEST_MAX)) {
       const from = Math.max(INSERT_FROM, day === today ? Math.ceil(nowMinute / 15) * 15 : 0);
       // So lang wie geschätzt (Blatt I), sonst eine Stunde; zuerst in einer passenden Tageszeit, sonst irgendwo
@@ -116,11 +121,15 @@ export function gridOf(
       firstHour = Math.min(firstHour, Math.floor(b.start / 60));
       lastHour = Math.max(lastHour, Math.ceil(b.end / 60));
     }
-    for (const d of deadlines) {
+    for (const d of marks) {
       firstHour = Math.min(firstHour, Math.floor(d.at / 60));
       lastHour = Math.max(lastHour, Math.ceil(d.at / 60) + (d.at % 60 === 0 ? 1 : 0));
     }
-    return { day, items: lanesOf(boxes), deadlines, busy, allDay, more, empty: rows.length === 0 && !busy.length };
+    // Fristen teilen die Spuren mit den Kästen: Ihre Beschriftung braucht eine halbe Stunde unter der Linie
+    const laid = lanesOf([...boxes, ...marks.map((d) => ({ row: d.row, start: d.at, end: d.at + DEADLINE_MINUTES, mark: true }))]);
+    const items = laid.filter((x) => !x.mark).map(({ mark: _, ...x }) => x);
+    const deadlines = laid.filter((x) => x.mark).map((x) => ({ row: x.row, at: x.start, lane: x.lane, lanes: x.lanes }));
+    return { day, items, deadlines, busy, allDay, more, empty: rows.length === 0 && !busy.length };
   });
   const nowAt = days.includes(today) ? { day: today, minute: nowMinute } : null;
   return { days: columns, firstHour, lastHour: Math.min(24, lastHour), nowAt };
@@ -135,10 +144,12 @@ function freeSlot(boxes: { start: number; end: number }[], from: number, length:
 }
 
 /** Überschneidungen nebeneinander: Gruppen, die sich berühren, teilen die Breite */
-function lanesOf(boxes: { row: DayRow; start: number; end: number }[]): GridItem[] {
-  const sorted = [...boxes].sort((a, b) => a.start - b.start || b.end - a.end);
-  const out: GridItem[] = [];
-  let cluster: GridItem[] = [];
+type Laid = GridItem & { mark?: boolean };
+function lanesOf(boxes: { row: DayRow; start: number; end: number; mark?: boolean }[]): Laid[] {
+  // Zur selben Zeit steht die Frist links: Sie ist ein Zeitpunkt, der Kasten daneben beginnt dort
+  const sorted = [...boxes].sort((a, b) => a.start - b.start || Number(!!b.mark) - Number(!!a.mark) || b.end - a.end);
+  const out: Laid[] = [];
+  let cluster: Laid[] = [];
   let clusterEnd = -1;
   const flush = () => {
     const lanes = Math.max(1, ...cluster.map((c) => c.lane + 1));
