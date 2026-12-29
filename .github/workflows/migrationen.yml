@@ -12,19 +12,16 @@
 #    Maria nach ihrem Ja selbst im SQL-Editor ein, mit dem Text aus `PLAN_NUR=1 scripts/migrationen/einspielen.sh - <datei>`
 #    (Migration und Eintrag ins Buch in einer Transaktion); danach läuft der Workflow wieder durch.
 #
-# Läuft bei jedem Push nach main, der supabase/migrations ändert, und von Hand (Run workflow). In Pull Requests nur
-# Schritt 1 bis 3, damit eine Migration vor dem Merge an einer Kopie von live geprüft ist.
+# Läuft nur von Hand und nur auf main (Actions › Migrationen einspielen › Run workflow, oder Claude per Schnittstelle),
+# nie von selbst und nie aus Pull Requests. „Nur prüfen“ macht Schritt 1 bis 3. Angriffsfläche klein halten, solange
+# der Zugang besteht (Koordinator, 2026-12-29); abstellen vor dem öffentlichen Start (Maria Arkadieff, 2026-12-29:
+# „Wir dürfen nicht vergessen, später diese Funktion abzustellen“), Anleitung in kiez-coins/app/TODO.md im Doku-Repo.
 # Braucht das Repository-Secret SUPABASE_DB_URL (Session-Pooler-Adresse mit Passwort, derselbe Wert wie im Doku-Repo).
 # Das Repo ist öffentlich und damit die Protokolle: Fehler kommen knapp (ohne Zeileninhalte), Abfragen nach /dev/null.
 # Ablauf und Regel in der Doku: kiez-coins/cra/migrationen-einspielen.md
 name: Migrationen einspielen
 
 on:
-  push:
-    branches: [main]
-    paths: ["supabase/migrations/**", "supabase/migrationen-von-hand.txt"]
-  pull_request:
-    paths: ["supabase/migrations/**", "supabase/migrationen-von-hand.txt"]
   workflow_dispatch:
     inputs:
       nur_pruefen:
@@ -42,6 +39,8 @@ concurrency:
 
 jobs:
   pruefen:
+    # Nur main: Ein Lauf auf einem anderen Zweig bekäme sonst das Geheimnis mit dem Code dieses Zweigs
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -49,18 +48,15 @@ jobs:
       umbau: ${{ steps.einordnen.outputs.umbau }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Secret vorhanden?
+      - name: Secret vorhanden, Adresse aus dem Protokoll halten
         id: secret
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
-          if [ -z "$SUPABASE_DB_URL" ]; then
-            # Pull Requests aus Forks bekommen keine Secrets; die prüft dieser Workflow nicht
-            if [ "${{ github.event_name }}" = pull_request ] && [ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]; then
-              echo "::notice::Pull Request aus einem Fork, ohne Zugang zur Datenbank. Nicht geprüft."; echo "da=false" >> "$GITHUB_OUTPUT"; exit 0
-            fi
-            echo "::error::Secret SUPABASE_DB_URL fehlt (Settings › Secrets and variables › Actions, Session-Pooler-Adresse aus Supabase)."; exit 1
-          fi
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::Secret SUPABASE_DB_URL fehlt (Settings › Secrets and variables › Actions, Session-Pooler-Adresse aus Supabase)."; exit 1; }
+          # GitHub verdeckt nur das ganze Secret. Rechner, Benutzer und Passwort einzeln verdecken, falls eine
+          # Fehlermeldung von psql sie nennt (das Repo und seine Protokolle sind öffentlich).
+          python3 scripts/migrationen/verdecken.py
           echo "da=true" >> "$GITHUB_OUTPUT"
       - name: Offene Migrationen
         id: offen
@@ -124,12 +120,15 @@ jobs:
   live:
     needs: pruefen
     if: >-
-      needs.pruefen.outputs.offen != '' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.nur_pruefen))
+      needs.pruefen.outputs.offen != '' && github.ref == 'refs/heads/main' && !inputs.nur_pruefen
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Adresse aus dem Protokoll halten
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python3 scripts/migrationen/verdecken.py
       - name: Live einspielen
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
