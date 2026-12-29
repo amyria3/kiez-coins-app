@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { retryPendingNow, useOfflinePending, useOfflineSynced } from '@kiezcoins/daten/lib/offline';
 import { PendingHint } from '@kiezcoins/ui/components/PendingHint';
-import { Alert, Linking, Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { phXml } from '@kiezcoins/ui/components/icons/phosphor';
+import { Alert, Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,7 +37,7 @@ import { useSession } from '@kiezcoins/daten/lib/session';
 import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { Button, HandShape } from '@kiezcoins/ui/components/Button';
-import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Icon, iconEdge } from '@kiezcoins/ui/components/icons/Icon';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
 import { appLook, useLook } from '@kiezcoins/ui/theme/look';
@@ -427,7 +425,7 @@ function Day({ me }: { me: string }) {
             {/* Name auf der Mittellinie der Kopfleiste rechts, „Neuer Termin“ auf der Höhe des Titels: eine Oberkante */}
             <View style={[styles.brandRow, barHeight ? { height: barHeight } : null]}>
               {rail ? (
-                <SideToggle style={styles.toggleStart} label="Deine Kalender ausfahren" onPress={() => setRailed(false)} />
+                <IconButton style={styles.toggleStart} icon="sidebar" iconSize={SIDEBAR_SIZE} accessibilityLabel={t('Deine Kalender ausfahren')} onPress={() => setRailed(false)} />
               ) : (
                 <>
                   <Text noTranslate style={styles.brand}>
@@ -669,22 +667,14 @@ const MAIN_PAD = COLUMN_AIR + PAGE_GUTTER_DESK;
 const BAR_WIDTH = 648;
 const STACK_FROM = ASIDE_WIDTH + 2 * MAIN_PAD + BAR_WIDTH + STACK_ASIDE_WIDTH;
 /**
- * Zeichen zum Ausfahren der eingefahrenen Leiste: Fenster mit Leiste (Maria, 2026-12-29: „Padding kleiner, also
- * anderes Zeichen“). Platzhalter Phosphor `sidebar-simple`, bis das gezeichnete Icon in unserer Linie da ist; kommt so
- * nicht in den Merge.
+ * Ausfahren: Icon `sidebar` (Fenster mit Leiste, gezeichnet 29.12.2026 nach Icon-Regelwerk), offen unser x (Maria,
+ * 2026-12-29: „Dieses Icon zeigen, wenn die linke Leiste zugeklappt ist, sonst x zeigen“). Größen als Paar ausgewogen:
+ * x 24, Leiste 16 (Blatt icons-kiez/2026-12-29_seitenleiste).
  */
-const TOGGLE_ICON = 22;
-/** x so hoch wie die Großbuchstaben des Namens etwas überragt (Größe 10 → 15 Punkt), und Luft davor */
-const CLOSE_SIZE = 10;
-const CLOSE_GLYPH = 15;
+const SIDEBAR_SIZE = 16;
+const CLOSE_SIZE = 24;
+/** Luft zwischen Namen und x (Maria, 2026-12-29: „Padding deutlich kleiner“) */
 const CLOSE_AIR = space[12];
-function SideToggle({ label, onPress, style }: { label: string; onPress: () => void; style: StyleProp<ViewStyle> }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t(label)} hitSlop={4} onPress={onPress} style={({ pressed }) => [styles.sideToggle, style, pressed && { opacity: 0.6 }]}>
-      <SvgXml xml={phXml('sidebar-simple', color.text.primary)} width={TOGGLE_ICON} height={TOGGLE_ICON} />
-    </Pressable>
-  );
-}
 /**
  * Knopf in der eingefahrenen Leiste: glatte Looks rund (so breit wie hoch), Kiez-Look in der kürzesten handgezeichneten
  * Form, deren Enden sich noch nicht berühren. Links und rechts derselbe Rand wie in der offenen Leiste.
@@ -748,12 +738,11 @@ const styles = themed(() =>
     brandStrong: { fontFamily: font.semiBold },
     brandRow: { flexDirection: 'row', alignItems: 'center' },
     // Zeichen an der Kante von Name und Zeichen, die Tippfläche ragt in den Rand (wie der erste Pfeil rechts)
-    sideToggle: { width: size.touchTarget, height: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
-    // Das Zeichen (bis auf 1 Punkt am Rand seiner Fläche) an der Kante von Name und Knopf, die Tippfläche ragt in den Rand
-    toggleStart: { marginLeft: -(size.touchTarget - TOGGLE_ICON) / 2 - 1 },
+    // Die Zeichnung des Icons an der Kante von Knopf und Spalte, die Tippfläche ragt in den Rand (iconEdge)
+    toggleStart: { marginLeft: -iconEdge('sidebar', SIDEBAR_SIZE).left },
     // Offen: unser x (Maria, 2026-12-29: „Dieses Icon zeigen, wenn die linke Leiste zugeklappt ist, sonst x zeigen“),
     // dicht hinter dem Namen („Padding deutlich kleiner“): 12 Luft bis zum Zeichen, die Tippfläche ragt in die Luft
-    closeNear: { marginLeft: CLOSE_AIR - (size.touchTarget - CLOSE_GLYPH) / 2 },
+    closeNear: { marginLeft: CLOSE_AIR - iconEdge('close', CLOSE_SIZE).left },
     railCreate: { height: size.control, alignItems: 'center', justifyContent: 'center' },
     // Abstand zum Namen wie unter der Kopfleiste rechts (48, Zeile 2): Knopf und Titel beginnen auf einer Höhe
     asideButton: { alignItems: 'flex-start', marginTop: GRID - space[32] },
