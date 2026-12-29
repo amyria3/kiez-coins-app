@@ -142,6 +142,8 @@ function Form({ me }: { me: string }) {
               {kiez ? <Chip label="Kiez" selected={audience === 'kiez'} onPress={() => setAudience('kiez')} /> : null}
               {kiez ? <Chip label="Überall" selected={audience === 'everywhere'} onPress={() => setAudience('everywhere')} /> : null}
             </ChipGroup>
+            {/* Der Feed im Kalender ist privat: Wer öffentlich postet, erfährt vorher, wo der Post dann steht */}
+            {isPrivate ? null : <Text style={styles.hint}>Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.</Text>}
           </FieldGroup>
           <Button label={busy ? 'Wird gepostet …' : 'Posten'} busy={busy} disabled={busy} onPress={() => void post()} />
         </View>
