@@ -40,3 +40,12 @@ jobs:
       - name: Modul im Build
         if: always()
         run: grep -rl "OnDeviceModel" ~/Library/Developer/Xcode/DerivedData/*/Build/Intermediates.noindex 2>/dev/null | head -5 || true
+
+  # Nur lesen: Wie viel Expo-Guthaben ist im Monat verbraucht (kein Build, nichts wird geändert)
+  expo-usage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Guthaben
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx --yes eas-cli@latest account:usage kiezcoins --non-interactive 2>&1 | tail -60
