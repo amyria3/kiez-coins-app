@@ -57,16 +57,35 @@ export function outOfReachOf(r: Reminder, now = new Date()): number {
   return Math.max(0, left - open);
 }
 
-/** So oft pro Woche lässt sich eine Aufgabe aussetzen (Daria, 2026-11-27) */
+/**
+ * Pausentage (Maria Arkadieff, 2026-12-29, 11:22: „1 pro woche und habit, wenn er mehr als 2 einheiten pro woche hat, und
+ * man kann sie aber frei verteilen“, 11:23: „vorrat pro woche aber gilt für alle habits, also zusammengelegt“; ersetzt
+ * „einmal pro Woche je Aufgabe“ vom 2026-11-27). Jedes Habit mit mehr als 2 Einheiten pro Woche bringt `SKIPS_PER_WEEK`
+ * Pausentage in einen gemeinsamen Vorrat der Woche. Der Vorrat lässt sich frei auf alle Habits verteilen, auch mehrere
+ * auf dasselbe und auf Habits mit 1 oder 2 Einheiten, und beginnt jede Woche neu (Lesart Koordinator). Schon genommene
+ * Pausentage bleiben stehen, auch wenn der Vorrat danach kleiner wird.
+ */
 export const SKIPS_PER_WEEK = 1;
+/** Ab so vielen Einheiten pro Woche bringt ein Habit Pausentage ein: mehr als 2 */
+export const PAUSE_MIN_UNITS = 3;
+
+/** Einheiten pro Woche: „x-mal pro Woche“ oder Zahl der festen Tage; einmalige haben keine */
+export const pauseUnits = (r: Pick<Reminder, 'onDate' | 'perWeek' | 'weekdays'>) => (isOnce(r) ? 0 : (r.perWeek ?? r.weekdays?.length ?? 0));
+
+/** Übrige Pausentage im gemeinsamen Vorrat dieser Woche, aus allen eigenen Aufgaben; nie unter null */
+export function pausesLeft(list: Reminder[]): number {
+  const pool = list.filter((r) => pauseUnits(r) >= PAUSE_MIN_UNITS).length * SKIPS_PER_WEEK;
+  const used = list.reduce((n, r) => n + (isOnce(r) ? 0 : (r.skippedThisWeek ?? 0)), 0);
+  return Math.max(0, pool - used);
+}
 
 /**
- * Einmal aussetzen geht bei wiederkehrenden Aufgaben, die heute noch offen sind: feste Tage nur an einem ihrer Tage,
- * höchstens `SKIPS_PER_WEEK` Mal pro Woche.
+ * Aussetzen (Pausentag) geht bei wiederkehrenden Aufgaben, die heute noch offen sind, solange der Vorrat der Woche
+ * (`pausesLeft`) nicht leer ist: feste Tage nur an einem ihrer Tage.
  */
-export function canSkip(r: Reminder, now = new Date()): boolean {
+export function canSkip(r: Reminder, left: number, now = new Date()): boolean {
   if (isOnce(r) || r.doneToday || r.skippedToday || r.postponedToday) return false;
-  if ((r.skippedThisWeek ?? 0) >= SKIPS_PER_WEEK || r.doneThisWeek >= goalOf(r)) return false;
+  if (left <= 0 || r.doneThisWeek >= goalOf(r)) return false;
   return !r.weekdays?.length || r.weekdays.includes(isoWeekday(now));
 }
 

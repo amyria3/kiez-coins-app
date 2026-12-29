@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it, test } from 'node:test';
 
-import { addDays, canPostpone, canSkip, dayState, outOfReachOf, capitalize, dueAt, dueToday, goalOf, isOverdue, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../packages/daten/data/reminderDates';
+import { addDays, canPostpone, canSkip, pausesLeft, dayState, outOfReachOf, capitalize, dueAt, dueToday, goalOf, isOverdue, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../packages/daten/data/reminderDates';
 import type { Reminder } from '../packages/daten/data/reminders';
 import { titleFit } from '../src/components/routine/constants';
 
@@ -112,21 +112,37 @@ describe('Einmal aussetzen', () => {
     assert.equal(goalOf({ perWeek: 1, skippedThisWeek: 1 }), 0);
   });
   it('einmalige zählen Aussetzer nicht', () => assert.equal(goalOf({ onDate: '2026-11-20', skippedThisWeek: 1 }), 1));
-  it('geht einmal pro Woche bei offenen wiederkehrenden', () => {
-    assert.equal(canSkip(reminder({ perWeek: 5, doneThisWeek: 1 }), NOW), true);
-    assert.equal(canSkip(reminder({ perWeek: 5, skippedThisWeek: 1 }), NOW), false);
-    assert.equal(canSkip(reminder({ perWeek: 5, doneToday: true, doneThisWeek: 1 }), NOW), false);
-    assert.equal(canSkip(reminder({ perWeek: 2, doneThisWeek: 2 }), NOW), false);
-    assert.equal(canSkip(reminder({ onDate: '2026-11-18', untilTime: '18:00' }), NOW), false);
+  it('geht bei offenen wiederkehrenden, solange der Vorrat reicht', () => {
+    assert.equal(canSkip(reminder({ perWeek: 5, doneThisWeek: 1 }), 1, NOW), true);
+    assert.equal(canSkip(reminder({ perWeek: 5, skippedThisWeek: 1 }), 1, NOW), true);
+    assert.equal(canSkip(reminder({ perWeek: 5 }), 0, NOW), false);
+    assert.equal(canSkip(reminder({ perWeek: 5, doneToday: true, doneThisWeek: 1 }), 1, NOW), false);
+    assert.equal(canSkip(reminder({ perWeek: 2, doneThisWeek: 2 }), 1, NOW), false);
+    assert.equal(canSkip(reminder({ onDate: '2026-11-18', untilTime: '18:00' }), 1, NOW), false);
   });
   it('feste Tage nur an einem ihrer Tage', () => {
-    assert.equal(canSkip(reminder({ weekdays: [3] }), NOW), true);
-    assert.equal(canSkip(reminder({ weekdays: [1] }), NOW), false);
+    assert.equal(canSkip(reminder({ weekdays: [3] }), 1, NOW), true);
+    assert.equal(canSkip(reminder({ weekdays: [1] }), 1, NOW), false);
   });
   it('heute ausgesetzt ist nicht mehr fällig', () => {
     assert.equal(dueToday(reminder({ weekdays: [3], skippedToday: true, skippedThisWeek: 1 }), NOW), false);
     assert.equal(dueToday(reminder({ perWeek: 3, skippedToday: true, skippedThisWeek: 1 }), NOW), false);
     assert.equal(dueAt(reminder({ weekdays: [3], atTime: '18:00', skippedToday: true }), NOW)?.getTime(), new Date(2026, 10, 25, 18, 0).getTime());
+  });
+});
+
+describe('Pausentage: ein Vorrat pro Woche für alle Habits (Maria, 2026-12-29)', () => {
+  it('jedes Habit mit mehr als 2 Einheiten bringt einen ein', () => {
+    assert.equal(pausesLeft([reminder({ perWeek: 3 }), reminder({ weekdays: [1, 3, 5] })]), 2);
+    assert.equal(pausesLeft([reminder({ perWeek: 2 }), reminder({ weekdays: [1, 4] }), reminder({ perWeek: 1 })]), 0);
+    assert.equal(pausesLeft([reminder({ onDate: '2026-11-25' })]), 0);
+  });
+  it('genommene zählen über alle Habits, auch an Habits mit 1 oder 2 Einheiten', () => {
+    assert.equal(pausesLeft([reminder({ perWeek: 3 }), reminder({ perWeek: 5 }), reminder({ perWeek: 2, skippedThisWeek: 1 })]), 1);
+    assert.equal(pausesLeft([reminder({ perWeek: 3, skippedThisWeek: 2 }), reminder({ perWeek: 5 })]), 0);
+  });
+  it('nie unter null, wenn schon mehr genommen sind', () => {
+    assert.equal(pausesLeft([reminder({ perWeek: 3, skippedThisWeek: 3 })]), 0);
   });
 });
 
@@ -155,7 +171,7 @@ describe('Auf morgen schieben', () => {
   it('geschoben ist heute weder fällig noch auszusetzen, und heute zählt nicht mehr als offener Tag', () => {
     const r = reminder({ perWeek: 3, postponedToday: true });
     assert.equal(dueToday(r, NOW), false);
-    assert.equal(canSkip(r, NOW), false);
+    assert.equal(canSkip(r, 1, NOW), false);
     assert.equal(outOfReachOf(reminder({ perWeek: 5, postponedToday: true }), NOW), 1);
   });
 });

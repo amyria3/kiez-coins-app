@@ -167,6 +167,7 @@ describe('Schaufenster', () => {
 describe('Habit beim Abhaken (Blatt H, 2026-12-28)', () => {
   it('offen: geschafft, krank, Pausentag, Bearbeiten in dieser Reihenfolge', () => {
     assert.deepEqual(habitMenu({ doneToday: false, pausedToday: false }), ['done', 'sick', 'pauseDay', 'postPublic', 'edit']);
+    assert.deepEqual(habitMenu({ doneToday: false, pausedToday: false, canPause: false }), ['done', 'sick', 'postPublic', 'edit']);
   });
   it('geschafft oder pausiert: nur zurücknehmen und Bearbeiten', () => {
     assert.deepEqual(habitMenu({ doneToday: true, pausedToday: false }), ['undo', 'postPublic', 'edit']);
