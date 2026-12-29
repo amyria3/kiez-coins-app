@@ -11,7 +11,8 @@ import type { Challenge, Group, Profile, User } from './data/types';
 export type PostEnv = {
   mode: 'live' | 'demo';
   currentUserId: string;
-  profile: Profile;
+  /** Ohne Kiez darf man nur lesen (AuthorRow) */
+  profile: Pick<Profile, 'kiez'>;
   users: User[];
   groups: Group[];
   blockedIds: string[];
