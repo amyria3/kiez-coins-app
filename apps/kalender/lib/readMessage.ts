@@ -7,24 +7,20 @@ import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { onDeviceMessageEvents } from '../modules/on-device-model';
 
 /**
- * Wie der Kalender eine weitergeleitete Nachricht liest (Maria Arkadieff, 2026-12-29: „Beides als Optionen“, Wortlaut
- * „mit einem lokalen Sprachmodell“ und „von Claude ausgewertet“). Die Person wählt auf der Seite „Aus einer
- * Nachricht“; die Wahl merkt sich das Gerät. Ohne Wahl liest es lokal, dann verlässt nichts das Telefon.
+ * Wie der Kalender eine weitergeleitete Nachricht liest (Maria Arkadieff, 2026-12-29, 22:42): erst immer lokal, das
+ * Ergebnis steht neben der Originalnachricht; passt es nicht, fragt die Person Claude. Keine Wahl vorab („wenn es
+ * schon gespeichert ist, wieso sollte ich nochmal auswählen?“).
  */
-export type Reader = 'local' | 'claude';
 
-const READER = 'kalender.nachricht.lesen';
 /** Einmal bestätigt, dass Nachrichten an Anthropic gehen dürfen; vorher fragt die Seite */
 const CLAUDE_OK = 'kalender.nachricht.claude-ok';
 
-export async function loadReader(): Promise<{ reader: Reader; claudeOk: boolean }> {
-  const [r, ok] = await Promise.all([AsyncStorage.getItem(READER).catch(() => null), AsyncStorage.getItem(CLAUDE_OK).catch(() => null)]);
-  return { reader: r === 'claude' ? 'claude' : 'local', claudeOk: ok === 'ja' };
+export async function loadClaudeOk(): Promise<boolean> {
+  return (await AsyncStorage.getItem(CLAUDE_OK).catch(() => null)) === 'ja';
 }
 
-export async function saveReader(reader: Reader, claudeOk?: boolean): Promise<void> {
-  await AsyncStorage.setItem(READER, reader).catch(() => {});
-  if (claudeOk) await AsyncStorage.setItem(CLAUDE_OK, 'ja').catch(() => {});
+export async function saveClaudeOk(): Promise<void> {
+  await AsyncStorage.setItem(CLAUDE_OK, 'ja').catch(() => {});
 }
 
 /**
