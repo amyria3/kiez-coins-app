@@ -44,6 +44,7 @@ import { appLook, useLook } from '@kiezcoins/ui/theme/look';
 import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { DESKTOP_DAY_WIDTH, DESKTOP_SIDE_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { COLUMN_AIR, GRID, PAGE_GUTTER_DESK, SIDE_AIR } from '@kiezcoins/ui/components/desktopColumns';
+import { DESKTOP_RAIL_ITEM, DESKTOP_RAIL_WIDTH } from '@kiezcoins/ui/components/DesktopFrame';
 import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
 import { AskPush } from '../components/AskPush';
@@ -421,11 +422,11 @@ function Day({ me }: { me: string }) {
       {/* Desktop (Blatt F unten): links Name, Kopf-Aktion und Deine Kalender, rechts der Kalender */}
       {desktop ? (
         <View style={[styles.aside, rail && styles.asideRailed]}>
-          <ScrollView style={styles.asideScroll} contentContainerStyle={[styles.asideContent, { paddingTop: insets.top + ROW_ONE }]}>
+          <ScrollView style={rail ? undefined : styles.asideScroll} contentContainerStyle={[rail ? styles.railContent : styles.asideContent, { paddingTop: insets.top + ROW_ONE }]}>
             {/* Name auf der Mittellinie der Kopfleiste rechts, „Neuer Termin“ auf der Höhe des Titels: eine Oberkante */}
             <View style={[styles.brandRow, barHeight ? { height: barHeight } : null]}>
               {rail ? (
-                <IconButton style={styles.toggleStart} icon="sidebar" iconSize={SIDEBAR_SIZE} accessibilityLabel={t('Deine Kalender ausfahren')} onPress={() => setRailed(false)} />
+                <IconButton icon="sidebar" iconSize={SIDEBAR_SIZE} accessibilityLabel={t('Deine Kalender ausfahren')} onPress={() => setRailed(false)} />
               ) : (
                 <>
                   <Text noTranslate style={styles.brand}>
@@ -674,20 +675,19 @@ const STACK_FROM = ASIDE_WIDTH + 2 * MAIN_PAD + BAR_WIDTH + STACK_ASIDE_WIDTH;
 const SIDEBAR_SIZE = 16;
 const CLOSE_SIZE = 24;
 /** Luft zwischen Namen und x (Maria, 2026-12-29: „Padding deutlich kleiner“) */
-const CLOSE_AIR = space[12];
+const CLOSE_AIR = space[24];
 /**
  * Knopf in der eingefahrenen Leiste: glatte Looks rund (so breit wie hoch), Kiez-Look in der kürzesten handgezeichneten
- * Form, deren Enden sich noch nicht berühren. Links und rechts derselbe Rand wie in der offenen Leiste.
+ * Form, deren Enden sich noch nicht berühren. Höhe wie ein Eintrag der Icon-Leiste, mittig in ihr.
  */
-const railButton = () => (appLook.handDrawn ? 68 : size.control);
-const railWidth = () => ASIDE_PAD_LEFT + railButton() + ASIDE_PAD_RIGHT;
+const railButton = () => (appLook.handDrawn ? 68 : DESKTOP_RAIL_ITEM);
 
 /** „Neuer Termin“ in der eingefahrenen Seitenleiste: dieselbe Form und Farbe, nur das Plus */
 function RailCreate({ label, onPress }: { label: string; onPress: () => void }) {
   const w = railButton();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} style={({ pressed }) => [styles.railCreate, { width: w }, pressed && { opacity: 0.6 }]}>
-      <HandShape w={w} h={size.control} fill={color.accent.primary} line={color.accent.primaryLine} />
+      <HandShape w={w} h={DESKTOP_RAIL_ITEM} fill={color.accent.primary} line={color.accent.primaryLine} />
       {/* In einer eigenen Fläche, sonst liegt die absolut gesetzte Form im Browser über dem Plus */}
       <View>
         <Icon name="plus" size={22} color={color.text.onAccent} />
@@ -731,19 +731,19 @@ const styles = themed(() =>
     // Linke Spalte am Desktop (Blatt F): fest breit, Trennlinie 1 Punkt wie im Entwurf (`.side`, border-right 1px)
     aside: { width: ASIDE_WIDTH, flexGrow: 0, overflow: 'hidden', borderRightWidth: 1, borderRightColor: color.line.hairline },
     // Eingefahren: dieselbe Spalte, nur schmaler; alles links bleibt an seinem Platz
-    asideRailed: { width: railWidth() },
+    // Eingefahren: schmale Icon-Leiste der Vorlage (DesktopFrame im Paket: 96 breit, Einträge 48, mittig)
+    asideRailed: { width: DESKTOP_RAIL_WIDTH },
+    railContent: { alignItems: 'center', paddingBottom: space[32], gap: space[32] },
     asideScroll: { width: ASIDE_WIDTH, flexGrow: 0 },
     asideContent: { paddingLeft: ASIDE_PAD_LEFT, paddingRight: ASIDE_PAD_RIGHT, paddingBottom: space[32], gap: space[32] },
     brand: { ...text.body, color: color.text.primary },
     brandStrong: { fontFamily: font.semiBold },
     brandRow: { flexDirection: 'row', alignItems: 'center' },
     // Zeichen an der Kante von Name und Zeichen, die Tippfläche ragt in den Rand (wie der erste Pfeil rechts)
-    // Die Zeichnung des Icons an der Kante von Knopf und Spalte, die Tippfläche ragt in den Rand (iconEdge)
-    toggleStart: { marginLeft: -iconEdge('sidebar', SIDEBAR_SIZE).left },
     // Offen: unser x (Maria, 2026-12-29: „Dieses Icon zeigen, wenn die linke Leiste zugeklappt ist, sonst x zeigen“),
-    // dicht hinter dem Namen („Padding deutlich kleiner“): 12 Luft bis zum Zeichen, die Tippfläche ragt in die Luft
+    // hinter dem Namen („Padding deutlich kleiner“, dann „mehr padding“): 24 Luft bis zum Zeichen, die Tippfläche ragt in die Luft
     closeNear: { marginLeft: CLOSE_AIR - iconEdge('close', CLOSE_SIZE).left },
-    railCreate: { height: size.control, alignItems: 'center', justifyContent: 'center' },
+    railCreate: { height: DESKTOP_RAIL_ITEM, alignItems: 'center', justifyContent: 'center' },
     // Abstand zum Namen wie unter der Kopfleiste rechts (48, Zeile 2): Knopf und Titel beginnen auf einer Höhe
     asideButton: { alignItems: 'flex-start', marginTop: GRID - space[32] },
     // Tag, Stapel, Habits und Stats so breit wie der Tag in der Routine von KiezCoins (DESKTOP_DAY_WIDTH, Maria
