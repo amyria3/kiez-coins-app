@@ -354,3 +354,37 @@ test('Gespeicherte Antworten liegen je Antwort unter eigenem Schlüssel und übe
   const rows = (await (await again.handle(new Request(`${BASE}/group_entries?select=*,groups(name)`, { headers: AUTH }))).json()) as { want: string }[];
   assert.deepEqual(rows.map((r) => r.want), ['Grillen']);
 });
+
+test('Herz und Kommentar ohne Netz: warten und gehen der Reihe nach raus, „Gelöst!“ wartet nicht', async () => {
+  const s = setup();
+  s.net.up = false;
+  assert.equal((await s.write('POST', 'likes', { challenge_id: 'c1' })).status, 201);
+  assert.equal((await s.write('DELETE', 'comment_likes?comment_id=eq.m1&user_id=eq.u1')).status, 204);
+  assert.equal((await s.write('POST', 'comments', { challenge_id: 'c1', body: 'Bin dabei!' })).status, 201);
+  await assert.rejects(s.write('POST', 'comments', { challenge_id: 'c1', body: 'Gelöst!', riddle_solved: true }));
+  assert.equal(await s.offline.pending('u1'), 3);
+  s.net.up = true;
+  const before = s.calls.length;
+  await s.offline.flush('u1');
+  assert.deepEqual(
+    s.calls.slice(before).map((c) => `${c.method} ${new URL(c.url).pathname.split('/').pop()}`),
+    ['POST likes', 'DELETE comment_likes', 'POST comments'],
+  );
+  const like = JSON.parse(s.calls.slice(before)[0].body!);
+  assert.equal(like.id, undefined);
+  assert.match(JSON.parse(s.calls.slice(before)[2].body!).id, /^[0-9a-f-]{36}$/);
+  assert.equal(await s.offline.pending('u1'), 0);
+});
+
+test('Einstellung ohne Netz: im Spiegel sofort, später mit Vergleich gesendet', async () => {
+  const s = setup();
+  s.server.set('profile_settings', [{ user_id: 'u1', push: true, suggest_times: true }]);
+  await s.get('profile_settings?select=*&user_id=eq.u1');
+  s.net.up = false;
+  await s.write('PATCH', 'profile_settings?user_id=eq.u1', { suggest_times: false });
+  assert.equal((await s.get('profile_settings?select=suggest_times&user_id=eq.u1'))[0].suggest_times, false);
+  s.net.up = true;
+  await s.offline.flush('u1');
+  assert.equal(await s.offline.pending('u1'), 0);
+  assert.ok(s.calls.some((c) => c.method === 'PATCH' && c.url.includes('profile_settings')));
+});

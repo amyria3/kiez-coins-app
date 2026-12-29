@@ -32,6 +32,8 @@ export type TableConf = {
   answers?: boolean;
   /** Nur solche neuen Zeilen ohne Netz annehmen; die übrigen warten wie bisher auf Netz */
   queueIf?: (row: Row) => boolean;
+  /** Löschen ohne Netz annehmen (Tabellen mit `answers`, z. B. ein Herz zurücknehmen) */
+  deletes?: boolean;
   /** So sieht eine ohne Netz angelegte Zeile aus, bis der Server sie hat (Tabellen mit `answers`) */
   local?: (row: Row, user: string, at: string) => Row;
 };
@@ -83,6 +85,14 @@ export const TABLES: Record<string, TableConf> = {
       ...r,
     }),
   },
+  // Herzen und Kommentare (29.12.2026). „Gelöst!“ unter einem Rätsel prüft der Server, das wartet auf Netz.
+  likes: { key: ['challenge_id', 'user_id'], write: true, answers: true, deletes: true },
+  comment_likes: { key: ['comment_id', 'user_id'], write: true, answers: true, deletes: true },
+  comments: { key: ID, write: true, answers: true, queueIf: (r) => !r.riddle_solved },
+  // Übrige eigene Eingaben (29.12.2026): Einstellungen, Nachricht an den Support, Meldung einer Person
+  profile_settings: { key: ['user_id'], write: true },
+  support_requests: { key: ID, write: true, answers: true },
+  user_reports: { key: ID, write: true, answers: true },
 };
 
 /**
@@ -665,7 +675,8 @@ export class Offline {
       } catch {
         rows = [];
       }
-      if (!plainInsert || !rows.length || !rows.every((r) => conf.queueIf?.(r) ?? true)) return this.deps.fetch(make());
+      const deleting = method === 'DELETE' && !!conf.deletes && !prefer.includes('return=representation');
+      if (!deleting && (!plainInsert || !rows.length || !rows.every((r) => conf.queueIf?.(r) ?? true))) return this.deps.fetch(make());
     }
     if (space.queue.length) await this.flush(user);
     if (!space.queue.length) {
@@ -705,7 +716,11 @@ export class Offline {
     }
     space.queue.push(item);
     await this.saveQueue(user, space);
-    const local = conf.answers ? this.insertIntoAnswers(space, user, table, conf, rows, request) : await localRest(this.db(space, user), make(), table);
+    const local = conf.answers
+      ? method === 'DELETE'
+        ? new Response(null, { status: 204 })
+        : this.insertIntoAnswers(space, user, table, conf, rows, request)
+      : await localRest(this.db(space, user), make(), table);
     if (!conf.answers) this.markDirty(user, table);
     this.deps.emit({ type: 'queued', user, pending: space.queue.length });
     this.scheduleRetry(user);
