@@ -1,0 +1,158 @@
+# Migrationen einspielen (Maria Arkadieff, 2026-12-29: „Ja“ auf „Darf ich sie künftig über GitHub selbst einspielen?
+# Jede läuft vorher in einer Testdatenbank. Bevor etwas Daten löscht oder umbaut, frage ich Dich.“)
+#
+# Ablauf:
+# 1. Offen ist jede Datei in supabase/migrations, die weder in supabase/migrationen-von-hand.txt (vor diesem Workflow
+#    schon live) noch im Buch migrationen.eingespielt der Live-Datenbank steht.
+# 2. scripts/migrationen/einordnen.py ordnet die offenen ein: rein ergänzend, oder löschend/umbauend.
+# 3. Testdatenbank: frische lokale Supabase mit Rollen, Schema und Zeilen von live. Dort laufen die offenen
+#    Migrationen und ihre Tests (supabase/tests/<name>.sql). Scheitert etwas, kommt nichts live.
+# 4. Live, alle offenen in einer Transaktion samt Eintrag ins Buch. Löscht oder baut eine um, wartet der Schritt in
+#    der Umgebung „datenbank-freigabe“, bis Maria in GitHub auf „Approve and deploy“ drückt. Das ist die technische
+#    Sperre; Claude gibt dort nie selbst frei.
+#
+# Läuft bei jedem Push nach main, der supabase/migrations ändert, und von Hand (Run workflow). In Pull Requests nur
+# Schritt 1 bis 3, damit eine Migration vor dem Merge an einer Kopie von live geprüft ist.
+# Braucht das Repository-Secret SUPABASE_DB_URL (Session-Pooler-Adresse mit Passwort, derselbe Wert wie im Doku-Repo).
+# Das Repo ist öffentlich und damit die Protokolle: Fehler kommen knapp (ohne Zeileninhalte), Abfragen nach /dev/null.
+# Ablauf und Regel in der Doku: kiez-coins/technik/Migrationen_einspielen.md
+name: Migrationen einspielen
+
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**", "supabase/migrationen-von-hand.txt"]
+  pull_request:
+    paths: ["supabase/migrations/**", "supabase/migrationen-von-hand.txt"]
+  workflow_dispatch:
+    inputs:
+      nur_pruefen:
+        description: Nur in der Testdatenbank prüfen, nichts live einspielen
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Nie zwei Läufe gleichzeitig an der Datenbank
+concurrency:
+  group: migrationen
+  cancel-in-progress: false
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      offen: ${{ steps.offen.outputs.offen }}
+      umbau: ${{ steps.einordnen.outputs.umbau }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Secret vorhanden?
+        id: secret
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            # Pull Requests aus Forks bekommen keine Secrets; die prüft dieser Workflow nicht
+            if [ "${{ github.event_name }}" = pull_request ] && [ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]; then
+              echo "::notice::Pull Request aus einem Fork, ohne Zugang zur Datenbank. Nicht geprüft."; echo "da=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            echo "::error::Secret SUPABASE_DB_URL fehlt (Settings › Secrets and variables › Actions, Session-Pooler-Adresse aus Supabase)."; exit 1
+          fi
+          echo "da=true" >> "$GITHUB_OUTPUT"
+      - name: Offene Migrationen
+        id: offen
+        if: steps.secret.outputs.da == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          gibt=$(psql "$SUPABASE_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "select to_regclass('migrationen.eingespielt') is not null")
+          : > buch.txt
+          [ "$gibt" = t ] && psql "$SUPABASE_DB_URL" -X -At -F ' ' -v ON_ERROR_STOP=1 -c "select datei, sha256 from migrationen.eingespielt" > buch.txt
+          echo "Im Buch: $(grep -c . buch.txt || true) Dateien"
+          python3 scripts/migrationen/offen.py buch.txt > offen.txt
+          if [ -s offen.txt ]; then echo "Offen:"; cat offen.txt; else echo "Nichts offen."; fi
+          echo "offen=$(tr '\n' ' ' < offen.txt | sed 's/ $//')" >> "$GITHUB_OUTPUT"
+      - name: Einordnen (ergänzend oder löschend/umbauend)
+        id: einordnen
+        if: steps.offen.outputs.offen != ''
+        env:
+          OFFEN: ${{ steps.offen.outputs.offen }}
+        run: |
+          set +e
+          (cd supabase/migrations && python3 ../../scripts/migrationen/einordnen.py $OFFEN) | tee einordnung.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          case $code in
+            0) echo "umbau=false" >> "$GITHUB_OUTPUT" ;;
+            3) echo "umbau=true" >> "$GITHUB_OUTPUT"
+               echo "::warning::Mindestens eine Migration löscht oder baut um. Live erst nach Marias Freigabe (Umgebung datenbank-freigabe)." ;;
+            *) exit 1 ;;
+          esac
+          { echo '### Offene Migrationen'; echo '```'; cat einordnung.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: supabase/setup-cli@b60b5899c73b63a2d2d651b1e90db8d4c9392f51 # v1
+        if: steps.offen.outputs.offen != ''
+        with:
+          # Fest, denn „latest“ fragt die GitHub-API und scheitert an deren Grenze (2026-12-23)
+          version: 3.8.0
+      - name: Testdatenbank aus live bauen
+        if: steps.offen.outputs.offen != ''
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: scripts/migrationen/testdatenbank.sh "$SUPABASE_DB_URL"
+      - name: In der Testdatenbank einspielen und testen
+        if: steps.offen.outputs.offen != ''
+        env:
+          TEST_DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          DURCH: Testlauf
+          OFFEN: ${{ steps.offen.outputs.offen }}
+        run: |
+          scripts/migrationen/einspielen.sh "$TEST_DB" $OFFEN
+          for f in $OFFEN; do
+            t="supabase/tests/${f#*_}"
+            if [ -f "$t" ]; then
+              psql "$TEST_DB" -X -q -v ON_ERROR_STOP=1 -v VERBOSITY=terse -f "$t" > /dev/null
+              echo "Test bestanden: $t"
+            else
+              echo "::notice file=supabase/migrations/$f::Kein Test $t"
+            fi
+          done
+          echo "In der Testdatenbank eingespielt und geprüft: $OFFEN" >> "$GITHUB_STEP_SUMMARY"
+
+  live:
+    needs: pruefen
+    if: >-
+      needs.pruefen.outputs.offen != '' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.nur_pruefen))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Löschendes oder Umbauendes wartet hier auf Marias Freigabe in GitHub
+    environment: ${{ needs.pruefen.outputs.umbau == 'true' && 'datenbank-freigabe' || 'datenbank' }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Live einspielen
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          DURCH: "GitHub ${{ github.workflow }} #${{ github.run_number }} ${{ github.sha }}"
+          OFFEN: ${{ needs.pruefen.outputs.offen }}
+          UMBAU: ${{ needs.pruefen.outputs.umbau }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Noch einmal einordnen: Was hier ankommt, muss zur Umgebung passen
+          set +e; (cd supabase/migrations && python3 ../../scripts/migrationen/einordnen.py $OFFEN) >/dev/null; code=$?; set -e
+          if [ "$code" = 3 ] && [ "$UMBAU" != true ]; then echo "::error::Löschend/umbauend, aber ohne Freigabe-Umgebung"; exit 1; fi
+          [ "$code" = 0 ] || [ "$code" = 3 ] || exit 1
+          # Zweite Sperre: Fehlt der Umgebung die Freigabe-Regel (etwa weil GitHub sie ohne Regel neu angelegt hat),
+          # liefe der Schritt sonst ungefragt. Darum muss eine Freigabe dieses Laufs vorliegen.
+          if [ "$code" = 3 ]; then
+            ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
+              --jq '[.[] | select(.state == "approved" and .user.login == "amyria3") | select(any(.environments[]; .name == "datenbank-freigabe"))] | length')
+            [ "$ok" -ge 1 ] || { echo "::error::Keine Freigabe für datenbank-freigabe in diesem Lauf. Nichts eingespielt."; exit 1; }
+            echo "Freigegeben von: $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" --jq '[.[] | select(.state == "approved") | .user.login] | join(", ")')"
+          fi
+          scripts/migrationen/einspielen.sh "$SUPABASE_DB_URL" $OFFEN
+          echo "Live eingespielt: $OFFEN" >> "$GITHUB_STEP_SUMMARY"
