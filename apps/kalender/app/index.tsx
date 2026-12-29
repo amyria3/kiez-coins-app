@@ -746,7 +746,8 @@ const styles = themed(() =>
     // Offen: unser x (Maria, 2026-12-29: „Dieses Icon zeigen, wenn die linke Leiste zugeklappt ist, sonst x zeigen“),
     // hinter dem Namen („Padding deutlich kleiner“, dann „mehr padding“): 24 Luft bis zum Zeichen, die Tippfläche ragt in die Luft
     closeNear: { marginLeft: CLOSE_AIR - iconEdge('close', CLOSE_SIZE).left },
-    railCreate: { height: DESKTOP_RAIL_ITEM, alignItems: 'center', justifyContent: 'center' },
+    // Auf derselben Mittellinie wie „Neuer Termin“ (52 hoch): halber Unterschied oben
+    railCreate: { marginTop: (size.control - DESKTOP_RAIL_ITEM) / 2, height: DESKTOP_RAIL_ITEM, alignItems: 'center', justifyContent: 'center' },
     // Abstand zum Namen wie unter der Kopfleiste rechts (48, Zeile 2): Knopf und Titel beginnen auf einer Höhe
     asideButton: { alignItems: 'flex-start', marginTop: GRID - space[32] },
     // Tag, Stapel, Habits und Stats so breit wie der Tag in der Routine von KiezCoins (DESKTOP_DAY_WIDTH, Maria
