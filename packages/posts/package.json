@@ -1,0 +1,10 @@
+{
+  "name": "@kiezcoins/posts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Posts für alle KiezCoins-Apps: Post-Karte, Erstellen und Feed (Kalender: eigene Posts, Blatt H). Baut auf @kiezcoins/ui und @kiezcoins/daten auf; Daten der jeweiligen App kommen über Props und Kontext.",
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  }
+}
