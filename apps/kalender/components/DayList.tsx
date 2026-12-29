@@ -319,10 +319,10 @@ const styles = themed(() =>
     wayLabel: { ...text.caption, flex: 1, marginLeft: space[12] },
     wayHook: { width: 12, height: 8, marginTop: 2, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.secondary },
     wayText: { color: color.text.secondary },
-    section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: LINE() },
+    section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: 1, borderBottomColor: LINE() },
     sectionLabel: { ...text.body, color: color.text.primary },
     // Linien so kräftig wie im Raster und in Blatt F (Tinte mit 10 %)
-    rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: LINE() },
+    rowLine: { borderTopWidth: 1, borderTopColor: LINE() },
     dashedLine: { borderStyle: 'dashed', borderTopWidth: 1 },
     pressed: { opacity: 0.6 },
     // „Losfahren“ gehört zum Termin: Ist er geöffnet, liegt die Zeile mit in der hellen Fläche, ohne sich zu überlappen

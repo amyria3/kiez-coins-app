@@ -16,7 +16,7 @@ export function Section({ label, children }: { label: string; children: ReactNod
 
 export const detail = themed(() =>
   StyleSheet.create({
-    section: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, paddingVertical: space[16], gap: space[4] },
+    section: { borderTopWidth: 1, borderTopColor: color.line.hairline, paddingVertical: space[16], gap: space[4] },
     label: { ...text.small, color: color.text.secondary },
     // Werte in Lesegröße wie in Blatt G (15), Namen der Eingeladenen eine Stufe größer
     value: { ...text.body, color: color.text.primary },

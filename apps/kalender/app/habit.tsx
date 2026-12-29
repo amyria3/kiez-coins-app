@@ -159,7 +159,7 @@ const styles = themed(() =>
   StyleSheet.create({
     week: { paddingBottom: space[24] },
     // Abschnitte wie im Entwurf: Linie oben, Beschriftung klein und grau, Inhalt in Zeilengröße
-    section: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, paddingVertical: space[16], gap: space[4] },
+    section: { borderTopWidth: 1, borderTopColor: color.line.hairline, paddingVertical: space[16], gap: space[4] },
     label: { ...text.small, color: color.text.secondary },
     value: { ...text.bodyLarge, color: color.text.primary },
     link: { ...text.body, fontFamily: font.medium, color: color.text.primary, textDecorationLine: 'underline' },
