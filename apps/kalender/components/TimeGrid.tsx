@@ -9,8 +9,8 @@ import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
-import { travelText } from './DayList';
-import { color, font, palette, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { LINE, travelText } from './DayList';
+import { color, font, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /** Verschieben am Desktop rastet auf Viertelstunden ein */
 const SNAP = 15;
@@ -31,7 +31,7 @@ const HOUR = 48;
 /** Unter dieser Breite (Punkte) stehen Uhrzeit und Titel eines Kastens in einem Text */
 const NARROW_BOX = 160;
 /** Rasterlinie: Tinte mit 10 %, wo die Tinte als Hex vorliegt; sonst die Zeilenlinie des Looks */
-const GRID_LINE = () => (/^#[0-9a-f]{6}$/i.test(color.text.primary) ? withAlpha(color.text.primary, 0.1) : color.line.row);
+const GRID_LINE = LINE;
 /** Spalte mit den Stunden links */
 const GUTTER = 28;
 /** Leere Tage schrumpfen (Maria, 2026-12-28) */

@@ -4,15 +4,15 @@ import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { upcomingCalendarEvents, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
-import { DAY_TIMES, dayRows, type DayRow, type DayTimes } from '@kiezcoins/daten/data/dayRows';
+import { DAY_TIMES, dayRows, type DayPlan, type DayRow, type DayTimes } from '@kiezcoins/daten/data/dayRows';
 import { loadDayTimes } from '@kiezcoins/daten/data/dayTimes';
 import { daysFrom, gridOf } from '@kiezcoins/daten/data/gridDays';
 import { answerGroupEntry, deleteGroupEntry, loadBusy, loadGroupEntries, setGroupEntryDone, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
 import type { BusySlot } from '@kiezcoins/daten/data/groupEntryDates';
 import { hideEvent, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
-import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
+import { isoWeekday, isUndated, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { loadTravelTimes } from '@kiezcoins/daten/data/travelTimes';
-import { travelKey, type Travel } from '@kiezcoins/daten/data/travel';
+import { travelKey, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
 import { onlyShown } from '@kiezcoins/daten/data/calendarSources';
 import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
@@ -20,11 +20,11 @@ import { loadHabitDays, loadMonth } from '@kiezcoins/daten/data/habitDays';
 import { monthDays } from '@kiezcoins/daten/data/monthStats';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
 import { endBreakToday, startBreak } from '@kiezcoins/daten/data/habitBreaks';
-import { canSkip, markReminderDone, moveReminder, pausesLeft, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
+import { canSkip, loadDoneTimes, loadSuggestTimes, markReminderDone, moveReminder, pausesLeft, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
-import { STACK_MENU, habitMenu } from '@kiezcoins/ui/lib/actions';
+import { STACK_MENU, SUGGESTION_MENU, habitMenu } from '@kiezcoins/ui/lib/actions';
 import { askStack, askStackName, StackDialogHost } from '@kiezcoins/routine/StackDialog';
 import { stackIdOf } from '@kiezcoins/routine/StackChoice';
 import { createStack, deleteStack, loadStacks, moveToStack, renameStack, type Stack } from '@kiezcoins/daten/data/stacks';
@@ -50,9 +50,26 @@ import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
 import { FeedList, openInKiezCoins } from '../components/FeedList';
+import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/suggestStore';
+import { shownSuggestions } from '../lib/shownSuggestions';
+import { setFormSuggestSource } from '../lib/formSuggest';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
-type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; busy: BusySlot[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes; travel: Map<string, Travel> };
+type Data = {
+  list: Reminder[];
+  events: CalendarEvent[];
+  saved: SavedShowcaseEvent[];
+  group: GroupEntry[];
+  busy: BusySlot[];
+  stacks: Stack[];
+  habitDays: HabitDays;
+  times: DayTimes;
+  travel: Map<string, Travel>;
+  /** Passende Zeiten (Blatt I): was das Gerät merkt und die Haken der letzten 90 Tage */
+  suggest: SuggestStore;
+  suggestOn: boolean;
+  doneTimes: Map<string, string[]>;
+};
 
 const NO_DAYS: HabitDays = { done: new Map(), skipped: new Map() };
 
@@ -143,12 +160,18 @@ function Day({ me }: { me: string }) {
       loadBusy(14).catch(() => []),
       // Fahrzeit vor Terminen (Blatt F); leer, solange die Tabelle fehlt
       loadTravelTimes(),
-    ]).then(async ([list, events, saved, group, stacks, times, busy, travel]) => {
+      loadSuggestStore(),
+      loadSuggestTimes(me),
+    ]).then(async ([list, events, saved, group, stacks, times, busy, travel, suggest, suggestOn]) => {
       const all = list ?? [];
       // Haken und Pausen der letzten 7 Tage für Stats; ein Fehler lässt die Reihen leer statt die Seite
       const week = lastDays(new Date());
-      const habitDays = await loadHabitDays(all.filter(isHabit).map((r) => r.id), week[0], week[week.length - 1]).catch(() => NO_DAYS);
-      setData({ list: all, events, saved, group: group ?? [], busy, stacks: stacks ?? [], habitDays, times, travel });
+      const [habitDays, doneTimes] = await Promise.all([
+        loadHabitDays(all.filter(isHabit).map((r) => r.id), week[0], week[week.length - 1]).catch(() => NO_DAYS),
+        // Wann Du Aufgaben ohne Uhrzeit sonst erledigst (Blatt I); ohne Haken schlägt der Kalender nur Lücken vor
+        suggestOn ? loadDoneTimes(all.filter((r) => !r.atTime).map((r) => r.id)).catch(() => new Map<string, string[]>()) : new Map<string, string[]>(),
+      ]);
+      setData({ list: all, events, saved, group: group ?? [], busy, stacks: stacks ?? [], habitDays, times, travel, suggest, suggestOn, doneTimes });
     });
   }, [me]);
   // Beim Öffnen und nach dem Anlegen neu laden
@@ -162,8 +185,14 @@ function Day({ me }: { me: string }) {
   const day = localDate(now);
   const shown = data ? onlyShown({ list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, busy: data.busy, me, times: data.times }, off) : null;
   const days = daysFrom(localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)), span);
-  const list = shown && span === 1 && !themed ? dayRows(days[0], now, shown) : null;
-  const grid = shown && span > 1 ? gridOf(days, now, shown) : null;
+  const dayPlan = data ? planOf(data) : undefined;
+  // Für den Vorschlag bei „Feste Uhrzeit“ im Formular (Blatt I)
+  setFormSuggestSource(shown && data && dayPlan ? { shown, times: data.times, plan: dayPlan } : null);
+  const list = shown && span === 1 && !themed ? dayRows(days[0], now, { ...shown, plan: dayPlan }) : null;
+  // Für „Warum diese Zeit?“: die Vorschläge, wie sie gerade im Tag stehen
+  shownSuggestions.clear();
+  for (const r of list?.rows ?? []) if (r.suggestion) shownSuggestions.set(r.key, r);
+  const grid = shown && span > 1 ? gridOf(days, now, shown, dayPlan) : null;
   const week = lastDays(now);
   const choose = (v: CalendarView) => {
     setView(v);
@@ -234,7 +263,33 @@ function Day({ me }: { me: string }) {
     landing.current = null;
     if (phase === 'end' && at) plan(r, at);
   };
+  // Passende Zeiten (Blatt I): einschieben, andere Zeit, heute nicht, warum. Gemerkt wird auf dem Gerät, nur für heute.
+  const remember = (change: (s: SuggestStore) => SuggestStore) => () =>
+    void changeSuggestStore(change).then((next) => (next ? load() : Alert.alert(t('Hat nicht geklappt'), t('Das Gerät konnte es nicht speichern. Der Vorschlag steht noch da.'))));
+  const suggestionMenuOf = (row: DayRow): ActionItem[] => {
+    const time = row.time ?? '';
+    return resolveActions(
+      SUGGESTION_MENU,
+      {
+        insertAt: remember((s) => ({ ...s, placed: { ...s.placed, [row.key]: time } })),
+        // Aufgabe ohne Tag: „Aufgabe einplanen“ wie am Stapel; Habits und anderes öffnen ihr Formular
+        otherTime: () => {
+          const r = data?.list.find((x) => x.id === row.id);
+          return r && isUndated(r) && !desktop ? router.push(`/neu?id=${row.id}&einplanen=1`) : open(row);
+        },
+        notToday: remember((s) => ({ ...s, notToday: [...new Set([...s.notToday, row.key])] })),
+        whyTime: () => router.push(`/warum?key=${encodeURIComponent(row.key)}`),
+      },
+      { time },
+    );
+  };
   const menuOf = (row: DayRow): ActionItem[] => {
+    if (row.suggestion) return suggestionMenuOf(row);
+    // Eingeschoben: wieder zurück unter „Ohne Uhrzeit“ bzw. zum Vorschlag
+    const unplace = data?.suggest.placed[row.key] ? resolveActions(['uninsert'], { uninsert: remember((s) => ({ ...s, placed: Object.fromEntries(Object.entries(s.placed).filter(([k]) => k !== row.key)) })) }) : [];
+    return [...unplace, ...menuOfEntry(row)];
+  };
+  const menuOfEntry = (row: DayRow): ActionItem[] => {
     const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
     const entry = row.source === 'group' ? data?.group.find((x) => x.id === row.id) : undefined;
     const event = row.source === 'event' ? data?.events.find((x) => x.id === row.id) : undefined;
@@ -613,3 +668,21 @@ const styles = themed(() =>
     bottomInner: { width: '100%', maxWidth: LIST_WIDTH },
   }),
 );
+
+/**
+ * Passende Zeiten für den Tag (Blatt I): der Schalter, heute Eingeschobenes und Abgelehntes, Einträge ohne Vorschläge,
+ * die Haken ab „Gelerntes löschen“ und die Fahrzeit vor Terminen.
+ */
+function planOf(data: Data): DayPlan {
+  const s = data.suggest;
+  const since = s.learnedFrom;
+  const history = since ? new Map([...data.doneTimes].map(([id, all]) => [id, all.filter((at) => localDate(new Date(at)) >= since)])) : data.doneTimes;
+  const never = new Set(data.list.filter((r) => r.noSuggest).map((r) => `r:${r.id}`));
+  return {
+    on: data.suggestOn,
+    history,
+    placed: s.placed,
+    skip: new Set([...s.notToday, ...never]),
+    travel: (row) => travelOf(row, data.travel)?.minutes,
+  };
+}

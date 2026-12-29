@@ -9,12 +9,13 @@ import { Chip, ChipGroup, SwitchRow, TextField } from '@kiezcoins/ui/components/
 import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
 import { ReminderExtrasFields, type Extras } from './ReminderExtras';
 import { TravelFields, useTravel } from './TravelFields';
+import { NoteField } from './NoteField';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';
 import { RemindChoice } from './RemindChoice';
 import { DaytimeField, DurationField, NO_PLAN } from './PlanFields';
 import { useAccount } from '@kiezcoins/daten/lib/account';
 import { WEEKDAYS, weekdayShort } from '@kiezcoins/daten/data/weekdays';
-import { addDays, type ReminderPlan, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '@kiezcoins/daten/data/reminders';
+import { addDays, type Daytime, type ReminderPlan, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '@kiezcoins/daten/data/reminders';
 import { loadStacks, type Stack } from '@kiezcoins/daten/data/stacks';
 import { useDayAgendaText } from './dayAgendaText';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
@@ -38,6 +39,10 @@ const LAST_CALENDAR = 'kalender.zuletzt';
  * der gespeicherte Stand; die Meldung am Feld sagt, was fehlt. Wer die Seite verlässt, dem speichert sie den Rest.
  * Anlegen behält den Knopf „Speichern“.
  */
+/** Vorschlag für „Feste Uhrzeit“: `habit`, wenn er aus Deinen Haken kommt, sonst aus einer freien Zeit */
+export type SuggestedTime = { time: string; habit: boolean };
+export type SuggestTime = (q: { day: string; id?: string; minutes?: number; daytimes: Daytime[] }) => SuggestedTime | null;
+
 export function ReminderForm({
   editId,
   groupEditId,
@@ -45,6 +50,7 @@ export function ReminderForm({
   day: tag,
   stack: stackParam,
   withTravel = false,
+  suggestTime,
   onSaved,
   shell,
   autoFocus = true,
@@ -63,6 +69,11 @@ export function ReminderForm({
   stack?: string;
   /** Fahrzeit (Blatt G): nur im Kalender, der sie zeigt; KiezCoins zeigt sie (noch) nicht */
   withTravel?: boolean;
+  /**
+   * Kalender (Blatt I): Uhrzeit mit den drei Wahlen „Im Laufe des Tages / Feste Uhrzeit / Bis … Uhr“. Bei „Feste
+   * Uhrzeit“ schlägt der Kalender eine Uhrzeit vor, aus Deinen Haken und den freien Zeiten des Tages.
+   */
+  suggestTime?: SuggestTime;
   onSaved: () => void;
   /** „Ich will …“ beim Öffnen im Fokus. Die Spalte am Desktop setzt ihn selbst, wenn das Formular angekommen ist. */
   autoFocus?: boolean;
@@ -90,6 +101,8 @@ export function ReminderForm({
   // Termin an einem Tag: Pflicht oder optional (Daria, 2026-11-10)
   const [required, setRequired] = useState(true);
   const [until, setUntil] = useState('');
+  // Vorgeschlagene Uhrzeit (Blatt I): Der Hinweis steht, bis Du sie änderst
+  const [suggested, setSuggested] = useState<SuggestedTime | null>(null);
   // Mitteilung vorher (Maria, 2026-12-21): `null` folgt dem Standard der Art (1 Stunde vor „um“, 3 Stunden vor „bis“)
   const [remind, setRemind] = useState<number | null>(null);
   const { push, groups: allGroups, userId: currentUserId, users } = useAccount();
@@ -444,6 +457,19 @@ export function ReminderForm({
     setDays((all) => (all.includes(d) ? all.filter((x) => x !== d) : [...all, d]));
     requestSave('days');
   };
+  // „Feste Uhrzeit“ (Blatt I): Ist noch keine Uhrzeit eingetragen, schlägt der Kalender eine vor. Nur einmalig mit Tag:
+  // An festen Tagen ist jeder Tag anders belegt.
+  const chooseTimeKind = (k: TimeKind) => {
+    if (k === 'at' && !from.trim() && suggestTime && onDate) {
+      const s = suggestTime({ day: onDate, id: editId, minutes: plan.durationMax ?? plan.durationMin ?? undefined, daytimes: plan.daytimes });
+      if (s) {
+        setFrom(s.time);
+        setSuggested(s);
+        requestSave('from');
+      }
+    }
+    choose('time', setTimeKind)(k);
+  };
   const chooseMode = choose('mode', setMode);
   const chooseDay = choose('day', setDay);
   // Stapel: Ein neuer Name speichert erst beim Verlassen seines Felds (StackChoice), eine Wahl sofort
@@ -528,19 +554,39 @@ export function ReminderForm({
           {/* Irgendwann: ohne Uhrzeit und ohne Verbindlichkeit, es gibt keinen Zeitpunkt, an dem sie fällig wäre */}
           {someday ? null : (
             <>
-              <TimeChoice
-                kind={timeKind}
-                onKind={choose('time', setTimeKind)}
-                from={from}
-                onFrom={setFrom}
-                until={until}
-                onUntil={setUntil}
-                fromNudge={fromField}
-                untilNudge={untilField}
-                withDate
-                fromLive={live ? autosave('from') : undefined}
-                untilLive={live ? autosave('until') : undefined}
-              />
+              {suggestTime ? (
+                <FieldGroup label="Uhrzeit" saveState={saves.mark('time')}>
+                  <TimeChoice
+                    kind={timeKind}
+                    onKind={chooseTimeKind}
+                    from={from}
+                    onFrom={setFrom}
+                    until={until}
+                    onUntil={setUntil}
+                    fromNudge={fromField}
+                    untilNudge={untilField}
+                    withDate
+                    fromLive={live ? autosave('from') : undefined}
+                    untilLive={live ? autosave('until') : undefined}
+                    dayWording
+                    fromHint={suggested && suggested.time === from ? (suggested.habit ? t('Vorgeschlagen: Um diese Zeit hakst Du sie meist ab.') : t('Vorgeschlagen: Da hast Du frei.')) : undefined}
+                  />
+                </FieldGroup>
+              ) : (
+                <TimeChoice
+                  kind={timeKind}
+                  onKind={choose('time', setTimeKind)}
+                  from={from}
+                  onFrom={setFrom}
+                  until={until}
+                  onUntil={setUntil}
+                  fromNudge={fromField}
+                  untilNudge={untilField}
+                  withDate
+                  fromLive={live ? autosave('from') : undefined}
+                  untilLive={live ? autosave('until') : undefined}
+                />
+              )}
               {travelShown ? (
                 <TravelFields travel={travel} id={live ? editId : undefined} hasPlace={!!extras.place.trim()} track={(key, work) => void saves.track(key, work)} mark={saves.mark} />
               ) : null}
@@ -622,6 +668,7 @@ export function ReminderForm({
               untilNudge={untilField}
               fromLive={live ? autosave('from') : undefined}
               untilLive={live ? autosave('until') : undefined}
+              dayWording={!!suggestTime}
             />
           </FieldGroup>
           {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
@@ -640,6 +687,9 @@ export function ReminderForm({
           </ChipGroup>
         </FieldGroup>
       ) : null}
+      {/* Eigene Notiz am Eintrag eines gemeinsamen Kalenders (Blatt G „Nur für Dich“): Die Beschreibung sehen alle in
+          der Gruppe, die Notiz nur Du. Nur im Kalender und nur beim Bearbeiten, wenn es den Eintrag schon gibt. */}
+      {withTravel && groupEditId && live ? <NoteField kind="group" id={groupEditId} label="Notiz (nur für Dich)" /> : null}
       {missing ? <Notice variant="warning" message="Diese Erinnerung gibt es nicht mehr." /> : null}
       {/* Wer sieht es? „FAQ muss den Code spiegeln“: Im gemeinsamen Kalender sehen es alle in der Gruppe */}
       {groupOf ? (

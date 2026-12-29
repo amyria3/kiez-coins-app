@@ -63,6 +63,8 @@ export type Reminder = {
   remindBefore?: number;
   /** Darf auch vor dem Tagesbeginn oder nach dem Feierabend eingeschoben werden (Blatt M, Migration 20261229000500) */
   fitsEarly?: boolean;
+  /** Keine passenden Zeiten vorschlagen („Für dieses Habit keine Vorschläge“, Blatt I); fehlt = Vorschläge an */
+  noSuggest?: boolean;
   fitsLate?: boolean;
   /** Geschätzte Dauer in Minuten, fest oder als Spanne bis `durationMax` (Blatt I, Migration 20261229000600) */
   durationMin?: number;
@@ -123,6 +125,7 @@ type Row = {
   stack_id?: string | null;
   remind_before?: number | null;
   fits_early?: boolean | null;
+  suggest?: boolean | null;
   fits_late?: boolean | null;
   duration_min?: number | null;
   duration_max?: number | null;
@@ -207,6 +210,7 @@ export async function loadReminders(): Promise<Reminder[] | null> {
       stackId: r.stack_id ?? undefined,
       remindBefore: r.remind_before ?? undefined,
       fitsEarly: r.fits_early || undefined,
+      noSuggest: r.suggest === false || undefined,
       fitsLate: r.fits_late || undefined,
       durationMin: r.duration_min ?? undefined,
       durationMax: r.duration_min && r.duration_max ? r.duration_max : undefined,
@@ -832,5 +836,39 @@ export async function saveFits(id: string, fits: { early?: boolean; late?: boole
  */
 export async function moveReminder(id: string, onDate: string, atTime: string, untilTime: string | null): Promise<boolean> {
   const { error } = await supabase.from('reminders').update({ on_date: onDate, at_time: atTime, until_time: untilTime }).eq('id', id);
+  return !error;
+}
+
+/**
+ * Haken der letzten `days` Tage je Erinnerung, für passende Zeiten (Blatt I). Nur Zeitpunkte, keine Titel; gezählt
+ * wird auf dem Gerät. Ein Fehler gibt eine leere Liste: Dann schlägt der Kalender nur freie Lücken vor.
+ */
+export async function loadDoneTimes(ids: string[], days = 90, now = new Date()): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (!ids.length) return out;
+  const since = new Date(now.getTime() - days * 86_400_000).toISOString();
+  const { data, error } = await supabase.from('reminder_done').select('reminder_id, done_at').in('reminder_id', ids).gte('done_at', since).limit(5000);
+  if (error || !data) return out;
+  for (const d of data as { reminder_id: string; done_at: string }[]) out.set(d.reminder_id, [...(out.get(d.reminder_id) ?? []), d.done_at]);
+  return out;
+}
+
+/** Vorschläge für eine Erinnerung ein- oder ausschalten (Blatt I, Migration 20261229002000_kalender_entwuerfe) */
+export async function saveSuggest(id: string, on: boolean): Promise<boolean> {
+  const { error } = await supabase.from('reminders').update({ suggest: on }).eq('id', id);
+  return !error;
+}
+
+/**
+ * Schalter „Passende Zeiten vorschlagen“ des Kontos (Blatt I), in `profile_settings.suggest_times`. Ohne Zeile, ohne
+ * Spalte oder ohne Netz an: Kein Schalter ist von sich aus aus.
+ */
+export async function loadSuggestTimes(userId: string): Promise<boolean> {
+  const { data, error } = await supabase.from('profile_settings').select('suggest_times').eq('user_id', userId).maybeSingle();
+  if (error || !data) return true;
+  return (data as { suggest_times?: boolean | null }).suggest_times !== false;
+}
+export async function saveSuggestTimes(userId: string, on: boolean): Promise<boolean> {
+  const { error } = await supabase.from('profile_settings').update({ suggest_times: on }).eq('user_id', userId);
   return !error;
 }

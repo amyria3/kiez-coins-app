@@ -5,7 +5,7 @@
 # 1. Offen ist jede Datei in supabase/migrations, die weder in supabase/migrationen-von-hand.txt (vor diesem Workflow
 #    schon live) noch im Buch migrationen.eingespielt der Live-Datenbank steht.
 # 2. scripts/migrationen/einordnen.py ordnet die offenen ein: rein ergänzend, oder löschend/umbauend.
-# 3. Testdatenbank: frische lokale Supabase mit Rollen, Schema und Zeilen von live. Dort laufen die offenen
+# 3. Testdatenbank: frische lokale Supabase mit Rollen und Schema von live, ohne Zeilen. Dort laufen die offenen
 #    Migrationen und ihre Tests (supabase/tests/<name>.sql). Scheitert etwas, kommt nichts live.
 # 4. Live, alle offenen in einer Transaktion samt Eintrag ins Buch, nur von main. Löscht oder baut eine um, spielt
 #    der Workflow gar nichts live ein und wird rot (technische Sperre, Koordinator 2026-12-29). Solche Dateien spielt

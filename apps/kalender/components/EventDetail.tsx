@@ -11,6 +11,7 @@ import { LinkedText } from '@kiezcoins/ui/components/Content';
 import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { Text } from '@kiezcoins/ui/components/T';
 import { TravelFields, useTravel } from '@kiezcoins/routine/TravelFields';
+import { NoteField } from '@kiezcoins/routine/NoteField';
 import { openInMaps, openLink, shortLinkText } from '@kiezcoins/ui/lib/places';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
@@ -104,13 +105,15 @@ export function EventDetail({ e, myEmail, compact }: { e: CalendarEvent; travel?
           )}
         </Section>
       ) : null}
+      <Text style={styles.own}>Nur für Dich</Text>
       {start ? <OwnTravel e={e} start={start} /> : null}
+      <NoteField kind="calendar" id={e.id} />
     </View>
   );
 }
 
 /**
- * „Nur für Dich“ (Blatt G): wie Du hinkommst und wann Du losmusst, auch an Terminen aus Google. Gespeichert in
+ * Unter „Nur für Dich“ (Blatt G): wie Du hinkommst und wann Du losmusst, auch an Terminen aus Google. Gespeichert in
  * `travel_times` mit Art `calendar`, sofort beim Wählen; nur Du siehst es.
  */
 function OwnTravel({ e, start }: { e: CalendarEvent; start: string }) {
@@ -119,7 +122,6 @@ function OwnTravel({ e, start }: { e: CalendarEvent; start: string }) {
   const v = travel.value;
   return (
     <>
-      <Text style={styles.own}>Nur für Dich</Text>
       <View style={styles.travel}>
         <TravelFields travel={travel} id={e.id} hasPlace={!!e.location} track={(key, work) => void saves.track(key, work)} mark={saves.mark} label="Wie kommst Du hin?" />
       </View>
