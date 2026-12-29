@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { retryPendingNow, useOfflinePending, useOfflineSynced } from '@kiezcoins/daten/lib/offline';
 import { PendingHint } from '@kiezcoins/ui/components/PendingHint';
-import { Alert, Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import { phXml } from '@kiezcoins/ui/components/icons/phosphor';
 import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -425,7 +427,7 @@ function Day({ me }: { me: string }) {
             {/* Name auf der Mittellinie der Kopfleiste rechts, „Neuer Termin“ auf der Höhe des Titels: eine Oberkante */}
             <View style={[styles.brandRow, barHeight ? { height: barHeight } : null]}>
               {rail ? (
-                <IconButton style={styles.toggleStart} icon="burger" iconSize={TOGGLE_ICON} accessibilityLabel={t('Deine Kalender ausfahren')} onPress={() => setRailed(false)} />
+                <SideToggle style={styles.toggleStart} label="Deine Kalender ausfahren" onPress={() => setRailed(false)} />
               ) : (
                 <>
                   <Text noTranslate style={styles.brand}>
@@ -434,14 +436,15 @@ function Day({ me }: { me: string }) {
                     </Text>{' '}
                     Calendar
                   </Text>
-                  <IconButton style={styles.toggleEnd} icon="burger" iconSize={TOGGLE_ICON} accessibilityLabel={t('Deine Kalender einfahren')} onPress={() => setRailed(true)} />
+                  <SideToggle style={styles.toggleEnd} label="Deine Kalender einfahren" onPress={() => setRailed(true)} />
                 </>
               )}
             </View>
             <View style={styles.asideButton}>
               {rail ? <RailCreate label={newLabel} onPress={create} /> : <Button label={newLabel} icon="plus" onPress={create} />}
             </View>
-            <CalendarSources me={me} compact rail={rail} onChange={load} />
+            {/* Eingefahren nur Menü-Icon und Plus (Maria, 2026-12-29: „hier nichts zeigen außer dem Plus“) */}
+            {rail ? null : <CalendarSources me={me} compact onChange={load} />}
           </ScrollView>
         </View>
       ) : null}
@@ -673,8 +676,19 @@ const MAIN_PAD = COLUMN_AIR + PAGE_GUTTER_DESK;
 /** Kopfleiste ohne Kürzen: Pfeile, „Heute“, Switch und Profilkreis (gemessen 29.12.2026) */
 const BAR_WIDTH = 648;
 const STACK_FROM = ASIDE_WIDTH + 2 * MAIN_PAD + BAR_WIDTH + STACK_ASIDE_WIDTH;
-/** Größe des Menü-Icons zum Ein- und Ausfahren: so hoch wie die Pfeile der Kopfleiste rechts */
-const TOGGLE_ICON = 20;
+/**
+ * Zeichen zum Ein- und Ausfahren: Fenster mit Leiste (Phosphor `sidebar-simple`, dünne Linie, wenig Rand), statt des
+ * Menü-Icons (Maria, 2026-12-29: „Padding kleiner, also anderes Zeichen“). Entwurf: vor dem Merge als Icon nach dem
+ * Icon-Regelwerk aufnehmen.
+ */
+const TOGGLE_ICON = 22;
+function SideToggle({ label, onPress, style }: { label: string; onPress: () => void; style: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={t(label)} hitSlop={4} onPress={onPress} style={({ pressed }) => [styles.sideToggle, style, pressed && { opacity: 0.6 }]}>
+      <SvgXml xml={phXml('sidebar-simple', color.text.primary)} width={TOGGLE_ICON} height={TOGGLE_ICON} />
+    </Pressable>
+  );
+}
 /**
  * Knopf in der eingefahrenen Leiste: glatte Looks rund (so breit wie hoch), Kiez-Look in der kürzesten handgezeichneten
  * Form, deren Enden sich noch nicht berühren. Links und rechts derselbe Rand wie in der offenen Leiste.
@@ -738,8 +752,10 @@ const styles = themed(() =>
     brandStrong: { fontFamily: font.semiBold },
     brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     // Zeichen an der Kante von Name und Zeichen, die Tippfläche ragt in den Rand (wie der erste Pfeil rechts)
-    toggleStart: { marginLeft: -(size.touchTarget - 24) / 2 },
-    toggleEnd: { marginRight: -(size.touchTarget - 24) / 2 },
+    sideToggle: { width: size.touchTarget, height: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
+    // Das Zeichen (bis auf 1 Punkt am Rand seiner Fläche) an der Kante von Name und Knopf, die Tippfläche ragt in den Rand
+    toggleStart: { marginLeft: -(size.touchTarget - TOGGLE_ICON) / 2 - 1 },
+    toggleEnd: { marginRight: -(size.touchTarget - TOGGLE_ICON) / 2 - 1 },
     railCreate: { height: size.control, alignItems: 'center', justifyContent: 'center' },
     // Abstand zum Namen wie unter der Kopfleiste rechts (48, Zeile 2): Knopf und Titel beginnen auf einer Höhe
     asideButton: { alignItems: 'flex-start', marginTop: GRID - space[32] },
