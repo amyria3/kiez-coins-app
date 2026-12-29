@@ -37,6 +37,16 @@ describe('Raster für 3 Tage (Blatt F, 2026-12-28)', () => {
     assert.deepEqual(mo.deadlines.map((d) => [d.row.id, d.at]), [['steuer', 18 * 60]]);
     assert.equal(mo.items.some((i) => i.row.id === 'steuer'), false);
   });
+  it('Frist allein geht über die ganze Spalte', () => {
+    assert.deepEqual(mo.deadlines.map((d) => [d.lane, d.lanes]), [[0, 1]]);
+  });
+  it('Frist und Termin zur selben Zeit stehen nebeneinander, die Frist links (Daria, 2026-12-29)', () => {
+    const klavier = rem({ id: 'klavier', want: 'Klavier üben', onDate: '2026-12-28', atTime: '18:00' });
+    const [day] = gridOf(['2026-12-28'], NOW, { list: [...list, klavier], events }).days;
+    assert.deepEqual(day.deadlines.map((d) => [d.row.id, d.lane, d.lanes]), [['steuer', 0, 2]]);
+    const k = day.items.find((i) => i.row.id === 'klavier')!;
+    assert.deepEqual([k.lane, k.lanes], [1, 2]);
+  });
   it('ohne Uhrzeit heute in die erste freie halbe Stunde nach jetzt, eingeschoben', () => {
     const milch = mo.items.find((i) => i.row.id === 'milch')!;
     assert.equal(milch.start, 10 * 60 + 45);
