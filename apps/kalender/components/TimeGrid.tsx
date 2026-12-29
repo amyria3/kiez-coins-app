@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { PanResponder, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import type { DayRow } from '@kiezcoins/daten/data/dayRows';
@@ -28,6 +28,8 @@ const clockOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:$
 
 /** Höhe einer Stunde */
 const HOUR = 48;
+/** Unter dieser Breite (Punkte) stehen Uhrzeit und Titel eines Kastens in einem Text */
+const NARROW_BOX = 160;
 /** Spalte mit den Stunden links */
 const GUTTER = 28;
 /** Leere Tage schrumpfen (Maria, 2026-12-28) */
@@ -47,6 +49,8 @@ export function TimeGrid({
   onOpen,
   onMove,
   travel,
+  dropAtRef,
+  preview,
 }: {
   grid: Grid;
   today: string;
@@ -57,6 +61,13 @@ export function TimeGrid({
   onMove?: (row: DayRow, to: MoveTarget) => void;
   /** Fahrzeiten je Eintrag: gestrichelter Pfeil „18 Min.“ über dem Termin (Blatt F) */
   travel?: ReadonlyMap<string, Travel>;
+  /**
+   * Für Aufgaben, die aus dem Stapel daneben hereingezogen werden (Desktop): Das Raster legt hier ab, welcher Tag und
+   * welche Uhrzeit unter einem Punkt im Fenster liegen, `null` außerhalb der Spalten.
+   */
+  /** Eine hereingezogene Aufgabe, solange sie über dem Raster schwebt: rastet in der Spalte des Zieltags ein */
+  preview?: { day: string; minute: number; length: number; title: string } | null;
+  dropAtRef?: MutableRefObject<((x: number, y: number) => MoveTarget | null) | null>;
 }) {
   // Lage der Tagesspalten, damit Ziehen nach links und rechts den Tag wechselt
   const columns = useRef<Record<string, { x: number; width: number }>>({});
@@ -71,6 +82,24 @@ export function TimeGrid({
       })?.day ?? fromDay
     );
   };
+  // Spalten im Fenster (nur Web): Wo eine hereingezogene Aufgabe landet, auf 15 Minuten gerundet
+  const columnEls = useRef<Record<string, unknown>>({});
+  useEffect(() => {
+    if (!dropAtRef) return;
+    dropAtRef.current = (x, y) => {
+      for (const d of grid.days) {
+        const el = columnEls.current[d.day] as { getBoundingClientRect?: () => DOMRect } | undefined;
+        const box = el?.getBoundingClientRect?.();
+        if (!box || x < box.left || x >= box.right || y < box.top || y >= box.bottom) continue;
+        const minute = grid.firstHour * 60 + Math.round((((y - box.top) / HOUR) * 60) / SNAP) * SNAP;
+        return { day: d.day, minute: Math.min(Math.max(minute, grid.firstHour * 60), grid.lastHour * 60 - SNAP) };
+      }
+      return null;
+    };
+    return () => {
+      dropAtRef.current = null;
+    };
+  }, [dropAtRef, grid]);
   // Die Spalte mit dem gezogenen Eintrag liegt oben, sonst verschwände er hinter den Spalten rechts daneben
   const [lifted, setLifted] = useState<string | null>(null);
   const drag = Platform.OS === 'web' && wide && !compact && onMove ? { dayAt, onMove, lift: setLifted } : undefined;
@@ -124,6 +153,9 @@ export function TimeGrid({
         {grid.days.map((d, n) => (
           <View
             key={d.day}
+            ref={(el: unknown) => {
+              columnEls.current[d.day] = el;
+            }}
             style={[styles.column, widthOf(d, wide), n > 0 && styles.columnLine, lifted === d.day && styles.lifted]}
             onLayout={(e: LayoutChangeEvent) => {
               columns.current[d.day] = {
@@ -132,6 +164,17 @@ export function TimeGrid({
               };
             }}
           >
+            {preview && preview.day === d.day ? (
+              <View pointerEvents="none" style={[styles.place, styles.previewPlace, { top: top(preview.minute) + 1, minHeight: Math.max((preview.length / 60) * HOUR - 2, 20) }]}>
+                {/* Wächst nach unten, bis der ganze Titel zu lesen ist: Beim Ziehen zählt, was man ablegt */}
+                <View style={[styles.box, styles.boxNarrow, styles.dashed, styles.preview]}>
+                  <Text noTranslate style={[styles.titleShort, HYPHENATE]}>
+                    <Text noTranslate style={styles.meta}>{`${clockOf(preview.minute)}\n`}</Text>
+                    {capitalize(preview.title)}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
             {/* Andere haben keine Zeit (Blatt F): blasse Fläche hinter den Einträgen, Name oben in der Fläche */}
             {d.busy.map((b) => (
               <View
@@ -246,6 +289,9 @@ function Box({
 }) {
   const { row } = item;
   const [hover, setHover] = useState(false);
+  // Schmale Spalte (Woche neben dem Stapel): Uhrzeit und Titel laufen als ein Text über alle Zeilen des Kastens, statt
+  // dass die Uhrzeit eine eigene Zeile belegt und der Titel nach einer Zeile abbricht (Blatt F, Woche)
+  const [narrow, setNarrow] = useState(false);
   const [shift, setShift] = useState<{ dx: number; dy: number; minutes: number } | null>(null);
   const snapped = (dy: number) => Math.round(((dy / HOUR) * 60) / SNAP) * SNAP;
   const pan = useMemo(
@@ -282,10 +328,16 @@ function Box({
   const width = `${100 / item.lanes}%` as const;
   const short = height < 44;
   const lines = Math.max(1, Math.floor((height - 8) / (compact ? 15 : 19)) - (compact ? 0 : 1));
+  const narrowLines = Math.max(1, Math.floor((height - 8) / 17));
   return (
     // Außen Lage und Ziehen, innen Antippen: Pressable übernimmt sonst die Berührung, und Ziehen käme nie an
     <View
       {...(pan?.panHandlers ?? {})}
+      onLayout={compact ? undefined : (e: LayoutChangeEvent) => setNarrow(e.nativeEvent.layout.width < NARROW_BOX)}
+      // Gekürzter Titel: Im Browser steht er beim Darüberfahren ganz da, geöffnet ohnehin
+      ref={(el: unknown) => {
+        if (Platform.OS === 'web' && el) (el as { title: string }).title = [row.time, capitalize(row.title)].filter(Boolean).join(' ');
+      }}
       style={[
         styles.place,
         {
@@ -308,6 +360,7 @@ function Box({
           styles.box,
           compact && styles.boxCompact,
           short && !compact && styles.boxShort,
+          narrow && styles.boxNarrow,
           dashed && styles.dashed,
           row.inserted && styles.inserted,
           row.source === 'saved' && styles.saved,
@@ -327,10 +380,20 @@ function Box({
           <Text noTranslate numberOfLines={lines} style={[styles.titleCompact, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
             {capitalize(row.title)}
           </Text>
+        ) : narrow && !short ? (
+          // Vorschlag in der schmalen Spalte: Fragezeichen hinter dem Titel statt im Kreis daneben (Blatt F, Woche)
+          <Text noTranslate numberOfLines={narrowLines} style={[styles.titleShort, HYPHENATE, quiet && styles.quiet]}>
+            {/* Nur zwei Zeilen Platz: Der Titel bekommt beide, die Uhrzeit steht links am Raster */}
+            {narrowLines >= 3 ? <Text noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}  `}</Text> : null}
+            <Text noTranslate style={row.cancelled && styles.struck}>
+              {capitalize(row.title)}
+            </Text>
+            {row.inserted ? <Text style={styles.suggestInline}>?</Text> : null}
+          </Text>
         ) : short ? (
           // Zu niedrig für zwei Zeilen: Zeit und Titel in einer
           <Text noTranslate numberOfLines={1} style={[styles.titleShort, quiet && styles.quiet]}>
-            <Text noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}  `}</Text>
+            {narrow ? null : <Text noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}  `}</Text>}
             <Text noTranslate style={row.cancelled && styles.struck}>
               {capitalize(row.title)}
             </Text>
@@ -433,6 +496,8 @@ const styles = themed(() =>
     },
     lifted: { zIndex: 5 },
     place: { position: 'absolute', paddingHorizontal: 2 },
+    previewPlace: { left: 0, right: 0, zIndex: 6 },
+    preview: { boxShadow: '0 6px 16px rgba(0,0,0,0.12)' } as object,
     box: {
       flex: 1,
       paddingHorizontal: space[8],
@@ -446,6 +511,7 @@ const styles = themed(() =>
     // Halbe Stunde ist 24 hoch: ohne Innenrand oben und unten und mit der Zeilenhöhe von `small` (17) passt eine Zeile
     // samt Unterlängen hinein. Vorher schnitt der Rahmen g, j und p ab (Maria, 2026-12-29).
     boxShort: { paddingVertical: 0, justifyContent: 'center' },
+    boxNarrow: { paddingHorizontal: 6 },
     boxCompact: { paddingHorizontal: 3, paddingVertical: 2, borderRadius: 4 },
     dashed: { borderStyle: 'dashed' },
     inserted: { borderColor: color.text.secondary },
@@ -457,6 +523,7 @@ const styles = themed(() =>
     grabbing: { cursor: 'grabbing' } as object,
     grip: { position: 'absolute', top: 5, right: 6 },
     meta: { ...text.meta, color: color.text.primary, flexShrink: 1 },
+    suggestInline: { color: color.text.secondary },
     metaSuggested: { paddingRight: 22, color: color.text.secondary },
     suggestMark: {
       position: 'absolute',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,8 +41,9 @@ import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
 import { EntryAside, type OpenEntry } from '../components/EntryAside';
+import { StackAside } from '../components/StackAside';
 import { HabitList, HabitStats, MonthStats } from '../components/HabitViews';
-import { StackList } from '../components/StackList';
+import { StackList, type TaskDrag } from '../components/StackList';
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
@@ -193,6 +194,29 @@ function Day({ me }: { me: string }) {
     const until = length && length > 0 ? hhmm(Math.min(24 * 60 - 1, to.minute + length)) : null;
     void moveReminder(row.id, to.day, hhmm(to.minute), until).then(saved('Der Eintrag ist nicht verschoben.'));
   };
+  // Stapel neben 3 Tagen und Woche (Desktop): Aufgabe ins Raster ziehen plant sie ein. Eingeplant bleibt sie eine
+  // Aufgabe auf ihrem Stapel, mit „von … bis“ (Zeichen ○) so lang wie ihre geschätzte Dauer, sonst eine Stunde.
+  const [stackShown, setStackShown] = useState(true);
+  const dropAtRef = useRef<((x: number, y: number) => MoveTarget | null) | null>(null);
+  const [dragging, setDragging] = useState<{ title: string; length: number; x: number; y: number; at: MoveTarget | null } | null>(null);
+  const lengthOf = (r: Reminder) => r.durationMax ?? r.durationMin ?? 60;
+  const plan = (r: Reminder, to: MoveTarget) => {
+    const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const end = Math.min(24 * 60 - 1, to.minute + lengthOf(r));
+    void moveReminder(r.id, to.day, hhmm(to.minute), hhmm(end)).then(saved('Die Aufgabe ist nicht eingeplant.'));
+  };
+  const landing = useRef<MoveTarget | null>(null);
+  const dragTask: TaskDrag = (r, p, phase) => {
+    // Beim Loslassen zählt die Stelle, die der Kasten zuletzt angezeigt hat
+    if (phase === 'move') {
+      landing.current = dropAtRef.current?.(p.x, p.y) ?? null;
+      return setDragging({ title: r.want, length: lengthOf(r), x: p.x, y: p.y, at: landing.current });
+    }
+    setDragging(null);
+    const at = landing.current;
+    landing.current = null;
+    if (phase === 'end' && at) plan(r, at);
+  };
   const menuOf = (row: DayRow): ActionItem[] => {
     const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
     const entry = row.source === 'group' ? data?.group.find((x) => x.id === row.id) : undefined;
@@ -321,6 +345,11 @@ function Day({ me }: { me: string }) {
                 </>
               )}
               <View style={styles.deskBarGap} />
+              {span > 1 && !themed && !stackShown && !opened ? (
+                <Text style={styles.today} accessibilityRole="button" onPress={() => setStackShown(true)}>
+                  Stapel daneben
+                </Text>
+              ) : null}
               <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
               {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
               <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
@@ -415,7 +444,7 @@ function Day({ me }: { me: string }) {
                 {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} /> : null}
               </View>
             ) : grid ? (
-              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} />
+              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
             ) : null}
           </View>
         </ScrollView>
@@ -440,6 +469,18 @@ function Day({ me }: { me: string }) {
             load();
           }}
         />
+      ) : desktop && span > 1 && !themed && stackShown && data ? (
+        <StackAside onHide={() => setStackShown(false)}>
+          <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop onDrag={dragTask} />
+        </StackAside>
+      ) : null}
+      {/* Außerhalb des Rasters folgt die gezogene Aufgabe dem Zeiger; darüber rastet sie in der Spalte ein */}
+      {dragging && !dragging.at ? (
+        <View pointerEvents="none" style={[styles.ghost, { left: dragging.x + 12, top: dragging.y + 8 }]}>
+          <Text noTranslate numberOfLines={1} style={styles.ghostTitle}>
+            {capitalize(dragging.title)}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
@@ -486,6 +527,20 @@ const styles = themed(() =>
     deskContent: { paddingHorizontal: space[40], width: '100%', maxWidth: 1100 + 2 * space[40], alignSelf: 'center' },
     deskBar: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[24] },
     deskBarGap: { flex: 1 },
+    // Gezogene Aufgabe: Kasten wie im Raster, gestrichelt wie ein Vorschlag
+    ghost: {
+      position: 'absolute',
+      zIndex: 20,
+      maxWidth: 220,
+      paddingHorizontal: space[8],
+      paddingVertical: space[4],
+      borderRadius: 6,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: color.text.primary,
+      backgroundColor: color.bg.surface,
+    },
+    ghostTitle: { ...text.small, color: color.text.primary },
     today: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingHorizontal: space[8], paddingVertical: space[12] },
     deskInner: { width: '100%', maxWidth: LIST_WIDTH - 2 * space[16], alignSelf: 'center' },
     deskInnerWide: { maxWidth: 1100 },

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { capitalize, isOverdue } from '@kiezcoins/daten/data/reminderDates';
 import type { Reminder } from '@kiezcoins/daten/data/reminders';
@@ -14,7 +14,10 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { color, palette, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
 
-type RowActions = { onOpen: (r: Reminder) => void; onTick: (r: Reminder) => void; menuOf: (r: Reminder) => ActionItem[]; desktop: boolean };
+/** Ziehen einer Aufgabe ins Raster (Desktop): Lage des Zeigers im Fenster, `end` lässt sie dort los */
+export type TaskDrag = (r: Reminder, at: { x: number; y: number }, phase: 'move' | 'end' | 'cancel') => void;
+
+type RowActions = { onOpen: (r: Reminder) => void; onTick: (r: Reminder) => void; menuOf: (r: Reminder) => ActionItem[]; desktop: boolean; onDrag?: TaskDrag };
 
 /**
  * Stapel (Blatt F, Maria 2026-12-28: „Stapel bleibt als eigene Ansicht“, Aufgaben nach Themen): je Stapel Name und
@@ -52,15 +55,33 @@ export function StackList({ shelf, now, stackMenuOf, ...actions }: { shelf: Shel
 }
 
 /** Wie die Zeile im Tag (DayList): die Fläche zum Öffnen liegt als eigener Knopf hinter der Zeile, Zeichen und ••• darüber */
-function Row({ r, now, line, openMenu, onOpen, onTick, desktop }: { r: Reminder; now: Date; line: boolean; openMenu: () => void } & RowActions) {
+function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag }: { r: Reminder; now: Date; line: boolean; openMenu: () => void } & RowActions) {
   const [hover, setHover] = useState(false);
   const [hoverMore, setHoverMore] = useState(false);
   const [down, setDown] = useState(false);
   const quiet = restingOf(r);
   const termin = !!r.atTime && !r.untilTime;
+  // Ziehen ins Raster (Desktop neben 3 Tagen und Woche): erst ab ein paar Punkten Weg, sonst bleibt es ein Klick
+  const drag = Platform.OS === 'web' && desktop && onDrag && !quiet ? onDrag : undefined;
+  // Ein Responder für die ganze Geste: Würde er bei jedem Neuzeichnen neu gebaut, verlöre er das Loslassen
+  const dragNow = useRef({ drag, r });
+  useEffect(() => {
+    dragNow.current = { drag, r };
+  });
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_e, g) => !!dragNow.current.drag && Math.hypot(g.dx, g.dy) > 4,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderMove: (_e, g) => dragNow.current.drag?.(dragNow.current.r, { x: g.moveX, y: g.moveY }, 'move'),
+        onPanResponderRelease: (_e, g) => dragNow.current.drag?.(dragNow.current.r, { x: g.moveX, y: g.moveY }, 'end'),
+        onPanResponderTerminate: (_e, g) => dragNow.current.drag?.(dragNow.current.r, { x: g.moveX, y: g.moveY }, 'cancel'),
+      }),
+    [],
+  );
   const sub = quiet ? t('Erledigt') : isOverdue(r, now) ? `${t('Überfällig')} · ${whenText(r, now)}` : r.onDate ? whenText(r, now) : null;
   return (
-    <View style={[styles.row, line && styles.rowLine, down && styles.pressed]}>
+    <View style={[styles.row, line && styles.rowLine, down && styles.pressed, drag && styles.grab]} {...(drag ? pan.panHandlers : {})}>
       <Pressable
         onPress={() => onOpen(r)}
         onLongPress={openMenu}
@@ -128,6 +149,7 @@ const styles = themed(() =>
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
     rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline },
     pressed: { opacity: 0.6 },
+    grab: { cursor: 'grab' } as object,
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
     title: { ...text.bodyLarge, color: color.text.primary },
