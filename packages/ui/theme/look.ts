@@ -32,8 +32,10 @@ export const looks = allLooks.filter((l) => l.offered);
 export const lookName = (code: Look) => allLooks.find((l) => l.code === code)?.name;
 const isOffered = (v: unknown): v is Look => looks.some((l) => l.code === v);
 
-const KEY = 'kiez-look';
+// `let`: Eine App mit eigener Wahl (`keepOwnLook`, Kalender) liest und speichert unter eigenen Schlüsseln
+let KEY = 'kiez-look';
 const isLook = (v: unknown): v is Look => v === 'kiez' || v === 'light' || v === 'mono';
+let defaultLook: Look = 'kiez';
 
 function readLook(): Look {
   if (Platform.OS !== 'web') {
@@ -41,9 +43,9 @@ function readLook(): Look {
       const saved = SecureStore.getItem(KEY);
       if (isOffered(saved)) return saved;
     } catch {}
-    return 'kiez';
+    return defaultLook;
   }
-  if (typeof window === 'undefined') return 'kiez';
+  if (typeof window === 'undefined') return defaultLook;
   try {
     const fromLink = new URLSearchParams(window.location.search).get('look');
     if (isLook(fromLink)) {
@@ -54,7 +56,7 @@ function readLook(): Look {
     const saved = window.localStorage.getItem(KEY);
     if (isOffered(saved)) return saved;
   } catch {}
-  return 'kiez';
+  return defaultLook;
 }
 
 /**
@@ -65,12 +67,13 @@ function readLook(): Look {
  * Default“). Wer schon gewählt hat, behält die Wahl.
  */
 export type Shade = 'hell' | 'dunkel' | 'system';
-const SHADE_KEY = 'kiez-erscheinung';
+let SHADE_KEY = 'kiez-erscheinung';
 const isShade = (v: unknown): v is Shade => v === 'hell' || v === 'dunkel' || v === 'system';
 const DEFAULT_SHADE: Shade = 'dunkel';
+let defaultShade: Shade = DEFAULT_SHADE;
 
 function readShade(): Shade {
-  return savedShade() ?? DEFAULT_SHADE;
+  return savedShade() ?? defaultShade;
 }
 
 /** Gespeicherte Wahl oder Link `?erscheinung=`; ohne beides undefined */
@@ -103,6 +106,32 @@ export function preferShade(next: Shade) {
   if (savedShade() === undefined && appLook.shade !== next) apply(derive(appLook.look, next));
 }
 
+/**
+ * Kiez glatt: Farben und Schriften von Kiez, aber Formen ohne Handzeichnung und ohne Tintenrand (Knöpfe, Switch, Felder
+ * als ruhige Flächen wie in Mono). So sind die Entwürfe des Kalenders gezeichnet (Blätter F, G, H, M, abgenommen von
+ * Maria 2026-12-28; Handanmutung dort bewusst weggelassen). Setzt nur eine App für sich über `keepOwnLook`, KiezCoins
+ * bleibt handgezeichnet. Mono und Light ändern sich nicht.
+ */
+let smoothKiez = false;
+
+/**
+ * Eigene Wahl von Look und Erscheinungsbild für eine App neben KiezCoins (Kalender, 2026-12-29). Im Web teilen sich
+ * beide Apps einen Ursprung (app.kiezcoins.de) und damit localStorage: Wer in KiezCoins Mono gewählt hat, sah sonst auch
+ * den Kalender in Mono statt in Kiez wie in seinen Entwürfen. Mit eigenen Schlüsseln (`<app>-look`,
+ * `<app>-erscheinung`) startet die App mit ihrer Voreinstellung, bis man in ihr selbst wählt. `setLook` und `setShade`
+ * speichern dann ebenfalls dort. Auf dem Handy hat jede App ohnehin ihren eigenen Speicher.
+ */
+export function keepOwnLook(app: string, own: { look: Look; shade: Shade; smooth?: boolean }) {
+  KEY = `${app}-look`;
+  SHADE_KEY = `${app}-erscheinung`;
+  defaultLook = own.look;
+  defaultShade = own.shade;
+  smoothKiez = !!own.smooth;
+  // Einmal anwenden, alles zusammen: Im Web läuft der Wechsel über eine View Transition und damit später. Zwei Aufrufe
+  // nacheinander würden beide vom alten Stand aus rechnen.
+  apply(derive(readLook(), readShade()));
+}
+
 /** Auswahl unter Dein Konto › Look, nur für Kiez */
 export const shades: { code: Shade; name: string }[] = [
   { code: 'hell', name: 'Hell' },
@@ -123,7 +152,7 @@ type ActiveLook = {
   isMono: boolean;
   /**
    * Handgezeichnete Formen (Knöpfe, Schalter, Reiter) und schräge Karten. In Mono glatt und gerade (Daria, 2026-11-25:
-   * „bitte ohne handgezeichnete Elemente“).
+   * „bitte ohne handgezeichnete Elemente“). Ebenso Kiez glatt im Kalender (`keepOwnLook` mit `smooth`).
    */
   handDrawn: boolean;
   /** Für BlurView, Systemglas und Statusleiste: hell auf hellem Grund, dunkel bei Nacht */
@@ -135,7 +164,7 @@ function derive(look: Look, shade: Shade): ActiveLook {
   const isLight = look === 'light' || look === 'mono' || isKlartext;
   const isDark = isKlartext && (shade === 'dunkel' || (shade === 'system' && Appearance.getColorScheme() === 'dark'));
   const isMono = look === 'mono';
-  return { look, shade, isKlartext, isLight, isDark, isMono, handDrawn: !isMono, scheme: isLight && !isDark ? 'light' : 'dark' };
+  return { look, shade, isKlartext, isLight, isDark, isMono, handDrawn: !isMono && !(isKlartext && smoothKiez), scheme: isLight && !isDark ? 'light' : 'dark' };
 }
 
 /**

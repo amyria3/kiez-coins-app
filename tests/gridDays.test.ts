@@ -78,3 +78,26 @@ describe('Vorschläge im Raster wie Blatt F (Maria, 2026-12-29)', () => {
     assert.equal(mo.more, 9);
   });
 });
+
+describe('Dauer und Tageszeit im Raster (Blatt I, Maria 2026-12-29)', () => {
+  it('ein Vorschlag ist so lang wie die längere geschätzte Dauer', () => {
+    const grid = gridOf(['2026-12-28'], new Date(2026, 11, 28, 8, 0), { list: [rem({ id: 'sp', want: 'Spazieren', durationMin: 30, durationMax: 90 })], events: [] });
+    const [i] = grid.days[0].items;
+    assert.equal(i.end - i.start, 90);
+  });
+  it('abends passend: landet ab 17 Uhr, nicht früh am Tag', () => {
+    const grid = gridOf(['2026-12-28'], new Date(2026, 11, 28, 8, 0), { list: [rem({ id: 'yo', want: 'Yoga', durationMin: 30, daytimes: ['evening'] })], events: [] });
+    const [i] = grid.days[0].items;
+    assert.equal(i.start, 17 * 60);
+  });
+});
+
+describe('Andere haben keine Zeit (Blatt F)', () => {
+  it('Flächen je Tag aus freigegebenen Kalendern, Tag ist nicht leer', () => {
+    const busy = [{ groupId: 'g', userId: 't', name: 'Tom', day: '2026-12-29', starts: '09:00', ends: '14:00' }];
+    const grid = gridOf(['2026-12-28', '2026-12-29'], new Date(2026, 11, 28, 8, 0), { list: [], events: [], busy });
+    assert.deepEqual(grid.days[1].busy, [{ name: 'Tom', title: undefined, start: 9 * 60, end: 14 * 60 }]);
+    assert.equal(grid.days[1].empty, false);
+    assert.equal(grid.days[0].busy.length, 0);
+  });
+});

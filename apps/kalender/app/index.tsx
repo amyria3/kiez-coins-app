@@ -7,16 +7,18 @@ import { upcomingCalendarEvents, type CalendarEvent } from '@kiezcoins/daten/dat
 import { DAY_TIMES, dayRows, type DayRow, type DayTimes } from '@kiezcoins/daten/data/dayRows';
 import { loadDayTimes } from '@kiezcoins/daten/data/dayTimes';
 import { daysFrom, gridOf } from '@kiezcoins/daten/data/gridDays';
-import { answerGroupEntry, deleteGroupEntry, loadGroupEntries, setGroupEntryDone, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
+import { answerGroupEntry, deleteGroupEntry, loadBusy, loadGroupEntries, setGroupEntryDone, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
+import type { BusySlot } from '@kiezcoins/daten/data/groupEntryDates';
 import { hideEvent, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
 import { loadHabitDays } from '@kiezcoins/daten/data/habitDays';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
-import { markReminderDone, postponeReminder, undoPostpone, undoReminderDone } from '@kiezcoins/daten/data/reminders';
+import { markReminderDone, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
+import { habitMenu } from '@kiezcoins/ui/lib/actions';
 import { loadStacks, type Stack } from '@kiezcoins/daten/data/stacks';
 import { stackShelf } from '@kiezcoins/daten/data/stackView';
 import { errorText } from '@kiezcoins/daten/lib/errors';
@@ -37,7 +39,7 @@ import { wasOnboarded } from '../lib/onboarding';
 import { rowMenu } from '../lib/rowMenu';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
-type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes };
+type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; busy: BusySlot[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes };
 
 const NO_DAYS: HabitDays = { done: new Map(), skipped: new Map() };
 
@@ -96,12 +98,14 @@ function Day({ me }: { me: string }) {
       loadGroupEntries().catch(() => []),
       loadStacks().catch(() => null),
       loadDayTimes().catch(() => DAY_TIMES),
-    ]).then(async ([list, events, saved, group, stacks, times]) => {
+      // Wann andere aus gemeinsamen Kalendern keine Zeit haben (Blatt F), so weit wie die Termine
+      loadBusy(14).catch(() => []),
+    ]).then(async ([list, events, saved, group, stacks, times, busy]) => {
       const all = list ?? [];
       // Haken und Pausen der letzten 7 Tage für Stats; ein Fehler lässt die Reihen leer statt die Seite
       const week = lastDays(new Date());
       const habitDays = await loadHabitDays(all.filter(isHabit).map((r) => r.id), week[0], week[week.length - 1]).catch(() => NO_DAYS);
-      setData({ list: all, events, saved, group: group ?? [], stacks: stacks ?? [], habitDays, times });
+      setData({ list: all, events, saved, group: group ?? [], busy, stacks: stacks ?? [], habitDays, times });
     });
   }, [me]);
   // Beim Öffnen und nach dem Anlegen neu laden
@@ -113,7 +117,7 @@ function Day({ me }: { me: string }) {
   }, []);
 
   const day = localDate(now);
-  const shown = data ? { list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, me, times: data.times } : null;
+  const shown = data ? { list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, busy: data.busy, me, times: data.times } : null;
   const days = daysFrom(localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)), span);
   const list = shown && span === 1 && !themed ? dayRows(days[0], now, shown) : null;
   const grid = shown && span > 1 ? gridOf(days, now, shown) : null;
@@ -172,6 +176,17 @@ function Day({ me }: { me: string }) {
       hide: event ? () => hideEvent(event) : undefined,
     });
   };
+  // Menü am Habit (Blatt H): krank und Pausentag sind beide eine Pause für heute, grau, zählt nicht als verpasst
+  const pause = (r: Reminder) => () => void skipReminderToday(r.id).then(saved('Die Pause ist nicht gespeichert, das Habit ist noch offen.'));
+  const habitMenuOf = (r: Reminder): ActionItem[] =>
+    resolveActions(habitMenu({ doneToday: r.doneToday, pausedToday: !!r.skippedToday }), {
+      done: () => tick(r),
+      undo: () => tick(r),
+      sick: pause(r),
+      pauseDay: pause(r),
+      undoPause: () => void undoReminderSkip(r.id).then(saved('Die Pause ist noch da, das Zurücknehmen ist nicht gespeichert.')),
+      edit: () => openReminder(r),
+    });
   const join = (row: DayRow) =>
     answerGroupEntry(row.id, 'yes')
       .then(load)
@@ -219,7 +234,7 @@ function Day({ me }: { me: string }) {
             view === 'stapel' ? (
               <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} />
             ) : view === 'habits' ? (
-              <HabitList list={data.list} now={now} onOpen={openReminder} onTick={tick} />
+              <HabitList list={data.list} now={now} onTick={tick} menuOf={habitMenuOf} desktop={desktop} />
             ) : (
               <HabitStats habits={data.list.filter(isHabit)} days={week} data={data.habitDays} now={now} onOpen={openReminder} />
             )

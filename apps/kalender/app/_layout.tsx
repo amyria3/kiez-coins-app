@@ -12,20 +12,31 @@ import { WebAlertHost } from '@kiezcoins/ui/components/WebAlert';
 import { WebSafeArea } from '@kiezcoins/ui/components/WebSafeArea';
 import { KeyboardProvider } from '@kiezcoins/ui/components/Keyboard';
 import { useAppFonts } from '@kiezcoins/ui/theme/fonts';
-import { appLook, paintLookPage, preferShade, useLook } from '@kiezcoins/ui/theme/look';
+import { appLook, keepOwnLook, paintLookPage, useLook } from '@kiezcoins/ui/theme/look';
 import { SpaceScreen } from '@kiezcoins/ui/theme/signal';
 import { color, grain, grainSize, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
 import { StartFilm } from '@kiezcoins/ui/components/StartFilm';
 import { loadStartFilmDue } from '@kiezcoins/ui/lib/startFilm';
 import { useSession } from '@kiezcoins/daten/lib/session';
+import { PageTreeProvider, type PageTree } from '@kiezcoins/ui/lib/goBack';
 import { KalenderAccount } from '../lib/account';
 import { AppError, PageError } from '../components/ErrorPages';
 import { KALENDER_FILM } from '../lib/startFilm';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
-// Hell wie die Entwürfe (Blatt F), solange niemand ein Erscheinungsbild gewählt hat
-preferShade('hell');
+
+/**
+ * Wohin „Zurück“ ohne Verlauf führt (nach Neuladen oder direktem Link): flache Seiten unter „Heute“ (`/`), „Look“ und
+ * „Dein Tag“ unter „Dein Konto“. Ohne diese Angabe galt der Aufbau von KiezCoins mit `/feed` als Start (Daria,
+ * 2026-12-29: „Unmatched Route“ unter /kalender/feed).
+ */
+const PAGES: PageTree = { home: '/', parents: { '/look': '/konto', '/dein-tag': '/konto' } };
+// Eigene Look-Wahl, unabhängig von KiezCoins: Kiez hell wie die Entwürfe (Blatt F), bis man im Kalender selbst wählt.
+// Sonst übernahm der Kalender im Browser die Wahl aus KiezCoins, etwa Mono (Maria, 2026-12-29: „im Kalender sehe ich
+// bisher nicht den Kiezlook“). `smooth`: Kiez ohne Handzeichnung wie in den Entwürfen (Blätter F, G, H, M); KiezCoins
+// bleibt handgezeichnet.
+keepOwnLook('kalender', { look: 'kiez', shade: 'hell', smooth: true });
 translateAlerts();
 
 /**
@@ -102,7 +113,7 @@ function Pages({ filmDue }: { filmDue: boolean }) {
     });
   }, [lookChanges]);
   return (
-    <>
+    <PageTreeProvider value={PAGES}>
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
         screenLayout={({ children }) => <SpaceScreen space="me">{children}</SpaceScreen>}
@@ -110,7 +121,7 @@ function Pages({ filmDue }: { filmDue: boolean }) {
         unstable_screenErrorBoundary={PageError}
       />
       {film === 'off' ? null : <StartFilm film={KALENDER_FILM} again={film === 'again'} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
-    </>
+    </PageTreeProvider>
   );
 }
 
