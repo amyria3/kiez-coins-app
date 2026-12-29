@@ -82,6 +82,12 @@ jobs:
           sleep 45
           echo "=== läuft noch?"; xcrun simctl spawn "$DEV" launchctl list | grep -i "$BID" || echo "NICHT MEHR"
           xcrun simctl io "$DEV" screenshot start.png || true
+          echo "=== Zweiter Start über den Siri-Einstieg (kiezcoinscalendar://sprechen)"
+          xcrun simctl terminate "$DEV" "$BID" || true
+          xcrun simctl openurl "$DEV" "kiezcoinscalendar://sprechen" || true
+          sleep 30
+          xcrun simctl spawn "$DEV" launchctl list | grep -i "$BID" || echo "NICHT MEHR"
+          xcrun simctl io "$DEV" screenshot sprechen.png || true
           echo "=== Log (Fehler)"; grep -iE "error|fatal|exception|terminat|abort|crash|signal|Unhandled|JS" applog.txt | head -150
           echo "=== Log (Ende)"; tail -80 applog.txt
           echo "=== Absturzberichte"; ls -t ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*"$EXE"* 2>/dev/null | head -2); do head -c 15000 "$f"; done
@@ -92,3 +98,4 @@ jobs:
           path: |
             apps/kalender/ios/applog.txt
             apps/kalender/ios/start.png
+            apps/kalender/ios/sprechen.png
