@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
 import { loadLinkedCalendars, setLinkedCalendarShown, type LinkedCalendar } from '@kiezcoins/daten/data/calendar';
@@ -10,11 +10,15 @@ import { t } from '@kiezcoins/sprache/texts';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Toggle } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { color, font, radius, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
 
 /** „Kalender teilen“ legt im Kalender selbst einen gemeinsamen Kalender an (Seite `teilen`, Blatt E) */
 export const shareCalendar = () => router.push('/teilen');
+
+/** Gruppen in KiezCoins Network: dort werden sie gegründet, verlassen und eingestellt */
+const NETWORK_GROUPS = 'https://app.kiezcoins.de/network/groups';
 
 const OWN: { source: OwnSource; label: string; sign: 'termin' | 'aufgabe' | 'saved' }[] = [
   { source: 'termine', label: 'Meine Termine', sign: 'termin' },
@@ -53,6 +57,27 @@ export function CalendarSources({ me, compact, rail, onChange }: { me: string; c
   // Eingefahren (`rail`): Zeilen bleiben, wo sie sind; nur Überschriften, Namen und Schalter treten zurück. Das Zeichen
   // allein schaltet dann, ausgeschaltete Kalender stehen blass.
   const gone = rail ? styles.gone : undefined;
+  const network = shared.filter((g) => g.createdIn === 'network');
+  const groupRows = (list: SharedCalendar[]) => (
+    <View style={!compact && list.length ? styles.sharedList : undefined}>
+      {list.map((g) => (
+        <Row
+          key={g.id}
+          compact={compact}
+          rail={rail}
+          lined={!compact}
+          lead={<Faces people={g.people} small={compact} />}
+          leadStyle={lead}
+          label={g.name}
+          own
+          note={compact ? undefined : g.people.length === 1 ? t('1 Person') : t('{count} Personen', { count: g.people.length })}
+          value={g.shown}
+          onChange={(v) => flipShared(g, v)}
+          onOpen={() => router.push(`/gruppe?id=${g.id}`)}
+        />
+      ))}
+    </View>
+  );
   return (
     <View style={compact ? styles.compact : styles.page}>
       <View>
@@ -78,25 +103,8 @@ export function CalendarSources({ me, compact, rail, onChange }: { me: string; c
       </View>
       <View>
         <Text style={[styles.heading, compact && styles.headingCompact, gone]}>Gemeinsam</Text>
-        {compact ? null : <Text style={styles.explain}>Ein gemeinsamer Kalender gehört einer Gruppe. Alle darin sehen ihn und tragen ein.</Text>}
-        <View style={!compact && shared.length ? styles.sharedList : undefined}>
-          {shared.map((g) => (
-            <Row
-              key={g.id}
-              compact={compact}
-              rail={rail}
-              lined={!compact}
-              lead={<Faces people={g.people} small={compact} />}
-              leadStyle={lead}
-              label={g.name}
-              own
-              note={compact ? undefined : g.people.length === 1 ? t('1 Person') : t('{count} Personen', { count: g.people.length })}
-              value={g.shown}
-              onChange={(v) => flipShared(g, v)}
-              onOpen={() => router.push(`/gruppe?id=${g.id}`)}
-            />
-          ))}
-        </View>
+        {compact ? null : <Text style={styles.explain}>Gemeinsame Kalender, die Du hier im Kalender angelegt hast. Alle darin sehen ihn und tragen ein.</Text>}
+        {groupRows(shared.filter((g) => g.createdIn === 'calendar'))}
         {compact ? (
           // „+“ in der Spalte der Zeichen, der Text an der Kante der Namen (Blatt F, Desktop)
           <Pressable style={({ pressed }) => [styles.share, pressed && styles.pressed]} accessibilityRole="button" onPress={shareCalendar}>
@@ -107,6 +115,21 @@ export function CalendarSources({ me, compact, rail, onChange }: { me: string; c
           </Pressable>
         ) : null}
       </View>
+      {network.length ? (
+        <View>
+          {/* Herkunft wie „In KiezCoins einrichten ↗“ in den Einstellungen: grau, Pfeil nach draußen am Ende der Zeile */}
+          <Pressable
+            style={({ pressed }) => [styles.headingRow, compact && styles.headingCompact, gone, pressed && styles.pressed]}
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(NETWORK_GROUPS)}
+          >
+            <Text style={[styles.heading, styles.headingFlat]}>Aus KiezCoins Network</Text>
+            <Icon name="external" size={compact ? 14 : 18} color={color.text.secondary} />
+          </Pressable>
+          {compact ? null : <Text style={styles.explain}>Gruppen, die Du in KiezCoins Network gegründet hast oder denen Du dort beigetreten bist. Bearbeiten lassen sie sich dort.</Text>}
+          {groupRows(network)}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -214,6 +237,8 @@ const styles = themed(() =>
     compact: { gap: space[24] },
     heading: { ...text.caption, color: color.text.secondary, marginBottom: space[8] },
     headingCompact: { marginBottom: space[4] },
+    headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[8], marginBottom: space[8] },
+    headingFlat: { marginBottom: 0 },
     explain: { ...text.body, color: color.text.primary, marginBottom: space[8] },
     row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[8] },
     rowCompact: { paddingVertical: space[4], gap: space[8] },
