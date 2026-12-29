@@ -18,7 +18,8 @@ export const detail = themed(() =>
   StyleSheet.create({
     section: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, paddingVertical: space[16], gap: space[4] },
     label: { ...text.small, color: color.text.secondary },
-    value: { ...text.bodyLarge, color: color.text.primary },
+    // Werte in Lesegröße wie in Blatt G (15), Namen der Eingeladenen eine Stufe größer
+    value: { ...text.body, color: color.text.primary },
     soft: { ...text.body, color: color.text.secondary },
     link: { ...text.body, fontFamily: font.medium, color: color.text.primary, textDecorationLine: 'underline' },
     pressed: { opacity: 0.6 },

@@ -36,14 +36,17 @@ export function EventDetail({ e, travel, myEmail, compact }: { e: CalendarEvent;
   const start = e.allDay ? null : eventTime(e.start);
   return (
     <View>
-      <Section label="Kalender">
-        <View style={styles.calendar}>
-          <Sign sign="linked" quiet={false} />
-          <Text noTranslate style={detail.value}>
-            {e.calendar}
-          </Text>
-        </View>
-      </Section>
+      {/* Am Desktop steht der Kalender schon in der Zeile daneben (Blatt G unten) */}
+      {compact ? null : (
+        <Section label="Kalender">
+          <View style={styles.calendar}>
+            <Sign sign="linked" quiet={false} />
+            <Text noTranslate style={detail.value}>
+              {e.calendar}
+            </Text>
+          </View>
+        </Section>
+      )}
       {e.location ? (
         <Section label="Ort">
           <Text noTranslate style={detail.value}>
@@ -73,7 +76,7 @@ export function EventDetail({ e, travel, myEmail, compact }: { e: CalendarEvent;
             // Desktop (Blatt G unten): Profilkreise und Namen in einer Zeile
             <View style={styles.calendar}>
               <Faces people={people.slice(0, PEOPLE_SHOWN).map((p) => ({ userId: personKey(p), handle: nameOf(p) }))} small />
-              <Text noTranslate style={[detail.soft, styles.grow]}>
+              <Text noTranslate style={[detail.value, styles.grow]}>
                 {people.length > PEOPLE_SHOWN
                   ? t('{names} und {count} weitere', { names: people.slice(0, PEOPLE_SHOWN).map(nameOf).join(', '), count: people.length - PEOPLE_SHOWN })
                   : people.map(nameOf).join(', ')}
@@ -84,7 +87,7 @@ export function EventDetail({ e, travel, myEmail, compact }: { e: CalendarEvent;
               {shown.map((p) => (
                 <View key={personKey(p)} style={styles.person}>
                   <Faces people={[{ userId: personKey(p), handle: nameOf(p) }]} />
-                  <Text noTranslate numberOfLines={1} style={[detail.value, styles.grow]}>
+                  <Text noTranslate numberOfLines={1} style={[styles.name, styles.grow]}>
                     {nameOf(p)}
                   </Text>
                   {answerOf(p, isOrganizer(p)) ? <Text style={styles.answer}>{answerOf(p, isOrganizer(p))}</Text> : null}
@@ -141,6 +144,8 @@ const styles = themed(() =>
   StyleSheet.create({
     calendar: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
     person: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[4] },
+    // Namen wie Zeilentitel (Blatt G), eine Stufe über den Werten
+    name: { ...text.bodyLarge, color: color.text.primary },
     answer: { ...text.small, color: color.text.secondary },
     more: { paddingLeft: 24 + space[12], paddingVertical: space[4] },
     grow: { flex: 1, minWidth: 0 },
