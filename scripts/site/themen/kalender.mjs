@@ -85,7 +85,8 @@ export const abschnitte = [
         ],
       },
       {
-        name: ['Andere Kalender', 'Other calendars'],
+        // Maria, 2026-12-29, 22:35: „Alle Kalender an einem Ort (bei uns)“; „bei uns“ gelesen als Erläuterung, nicht als Teil des Namens
+        name: ['Alle Kalender an einem Ort', 'All your calendars in one place'],
         punkte: [
           ['Du kannst in wenigen Sekunden Termine aus <strong>Google Kalender, iCloud und Outlook</strong> importieren.', 'You can import events from <strong>Google Calendar, iCloud and Outlook</strong> in a few seconds.'],
           ['Über einen <strong>Abo-Link</strong> siehst Du Deine Termine aus KiezCoins Calendar auch in Deinem gewohnten Kalender.', 'With a <strong>subscription link</strong>, your KiezCoins Calendar events also show up in the calendar you already use.'],
