@@ -33,7 +33,10 @@ export default function SignIn() {
           const { data } = await supabase.auth.getUser();
           const id = data.user?.id;
           router.replace(id && (await wasOnboarded(id)) ? '/' : '/verbinden');
-        }} />
+        }}
+        // Konto mit Deckname und Passwort wie in KiezCoins (Blatt M)
+        onNoEmail={() => router.push('/ohne-mail')}
+      />
       <LegalLinks open={(doc) => Linking.openURL(`https://app.kiezcoins.de/legal/${doc}`)} />
     </SubScreen>
   );

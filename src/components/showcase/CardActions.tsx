@@ -11,7 +11,7 @@ import { loadCardToPass } from '../../data/teamCards';
 import { withDeviceParam } from '../../data/cardLink';
 import { useStore } from '../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
-import { letzteGrenzeText } from '../../data/grenze';
+import { letzteGrenzeText } from '@kiezcoins/daten/lib/grenze';
 import { contactCardForViewer, showcaseVcard } from '../../data/vcard.mjs';
 import { contactFileName, contactVcard } from '../../lib/contactCard';
 import { saveVcard } from '../../lib/saveVcard';

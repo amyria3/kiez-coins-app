@@ -11,7 +11,7 @@ import { countButton } from './remote';
 import { useExtrasShown } from './features';
 import { webBase } from '../lib/webBase';
 import { useStore } from './store';
-import { antwortVon, grenzeAus, grenzeText } from './grenze';
+import { antwortVon, grenzeAus, grenzeText } from '@kiezcoins/daten/lib/grenze';
 import { t } from '@kiezcoins/sprache/texts';
 
 /**

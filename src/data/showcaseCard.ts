@@ -1,5 +1,5 @@
 import { supabase } from '@kiezcoins/daten/lib/supabase';
-import { merkeGrenze } from './grenze';
+import { merkeGrenze } from '@kiezcoins/daten/lib/grenze';
 
 /**
  * Digitale Visitenkarte und Zahlen des Schaufensters in der App (2026-11-23): Zählen, Zusammenfassung fürs Team
