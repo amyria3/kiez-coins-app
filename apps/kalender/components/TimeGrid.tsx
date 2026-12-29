@@ -10,7 +10,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { travelText } from './DayList';
-import { color, font, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, font, palette, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 
 /** Verschieben am Desktop rastet auf Viertelstunden ein */
 const SNAP = 15;
@@ -30,6 +30,8 @@ const clockOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:$
 const HOUR = 48;
 /** Unter dieser Breite (Punkte) stehen Uhrzeit und Titel eines Kastens in einem Text */
 const NARROW_BOX = 160;
+/** Rasterlinie: Tinte mit 10 %, wo die Tinte als Hex vorliegt; sonst die Zeilenlinie des Looks */
+const GRID_LINE = () => (/^#[0-9a-f]{6}$/i.test(color.text.primary) ? withAlpha(color.text.primary, 0.1) : color.line.row);
 /** Spalte mit den Stunden links */
 const GUTTER = 28;
 /** Leere Tage schrumpfen (Maria, 2026-12-28) */
@@ -326,7 +328,7 @@ function Box({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [drag, day, item.start, row.key],
   );
-  const opens = row.source === 'reminder' || row.source === 'group';
+  const opens = row.source === 'reminder' || row.source === 'group' || row.source === 'event';
   const quiet = row.past;
   const dashed = row.sign === 'linked' || row.inserted;
   const hhmm = `${String(Math.floor(item.start / 60)).padStart(2, '0')}:${String(item.start % 60).padStart(2, '0')}`;
@@ -497,13 +499,13 @@ const styles = themed(() =>
       left: 0,
       right: 0,
       height: StyleSheet.hairlineWidth,
-      // Rasterlinien klar sichtbar wie in Blatt F
-      backgroundColor: color.line.row,
+      // Rasterlinien klar sichtbar wie in Blatt F: Tinte mit 10 % auf dem Grund (im Entwurf #D7D5CD auf #EDEBE2)
+      backgroundColor: GRID_LINE(),
     },
     column: { position: 'relative' },
     columnLine: {
       borderLeftWidth: StyleSheet.hairlineWidth,
-      borderLeftColor: color.line.row,
+      borderLeftColor: GRID_LINE(),
     },
     lifted: { zIndex: 5 },
     place: { position: 'absolute', paddingHorizontal: 2 },
