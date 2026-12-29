@@ -190,6 +190,87 @@ def smooth_closed(pts):
         d += ' C %.1f %.1f %.1f %.1f %.1f %.1f' % (c1+c2+p2)
     return d + ' Z'
 
+def smooth_d_ecken(pts, ecken=()):
+    """Wie smooth_d, aber an den Punkten mit Index in ecken knickt die Linie (Tangente null), wie eine Hand, die absetzt
+    und neu ansetzt. Maria 2026-12-29, 09:33, zur Körperlinie: „braucht mehr ecken“."""
+    if len(pts) < 3: return poly_d(pts)
+    ecken = {e % len(pts) for e in ecken}
+    d = 'M %.1f %.1f' % pts[0]
+    for i in range(len(pts)-1):
+        p0 = pts[max(i-1, 0)]; p1 = pts[i]; p2 = pts[i+1]; p3 = pts[min(i+2, len(pts)-1)]
+        c1 = p1 if i in ecken else (p1[0] + (p2[0]-p0[0])/6, p1[1] + (p2[1]-p0[1])/6)
+        c2 = p2 if (i+1) in ecken else (p2[0] - (p3[0]-p1[0])/6, p2[1] - (p3[1]-p1[1])/6)
+        d += ' C %.1f %.1f %.1f %.1f %.1f %.1f' % (c1+c2+p2)
+    return d
+
+def _in_poly(q, poly):
+    x, y = q; inside = False; n = len(poly)
+    for i in range(n):
+        (x1, y1), (x2, y2) = poly[i], poly[(i+1) % n]
+        if (y1 > y) != (y2 > y) and x < (x2-x1) * (y-y1) / (y2-y1) + x1: inside = not inside
+    return inside
+
+def _dist_poly(q, pts, closed):
+    best = 1e9; n = len(pts)
+    for i in range(n if closed else n-1):
+        (x1, y1), (x2, y2) = pts[i], pts[(i+1) % n]
+        dx, dy = x2-x1, y2-y1; L2 = dx*dx + dy*dy
+        t = 0 if L2 == 0 else max(0, min(1, ((q[0]-x1)*dx + (q[1]-y1)*dy) / L2))
+        best = min(best, math.hypot(q[0]-x1-t*dx, q[1]-y1-t*dy))
+    return best
+
+def verdeckt(d, st, vorne_linien=(), vorne_flaechen=(), luecke=0.75, n=24):
+    """Was hinter einem anderen Ding liegt, endet an dessen Linie (Regel der Linien-Icons; Maria 2026-12-29, 09:33: „hier unterbrechen“).
+    d wird dicht abgetastet. Verdeckt ist, was in einer vorderen Fläche liegt (Punktliste, geschlossen) oder im Strich einer
+    vorderen Linie (d-String, Mittellinien näher als ein Strich, die Tinte überlappt also). Vom verdeckten Stück aus wird die Linie
+    entlang ihres eigenen Laufs um luecke Striche gekürzt, so bleibt vor dem vorderen Ding eine Lücke (sichtbar luecke minus
+    halbe Kappe). Stücke, die nur nahe am vorderen Ding entlanglaufen, bleiben stehen. Gibt die sichtbaren Stücke zurück."""
+    front = []
+    for fd in vorne_linien:
+        for sub in parse(fd):
+            front.append(([p for _, _, p in flatten(sub, 16)], False))
+    polys = [list(f) for f in vorne_flaechen]
+    def hinten(q):
+        for poly in polys:
+            if _in_poly(q, poly) or _dist_poly(q, poly, True) < 1.0 * st: return True
+        for pts, closed in front:
+            if _dist_poly(q, pts, closed) < 1.0 * st: return True
+        return False
+    out = []
+    for sub in parse(d):
+        pts = [p for _, _, p in flatten(sub, n)]
+        geschlossen = math.hypot(pts[0][0]-pts[-1][0], pts[0][1]-pts[-1][1]) < 1e-6
+        if geschlossen: pts = pts[:-1]
+        m = len(pts); weg = [hinten(p) for p in pts]
+        if not any(weg):
+            out.append(d if len(parse(d)) == 1 else (smooth_closed(pts) if geschlossen else smooth_d(pts))); continue
+        # Lücke: entlang des Laufs um luecke*st über jedes verdeckte Stück hinaus kürzen
+        L = luecke * st; kurz = list(weg)
+        for i in range(m):
+            if not weg[i]: continue
+            for richtung in (1, -1):
+                s_ = 0.0; j = i
+                while True:
+                    k = j + richtung
+                    if geschlossen: k %= m
+                    elif k < 0 or k >= m: break
+                    s_ += math.hypot(pts[k][0]-pts[j][0], pts[k][1]-pts[j][1])
+                    if s_ > L: break
+                    kurz[k] = True; j = k
+        vis = [not w for w in kurz]
+        if geschlossen and not all(vis):
+            k = vis.index(False); pts = pts[k:] + pts[:k]; vis = vis[k:] + vis[:k]
+        def ablegen(stueck):
+            # Reste kürzer als anderthalb Striche fallen weg (sie wären nur ein Tupfer neben dem vorderen Ding)
+            if sum(math.hypot(stueck[i+1][0]-stueck[i][0], stueck[i+1][1]-stueck[i][1]) for i in range(len(stueck)-1)) < 1.5 * st: return
+            out.append(poly_d(stueck) if len(stueck) < 4 else smooth_d(stueck))
+        stueck = []
+        for p, v in zip(pts, vis):
+            if v: stueck.append(p)
+            elif stueck: ablegen(stueck); stueck = []
+        if stueck: ablegen(stueck)
+    return out
+
 def anschluss(pts, ziele, st, nah=0.8, enden=(0, -1)):
     """Offene Linie pts (erster und letzter Punkt sind freie Enden) an andere Linien anschließen:
     Jedes Ende, das an einer Ziel-Linie liegt (näher als 0,8 Striche), wird auf deren Mittellinie gesetzt und um einen
@@ -405,36 +486,51 @@ def main():
     # deren oberer Bogen über den Glasrand (y ≈ 437) hinausschaut; Pupillen 584:415/420 sind senkrechte Schlitze (24 breit, 95 hoch),
     # oben bei y 408 bzw. 392. Sichtbar bleibt, was über dem Glas liegt: Lidbogen und das obere Stück der Pupille, beides endet am Glasrand.
     # Gläser im großen Icon 12 weiter auseinander als in der Statusleiste (abgenommen, bleibt), damit der Steg zwischen den dunklen Gläsern Luft hat
-    glL_K = [(x-12, y) for x, y in glL]; glR_K = [(x+12, y) for x, y in glR]; steg_K = [(glL_K[3]), (495, 494), (glR_K[0])]
+    glL_K = [(x-12, y) for x, y in glL]; glR_K = [(x+12, y) for x, y in glR]; steg_K = [(glL_K[3]), (495, 484), (glR_K[0])]
     glas_K = brille_d(glL_K, glR_K, steg_K)
     # Augen: Lidbogen so breit wie das Glas und deutlich höher als der Glasrand (ihr Lid 222–474 × 347–549 ragt 90 über das Glas),
     # Pupille als senkrechter Schlitz vom Lid bis zum Glasrand (ihr Schlitz 584:415/420). Erster Versuch mit flachem Bogen und kurzem Strich
     # las ein frischer Blick als halb geschlossene Lider („blinzelt, schaut nach unten“), darum höher und länger.
-    lidL = [(236, 452), (256, 372), (336, 332), (416, 370), (440, 438)]   # groß wie bei ihr: das Auge ragt gut 100 über das Glas
-    lidR = [(548, 450), (572, 368), (648, 330), (728, 368), (752, 436)]
-    # Pupille als gefüllter senkrechter Schlitz (Mandel) im weißen Auge: ihr Schlitz 584:415 ist 24 breit; ein Strich in der Feder las ein frischer Blick nicht als Pupille
-    pupL = smooth_closed([(363, 352), (381, 394), (364, 436), (345, 394)])
-    pupR = smooth_closed([(657, 348), (675, 390), (658, 434), (639, 390)])
-    nasenlinie = [(494, 598), (494, 670)]   # ihre Nasen-Mund-Form 584:1823: Nase und Mund hängen zusammen; hier die Linie von der Nase zum Mund
-    nase = tupfer((494, 548))   # Nase: Spitze ihrer Form 584:1823 (y 510–560), als Tupfer in der Feder
+    # Augen (Maria 2026-12-29, 09:33: „hier bitte die linie unterbrechen“, „Ohne diese Fläche“, „Das ist besser“ zur Linienfassung):
+    # In ihrer Zeichnung liegen die Augen VOR den Gläsern (die Pupillen stehen auf dem dunklen Glas, die Lidovale kreuzen den
+    # Glasrand). Also: jedes Auge ein geschlossenes Oval aus ihrer Lidform (584:413 x 222–474, y 347–549; 584:418 x 515–747,
+    # y 347–531, ein Zehntel kleiner, mit den Gläsern um 12 nach außen gerückt), der Glasring setzt im Auge aus, die Pupille
+    # ist ihr senkrechter Schlitz (24 × 95) als Fläche im Auge. Keine Füllung der Gläser mehr.
+    # Größe: das Oval reicht etwa ein Drittel in das Glas hinein (bei ihr 110 von 300), darunter bleibt das Glas als Ring zu sehen;
+    # erster Versuch mit ihrem vollen Oval verschluckte fast das ganze Glas, die Brille war weg.
+    augeL = [(248, 444), (268, 390), (336, 374), (404, 390), (424, 444), (402, 498), (336, 514), (270, 496)]
+    augeR = [(555, 436), (576, 382), (645, 366), (714, 382), (734, 436), (712, 490), (645, 506), (578, 488)]
+    pupL = smooth_closed([(342, 408), (354, 444), (342, 480), (330, 444)])
+    pupR = smooth_closed([(652, 400), (664, 436), (652, 472), (640, 436)])
+    # Nase (Maria 09:34, Pin „nase“ auf der bloßen Linie): ihre Nasen-Mund-Form 584:1823 ist oben ein kleines, breites
+    # Polster (etwa 100 breit, 30 hoch) und darunter ein Steg bis zum Mund. Hier das Polster als kleines rundes Dreieck
+    # zwischen den Gläsern, der Steg als Linie bis zum Mund, der Mund ein Stück tiefer, damit der Steg zu sehen ist.
+    nasePad = smooth_closed([(452, 598), (494, 588), (536, 598), (518, 636), (494, 656), (470, 636)])
+    mund_wK = smooth_d([(x, y + 44) for x, y in p['mouth']])
+    nasenlinie = [(494, 656), (494, 714)]
+    nase = tupfer((494, 548))   # frühere Fassung: Nase als Tupfer (wirkte als Fleck)
+    buegelK = [[(224, 540), (184, 505), (134, 468)]]   # nur der linke Bügel: rechts liegt das Glas auf der Kopflinie (ihre Komposition), die Kopflinie setzt dort aus, ein Bügel hätte kein Ziel
+    # Körperlinie mit Ecken (Maria 09:33: „braucht mehr ecken“): Schultern, Halsansatz links, Wangenknochen rechts und die
+    # Ohrspitzen knicken; dazwischen bleibt die Linie weich. Links und rechts verschieden.
+    kopfK = [(62, 975), (100, 850)] + kopfB + [(840, 840), (868, 950)]   # Hals weitet sich zu Schultern, wie in ihrer Zeichnung, bis an den Kreis
+    eckenK = (1, 4, 7, 9, 13, 16, 19)   # Schulter l, Halsansatz l (y 600), Ohrspitze l, Ohrgrund l, Ohrspitze r, Wangenknochen r (y 420), Schulter r
     cK = (482, 500); rK = 620   # Kreis: Kopf etwa 0,6 des Durchmessers (die Ohren brauchen Luft zum Kreis), Hals und Schultern laufen bis zum Kreis
     ringK_p = kreis_frei(cK[0], cK[1], rK, 0.3); kreis_pruefen('Kater', ringK_p); ringK = smooth_closed(ringK_p)
-    kopfK = [(62, 975), (100, 850)] + kopfB + [(840, 840), (868, 950)]   # Hals weitet sich zu Schultern, wie in ihrer Zeichnung, bis an den Kreis
     uK = (2 * rK) / (KREIS_DP - FEDER_DP); stK = FEDER_DP * uK
-    glas_d = glas_K
-    def augen(st):
-        return [smooth_d(anschluss(lidL, [glas_d], st, nah=1.6)), smooth_d(anschluss(lidR, [glas_d], st, nah=1.6))]
-    buegelK = [[(224, 540), (184, 505), (134, 468)], [(802, 540), (818, 522), (829, 505)]]
+    def glas_frei(st): return verdeckt(glas_K, st, vorne_flaechen=[augeL, augeR])
+    def augen(st): return [smooth_closed(augeL), smooth_closed(augeR)]
+    def kopf_d(pts, st): return smooth_d_ecken(anschluss(pts, [ringK], st), eckenK if pts is kopfK else ())
     def teile_k(mit_schultern=True):
         kopf = kopfK if mit_schultern else kopfB
-        return [ringK, smooth_d(anschluss(kopf, [ringK], stK)), glas_d, mund_w, poly_d(anschluss(nasenlinie, [mund_w], stK, enden=(-1,)))] + augen(stK) + [smooth_d(anschluss(b, [smooth_d(kopfB), glas_d], stK)) for b in buegelK]
+        glas = glas_frei(stK)
+        # Kopflinie: wo das rechte Glas auf ihr liegt (ihre Komposition: die Brille reicht rechts bis an den Kopfrand), setzt sie aus
+        kd = verdeckt(kopf_d(kopf, stK), stK, vorne_linien=glas)
+        return [ringK] + kd + glas + [mund_wK, nasePad, poly_d(anschluss(nasenlinie, [mund_wK, nasePad], stK, enden=(0, -1)))] + augen(stK) + [smooth_d(anschluss(b, kd + [glas_K], stK)) for b in buegelK]
     teileK = teile_k()
-    S.append(('Kater', 'von Hand', 'Großes Icon (Maria 23:40): gezeichneter Kreis als Rahmen (16 Punkte, der Radius schwankt langsam um den Kreis herum, leicht oval und leicht dreieckig, 60 dp samt Strich; bis 2026-12-29, 00:55: 9 Punkte mit je eigenem Radius bis 2 %%, rechts entstand eine gerade Seite neben einer engen Stelle), Kopf etwa 0,7 des Durchmessers, Halslinien bis an den Kreis. Augen aus ihrer Form: Lidbogen über dem Glas (5 Punkte je Auge, Enden am Glasrand), Pupille als gefüllter senkrechter Schlitz im weißen Auge (ihr Schlitz 584:415/420; als Strich in der Feder las ein frischer Blick ihn nicht als Pupille, die Lider wirkten als Kappen). Nase als Tupfer probiert (varianten/kater-B-themen-mit-nase.svg): wirkte wie ein Fleck; stattdessen die Linie von der Nase zum Mund aus ihrer Nasen-Mund-Form. Gläser dunkel als Fläche (ihre Zeichnung; frischer Blick: nur so liest sich das Gesicht klein als Sonnenbrille, mit leeren Gläsern wirkten die Augen als Doppelrand und der Kater als blinzelnd). Gläser dafür 12 weiter auseinander als in der Statusleiste. Erster Kreis (Radius 520) schnitt die Ohren, darum Radius 620 und Hals zu Schultern geweitet. Strich %.0f (1 dp = %.1f). Die Fassung ohne Augen bleibt als varianten/kater-B-themen-schaut-nach-unten.svg (Maria: „sehr sweet“, anderer Zweck).' % (stK, uK)))
-    W('kater-B-themen', teileK, stK, b=boxB, u=uK, fills=[glas_d], flaechen=[pupL, pupR])            # dunkle Gläser als Fläche im Kreis (Maria: „in diesem Kreis kann etwas schwarz oder weiß sein“; ihre Gläser sind dunkel)
-    W('varianten/kater-B-themen-glas-leer', teileK, stK, b=boxB, u=uK, flaechen=[pupL, pupR])           # nur Linie: frischer Blick las die Augen hier als Doppelrand
-    W('varianten/kater-B-themen-hals-offen', teile_k(False), stK, b=boxB, u=uK, fills=[glas_d], flaechen=[pupL, pupR])   # Halslinien enden frei, nicht am Kreis
-    W('varianten/kater-B-themen-mit-nase', teileK + [nase], stK, b=boxB, u=uK, fills=[glas_d], flaechen=[pupL, pupR])
-    W('varianten/kater-B-themen-ohne-kreis-mit-augen', [smooth_d(kopfB), glas_d, mund_w] + augen(stK) + [smooth_d(anschluss(b, [smooth_d(kopfB), glas_d], stK)) for b in buegelB], stK, b=boxB, u=uK)
+    S.append(('Kater', 'von Hand', 'Großes Icon (Maria 23:40): gezeichneter Kreis als Rahmen (16 Punkte, der Radius schwankt langsam um den Kreis herum, leicht oval und leicht dreieckig, 60 dp samt Strich; bis 2026-12-29, 00:55: 9 Punkte mit je eigenem Radius bis 2 %%, rechts entstand eine gerade Seite neben einer engen Stelle), Kopf etwa 0,7 des Durchmessers, Halslinien bis an den Kreis. Augen nach Marias Pins vom 29.12., 09:33 („hier bitte die linie unterbrechen“, „Ohne diese Fläche“, „Das ist besser“ zur Linienfassung): wie in ihrer Zeichnung liegen die Augen vor den Gläsern, jedes Auge ein geschlossenes Oval aus ihrer Lidform, der Glasring setzt im Auge aus, die Pupille ihr senkrechter Schlitz als Fläche. Keine Füllung der Gläser (die dunklen Gläser vom 29.12., 02:30, liegen in varianten/kater-B-themen-glas-dunkel.svg). Nase („nase“, 09:34): ihr Nasenpolster als kleines rundes Dreieck zwischen den Gläsern, darunter der Steg bis zum Mund. Körperlinie mit Ecken („braucht mehr ecken“, 09:33): Schultern, Halsansatz links, Wangenknochen rechts und Ohrspitzen knicken, links und rechts verschieden. Strich 32 (1 dp = 21.2). Die Fassung ohne Augen bleibt als varianten/kater-B-themen-schaut-nach-unten.svg (Maria: „sehr sweet“, anderer Zweck).'))
+    W('kater-B-themen', teileK, stK, b=boxB, u=uK, flaechen=[pupL, pupR])
+    W('varianten/kater-B-themen-hals-offen', teile_k(False), stK, b=boxB, u=uK, flaechen=[pupL, pupR])   # Halslinien enden frei, nicht am Kreis
+    W('varianten/kater-B-themen-ohne-kreis-mit-augen', [smooth_d(kopfB)] + glas_frei(stK) + [mund_wK] + augen(stK) + [smooth_d(anschluss(b, [smooth_d(kopfB), glas_K], stK)) for b in buegelB], stK, b=boxB, u=uK, flaechen=[pupL, pupR])
     S.append(('Kater', 'von Hand', 'Bügel je Fassung an Glas und Kopflinie angeschlossen: das Ende liegt auf der Mittellinie der anderen Linie, um einen halben Strich zurückgezogen, damit die runde Kappe nicht darüber hinaussteht (Befund 2026-12-29: Knubbel im Glas, Überstand am Kopf).'))
     def buegel_an(st): return [smooth_d(anschluss(b, [smooth_d(kopfB), brilleB_d], st)) for b in buegelB]
     stBT = FEDER_DP * HB / MOTIV_T
@@ -486,7 +582,11 @@ def main():
     ringC_p = kreis_frei(cC[0], cC[1], rC, 1.1); kreis_pruefen('Kalender', ringC_p); ringC = smooth_closed(ringC_p)
     uC = (2 * rC) / (KREIS_DP - FEDER_DP); stC = FEDER_DP * uC
     S.append(('Kalender', 'von Hand', 'Großes Icon (Maria 23:40): Kasten mit vier verschieden geführten Kanten (nur die obere gewölbt, rechte mit Knick, untere und linke gerade), zwei knapp gerundete und zwei gerade Ecken wie bei ihrem Kasten; Laschen 45 in den Kasten; sieben Ringe wie zuvor; gezeichneter Kreis wie beim Kater (60 dp), Kasten etwa 0,7 des Durchmessers. Strich %.0f (1 dp = %.1f). Die Fassung mit gleichmäßigen Dellen bleibt als varianten/kalender-B-themen-gleiche-dellen.svg.' % (stC, uC)))
-    W('kalender-B-themen', [ringC, kastenK] + [poly_d(t) for t in tabsK] + [kreis(*q) for q in punkteB], stC, b=kB if False else (0, 0, 1, 1), u=uC)
+    # Laschen liegen vor dem Kasten (Maria 2026-12-29, 09:33, Pin an der linken Lasche: „hier unterbrechen“): die Kastenlinie setzt
+    # an jeder Lasche aus, je Seite eine Lücke von einem Dreiviertelstrich; die Lasche läuft durch.
+    kastenK_frei = verdeckt(kastenK, stC, vorne_linien=[poly_d(t) for t in tabsK])
+    W('kalender-B-themen', [ringC] + kastenK_frei + [poly_d(t) for t in tabsK] + [kreis(*q) for q in punkteB], stC, b=kB if False else (0, 0, 1, 1), u=uC)
+    W('varianten/kalender-B-themen-laschen-gekreuzt', [ringC, kastenK] + [poly_d(t) for t in tabsK] + [kreis(*q) for q in punkteB], stC, b=kB if False else (0, 0, 1, 1), u=uC)   # Stand vor 09:33
     kB = (100, 180, 955, 885); HkB = 885 - 180
     ex = extent([smooth_closed(kastenB)]); WkB = ex[2] - ex[0]; ukB = WkB / (BREITE_M - FEDER_DP)   # Breite der Kurve, nicht der Stützpunkte
     W('varianten/kalender-B-themen-ohne-kreis', [smooth_closed(kastenB)] + [poly_d(t) for t in tabsB] + [kreis(*q) for q in punkteB], FEDER_DP * HkB / MOTIV_T, b=kB, u=HkB / MOTIV_T)
