@@ -137,7 +137,7 @@ function Box({ item, top, height, compact, onOpen }: { item: GridItem; top: numb
         </Text>
       ) : short ? (
         // Zu niedrig für zwei Zeilen: Zeit und Titel in einer
-        <Text noTranslate numberOfLines={1} style={[styles.title, quiet && styles.quiet]}>
+        <Text noTranslate numberOfLines={1} style={[styles.titleShort, quiet && styles.quiet]}>
           <Text noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}  `}</Text>
           <Text noTranslate style={row.cancelled && styles.struck}>{capitalize(row.title)}</Text>
         </Text>
@@ -202,7 +202,9 @@ const styles = themed(() =>
       overflow: 'hidden',
       marginHorizontal: 2,
     },
-    boxShort: { paddingVertical: 1, justifyContent: 'center' },
+    // Halbe Stunde ist 24 hoch: ohne Innenrand oben und unten und mit der Zeilenhöhe von `small` (17) passt eine Zeile
+    // samt Unterlängen hinein. Vorher schnitt der Rahmen g, j und p ab (Maria, 2026-12-29).
+    boxShort: { paddingVertical: 0, justifyContent: 'center' },
     boxCompact: { paddingHorizontal: 3, paddingVertical: 2, borderRadius: 4 },
     dashed: { borderStyle: 'dashed' },
     inserted: { borderColor: color.text.secondary },
@@ -211,6 +213,7 @@ const styles = themed(() =>
     pressed: { opacity: 0.6 },
     meta: { ...text.meta, color: color.text.primary },
     title: { ...text.body, color: color.text.primary },
+    titleShort: { ...text.small, color: color.text.primary },
     titleCompact: { ...text.caption, color: color.text.primary },
     quiet: { color: color.text.secondary },
     struck: { textDecorationLine: 'line-through' },

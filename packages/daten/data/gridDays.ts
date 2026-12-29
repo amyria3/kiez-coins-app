@@ -75,9 +75,12 @@ export function gridOf(
       });
     // Ohne Uhrzeit (auch Überfälliges): in die erste freie halbe Stunde, heute erst nach jetzt
     const untimed = rows.filter((r) => !r.time && !r.allDay);
+    // Die Beschriftung einer Frist („bis 18:00 Steuer abgeben“) steht unter ihrer Linie und braucht eine halbe Stunde:
+    // Dort wird nichts eingeschoben, sonst lagen Frist und Aufgabe übereinander (Prüfung 2026-12-29)
+    const labels = deadlines.map((d) => ({ start: d.at, end: d.at + INSERTED_MINUTES }));
     for (const row of untimed) {
       const from = Math.max(INSERT_FROM, day === today ? Math.ceil(nowMinute / 15) * 15 : 0);
-      const start = freeSlot(boxes, from, INSERTED_MINUTES);
+      const start = freeSlot([...boxes, ...labels], from, INSERTED_MINUTES);
       boxes.push({ row: { ...row, inserted: !row.past || undefined }, start, end: start + INSERTED_MINUTES });
     }
     for (const b of boxes) {
