@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Einfarbige App-Icons (Kater, Kalender) als eine Linie, aus Marias Figma-Vektoren. Zwei Wege:
 A = ihr Pfad mit feiner Feder (Klartext-Verhältnis 1,5 pt auf 36 pt Höhe), B = frei vereinfacht, Punkte von Hand gesetzt.
+Beschreibung, Schritte und Marias Urteile: Doku-Repo, kiez-coins/design/App_Icons_einfarbig.md.
 
 Verfahren (Klartext, design/Icons_zeichnen.md): jedes Objekt eine Linie; Körper = Außenkante
 ihrer Form (= ihr Pfad, denn ihr Strich liegt innen); verdeckte Teile enden am vorderen;
