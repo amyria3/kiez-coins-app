@@ -132,6 +132,18 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Schreibst Du dem Kater etwas über Deine Gesundheit, tust Du das freiwillig und ausdrücklich, indem Du es sendest (Art. 9 Abs. 2 lit. a DSGVO).',
         ],
       },
+      // Termine aus Nachrichten (Maria Arkadieff, 2026-12-29): Kalender /aus-nachricht, Edge Function nachricht
+      {
+        heading: 'Termine aus Nachrichten',
+        paragraphs: [
+          'Du kannst eine Nachricht mit einem Termin aus einem anderen Messenger-Dienst an KiezCoins weiterleiten. KiezCoins wird versuchen, daraus eine Verabredung oder einen Termin zu generieren.',
+          'Dabei liest die App die Nachricht auf Deinem Gerät. Die Inhalte der Nachricht verlassen Dein Gerät nicht und werden innerhalb der darauffolgenden 15 Minuten gelöscht. Findet die App keinen Termin, steht die Nachricht als Beschreibung im Formular „Neuer Termin“. Speicherst Du den Termin, bleibt sie dort wie jede andere Beschreibung.',
+          'Erkennt die App den Termin nicht richtig, kannst Du die Nachricht per Knopfdruck („Mit Claude probieren“) an unseren Claude-Zugang bei Anthropic senden. Vor der ersten Nachricht fragt die App nach Deiner Einwilligung. Dein Name und Dein Konto werden nicht mitgeschickt. Claude schickt strukturierte Daten an die App zurück, daraus trägt die App den Termin ein. Du kannst ihn danach ändern oder zurücknehmen.',
+          'Die Nachricht selbst kann Worte und Namen anderer Menschen enthalten. Schick deshalb nur Nachrichten, die Du dafür weitergeben darfst.',
+          'Wir speichern den Text der Nachricht nicht. Für die Grenze von 30 Anfragen am Tag speichert unser Server, wann Du gefragt hast, und löscht das nach zwei Tagen. Anthropic löscht Anfragen und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Die erkannten Termine speichern wir wie Deine übrigen Erinnerungen.',
+          'Rechtsgrundlage ist Deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du widerrufst sie jederzeit im Kalender unter „Dein Konto“ › „Termine aus Nachrichten“. Danach fragt der Kalender wieder, bevor KiezCoins eine Nachricht an Claude schickt.',
+        ],
+      },
       // „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): public/gesicht/, src/data/faceExpression.ts, Function kater
       {
         heading: 'Gesicht zeigen',
@@ -192,7 +204,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Brevo (Sendinblue SAS, Paris, Frankreich) versendet die E-Mails mit Anmeldecodes. Brevo erhält dafür Deine E-Mail-Adresse und den Code.',
           'Vercel Inc. (USA) liefert die Download-Seite und die Web-App aus und verarbeitet dafür Deine IP-Adresse. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.',
           'Cloudflare, Inc. (USA) speichert die Videos aus Posts in Rechenzentren in der EU und löscht sie nach 7 Tagen. Beim Hochladen und Abspielen verbindet sich Dein Gerät direkt mit Cloudflare, das dafür Deine IP-Adresse verarbeitet. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.',
-          'Anthropic PBC (USA) betreibt das Sprachmodell hinter dem KI-Kater und erhält, was Du ihm schreibst, die Aufgaben und Termine, die er dafür braucht, und bei „Gesicht zeigen“ den erkannten Gesichtsausdruck. Grundlage sind EU-Standardvertragsklauseln.',
+          'Anthropic PBC (USA) betreibt das Sprachmodell hinter dem KI-Kater und erhält, was Du ihm schreibst, die Aufgaben und Termine, die er dafür braucht, bei „Gesicht zeigen“ den erkannten Gesichtsausdruck und bei „Mit Claude probieren“ die Nachricht, die Du auswerten lässt. Grundlage sind EU-Standardvertragsklauseln.',
           'Mit diesen Diensten besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.',
         ],
       },
@@ -209,7 +221,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'So lange bleiben Deine Daten',
         paragraphs: [
-          'Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, Zeitpunkte der Nachrichten an den KI-Kater, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt. Videos löscht Cloudflare spätestens 7 Tage nach dem Hochladen.',
+          'Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, Zeitpunkte der Nachrichten an den KI-Kater und der Anfragen an Claude, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt. Videos löscht Cloudflare spätestens 7 Tage nach dem Hochladen.',
           'Am Ende der Testphase können wir alle Daten löschen. Darüber informieren wir Dich vorher per E-Mail.',
         ],
       },

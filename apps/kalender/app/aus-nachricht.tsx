@@ -19,7 +19,7 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
-import { setMessageDraft } from '../lib/messageDraft';
+import { MESSAGE_TTL_MS, setMessageDraft } from '../lib/messageDraft';
 import { CLAUDE_READY, loadClaudeOk, readLocally, readWithClaude, saveClaudeOk, saveFound, undoSaved } from '../lib/readMessage';
 
 /**
@@ -60,6 +60,25 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   const [saved, setSaved] = useState<Saved>({});
   const [choice, setChoice] = useState<'all' | 'single' | null>(null);
   const ran = useRef(false);
+
+  // Geteilter Text steht im Web in der Adresse (Share Target): sofort raus, sonst bliebe er im Verlauf des Browsers
+  useEffect(() => {
+    if (shared) router.setParams({ text: undefined, title: undefined, url: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Die Nachricht bleibt höchstens 15 Minuten auf der Seite (Datenschutz › Termine aus Nachrichten, Maria 2026-12-29)
+  useEffect(() => {
+    if (!message && !draft) return;
+    const id = setTimeout(() => {
+      setDraft('');
+      setMessage('');
+      setFound(null);
+      setSaved({});
+      setChoice(null);
+    }, MESSAGE_TTL_MS);
+    return () => clearTimeout(id);
+  }, [message, draft]);
 
   /** Einmal fragen, bevor die erste Nachricht an Anthropic geht */
   const askClaude = async (): Promise<boolean> =>
