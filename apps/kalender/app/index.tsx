@@ -360,10 +360,15 @@ function Day({ me }: { me: string }) {
                   <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
                 </>
               ) : null}
-              {/* Kopf-Aktion wie im Entwurf (Blatt F): „Neuer Stapel“ rechts neben dem Titel */}
+              {/* Kopf-Aktion wie im Entwurf: „Neuer Stapel“ (Blatt F), „Neues Habit“ (Blatt H) rechts neben dem Titel */}
               {view === 'stapel' ? (
                 <Text style={styles.headAction} accessibilityRole="button" onPress={() => void newStack()}>
                   Neuer Stapel
+                </Text>
+              ) : view === 'habits' ? (
+                // Blatt H: „Neues Habit“ rechts neben dem Titel
+                <Text style={styles.headAction} accessibilityRole="button" onPress={() => router.push('/neu')}>
+                  Neues Habit
                 </Text>
               ) : null}
               {desktop ? null : (
