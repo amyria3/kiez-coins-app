@@ -2170,6 +2170,35 @@ function einrichtungLeiste(e, n) {
     </div>`;
 }
 
+// Echte App im Telefon der Themenseite (Maria Arkadieff, 29.12.2026, Kalender-Seite: „aktuelle App mit einer begrenzten
+// lokalen DB“): Die App läuft dort als Vorführung mit Beispieldaten (packages/daten/lib/presentationKalender.ts), nichts
+// geht an die Datenbank. Bis sie „bereit“ meldet, steht der Bildschirm aus scripts/site/bildschirme da; ohne JavaScript
+// bleibt es bei ihm. Meldet sie sich nicht, zeigt das Telefon sie trotzdem 6 s nach dem Laden. Die Adresse kommt aus
+// scripts/site/kalender-adresse.mjs (über `vorfuehrung.src` der Themenseite).
+const VORFUEHRUNG_SKRIPT = `<script>
+(function () {
+  var box = document.getElementById('cp-app');
+  if (!box) return;
+  var frame = document.createElement('iframe');
+  frame.src = box.dataset.src;
+  frame.title = box.dataset.titel;
+  frame.setAttribute('loading', 'lazy');
+  var ursprung = new URL(box.dataset.src).origin;
+  // Die App zeigt die echte Uhrzeit (Jetzt-Linie), die Statusleiste des Telefons dann auch
+  var uhr = box.parentNode.querySelector('.p-status span');
+  function zeigen() {
+    var d = new Date();
+    if (uhr) uhr.textContent = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+    box.closest('.cp-live').classList.add('is-bereit');
+  }
+  window.addEventListener('message', function (e) {
+    if (e.source === frame.contentWindow && e.origin === ursprung && e.data && e.data.kc === 'bereit') zeigen();
+  });
+  frame.addEventListener('load', function () { setTimeout(zeigen, 6000); });
+  box.appendChild(frame);
+})();
+</script>`;
+
 const themaSeite = (key, L) => {
   const th = themen[key];
   const t = uebersetzer(L);
@@ -2255,7 +2284,9 @@ ${themenSprachen.map((c, i) => `<link rel="alternate" hreflang="${c}" href="http
   }<a class="top-link" href="${pfad(L)}#android" data-klick="android">${t('Für Android (APK)', 'For Android (APK)')}</a><a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}" data-klick="browser">${t('Im Browser öffnen', 'Open in your browser')}</a></div>`}
     <p class="cp-stand">${t('Stand', 'As of')}: <time datetime="${th.stand}">${themaDatum(th.stand, L)}</time></p>
   </div>
-  <figure class="cp-bild"><div class="phone cp-phone"><div class="p-screen cp-screen"><div class="p-status" aria-hidden="true"><span>17:30</span><span class="p-island"></span><span class="p-battery"></span></div><img src="/bildschirme/${th.bild.datei}?v=${version(readFileSync(join(siteDir, 'bildschirme', th.bild.datei)))}" alt="${esc(th.bild.alt[n])}" width="390" height="844" fetchpriority="high"></div></div></figure>
+  <figure class="cp-bild"><div class="phone cp-phone${th.vorfuehrung ? ' cp-live' : ''}"><div class="p-screen cp-screen"><div class="p-status" aria-hidden="true"><span>17:30</span><span class="p-island"></span><span class="p-battery"></span></div><img src="/bildschirme/${th.bild.datei}?v=${version(readFileSync(join(siteDir, 'bildschirme', th.bild.datei)))}" alt="${esc(th.bild.alt[n])}" width="390" height="844" fetchpriority="high">${
+    th.vorfuehrung ? `<div class="cp-app" id="cp-app" data-src="${esc(th.vorfuehrung.src[n])}" data-titel="${esc(th.vorfuehrung.titel[n])}"></div>` : ''
+  }</div></div>${th.vorfuehrung ? `<figcaption class="cp-hinweis">${esc(th.vorfuehrung.hinweis[n])}</figcaption>` : ''}</figure>${th.vorfuehrung ? `\n${VORFUEHRUNG_SKRIPT}` : ''}
   </div>
 ${th.abschnitte
   .filter((s) => !s.nachKarte)

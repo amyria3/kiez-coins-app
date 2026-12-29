@@ -11,6 +11,8 @@
 //   fehlt: Kalender teilen samt Einladungslink und die Stufen „Was die anderen sehen“ im Kalender selbst
 //          (heute nur in KiezCoins, src/components/groups/GroupCalendar.tsx); Bildschirm aus dem Kalender
 //          (`bild` zeigt bis dahin den alten aus KiezCoins); Knopfname in „So geht es“, Schritt 2, an den gebauten angleichen
+
+import { kalenderLink } from '../../kalender-adresse.mjs';
 export const entwurf = true;
 export const stand = '2026-12-29';
 export const pfad = ['/de/gemeinsamer-kalender', '/en/shared-calendar'];
@@ -18,7 +20,7 @@ export const kurz = ['Gemeinsamer Kalender', 'Shared calendar'];
 export const bild = { datei: 'kalender.webp', alt: ['Tagesansicht in KiezCoins Calendar mit einem gemeinsamen Termin', 'Day view in KiezCoins Calendar with a shared event'] };
 export const kategorie = 'ProductivityApplication';
 // Weg zur App: die Browser-Fassung des Kalenders, nicht KiezCoins
-export const app = { href: ['https://app.kiezcoins.de/calendar/', 'https://app.kiezcoins.de/calendar/?sprache=en'] };
+export const app = { href: [kalenderLink(0), kalenderLink(1)] };
 
 export const titel = ['Gemeinsamer Kalender für Paare, Familien und WGs', 'A shared calendar for couples, families and flatmates'];
 
@@ -63,7 +65,7 @@ export const abschnitte = [
     h: ['So geht es', 'How it works'],
     nummeriert: true,
     punkte: [
-      ['Öffne <a href="https://app.kiezcoins.de/calendar/">KiezCoins Calendar</a> im Browser und lege ein Konto an.', 'Open <a href="https://app.kiezcoins.de/calendar/?sprache=en">KiezCoins Calendar</a> in your browser and create an account.'],
+      [`Öffne <a href="${kalenderLink(0)}">KiezCoins Calendar</a> im Browser und lege ein Konto an.`, `Open <a href="${kalenderLink(1)}">KiezCoins Calendar</a> in your browser and create an account.`],
       ['Tippe auf <strong>„Kalender teilen“</strong> und schicke den Einladungslink an Deine Familie, Deine WG oder Deine:n Partner:in.', 'Tap <strong>“Share calendar”</strong> and send the invitation link to your family, flatmates or partner.'],
       ['Trage einen Termin ein und wähle den gemeinsamen Kalender.', 'Add an event and choose the shared calendar.'],
     ],
