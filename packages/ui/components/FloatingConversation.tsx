@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@kiezcoins/sprache/texts';
@@ -8,7 +8,6 @@ import { useDesktop, usePageGutter } from '../theme/layout';
 import { color, groundStyle, space, themed } from '../theme/tokens';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KATER_AVATAR, KaterCard, Notice } from './Content';
 import { DesktopDock } from './DesktopAside';
-import { FADE_FIRST_MS, FADE_MS, FadeAway } from './FadeAway';
 import { useColumnFrame, useDockReady } from './desktopColumns';
 
 /** Feld eines Stickers auf der Konversation, z. B. der Glocke (KiezCoins `BellSticker`) */
@@ -26,8 +25,12 @@ export type ConversationItem =
 
 const fromUs = (item: ConversationItem) => !('reply' in item);
 
-/** Abstand, in dem die Blasen beim Schließen nacheinander zuklappen */
-const COLLAPSE_STEP = 140;
+/** Wie lange eine Blase braucht, um hinter die nächste zu fallen */
+const FOLD_MS = 420;
+/** Abstand, in dem die Blasen nacheinander fallen: die nächste startet, wenn die vorige fast dahinter ist */
+const COLLAPSE_STEP = 300;
+/** Mit „Bewegung reduzieren“: so lange blendet die ganze Konversation aus */
+const FADE_MS = 320;
 /** Bis die letzte Nachricht der App erschienen ist: Pause nach der eigenen Antwort und Aufleuchten (`Content`) */
 const LAST_MESSAGE_IN = 700 + 660;
 /** Lesezeit der letzten Nachricht: mindestens so lange, sonst je Zeichen (etwa 1000 Zeichen in der Minute) */
@@ -58,9 +61,11 @@ function readingTime(items: ConversationItem[]): number {
  *   Kater mit seinem Text der Sprecher.
  * - `position`: unten über der Leiste (Standard), oben unter der Statusleiste, oder `cover` über der ganzen App.
  *   `closable={false}` nur, wenn es ohne die Antwort nicht weitergeht (Pflicht-Update).
- * - Schließen klappt die Blasen von oben nach unten nacheinander zu (`FadeAway`), der Platz geht weich zu, und erst
- *   danach meldet das Bauteil `onClose` (Maria, 2026-12-29: „automatisch und animiert schließen, stufenweiser
- *   Kollaps“). Mit „Bewegung reduzieren“ blendet die ganze Konversation in einem Zug aus, ohne dass etwas rückt.
+ * - Schließen faltet die Konversation von oben zusammen (`FoldAway`): Die oberste Blase fällt hinter die darunter und
+ *   verschwindet, dann die nächste und so weiter, und erst danach meldet das Bauteil `onClose` (Maria, 2026-12-29:
+ *   „automatisch und animiert schließen, stufenweiser Kollaps“, „Die obere Nachricht fällt hinter die darunterliegende
+ *   und verschwindet, danach die, danach die etc.“). Mit „Bewegung reduzieren“ blendet die ganze Konversation in einem
+ *   Zug aus, ohne dass etwas rückt.
  * - `done`: Die Konversation ist zu Ende und nichts ist mehr offen, z. B. nach „Erfolgreich eingeschaltet!“. Dann
  *   schließt sie von selbst, sobald die letzte Nachricht erschienen ist und Zeit zum Lesen hatte. Solange die Person die
  *   Konversation berührt oder mit der Maus darüber steht, wartet sie. Läuft ein Vorleseprogramm, schließt sie nicht von
@@ -107,7 +112,7 @@ export function FloatingConversation({
     // Die nächste Blase klappt zu, nach der letzten wartet das Bauteil, bis ihr Platz zugegangen ist
     const timer = setTimeout(
       () => (collapsed < total ? setCollapsed(collapsed + 1) : closeRef.current()),
-      collapsed < total ? (collapsed === 0 ? 0 : COLLAPSE_STEP) : FADE_FIRST_MS,
+      collapsed < total ? (collapsed === 0 ? 0 : COLLAPSE_STEP) : FOLD_MS,
     );
     return () => clearTimeout(timer);
   }, [collapsed, total, reduceMotion, fade]);
@@ -139,6 +144,9 @@ export function FloatingConversation({
         onPointerLeave: () => setHeld(false),
       }
     : {};
+  // Höhen der Blasen, damit jede genau hinter die nächste fällt
+  const [heights, setHeights] = useState<Record<number, number>>({});
+  const measure = (i: number) => (height: number) => setHeights((all) => (all[i] === height ? all : { ...all, [i]: height }));
   const closing = collapsed !== null;
   const shown = (i: number) => reduceMotion || collapsed === null || i >= collapsed;
 
@@ -155,7 +163,7 @@ export function FloatingConversation({
     // Wechsel der Seite wie im Chat (SetupSteps), dieselbe Seite direkt darunter
     const gap = !prev ? undefined : fromUs(prev) === fromUs(item) ? styles.same : styles.change;
     nodes.push(
-      <FadeAway key={i} shown={shown(i)} fadeFirst>
+      <FoldAway key={i} gone={!shown(i)} drop={heights[i + 1]} onHeight={measure(i)}>
         <View style={gap}>
           {'app' in item ? (
             <Notice message={item.app} avatarSlot={slot} inline={item.inline} />
@@ -167,27 +175,25 @@ export function FloatingConversation({
             <ChatReply label={item.reply} sent={!!item.sent} onPress={item.onPress} />
           )}
         </View>
-      </FadeAway>,
+      </FoldAway>,
     );
   });
   const last = items[items.length - 1];
   const open = last && 'reply' in last && !last.sent;
   if (closable) {
     nodes.push(
-      <FadeAway key="schliessen" shown={shown(items.length)} fadeFirst>
+      <FoldAway key="schliessen" gone={!shown(items.length)} onHeight={measure(items.length)}>
         <View style={open ? styles.same : styles.change}>
           <ChatReply label={t('Konversation schließen')} sent={false} onPress={close} />
         </View>
-      </FadeAway>,
+      </FoldAway>,
     );
   }
   if (sticker) {
     nodes.push(
       <View key="sticker" style={[styles.sticker, desktop && (docked ? styles.stickerDock : styles.stickerDesk)]} pointerEvents="box-none">
         {/* Klebt an der ersten Blase und geht mit ihr */}
-        <FadeAway shown={shown(0)} fadeFirst>
-          {sticker}
-        </FadeAway>
+        <FoldAway gone={!shown(0)}>{sticker}</FoldAway>
       </View>,
     );
   }
@@ -237,6 +243,59 @@ export function FloatingConversation({
   );
 }
 
+/**
+ * Eine Blase fällt hinter die nächste: Sie rutscht nach unten, bis ihre Unterkante auf der Unterkante der nächsten liegt,
+ * wird dabei etwas kleiner und blendet aus. Ihr Platz geht in derselben Zeit zu; sie hängt unten an ihrem Platz, damit sie nicht abgeschnitten wird. Hinter
+ * der nächsten liegt sie, weil später Gezeichnetes oben liegt.
+ */
+function FoldAway({
+  gone,
+  drop,
+  onHeight,
+  children,
+}: {
+  gone: boolean;
+  /** Höhe der Blase darunter: So weit fällt sie, bis ihre Unterkante auf deren Unterkante liegt. Ohne die eigene Höhe */
+  drop?: number;
+  onHeight?: (height: number) => void;
+  children: ReactNode;
+}) {
+  const value = useRef(new Animated.Value(0)).current;
+  const [height, setHeight] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(true);
+  useEffect(() => {
+    if (!gone) return;
+    const run = Animated.timing(value, { toValue: 1, duration: FOLD_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: false });
+    run.start(({ finished }) => finished && setMounted(false));
+    return () => run.stop();
+  }, [gone, value]);
+  if (!mounted) return null;
+  const h = height ?? 0;
+  return (
+    <Animated.View style={[styles.fold, gone && height !== null && { height: value.interpolate({ inputRange: [0, 1], outputRange: [h, 0] }) }]}>
+      <Animated.View
+        onLayout={
+          gone
+            ? undefined
+            : (e) => {
+                setHeight(e.nativeEvent.layout.height);
+                onHeight?.(e.nativeEvent.layout.height);
+              }
+        }
+        style={{
+          opacity: value.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.5, 0] }),
+          transform: [
+            { translateY: value.interpolate({ inputRange: [0, 1], outputRange: [0, drop ?? h] }) },
+            { scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 0.92] }) },
+          ],
+        }}
+      >
+        {children}
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
 /** Breite des Textes der Konversation in der Inhaltsspalte (unter 1200 px), damit lange Wörter nicht mehrfach trennen */
 const CONVERSATION_MAX = 320;
 
@@ -269,6 +328,8 @@ const styles = themed(() => StyleSheet.create({
   stickerDock: { top: 0, right: -space[8] },
   // Am Desktop ohne eigene Fläche (`panelDesk`, ohne Innenabstand oben): ganz über der ersten Nachricht
   stickerDesk: { top: STICKER_OVERLAP - BELL_STICKER_SIZE, right: -space[8] },
+  // Die fallende Blase hängt unten an ihrem schrumpfenden Platz und ragt nach oben heraus, statt abgeschnitten zu werden
+  fold: { justifyContent: 'flex-end' },
   change: { marginTop: CHAT_GAP_CHANGE },
   same: { marginTop: CHAT_GAP_SAME },
 }));
