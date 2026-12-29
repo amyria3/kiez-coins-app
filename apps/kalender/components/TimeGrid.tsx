@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { PanResponder, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import type { DayRow } from '@kiezcoins/daten/data/dayRows';
@@ -47,6 +47,7 @@ export function TimeGrid({
   onOpen,
   onMove,
   travel,
+  dropAtRef,
 }: {
   grid: Grid;
   today: string;
@@ -57,6 +58,11 @@ export function TimeGrid({
   onMove?: (row: DayRow, to: MoveTarget) => void;
   /** Fahrzeiten je Eintrag: gestrichelter Pfeil „18 Min.“ über dem Termin (Blatt F) */
   travel?: ReadonlyMap<string, Travel>;
+  /**
+   * Für Aufgaben, die aus dem Stapel daneben hereingezogen werden (Desktop): Das Raster legt hier ab, welcher Tag und
+   * welche Uhrzeit unter einem Punkt im Fenster liegen, `null` außerhalb der Spalten.
+   */
+  dropAtRef?: MutableRefObject<((x: number, y: number) => MoveTarget | null) | null>;
 }) {
   // Lage der Tagesspalten, damit Ziehen nach links und rechts den Tag wechselt
   const columns = useRef<Record<string, { x: number; width: number }>>({});
@@ -71,6 +77,24 @@ export function TimeGrid({
       })?.day ?? fromDay
     );
   };
+  // Spalten im Fenster (nur Web): Wo eine hereingezogene Aufgabe landet, auf 15 Minuten gerundet
+  const columnEls = useRef<Record<string, unknown>>({});
+  useEffect(() => {
+    if (!dropAtRef) return;
+    dropAtRef.current = (x, y) => {
+      for (const d of grid.days) {
+        const el = columnEls.current[d.day] as { getBoundingClientRect?: () => DOMRect } | undefined;
+        const box = el?.getBoundingClientRect?.();
+        if (!box || x < box.left || x >= box.right || y < box.top || y >= box.bottom) continue;
+        const minute = grid.firstHour * 60 + Math.round((((y - box.top) / HOUR) * 60) / SNAP) * SNAP;
+        return { day: d.day, minute: Math.min(Math.max(minute, grid.firstHour * 60), grid.lastHour * 60 - SNAP) };
+      }
+      return null;
+    };
+    return () => {
+      dropAtRef.current = null;
+    };
+  }, [dropAtRef, grid]);
   // Die Spalte mit dem gezogenen Eintrag liegt oben, sonst verschwände er hinter den Spalten rechts daneben
   const [lifted, setLifted] = useState<string | null>(null);
   const drag = Platform.OS === 'web' && wide && !compact && onMove ? { dayAt, onMove, lift: setLifted } : undefined;
@@ -124,6 +148,9 @@ export function TimeGrid({
         {grid.days.map((d, n) => (
           <View
             key={d.day}
+            ref={(el: unknown) => {
+              columnEls.current[d.day] = el;
+            }}
             style={[styles.column, widthOf(d, wide), n > 0 && styles.columnLine, lifted === d.day && styles.lifted]}
             onLayout={(e: LayoutChangeEvent) => {
               columns.current[d.day] = {
