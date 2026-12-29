@@ -2176,51 +2176,14 @@ function einrichtungLeiste(e, n) {
 // bleibt es bei ihm. Meldet sie sich nicht, zeigt das Telefon sie trotzdem 6 s nach dem Laden. Die Adresse kommt aus
 // scripts/site/kalender-adresse.mjs (über `vorfuehrung.src` der Themenseite).
 // Themen-Blasen: Drüberfahren (Maus), Fokus oder Tippen öffnet die Punkte eines Themas; es ist immer eines offen.
+// Ohne export eingebettet, damit es im Seitenskript läuft (eine Quelle für die Hand der Blasen)
+const HAND_JS = readFileSync(new URL('./site/blase-hand.mjs', import.meta.url), 'utf8').replace(/^export /gm, '');
 const CLUSTER_SKRIPT = `<script>
   (function () {
     var NS = 'http://www.w3.org/2000/svg';
     var ruhig = matchMedia('(prefers-reduced-motion: reduce)');
-    function zufall(saat) { var x = saat % 2147483647 || 1; return function () { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; }
-    // Umriss mit der Hand (Icons_zeichnen.md, hand()): Grundform Rechteck mit ungleich runden Ecken; der Strich bekommt
-    // an kurzen Stücken mit kleiner Wahrscheinlichkeit einen seitlichen Sprung, der wieder abklingt, dazu eine leichte,
-    // langsame Welle. Er beginnt oben links vom Wort und läuft am Ende ein Stück über den Anfang.
-    function umriss(w, h, saat, pille) {
-      var r = zufall(saat), rand = 1.5;
-      var x0 = rand, y0 = rand, x1 = w - rand, y1 = h - rand, H = y1 - y0;
-      var ecke = [0, 1, 2, 3].map(function () { return pille ? H / 2 * (0.9 + r() * 0.1) : Math.min(H / 2, 20 + r() * 14); });
-      // Gerade Strecken bauchen leicht nach außen, wie eine Blase, nicht wie ein Kasten
-      var bauchQ = pille ? 2 + r() * 1.8 : 4 + r() * 3, bauchH = pille ? 0 : 1.5 + r() * 1.5;
-      // Ecken im Uhrzeigersinn: oben rechts, unten rechts, unten links, oben links
-      var stueck = [];
-      function gerade(ax, ay, bx, by, bauch) {
-        var l = Math.hypot(bx - ax, by - ay) || 1, nx = (by - ay) / l, ny = -(bx - ax) / l;
-        bauch *= Math.min(1, l / 40); // kurze Strecken bauchen kaum, sonst entsteht eine Spitze
-        stueck.push(function (t) { var e = Math.sin(t * Math.PI) * bauch; return [ax + (bx - ax) * t + nx * e, ay + (by - ay) * t + ny * e]; }, l);
-      }
-      function bogen(cx, cy, rr, a0) { stueck.push(function (t) { var a = a0 + t * Math.PI / 2; return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]; }, rr * Math.PI / 2); }
-      gerade(x0 + ecke[3], y0, x1 - ecke[0], y0, bauchQ * (0.8 + r() * 0.4)); bogen(x1 - ecke[0], y0 + ecke[0], ecke[0], -Math.PI / 2);
-      gerade(x1, y0 + ecke[0], x1, y1 - ecke[1], bauchH); bogen(x1 - ecke[1], y1 - ecke[1], ecke[1], 0);
-      gerade(x1 - ecke[1], y1, x0 + ecke[2], y1, bauchQ * (0.8 + r() * 0.4)); bogen(x0 + ecke[2], y1 - ecke[2], ecke[2], Math.PI / 2);
-      gerade(x0, y1 - ecke[2], x0, y0 + ecke[3], bauchH); bogen(x0 + ecke[3], y0 + ecke[3], ecke[3], Math.PI);
-      var laenge = 0; for (var i = 1; i < stueck.length; i += 2) laenge += stueck[i];
-      function punkt(s) {
-        s = ((s % laenge) + laenge) % laenge;
-        for (var i = 0; i < stueck.length; i += 2) { if (s <= stueck[i + 1]) return stueck[i](s / stueck[i + 1]); s -= stueck[i + 1]; }
-        return stueck[0](0);
-      }
-      var start = laenge * (0.02 + r() * 0.08), ueber = 7 + r() * 5, schritt = 2.5, v = 0, pkt = [];
-      var k1 = 2 + Math.floor(r() * 2), p1 = r() * 6.3, p2 = r() * 6.3;
-      for (var s = 0; s <= laenge + ueber; s += schritt) {
-        var a = punkt(start + s - 0.5), b = punkt(start + s + 0.5), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-        var nx = (b[1] - a[1]) / len, ny = -(b[0] - a[0]) / len; // nach außen
-        if (r() < 0.14) v = Math.max(-1.3, Math.min(1.3, v + (r() - 0.5) * 2)); else v *= 0.9;
-        var u = s / laenge, welle = Math.sin(u * 6.283 * k1 + p1) * 0.9 + Math.sin(u * 6.283 * 5 + p2) * 0.35;
-        var weg = v + welle + (s > laenge ? (s - laenge) / ueber * 0.9 : 0) - (s < ueber ? (1 - s / ueber) * 0.5 : 0);
-        var p = punkt(start + s);
-        pkt.push((p[0] + nx * weg).toFixed(1) + ' ' + (p[1] + ny * weg).toFixed(1));
-      }
-      return 'M' + pkt.join('L');
-    }
+    // Umrisse: scripts/site/blase-hand.mjs (Icons-Thread, Linie der Klartext-Icons), hier eingebettet
+${HAND_JS}
     function zeichnen(el, saat, pille) {
       var svg = el.querySelector(':scope > .cl-hand');
       var w = el.offsetWidth, h = el.offsetHeight;
@@ -2232,9 +2195,9 @@ const CLUSTER_SKRIPT = `<script>
       if (svg._w === w && svg._h === h) return;
       svg._w = w; svg._h = h;
       svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-      var d = umriss(w, h, saat, pille);
-      svg.lastChild.setAttribute('d', d);
-      svg.firstChild.setAttribute('d', d + 'Z');
+      var b = blase(w, h, saat, pille ? {} : { ecke: 16 });
+      svg.lastChild.setAttribute('d', b.d);
+      svg.firstChild.setAttribute('d', b.dFlaeche);
     }
     // Blase eng um den Text: Breite = längste Zeile plus Innenabstand (von sich aus bliebe nach dem Umbruch rechts Luft)
     function enge(li) {
@@ -2263,7 +2226,7 @@ const CLUSTER_SKRIPT = `<script>
         cl.classList.toggle('is-breit', breit);
         kerne.forEach(function (k, i) { k.style.removeProperty('--x'); k.style.removeProperty('--y'); });
         if (breit) {
-          var W = cl.clientWidth, LW = Math.min(440, W * 0.44), TH = 360;
+          var W = cl.clientWidth, LW = Math.min(400, W * 0.4), TH = 320;
           kerne.forEach(function (k, i) {
             var l = lage[i % lage.length], w = k.offsetWidth, h = k.offsetHeight;
             var x = Math.max(0, Math.min(LW - w, l[0] * LW - w / 2)), y = Math.max(0, Math.min(TH - h, l[1] * TH - h / 2));

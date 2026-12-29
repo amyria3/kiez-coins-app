@@ -1148,11 +1148,11 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
    ebenfalls schwebend handgezeichnete Bubbles mit einzelnen Punkten“; „Linie näher am Text“, „wackelige Hand“).
    Breit: Themen als Wolke links, die Punkte des offenen Themas schweben rechts als eigene Blasen aus ihm heraus.
    Schmal: Themen als lockere Gruppe, Punkte darunter. Die Umrisse zeichnet CLUSTER_SKRIPT auf die echte Größe jeder
-   Blase (Hand wie Icons_zeichnen.md), damit die Linie eng am Text liegt und nicht verzerrt. Ein Objekt hat Linie oder
+   Blase (scripts/site/blase-hand.mjs, Linie der Klartext-Icons), damit die Linie eng am Text liegt und nicht verzerrt. Ein Objekt hat Linie oder
    Ton: Themen Linie, offenes Thema Senf-Fläche, Punkte weiße Fläche. Ohne JavaScript stehen alle Punkte als Liste unter ihrem Thema. */
 .faq-abschnitt:has(.cl) { grid-template-columns: minmax(0, 1fr); gap: 26px; }
 .faq-abschnitt:has(.cl) > h2 { position: static; }
-.cl-kern { position: relative; isolation: isolate; border: 0; background: none; color: var(--text); padding: 12px 22px 14px;
+.cl-kern { position: relative; isolation: isolate; border: 0; background: none; color: var(--text); padding: 8px 15px 8px 14px;
   font: 500 20px/1.2 var(--display); letter-spacing: -.01em; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cl-kern:focus-visible { outline: none; }
 .cl-kern:focus-visible .cl-hand .l { stroke-width: 2.5; }
@@ -1166,7 +1166,7 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
 .cl-kern[aria-expanded="true"] .cl-hand .l { opacity: 0; }
 .cl-name { margin: 20px 0 12px; font: 400 12px/1.5 var(--mono); color: var(--muted); }
 .cl-punkte { list-style: none; margin: 0; padding: 0; }
-.cl-punkte li { position: relative; isolation: isolate; padding: 15px 22px 17px; font: 400 16px/1.45 var(--sans); text-wrap: pretty; }
+.cl-punkte li { position: relative; isolation: isolate; padding: 10px 16px 11px; font: 400 16px/1.4 var(--sans); text-wrap: pretty; }
 .cl-punkte strong { font-weight: 500; }
 .cl:not(.is-js) .cl-kerne { display: flex; flex-wrap: wrap; gap: 12px; }
 .cl:not(.is-js) .cl-punkte { display: grid; gap: 12px; }
@@ -1199,7 +1199,7 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
 .cl.is-breit .cl-punkte li { position: absolute; left: var(--x); top: var(--y); width: max-content; max-width: var(--w); pointer-events: auto; }
 /* Schmal: Themen locker untereinander versetzt, Punkte darunter */
 .cl.is-js:not(.is-breit) .cl-kerne { display: flex; flex-wrap: wrap; gap: 14px 12px; padding: 4px 6px; }
-.cl.is-js:not(.is-breit) .cl-kern { font-size: 18px; padding: 10px 18px 12px; }
+.cl.is-js:not(.is-breit) .cl-kern { font-size: 18px; padding: 7px 14px 7px 13px; }
 .cl.is-js:not(.is-breit) .cl-kern:nth-child(even) { margin-top: 10px; }
 .cl.is-js:not(.is-breit) .cl-punkte { display: grid; gap: 18px; margin-top: 26px; padding-inline: 6px; }
 .cl.is-js:not(.is-breit) .cl-punkte li { margin-inline-end: 18px; font-size: 16px; }
