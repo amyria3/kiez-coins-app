@@ -136,10 +136,12 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'Termine aus Nachrichten',
         paragraphs: [
-          'Im Kalender kannst Du eine Nachricht aus WhatsApp, Telegram oder einem anderen Messenger einfügen oder teilen. Die Termine darin liest zuerst die App auf Deinem Gerät. Dabei verlässt die Nachricht Dein Gerät nicht.',
-          'Erst wenn Du „Mit Claude probieren“ antippst und beim ersten Mal einwilligst, senden wir die Nachricht an Claude von Anthropic. Claude liest daraus Titel, Tag, Uhrzeit, Ort und Link. Die Nachricht kann Worte und Namen anderer Menschen enthalten. Schick deshalb nur Nachrichten, die Du dafür weitergeben darfst.',
-          'Wir speichern den Text der Nachricht nicht. Für die Grenze von 30 Anfragen am Tag speichern wir nur, wann Du gefragt hast, und löschen das nach zwei Tagen. Anthropic löscht Anfragen und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Die erkannten Termine speichern wir wie Deine übrigen Erinnerungen.',
-          'Rechtsgrundlage ist Deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie widerrufen, indem Du „Mit Claude probieren“ nicht mehr nutzt.',
+          'Du kannst eine Nachricht mit einem Termin aus einem anderen Messenger-Dienst an KiezCoins weiterleiten. KiezCoins wird versuchen, daraus eine Verabredung oder einen Termin zu generieren.',
+          'Dabei liest die App die Nachricht auf Deinem Gerät. Die Inhalte der Nachricht verlassen Dein Gerät nicht und werden innerhalb der darauffolgenden 15 Minuten gelöscht. Findet die App keinen Termin, steht die Nachricht als Beschreibung im Formular „Neuer Termin“. Speicherst Du den Termin, bleibt sie dort wie jede andere Beschreibung.',
+          'Erkennt die App den Termin nicht richtig, kannst Du die Nachricht per Knopfdruck („Mit Claude probieren“) an unseren Claude-Zugang bei Anthropic senden. Vor der ersten Nachricht fragt die App nach Deiner Einwilligung. Dein Name und Dein Konto werden nicht mitgeschickt. Claude schickt strukturierte Daten an die App zurück, daraus trägt die App den Termin ein. Du kannst ihn danach ändern oder zurücknehmen.',
+          'Die Nachricht selbst kann Worte und Namen anderer Menschen enthalten. Schick deshalb nur Nachrichten, die Du dafür weitergeben darfst.',
+          'Wir speichern den Text der Nachricht nicht. Für die Grenze von 30 Anfragen am Tag speichert unser Server, wann Du gefragt hast, und löscht das nach zwei Tagen. Anthropic löscht Anfragen und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Die erkannten Termine speichern wir wie Deine übrigen Erinnerungen.',
+          'Rechtsgrundlage ist Deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du widerrufst sie jederzeit im Kalender unter „Dein Konto“ › „Termine aus Nachrichten“. Danach fragt der Kalender wieder, bevor KiezCoins eine Nachricht an Claude schickt.',
         ],
       },
       // „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): public/gesicht/, src/data/faceExpression.ts, Function kater

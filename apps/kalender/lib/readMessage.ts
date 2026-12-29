@@ -18,6 +18,11 @@ export async function loadClaudeOk(): Promise<boolean> {
   return (await AsyncStorage.getItem(CLAUDE_OK).catch(() => null)) === 'ja';
 }
 
+/** Widerruf in „Dein Konto“: Danach fragt die Seite wieder, bevor eine Nachricht an Claude geht (Art. 7 Abs. 3 DSGVO) */
+export async function clearClaudeOk(): Promise<void> {
+  await AsyncStorage.removeItem(CLAUDE_OK).catch(() => {});
+}
+
 export async function saveClaudeOk(): Promise<void> {
   await AsyncStorage.setItem(CLAUDE_OK, 'ja').catch(() => {});
 }
