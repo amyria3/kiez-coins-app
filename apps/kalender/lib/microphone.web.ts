@@ -6,7 +6,9 @@ import { t } from '@kiezcoins/sprache/texts';
  * Mikrofon im Browser für „Sprechen“ (Maria Arkadieff, 2026-12-29): getUserMedia und ein AudioWorklet
  * (`public/sprechen/microphone.js`), das die Stücke roh weitergibt. Der Ton bleibt auf dem Gerät.
  */
-export type Microphone = { start(): Promise<void>; stop(): void };
+export type Microphone = { start(): Promise<void>; stop(): void; stats(): MicrophoneStats };
+
+export type MicrophoneStats = { pieces: number; bytes: number; kind: string; running: boolean };
 
 export class MicrophoneDenied extends Error {}
 
@@ -14,6 +16,7 @@ export function useMicrophone(onBuffer: (data: Float32Array, rate: number, chann
   const handler = useRef(onBuffer);
   handler.current = onBuffer;
   const running = useRef<{ context: AudioContext; media: MediaStream } | null>(null);
+  const counted = useRef({ pieces: 0, bytes: 0, kind: '–' });
   return useMemo(
     () => ({
       async start() {
@@ -27,7 +30,12 @@ export function useMicrophone(onBuffer: (data: Float32Array, rate: number, chann
         const base = (Constants.expoConfig?.experiments?.baseUrl ?? '').replace(/\/$/, '');
         await context.audioWorklet.addModule(`${base}/sprechen/microphone.js`);
         const node = new AudioWorkletNode(context, 'kalender-mikrofon');
-        node.port.onmessage = ({ data }) => handler.current(data as Float32Array, context.sampleRate, 1);
+        counted.current = { pieces: 0, bytes: 0, kind: 'Float32Array' };
+        node.port.onmessage = ({ data }) => {
+          counted.current.pieces++;
+          counted.current.bytes += (data as Float32Array).byteLength;
+          handler.current(data as Float32Array, context.sampleRate, 1);
+        };
         context.createMediaStreamSource(media).connect(node);
         running.current = { context, media };
       },
@@ -37,6 +45,9 @@ export function useMicrophone(onBuffer: (data: Float32Array, rate: number, chann
         if (!r) return;
         r.media.getTracks().forEach((t) => t.stop());
         r.context.close().catch(() => undefined);
+      },
+      stats() {
+        return { ...counted.current, running: running.current !== null };
       },
     }),
     [],

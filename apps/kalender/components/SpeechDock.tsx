@@ -190,6 +190,8 @@ export function SpeechDock({
   const finish = useCallback(async () => {
     if (!listening.current) return;
     listening.current = false;
+    // Vor dem Stoppen festhalten, ob das Mikrofon lief und was es geliefert hat
+    const mic = { ...stream.stats(), listened: (Date.now() - times.current.started) / 1000 };
     stream.stop();
     const round = ++rounds.current;
     setView({ step: 'arriving', said: live.current, since: Date.now() });
@@ -214,7 +216,7 @@ export function SpeechDock({
       if (rounds.current !== round) return;
       const said = withoutNoise(heard.text);
       if (!said) {
-        const details = t('Ton: {seconds} s, {rate} Hz, {channels} Kanal, lautester Pegel {loudest}. Mitschreiben: {took} s, Sprache „{language}“, Text „{raw}“. Update: {update}.', {
+        const details = t('Ton: {seconds} s, {rate} Hz, {channels} Kanal, lautester Pegel {loudest}. Mitschreiben: {took} s, Sprache „{language}“, Text „{raw}“. Mikrofon: {listened} s an, {pieces} Stücke, {bytes} Byte, Art {kind}, lief {running}. Update: {update}.', {
           seconds: (audio.length / 16000).toFixed(1),
           rate: rate.current,
           channels: sound.current.channels,
@@ -222,6 +224,11 @@ export function SpeechDock({
           took: ((Date.now() - began) / 1000).toFixed(1),
           language: heard.language,
           raw: heard.text.trim().slice(0, 40),
+          listened: mic.listened.toFixed(1),
+          pieces: mic.pieces,
+          bytes: mic.bytes,
+          kind: mic.kind,
+          running: mic.running ? t('ja') : t('nein'),
           update: runningUpdate(),
         });
         return setView({ step: 'unclear', said: '', why: 'Das System konnte keinen Satz erkennen. Sprich ruhig etwas lauter.', details });
