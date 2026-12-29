@@ -6,13 +6,14 @@ import { t } from '@kiezcoins/sprache/texts';
  * Mikrofon im Browser für „Sprechen“ (Maria Arkadieff, 2026-12-29): getUserMedia und ein AudioWorklet
  * (`public/sprechen/microphone.js`), das die Stücke roh weitergibt. Der Ton bleibt auf dem Gerät.
  */
-export type Microphone = { start(): Promise<void>; stop(): void; stats(): MicrophoneStats };
+export type Microphone = { start(): Promise<void>; stop(): Promise<void>; stats(): MicrophoneStats };
 
-export type MicrophoneStats = { pieces: number; bytes: number; kind: string; running: boolean };
+export type MicrophoneStats = { pieces: number; bytes: number; kind: string; running: boolean; way: string };
 
 export class MicrophoneDenied extends Error {}
 
-export function useMicrophone(onBuffer: (data: Float32Array, rate: number, channels: number) => void): Microphone {
+// onLevel braucht nur der Rückfall auf dem Handy; im Browser kommen die Pegel aus den Stücken
+export function useMicrophone(onBuffer: (data: Float32Array, rate: number, channels: number) => void, _onLevel?: (level: number) => void): Microphone {
   const handler = useRef(onBuffer);
   handler.current = onBuffer;
   const running = useRef<{ context: AudioContext; media: MediaStream } | null>(null);
@@ -39,7 +40,7 @@ export function useMicrophone(onBuffer: (data: Float32Array, rate: number, chann
         context.createMediaStreamSource(media).connect(node);
         running.current = { context, media };
       },
-      stop() {
+      async stop() {
         const r = running.current;
         running.current = null;
         if (!r) return;
@@ -47,7 +48,7 @@ export function useMicrophone(onBuffer: (data: Float32Array, rate: number, chann
         r.context.close().catch(() => undefined);
       },
       stats() {
-        return { ...counted.current, running: running.current !== null };
+        return { ...counted.current, running: running.current !== null, way: 'Strom' };
       },
     }),
     [],

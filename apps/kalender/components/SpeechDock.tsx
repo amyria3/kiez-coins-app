@@ -38,7 +38,9 @@ const ARRIVING_LIMIT_MS = 90_000;
 /** Ein Strich des Pegels */
 const LEVEL_STEP_MS = 100;
 // So lange darf das Mikrofon schweigen, bevor die App sagt, dass kein Ton ankommt (ein echtes Mikrofon rauscht immer etwas)
-const SILENT_MIC_MS = 2000;
+const SILENT_MIC_MS = 2500;
+// Wenn gar kein Ton ankam: kein Rat zum Lauter-Sprechen, denn daran lag es nicht
+const NO_SOUND = 'Vom Mikrofon kam kein Ton an. Im Kalender ist nichts geändert. Versuch es bitte noch einmal.';
 
 /**
  * Sprechen im Kalender (Testfassung, Maria Arkadieff, 2026-12-29): das schwebende Fenster über dem Tag samt Zuhören und
@@ -115,11 +117,8 @@ export function SpeechDock({
   const shown = useRef<CalendarEvent[]>(events);
   shown.current = events;
 
-  const stream = useMicrophone((s, sampleRate, channels) => {
-    chunks.current.push(s);
-    rate.current = sampleRate;
-    sound.current.channels = channels;
-    const l = level(s);
+  /** Pegel eines Stücks oder einer Messung: Anzeige, lautester Wert, Satzanfang und -ende */
+  const heardLevel = (l: number) => {
     sound.current.loudest = Math.max(sound.current.loudest, l);
     peak.current = Math.max(peak.current, l);
     if (l >= SPEECH_LEVEL) {
@@ -127,7 +126,18 @@ export function SpeechDock({
       times.current.spoke ??= now;
       times.current.loud = now;
     }
-  });
+  };
+
+  const stream = useMicrophone(
+    (s, sampleRate, channels) => {
+      chunks.current.push(s);
+      rate.current = sampleRate;
+      sound.current.channels = channels;
+      // Beim Weg über die Datei kommt der ganze Ton erst beim Stoppen; die Pegel liefen dann schon über die Messung
+      if (listening.current) heardLevel(level(s));
+    },
+    heardLevel,
+  );
 
   const inTurn = <T,>(job: () => Promise<T>): Promise<T> => {
     const next = queue.current.then(job, job);
@@ -194,9 +204,10 @@ export function SpeechDock({
     listening.current = false;
     // Vor dem Stoppen festhalten, ob das Mikrofon lief und was es geliefert hat
     const mic = { ...stream.stats(), listened: (Date.now() - times.current.started) / 1000 };
-    stream.stop();
     const round = ++rounds.current;
     setView({ step: 'arriving', said: live.current, since: Date.now() });
+    // Beim Weg über die Datei liest das Stoppen erst den Ton ein
+    await stream.stop().catch(() => undefined);
     // Ein Zwischenergebnis, das noch rechnet, abbrechen: Der ganze Satz wird gleich ohnehin neu erkannt
     stopRecognizing();
     // Ältere iPhones brauchen für das große Modell lange. Nach dieser Zeit aufgeben statt endlos zu warten.
@@ -218,7 +229,7 @@ export function SpeechDock({
       if (rounds.current !== round) return;
       const said = withoutNoise(heard.text);
       if (!said) {
-        const details = t('Ton: {seconds} s, {rate} Hz, {channels} Kanal, lautester Pegel {loudest}. Mitschreiben: {took} s, Sprache „{language}“, Text „{raw}“. Mikrofon: {listened} s an, {pieces} Stücke, {bytes} Byte, Art {kind}, lief {running}. Update: {update}.', {
+        const details = t('Ton: {seconds} s, {rate} Hz, {channels} Kanal, lautester Pegel {loudest}. Mitschreiben: {took} s, Sprache „{language}“, Text „{raw}“. Mikrofon ({way}): {listened} s an, {pieces} Stücke, {bytes} Byte, Art {kind}, lief {running}. Update: {update}.', {
           seconds: (audio.length / 16000).toFixed(1),
           rate: rate.current,
           channels: sound.current.channels,
@@ -226,6 +237,7 @@ export function SpeechDock({
           took: ((Date.now() - began) / 1000).toFixed(1),
           language: heard.language,
           raw: heard.text.trim().slice(0, 40),
+          way: t(mic.way),
           listened: mic.listened.toFixed(1),
           pieces: mic.pieces,
           bytes: mic.bytes,
@@ -233,7 +245,8 @@ export function SpeechDock({
           running: mic.running ? t('ja') : t('nein'),
           update: runningUpdate(),
         });
-        return setView({ step: 'unclear', said: '', why: 'Das System konnte keinen Satz erkennen. Sprich ruhig etwas lauter.', details });
+        const silent = audio.length === 0;
+        return setView({ step: 'unclear', said: '', why: silent ? NO_SOUND : 'Das System konnte keinen Satz erkennen. Sprich ruhig etwas lauter.', details });
       }
       setView({ step: 'working', said });
       const intent = await interpret(said, candidatesOf(known.current, shown.current), new Date());
@@ -277,20 +290,21 @@ export function SpeechDock({
       levels.current = [...levels.current, peak.current].slice(-LEVEL_BARS);
       peak.current = 0;
       const { started, spoke, loud } = times.current;
-      // Kein Stück oder nur völlige Stille: Dann hält meist eine andere App das Mikrofon, etwa ein Anruf oder ein Sprachgespräch
+      // Auch der Rückfall über die Datei bringt keinen Pegel: sofort sagen, statt auf das Satzende zu warten
       if (Date.now() - started > SILENT_MIC_MS && sound.current.loudest === 0) {
         clearInterval(tick);
         clearInterval(words);
         const mic = stream.stats();
         listening.current = false;
-        stream.stop();
+        stream.stop().catch(() => undefined);
         chunks.current = [];
         heardAudio.current = null;
         setView({
           step: 'unclear',
           said: '',
-          why: 'Vom Mikrofon kommt gerade kein Ton. Vielleicht nutzt eine andere App es, etwa ein Anruf oder ein Sprachgespräch. Beende das und versuch es noch einmal.',
-          details: t('Mikrofon: {seconds} s an, {pieces} Stücke, {bytes} Byte, Art {kind}, lief {running}. Update: {update}.', {
+          why: NO_SOUND,
+          details: t('Mikrofon ({way}): {seconds} s an, {pieces} Stücke, {bytes} Byte, Art {kind}, lief {running}. Update: {update}.', {
+            way: t(mic.way),
             seconds: ((Date.now() - started) / 1000).toFixed(1),
             pieces: mic.pieces,
             bytes: mic.bytes,
@@ -348,7 +362,7 @@ export function SpeechDock({
   useEffect(
     () => () => {
       listening.current = false;
-      stream.stop();
+      stream.stop().catch(() => undefined);
       cancelEnable();
     },
     // Nur beim Verlassen
@@ -358,7 +372,7 @@ export function SpeechDock({
 
   const close = () => {
     listening.current = false;
-    stream.stop();
+    stream.stop().catch(() => undefined);
     // Ein Satz, der noch mitgeschrieben wird, soll das Fenster nicht wieder öffnen
     rounds.current++;
     stopRecognizing();

@@ -100,6 +100,38 @@ export function wav(audio: Float32Array, rate: number): Uint8Array {
   return bytes;
 }
 
+/**
+ * Liest eine WAV-Datei mit 16-Bit-PCM (so schreibt sie der Rückfall-Weg des Mikrofons): mono gemittelt, Werte −1…1.
+ * Sucht den Abschnitt „data“, weil iOS davor weitere Abschnitte (etwa „FLLR“) einfügt.
+ */
+export function fromWav(bytes: Uint8Array): { audio: Float32Array; rate: number } {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const name = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));
+  let channels = 1;
+  let rate = 16000;
+  let at = 12;
+  while (at + 8 <= bytes.length) {
+    const size = view.getUint32(at + 4, true);
+    if (name(at) === 'fmt ') {
+      channels = view.getUint16(at + 10, true) || 1;
+      rate = view.getUint32(at + 12, true);
+    } else if (name(at) === 'data') {
+      const end = Math.min(bytes.length, at + 8 + size);
+      const values = Math.floor((end - at - 8) / 2);
+      const pcm = new Float32Array(values);
+      for (let i = 0; i < values; i++) pcm[i] = view.getInt16(at + 8 + i * 2, true) / 32768;
+      return { audio: toMono(pcm, channels), rate };
+    }
+    at += 8 + size + (size % 2);
+  }
+  return { audio: new Float32Array(0), rate };
+}
+
+/** Pegel in dBFS (so meldet ihn die Aufnahme in eine Datei) als Wert 0…1 wie `level`; −120 dB und weniger heißt: kein Signal */
+export function fromDecibel(db: number | undefined): number {
+  return db === undefined || !Number.isFinite(db) || db <= -120 ? 0 : Math.min(1, Math.pow(10, db / 20));
+}
+
 /** Lautstärke eines Stücks (RMS), für die Anzeige und um das Ende des Satzes zu erkennen */
 export function level(s: Float32Array): number {
   let sum = 0;
