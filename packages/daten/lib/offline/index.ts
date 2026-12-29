@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, AppState, Platform } from 'react-native';
 
 import { t } from '@kiezcoins/sprache/texts';
 import { errorText } from '../errors';
-import { handles, Offline, type OfflineEvent } from './core';
+import { handles, Offline, offlineResponse, routeOf, type OfflineEvent } from './core';
 
 /**
  * Speichern ohne Netz für die App (Maria, 29.12.2026). Die Logik steht in core.ts; hier hängen Gerätespeicher,
@@ -31,8 +31,28 @@ const offline = new Offline({
 export function offlineFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
   // Uploads und alles außerhalb des Spiegels unverändert, ohne neues Request-Objekt (FormData mit Datei-URIs)
-  if (!handles(url)) return fetch(input, init);
+  if (!handles(url)) {
+    const method = (init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase();
+    if (routeOf(url)?.kind !== 'rest' || (method !== 'GET' && method !== 'HEAD')) return fetch(input, init);
+    return readOrOffline(input, init);
+  }
   return offline.handle(new Request(input as RequestInfo, init));
+}
+
+/**
+ * Lesen außerhalb des Spiegels: Ohne Netz gleich „kein Netz“ statt drei Wiederholungen mit Pausen (offlineResponse).
+ * Ein kurzer zweiter Versuch fängt ein Wackeln der Verbindung ab.
+ */
+async function readOrOffline(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetch(input, init);
+    } catch (e) {
+      if ((e as { name?: string })?.name === 'AbortError') throw e;
+      if (attempt >= 1) return offlineResponse();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  }
 }
 
 /** Woher die Sitzung kommt (supabase.ts), ohne dass dieses Modul den Client einbindet */
@@ -80,6 +100,25 @@ export async function readyToSignOut(user: string | undefined): Promise<boolean>
     ),
   );
 }
+
+/** Wie viele Eingaben dieser Person noch auf Netz warten; 0 ohne Anmeldung */
+export function useOfflinePending(user: string | undefined): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!user) return setN(0);
+    let live = true;
+    void offline.pending(user).then((p) => live && setN(p));
+    const off = onOffline((e) => (e.type === 'pending' || e.type === 'queued') && e.user === user && setN(e.pending));
+    return () => {
+      live = false;
+      off();
+    };
+  }, [user]);
+  return n;
+}
+
+/** Jetzt versuchen, z. B. beim Antippen des Hinweises */
+export const retryPendingNow = () => offline.retryNow();
 
 // Netz zurück oder App wieder vorn: gleich nachsenden
 AppState.addEventListener('change', (state) => {

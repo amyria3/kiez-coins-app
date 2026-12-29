@@ -70,6 +70,8 @@ export type Queued = {
 
 export type OfflineEvent =
   | { type: 'queued'; user: string; pending: number }
+  /** Die Zahl der wartenden Eingaben hat sich geändert (auch nach Senden, Ablehnen, Abmelden) */
+  | { type: 'pending'; user: string; pending: number }
   | { type: 'synced'; user: string; sent: number }
   | { type: 'rejected'; user: string; item: Queued; label: string; error: unknown }
   | { type: 'conflict'; user: string; item: Queued; label: string; keepMine: () => Promise<void>; keepTheirs: () => Promise<void> };
@@ -163,6 +165,18 @@ export function handles(url: string): boolean {
   if (!route) return false;
   return route.kind === 'rest' ? !!TABLES[route.table] : !!CACHED_FUNCTIONS[route.name];
 }
+
+/**
+ * Antwort „kein Netz“ für Leseanfragen. supabase-js wiederholt Lesen nach einem Netzfehler dreimal mit Pausen von 1, 2
+ * und 4 Sekunden; ohne Netz wartete jede Seite so 7 Sekunden, bevor sie zeigt, was sie hat (Probe 29.12.2026). 504
+ * wiederholt es nicht. Die Meldung enthält „Network“, damit `errorText` und die Prüfungen in der App „Keine
+ * Verbindung“ erkennen wie bisher.
+ */
+export const offlineResponse = () =>
+  new Response(JSON.stringify({ code: 'OFFLINE', message: 'TypeError: Network request failed', details: null, hint: null }), {
+    status: 504,
+    headers: { 'content-type': 'application/json' },
+  });
 
 /** `select` ohne Umbenennen und ohne eingebettete Tabellen: Nur solche Antworten passen in den Spiegel */
 const plainSelect = (select: string | null) => !select || /^[a-z0-9_,*\s]+$/i.test(select);
@@ -276,6 +290,7 @@ export class Offline {
   }
 
   private async saveQueue(user: string, space: Space) {
+    this.deps.emit({ type: 'pending', user, pending: space.queue.length });
     try {
       await this.deps.storage.set(queueKey(user), JSON.stringify(space.queue));
     } catch {
@@ -287,6 +302,7 @@ export class Offline {
   async clear(user: string) {
     this.spaces.delete(user);
     this.dirty.delete(user);
+    this.deps.emit({ type: 'pending', user, pending: 0 });
     const keys = (await this.deps.storage.keys().catch(() => [] as readonly string[])).filter((k) => k.startsWith(`${PREFIX}${user}:`));
     await Promise.all(keys.map((k) => this.deps.storage.remove(k).catch(() => undefined)));
   }
@@ -374,8 +390,7 @@ export class Offline {
     const res = await this.send(sent);
     if (!res || retryable(res.status, res.status === 401 ? await this.codeOf(res) : undefined)) {
       if (mirrorable && space.seen.has(table)) return localRest(this.db(space, user), request, table);
-      if (res) return res;
-      throw new TypeError('Network request failed');
+      return res ?? offlineResponse();
     }
     if (res.ok && mirrorable && request.method.toUpperCase() === 'GET') {
       try {

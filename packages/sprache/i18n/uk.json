@@ -1714,5 +1714,6 @@
   "Angemeldet bleiben": "Залишитися в системі",
   "Trotzdem abmelden": "Усе одно вийти",
   "Auf dem Gerät ist kein Platz mehr.": "На пристрої більше немає місця.",
-  "„{name}“": "«{name}»"
+  "„{name}“": "«{name}»",
+  "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {# зміна чекає} few {# зміни чекають} many {# змін чекають} other {# зміни чекають}} на мережу."
 }

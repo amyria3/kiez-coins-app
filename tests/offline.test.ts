@@ -172,3 +172,22 @@ test('Hilfen: JWT, Wiederholen, Vergleich, UUID', () => {
   assert.ok(!sameValue('a', 'b'));
   assert.match(uuid4(), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 });
+
+test('Ohne Netz und ohne Stand: gleich „kein Netz“ (504), ohne die Wiederholungen von supabase-js', async () => {
+  const s = setup();
+  s.net.up = false;
+  const res = await s.offline.handle(new Request(`${BASE}/reminder_stacks?select=*`, { headers: AUTH }));
+  assert.equal(res.status, 504);
+  assert.match(((await res.json()) as { message: string }).message, /Network/);
+});
+
+test('Zahl der Wartenden wird gemeldet, auch nach dem Senden', async () => {
+  const s = setup();
+  await s.get('reminders?select=*');
+  s.net.up = false;
+  await s.write('POST', 'reminders', { want: 'Lesen' });
+  s.net.up = true;
+  await s.offline.flush('u1');
+  const counts = s.events.filter((e) => e.type === 'pending').map((e) => (e as { pending: number }).pending);
+  assert.deepEqual(counts, [1, 0]);
+});
