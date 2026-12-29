@@ -29,6 +29,8 @@ const STUNDE = 3600;
 export const GRENZEN = {
   ki: { einzeln: 300, alle: 6000 },
   kater: { einzeln: 60, alle: 1500 },
+  // Termine aus Nachrichten von Claude auswerten lassen (2026-12-29): eine Anfrage je weitergeleiteter Nachricht
+  nachricht: { einzeln: 30, alle: 1000 },
   weiterposten: { einzeln: 60, alle: 1500 },
   kalender: { einzeln: 60, alle: 1500 },
   'kalender-abo': { einzeln: 300, alle: 5000, jeAbo: 30 },
