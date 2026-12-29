@@ -1725,5 +1725,18 @@
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "غالبًا ما يكون الرابط قديمًا أو ناقصًا. إذا أوصلك زر في KiezCoins إلى هنا، فالخطأ من جهتنا.",
   "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "يحتوي التقويم على الصفحات «{heute}» و«{neu}» و«{konto}». الرئيسية والمجموعات والمنشورات موجودة في {kiezcoins} فقط.",
   "Heute": "اليوم",
-  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "يحتوي KiezCoins على الأقسام «{feed}» و«{routine}» و«{gruppen}» و«{chats}» و«{konto}»."
+  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "يحتوي KiezCoins على الأقسام «{feed}» و«{routine}» و«{gruppen}» و«{chats}» و«{konto}».",
+  "Ein Eintrag": "إدخال",
+  "{what} wurde auf einem anderen Gerät gelöscht oder beendet. Deine Änderung ohne Netz ist darum nicht gespeichert.": "حُذف {what} أو انتهى على جهاز آخر، لذلك لم يُحفظ تعديلك دون اتصال.",
+  "{what} war ohne Netz eingetragen. Der Server hat es nicht angenommen.": "أُضيف {what} دون اتصال. لم يقبله الخادم.",
+  "Auf zwei Geräten geändert": "تغيّر على جهازين",
+  "{what} hast Du hier ohne Netz geändert, und inzwischen auch auf einem anderen Gerät. Welche Fassung soll bleiben?": "عدّلت {what} هنا دون اتصال، وعُدّل في الأثناء على جهاز آخر أيضًا. أي نسخة تبقى؟",
+  "Die vom anderen Gerät": "نسخة الجهاز الآخر",
+  "Meine von hier": "نسختي من هنا",
+  "Noch nicht gesendet": "لم يُرسل بعد",
+  "{n, plural, one {Ein Eintrag ohne Netz ist} other {# Einträge ohne Netz sind}} noch nicht beim Server angekommen. Beim Abmelden werden sie von diesem Gerät gelöscht.": "{n, plural, one {إدخال واحد دون اتصال لم يصل} other {# إدخالات دون اتصال لم تصل}} إلى الخادم بعد. تسجيل الخروج يحذفها من هذا الجهاز.",
+  "Angemeldet bleiben": "البقاء مسجّلًا",
+  "Trotzdem abmelden": "تسجيل الخروج رغم ذلك",
+  "Auf dem Gerät ist kein Platz mehr.": "لم تعد هناك مساحة على هذا الجهاز.",
+  "„{name}“": "«{name}»"
 }

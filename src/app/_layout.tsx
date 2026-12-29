@@ -1,5 +1,6 @@
 // Vorführmodus zuerst: legt vor allen anderen Modulen fest, ob die App ihren Speicher im Arbeitsspeicher hält
 import { PRESENTATION } from '@kiezcoins/daten/lib/presentation';
+import { useOfflineAlerts } from '@kiezcoins/daten/lib/offline';
 import { DesktopFrame } from '../components/DesktopNav';
 import { useEffect, useRef, useState } from 'react';
 import { Appearance, AppState, Platform, StyleSheet, View } from 'react-native';
@@ -146,6 +147,8 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
   // Neue Sprache: Navigation neu aufbauen, damit jeder Screen die neuen Texte zeigt. Nur bei einem Wechsel durch
   // Dich, nicht beim Laden der gespeicherten Sprache (getLanguageChanges, Daria, 2026-11-13).
   useTexts();
+  // Abgelehnt oder auf zwei Geräten geändert, nachdem es ohne Netz eingetragen war (offline/index.ts)
+  useOfflineAlerts();
   const languageChanges = getLanguageChanges();
   // Aktueller Screen für den Fehlerbericht
   const pathname = usePathname();

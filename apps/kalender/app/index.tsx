@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useOfflineSynced } from '@kiezcoins/daten/lib/offline';
 import { Alert, Linking, StyleSheet, View } from 'react-native';
 import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -179,6 +180,8 @@ function Day({ me }: { me: string }) {
   }, [me]);
   // Beim Öffnen und nach dem Anlegen neu laden
   useFocusEffect(load);
+  // Ohne Netz Eingetragenes ist angekommen: neu laden, damit der Stand der Datenbank dasteht
+  useOfflineSynced(load);
   // Die Linie geht mit der Uhr
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);

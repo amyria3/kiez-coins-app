@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useOfflineSynced } from '@kiezcoins/daten/lib/offline';
 import { ActivityIndicator, Alert, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -108,6 +109,8 @@ export function RoutineContent({
   }, []);
   // Neu laden, wenn man vom Anlegen oder Erledigen zurückkommt
   useFocusEffect(reload);
+  // Ohne Netz Eingetragenes ist angekommen: neu laden, damit der Stand der Datenbank dasteht
+  useOfflineSynced(reload);
   // In der rechten Spalte gespeichert (Daria, 2026-11-30): Die Seite bleibt vorn, also neu laden auf Zuruf
   const version = useRoutineVersion();
   const firstVersion = useRef(version);

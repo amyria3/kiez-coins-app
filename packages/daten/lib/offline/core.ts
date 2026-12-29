@@ -1,0 +1,647 @@
+import { localRest, matches, type LocalDb, type Row } from '../localRest';
+
+/**
+ * Speichern ohne Netz (Maria, 29.12.2026: „wann immer keine Verbindung und daher Datenbank nicht bespielbar,
+ * speichern“). Sitzt als `fetch` im Supabase-Client (supabase.ts), darum brauchen die Datenfunktionen keine eigene
+ * Logik dafür. Ohne React Native, darum in tests/offline.test.ts geprüft; Speicher und Netz kommen von außen (index.ts).
+ *
+ * - Lesen: Jede Antwort auf eine Tabelle aus `TABLES` landet im Spiegel dieser Person auf dem Gerät. Ist der Server
+ *   nicht zu erreichen, beantwortet localRest.ts dieselbe Anfrage aus dem Spiegel: Man sieht den letzten Stand.
+ * - Schreiben: Kommt die Eingabe nicht an (kein Netz, Server antwortet nicht oder mit 5xx), steht sie in der
+ *   Warteschlange und sofort im Spiegel, die App meldet Erfolg. Nachgesendet wird der Reihe nach, sobald der Server
+ *   wieder antwortet. Neue Zeilen bekommen ihre id schon hier, darum entsteht beim Nachsenden nichts doppelt
+ *   (eine schon angekommene Zeile meldet der Server als 23505, das zählt als angekommen).
+ * - Lehnt der Server eine nachgesendete Eingabe ab, erfährt die Person es (`rejected`). Wurde dieselbe Zeile
+ *   inzwischen anderswo geändert, wird nichts überschrieben, die Person wählt (`conflict`).
+ * - Nur Tabellen aus `TABLES`; alles andere (Funktionen der Datenbank, Coins, Gruppen) wartet wie bisher auf Netz.
+ */
+
+export type TableConf = {
+  /** Schlüssel, an dem der Spiegel eine Zeile wiedererkennt */
+  key: string[];
+  /** Eingaben ohne Netz annehmen; sonst nur den letzten Stand zeigen */
+  write: boolean;
+  /** Spalten mit Zeitpunkt „jetzt“ als Standard in der Datenbank */
+  now?: string[];
+};
+
+const ID = ['id'];
+/**
+ * Eigene, private Tabellen von Routine und Kalender (29.12.2026). Posts, Nachrichten und Weiteres kommen dazu, wenn
+ * ihr Lesen ohne eingebettete Tabellen auskommt oder hier eigens behandelt wird.
+ */
+export const TABLES: Record<string, TableConf> = {
+  reminders: { key: ID, write: true, now: ['created_at'] },
+  reminder_done: { key: ID, write: true, now: ['done_at'] },
+  reminder_skipped: { key: ID, write: true, now: ['created_at'] },
+  reminder_postponed: { key: ID, write: true, now: ['created_at'] },
+  reminder_stacks: { key: ID, write: true, now: ['created_at'] },
+  habit_breaks: { key: ID, write: true, now: ['created_at'] },
+  routine_moods: { key: ['user_id', 'day'], write: true, now: ['created_at'] },
+  routine_resets: { key: ID, write: true, now: ['created_at'] },
+  routine_day: { key: ['user_id'], write: true, now: ['updated_at'] },
+  entry_notes: { key: ID, write: true, now: ['updated_at'] },
+  travel_times: { key: ID, write: true, now: ['updated_at'] },
+  travel_home: { key: ['user_id'], write: true, now: ['updated_at'] },
+  routine_calendars: { key: ID, write: false },
+};
+
+/** Lesende Aufrufe von Edge Functions, deren letzte Antwort ohne Netz stehen bleibt (Termine aus Google und Co.) */
+export const CACHED_FUNCTIONS: Record<string, (body: unknown) => boolean> = {
+  kalender: (body) => (body as { action?: string } | null)?.action === 'events',
+};
+
+/** Nicht mehr Zeilen je Tabelle und Person im Spiegel, nicht mehr Eingaben in der Warteschlange */
+export const MAX_ROWS = 4000;
+export const MAX_QUEUE = 500;
+
+export type Queued = {
+  id: string;
+  user: string;
+  method: string;
+  url: string;
+  table: string;
+  body?: string;
+  headers: Record<string, string>;
+  at: string;
+  /** Bei Änderungen: Werte der geänderten Spalten vor der Änderung, je Zeile (Schlüssel als Text) */
+  base?: Record<string, Row>;
+};
+
+export type OfflineEvent =
+  | { type: 'queued'; user: string; pending: number }
+  | { type: 'synced'; user: string; sent: number }
+  | { type: 'rejected'; user: string; item: Queued; label: string; error: unknown }
+  | { type: 'conflict'; user: string; item: Queued; label: string; keepMine: () => Promise<void>; keepTheirs: () => Promise<void> };
+
+export type Storage = {
+  get: (key: string) => Promise<string | null>;
+  set: (key: string, value: string) => Promise<void>;
+  remove: (key: string) => Promise<void>;
+  keys: () => Promise<readonly string[]>;
+};
+
+export type Deps = {
+  fetch: (request: Request) => Promise<Response>;
+  storage: Storage;
+  /** Gültiger Zugangsschlüssel der angemeldeten Person; `null` ohne Sitzung */
+  token: () => Promise<{ user: string; token: string } | null>;
+  emit: (event: OfflineEvent) => void;
+  now?: () => Date;
+  /** Wie lange eine Anfrage dauern darf, bevor sie als nicht angekommen gilt */
+  timeoutMs?: number;
+};
+
+// ---------- Hilfen ----------
+
+/** Echte UUID v4 (die Spalten sind vom Typ uuid). Hermes hat kein `crypto.randomUUID`. */
+export function uuid4(): string {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string; getRandomValues?: (a: Uint8Array) => Uint8Array } }).crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c?.getRandomValues) c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/** Person hinter dem Zugangsschlüssel (`sub` im JWT); ohne Anmeldung `null` */
+export function userOfAuth(authorization: string | null): string | null {
+  const jwt = authorization?.replace(/^Bearer\s+/i, '');
+  const part = jwt?.split('.')[1];
+  if (!part) return null;
+  try {
+    const payload = JSON.parse(base64UrlDecode(part)) as { sub?: string; role?: string };
+    return payload.role === 'authenticated' && payload.sub ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+function base64UrlDecode(s: string): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const clean = s.replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
+  const bytes: number[] = [];
+  let buffer = 0;
+  let bits = 0;
+  for (const ch of clean) {
+    const v = chars.indexOf(ch);
+    if (v < 0) throw new Error('base64');
+    buffer = (buffer << 6) | v;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((buffer >> bits) & 0xff);
+    }
+  }
+  return decodeURIComponent(bytes.map((x) => `%${x.toString(16).padStart(2, '0')}`).join(''));
+}
+
+/**
+ * Antwort, nach der man es später noch einmal versuchen darf: Server überlastet oder nicht da (5xx, 408, 429), oder
+ * der Zugangsschlüssel ist abgelaufen (nach langer Zeit ohne Netz). Alles andere ist eine Antwort des Servers.
+ */
+export function retryable(status: number, code?: string): boolean {
+  if (status === 0 || status === 408 || status === 429 || status >= 500) return true;
+  return status === 401 && (code === 'PGRST301' || code === 'PGRST303' || code === undefined);
+}
+
+/** Tabelle oder Funktion hinter der Adresse */
+export function routeOf(url: string): { kind: 'rest'; table: string } | { kind: 'fn'; name: string } | null {
+  const path = new URL(url).pathname;
+  const rest = /^\/rest\/v1\/([a-z_]+)$/.exec(path);
+  if (rest) return { kind: 'rest', table: rest[1] };
+  const fn = /^\/functions\/v1\/([a-z0-9_-]+)$/.exec(path);
+  return fn ? { kind: 'fn', name: fn[1] } : null;
+}
+
+/** Betrifft die Adresse den Spiegel? Alles andere (Anmeldung, Dateien, übrige Tabellen) geht unverändert ans Netz. */
+export function handles(url: string): boolean {
+  const route = routeOf(url);
+  if (!route) return false;
+  return route.kind === 'rest' ? !!TABLES[route.table] : !!CACHED_FUNCTIONS[route.name];
+}
+
+/** `select` ohne Umbenennen und ohne eingebettete Tabellen: Nur solche Antworten passen in den Spiegel */
+const plainSelect = (select: string | null) => !select || /^[a-z0-9_,*\s]+$/i.test(select);
+
+const keyText = (row: Row, key: string[]) => key.map((k) => String(row[k] ?? '')).join('|');
+
+/** Gleicher Wert, auch wenn die Datenbank „08:00:00“ schreibt und die App „08:00“, oder Zeitpunkte anders notiert */
+export function sameValue(a: unknown, b: unknown): boolean {
+  const norm = (v: unknown): unknown => {
+    if (v === undefined) return null;
+    if (typeof v === 'string') {
+      if (/^\d\d:\d\d(:00)?$/.test(v)) return v.slice(0, 5);
+      if (/^\d{4}-\d\d-\d\dT/.test(v)) {
+        const ms = Date.parse(v);
+        return Number.isNaN(ms) ? v : ms;
+      }
+    }
+    return v;
+  };
+  return JSON.stringify(norm(a), (_k, v) => norm(v)) === JSON.stringify(norm(b), (_k, v) => norm(v));
+}
+
+// ---------- Speicher je Person ----------
+
+const PREFIX = 'offline:';
+const mirrorKey = (user: string, table: string) => `${PREFIX}${user}:t:${table}`;
+const queueKey = (user: string) => `${PREFIX}${user}:queue`;
+const fnKey = (user: string) => `${PREFIX}${user}:fn`;
+
+type Space = {
+  tables: Map<string, Row[]>;
+  /** Tabellen, die schon einmal geladen wurden: nur diese beantwortet der Spiegel */
+  seen: Set<string>;
+  queue: Queued[];
+  fn: Record<string, string>;
+};
+
+export class Offline {
+  private spaces = new Map<string, Promise<Space>>();
+  private dirty = new Map<string, Set<string>>();
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private flushing = new Map<string, Promise<void>>();
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private backoff = 5_000;
+
+  constructor(private deps: Deps) {}
+
+  private now() {
+    return this.deps.now?.() ?? new Date();
+  }
+
+  private space(user: string): Promise<Space> {
+    let s = this.spaces.get(user);
+    if (!s) {
+      s = this.loadSpace(user);
+      this.spaces.set(user, s);
+    }
+    return s;
+  }
+
+  private async loadSpace(user: string): Promise<Space> {
+    const { storage } = this.deps;
+    const space: Space = { tables: new Map(), seen: new Set(), queue: [], fn: {} };
+    const read = async <T>(key: string, fallback: T): Promise<T> => {
+      try {
+        const raw = await storage.get(key);
+        return raw ? (JSON.parse(raw) as T) : fallback;
+      } catch {
+        return fallback;
+      }
+    };
+    await Promise.all(
+      Object.keys(TABLES).map(async (table) => {
+        const rows = await read<Row[] | null>(mirrorKey(user, table), null);
+        if (rows) {
+          space.tables.set(table, rows);
+          space.seen.add(table);
+        }
+      }),
+    );
+    space.queue = await read<Queued[]>(queueKey(user), []);
+    space.fn = await read<Record<string, string>>(fnKey(user), {});
+    return space;
+  }
+
+  /** Spiegel später gesammelt schreiben, die Warteschlange sofort */
+  private markDirty(user: string, table: string) {
+    const set = this.dirty.get(user) ?? new Set<string>();
+    set.add(table);
+    this.dirty.set(user, set);
+    this.saveTimer ??= setTimeout(() => {
+      this.saveTimer = null;
+      void this.saveDirty();
+    }, 400);
+  }
+
+  private async saveDirty() {
+    const all = [...this.dirty];
+    this.dirty.clear();
+    for (const [user, tables] of all) {
+      const space = await this.space(user);
+      for (const table of tables) {
+        try {
+          if (table === '\u0000fn') await this.deps.storage.set(fnKey(user), JSON.stringify(space.fn));
+          else await this.deps.storage.set(mirrorKey(user, table), JSON.stringify((space.tables.get(table) ?? []).slice(-MAX_ROWS)));
+        } catch {
+          // Speicher voll: Der Spiegel bleibt für diese Sitzung im Arbeitsspeicher
+        }
+      }
+    }
+  }
+
+  private async saveQueue(user: string, space: Space) {
+    try {
+      await this.deps.storage.set(queueKey(user), JSON.stringify(space.queue));
+    } catch {
+      // Ohne Speicher bleibt die Warteschlange bis zum Schließen der App im Arbeitsspeicher
+    }
+  }
+
+  /** Alles von dieser Person auf dem Gerät löschen (Abmelden). Nicht Nachgesendetes geht dabei verloren. */
+  async clear(user: string) {
+    this.spaces.delete(user);
+    this.dirty.delete(user);
+    const keys = (await this.deps.storage.keys().catch(() => [] as readonly string[])).filter((k) => k.startsWith(`${PREFIX}${user}:`));
+    await Promise.all(keys.map((k) => this.deps.storage.remove(k).catch(() => undefined)));
+  }
+
+  async pending(user: string): Promise<number> {
+    return (await this.space(user)).queue.length;
+  }
+
+  private db(space: Space, user: string): LocalDb {
+    return {
+      tables: space.tables,
+      maxRows: MAX_ROWS,
+      maxBody: 200_000,
+      limitMessage: 'Auf dem Gerät ist kein Platz mehr.',
+      defaults: (table) => {
+        const at = this.now().toISOString();
+        const row: Row = { id: uuid4(), user_id: user };
+        for (const c of TABLES[table]?.now ?? []) row[c] = at;
+        return row;
+      },
+      keyOf: (table) => TABLES[table]?.key ?? ID,
+    };
+  }
+
+  // ---------- Anfragen ----------
+
+  async handle(request: Request): Promise<Response> {
+    const route = routeOf(request.url);
+    const user = userOfAuth(request.headers.get('authorization'));
+    if (!route || !user) return this.deps.fetch(request);
+    if (route.kind === 'fn') return CACHED_FUNCTIONS[route.name] ? this.handleFunction(request, user) : this.deps.fetch(request);
+    const conf = TABLES[route.table];
+    if (!conf) return this.deps.fetch(request);
+    const method = request.method.toUpperCase();
+    if (method === 'GET' || method === 'HEAD') return this.handleRead(request, user, route.table, conf);
+    if (!conf.write) return this.deps.fetch(request);
+    return this.handleWrite(request, user, route.table, conf);
+  }
+
+  private async send(request: Request): Promise<Response | null> {
+    const timeout = this.deps.timeoutMs ?? 12_000;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    try {
+      return await Promise.race([
+        this.deps.fetch(request),
+        new Promise<null>((resolve) => {
+          timer = setTimeout(() => resolve(null), timeout);
+        }),
+      ]);
+    } catch (e) {
+      // Vom Aufrufer abgebrochen: so weitergeben, nicht als „kein Netz“
+      if ((e as { name?: string })?.name === 'AbortError' && request.signal?.aborted) throw e;
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  private async codeOf(res: Response): Promise<string | undefined> {
+    try {
+      return ((await res.clone().json()) as { code?: string })?.code;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async handleRead(request: Request, user: string, table: string, conf: TableConf): Promise<Response> {
+    const space = await this.space(user);
+    // Wartet noch etwas, zuerst nachsenden: Sonst fehlt in der Antwort des Servers, was hier schon eingetragen ist
+    if (space.queue.length) await this.flush(user);
+    const url = new URL(request.url);
+    const select = url.searchParams.get('select');
+    const mirrorable = plainSelect(select);
+    if (space.queue.length && mirrorable && space.seen.has(table)) return localRest(this.db(space, user), request, table);
+    // Schlüssel mitfragen, damit sich die Zeilen im Spiegel wiedererkennen lassen
+    let sent = request;
+    if (mirrorable && select && select.trim() !== '*') {
+      const cols = select.split(',').map((c) => c.trim());
+      const missing = conf.key.filter((k) => !cols.includes(k));
+      if (missing.length) {
+        url.searchParams.set('select', [...cols, ...missing].join(','));
+        sent = new Request(url.toString(), { method: request.method, headers: request.headers, signal: request.signal });
+      }
+    }
+    const res = await this.send(sent);
+    if (!res || retryable(res.status, res.status === 401 ? await this.codeOf(res) : undefined)) {
+      if (mirrorable && space.seen.has(table)) return localRest(this.db(space, user), request, table);
+      if (res) return res;
+      throw new TypeError('Network request failed');
+    }
+    if (res.ok && mirrorable && request.method.toUpperCase() === 'GET') {
+      try {
+        const body = (await res.clone().json()) as Row[] | Row;
+        this.mirror(space, user, table, conf, url.searchParams, Array.isArray(body) ? body : [body]);
+      } catch {
+        // Keine Zeilen in der Antwort: nichts zu spiegeln
+      }
+    }
+    this.kick(user);
+    return res;
+  }
+
+  /** Antwort des Servers in den Spiegel: Zeilen ergänzen, und was zur Anfrage passt, aber fehlt, ist anderswo gelöscht */
+  mirror(space: Space, user: string, table: string, conf: TableConf, params: URLSearchParams, rows: Row[]) {
+    const current = space.tables.get(table) ?? [];
+    const complete = !params.has('limit') && !params.has('offset');
+    const incoming = new Set(rows.map((r) => keyText(r, conf.key)));
+    const kept = complete ? current.filter((r) => !matches(r, params) || incoming.has(keyText(r, conf.key))) : current;
+    const byKey = new Map(kept.map((r) => [keyText(r, conf.key), r]));
+    for (const r of rows) {
+      const k = keyText(r, conf.key);
+      byKey.set(k, { ...(byKey.get(k) ?? {}), ...r });
+    }
+    space.tables.set(table, [...byKey.values()].slice(-MAX_ROWS));
+    space.seen.add(table);
+    this.markDirty(user, table);
+  }
+
+  private async handleWrite(request: Request, user: string, table: string, conf: TableConf): Promise<Response> {
+    const space = await this.space(user);
+    const method = request.method.toUpperCase();
+    let body = method === 'DELETE' ? '' : await request.text();
+    const url = new URL(request.url);
+    const prefer = request.headers.get('prefer') ?? '';
+    // Neue Zeilen bekommen ihre id hier, damit dieselbe Zeile beim Nachsenden nicht doppelt entsteht. Nicht bei
+    // „upsert“: Dort erkennt die Datenbank die Zeile an anderen Spalten, eine neue id würde die vorhandene umschreiben.
+    const plainInsert = method === 'POST' && !url.searchParams.has('on_conflict') && !prefer.includes('resolution=');
+    if (plainInsert && conf.key.length === 1 && conf.key[0] === 'id' && body) {
+      try {
+        const parsed = JSON.parse(body) as Row | Row[];
+        const withId = (r: Row) => (r.id ? r : { id: uuid4(), ...r });
+        body = JSON.stringify(Array.isArray(parsed) ? parsed.map(withId) : withId(parsed));
+      } catch {
+        // Kein JSON: unverändert weiter
+      }
+    }
+    const make = () => new Request(request.url, { method, headers: request.headers, body: body || undefined });
+    if (space.queue.length) await this.flush(user);
+    if (!space.queue.length) {
+      const res = await this.send(make());
+      if (res && !retryable(res.status, res.status === 401 ? await this.codeOf(res) : undefined)) {
+        // Angekommen oder abgelehnt: Bei Erfolg den Spiegel gleich mitziehen, die Ablehnung sieht die Person wie bisher
+        if (res.ok) await localRest(this.db(space, user), make(), table).catch(() => undefined);
+        if (res.ok) this.markDirty(user, table);
+        return res;
+      }
+    }
+    if (space.queue.length >= MAX_QUEUE || (!space.seen.has(table) && method !== 'POST')) {
+      // Zu viel wartet schon, oder es gibt keinen Stand, an dem sich die Änderung zeigen ließe
+      throw new TypeError('Network request failed');
+    }
+    const item: Queued = {
+      id: uuid4(),
+      user,
+      method,
+      url: request.url,
+      table,
+      body: body || undefined,
+      headers: pick(request.headers, ['prefer', 'accept', 'content-type', 'content-profile', 'accept-profile', 'apikey', 'x-client-info']),
+      at: this.now().toISOString(),
+    };
+    if (method === 'PATCH' && body) {
+      try {
+        const cols = Object.keys(JSON.parse(body) as Row);
+        const base: Record<string, Row> = {};
+        for (const r of (space.tables.get(table) ?? []).filter((x) => matches(x, url.searchParams))) {
+          base[keyText(r, conf.key)] = Object.fromEntries(cols.map((c) => [c, r[c] ?? null]));
+        }
+        item.base = base;
+      } catch {
+        // Ohne Vorher-Stand wird später ohne Vergleich gesendet
+      }
+    }
+    space.queue.push(item);
+    await this.saveQueue(user, space);
+    const local = await localRest(this.db(space, user), make(), table);
+    this.markDirty(user, table);
+    this.deps.emit({ type: 'queued', user, pending: space.queue.length });
+    this.scheduleRetry(user);
+    return local;
+  }
+
+  private async handleFunction(request: Request, user: string): Promise<Response> {
+    const space = await this.space(user);
+    const body = await request.text();
+    let parsed: unknown = null;
+    try {
+      parsed = JSON.parse(body);
+    } catch {
+      // Kein JSON
+    }
+    const name = (routeOf(request.url) as { name: string }).name;
+    const make = () => new Request(request.url, { method: request.method, headers: request.headers, body: body || undefined });
+    if (!CACHED_FUNCTIONS[name](parsed)) return this.deps.fetch(make());
+    const cacheKey = `${name}:${body}`;
+    const res = await this.send(make());
+    if (res && !retryable(res.status)) {
+      if (res.ok) {
+        space.fn[cacheKey] = await res.clone().text();
+        this.markDirty(user, '\u0000fn');
+      }
+      this.kick(user);
+      return res;
+    }
+    const cached = space.fn[cacheKey];
+    if (cached !== undefined) return new Response(cached, { status: 200, headers: { 'content-type': 'application/json' } });
+    if (res) return res;
+    throw new TypeError('Network request failed');
+  }
+
+  // ---------- Nachsenden ----------
+
+  /** Server hat geantwortet: Wartet etwas, gleich nachsenden */
+  private kick(user: string) {
+    void this.space(user).then((s) => {
+      if (s.queue.length && !this.flushing.has(user)) void this.flush(user);
+    });
+  }
+
+  private scheduleRetry(user: string) {
+    if (this.retryTimer) return;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      void this.flush(user).then(async () => {
+        if (await this.pending(user)) {
+          this.backoff = Math.min(this.backoff * 2, 5 * 60_000);
+          this.scheduleRetry(user);
+        } else this.backoff = 5_000;
+      });
+    }, this.backoff);
+  }
+
+  /** Nach dem Öffnen der App oder wenn das Netz zurück ist: sofort versuchen */
+  async retryNow() {
+    this.backoff = 5_000;
+    const session = await this.deps.token().catch(() => null);
+    if (session) await this.flush(session.user);
+  }
+
+  /** Wartende Eingaben der Reihe nach senden. Bricht ab, sobald der Server nicht antwortet. */
+  flush(user: string): Promise<void> {
+    const running = this.flushing.get(user);
+    if (running) return running;
+    const run = this.flushNow(user).finally(() => this.flushing.delete(user));
+    this.flushing.set(user, run);
+    return run;
+  }
+
+  private async flushNow(user: string) {
+    const space = await this.space(user);
+    let sent = 0;
+    while (space.queue.length) {
+      const session = await this.deps.token().catch(() => null);
+      // Nur für die Person, deren Eingaben es sind; nach einem Kontowechsel warten sie auf ihre Rückkehr
+      if (!session || session.user !== user) break;
+      const item = space.queue[0];
+      const outcome = await this.sendQueued(item, session.token, space);
+      if (outcome === 'later') break;
+      space.queue.shift();
+      await this.saveQueue(user, space);
+      if (outcome === 'sent') sent += 1;
+    }
+    if (sent) this.deps.emit({ type: 'synced', user, sent });
+  }
+
+  private headersFor(item: Queued, token: string) {
+    return { ...item.headers, authorization: `Bearer ${token}` };
+  }
+
+  private async sendQueued(item: Queued, token: string, space: Space): Promise<'sent' | 'later' | 'dropped'> {
+    const conf = TABLES[item.table] ?? { key: ID, write: true };
+    const label = labelOf(item, space, conf);
+    // Änderung ohne Netz: erst nachsehen, ob dieselben Spalten inzwischen anderswo geändert wurden
+    if (item.method === 'PATCH' && item.base && item.body) {
+      const url = new URL(item.url);
+      url.searchParams.set('select', '*');
+      const check = await this.send(new Request(url.toString(), { method: 'GET', headers: { ...this.headersFor(item, token), accept: 'application/json' } }));
+      if (!check || retryable(check.status, check.status === 401 ? await this.codeOf(check) : undefined)) return 'later';
+      if (check.ok) {
+        const theirs = ((await check.json().catch(() => [])) as Row[]) ?? [];
+        const mine = JSON.parse(item.body) as Row;
+        const baseKeys = Object.keys(item.base);
+        if (baseKeys.length && !theirs.length) {
+          // Anderswo gelöscht oder beendet: Die Änderung hat kein Ziel mehr
+          this.deps.emit({ type: 'rejected', user: item.user, item, label, error: { code: 'gone' } });
+          return 'dropped';
+        }
+        const changedElsewhere = theirs.some((row) => {
+          const before = item.base?.[keyText(row, conf.key)];
+          if (!before) return false;
+          return Object.keys(mine).some((c) => !sameValue(row[c], before[c]) && !sameValue(row[c], mine[c]));
+        });
+        if (changedElsewhere) {
+          // Bis zur Wahl steht im Spiegel die andere Fassung, so wie sie in der Datenbank steht
+          this.mirror(space, item.user, item.table, conf, new URL(item.url).searchParams, theirs);
+          const retry = { ...item, id: uuid4(), base: undefined };
+          this.deps.emit({
+            type: 'conflict',
+            user: item.user,
+            item,
+            label,
+            keepMine: async () => {
+              space.queue.push(retry);
+              await this.saveQueue(item.user, space);
+              await localRest(this.db(space, item.user), new Request(item.url, { method: 'PATCH', headers: item.headers, body: item.body }), item.table).catch(() => undefined);
+              this.markDirty(item.user, item.table);
+              await this.flush(item.user);
+            },
+            keepTheirs: async () => undefined,
+          });
+          return 'dropped';
+        }
+      }
+    }
+    const res = await this.send(new Request(item.url, { method: item.method, headers: this.headersFor(item, token), body: item.body }));
+    if (!res) return 'later';
+    const code = res.ok ? undefined : await this.codeOf(res);
+    if (retryable(res.status, code)) return 'later';
+    // Schon angekommen (z. B. Antwort ging unterwegs verloren): Die Zeile mit derselben id steht bereits da
+    if (res.ok || (item.method === 'POST' && code === '23505')) return 'sent';
+    let error: unknown = { code };
+    try {
+      error = await res.json();
+    } catch {
+      // Kein JSON in der Ablehnung
+    }
+    this.deps.emit({ type: 'rejected', user: item.user, item, label, error });
+    return 'dropped';
+  }
+}
+
+function pick(headers: Headers, names: string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const n of names) {
+    const v = headers.get(n);
+    if (v) out[n] = v;
+  }
+  return out;
+}
+
+/** Wovon die Eingabe handelt, für die Meldung: der Name der Aufgabe, sonst leer */
+function labelOf(item: Queued, space: Space, conf: TableConf): string {
+  try {
+    const body = item.body ? (JSON.parse(item.body) as Row | Row[]) : null;
+    const row = Array.isArray(body) ? body[0] : body;
+    if (row && typeof row.want === 'string') return row.want;
+    const params = new URL(item.url).searchParams;
+    const reminderId = (row?.reminder_id as string | undefined) ?? params.get('reminder_id')?.replace(/^eq\./, '');
+    const id = item.table === 'reminders' ? params.get('id')?.replace(/^eq\./, '') : reminderId;
+    const hit = id ? (space.tables.get('reminders') ?? []).find((r) => r.id === id) : undefined;
+    if (hit && typeof hit.want === 'string') return hit.want;
+    if (row && typeof row.name === 'string') return row.name;
+    void conf;
+  } catch {
+    // Unlesbar: ohne Namen
+  }
+  return '';
+}

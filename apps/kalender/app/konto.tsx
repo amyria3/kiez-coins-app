@@ -3,6 +3,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 
 import { CalendarSettings } from '@kiezcoins/routine/CalendarSettings';
+import { readyToSignOut } from '@kiezcoins/daten/lib/offline';
 import { signOut, useSession } from '@kiezcoins/daten/lib/session';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
@@ -51,7 +52,9 @@ export default function Account() {
           <Button
             label="Abmelden"
             variant="secondary"
-            onPress={() => {
+            onPress={async () => {
+              // Was ohne Netz eingetragen ist und noch wartet, ginge beim Abmelden verloren: erst nachsenden oder fragen
+              if (!(await readyToSignOut(session.user.id))) return;
               signOut().finally(() => router.replace('/willkommen'));
             }}
           />
