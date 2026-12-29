@@ -1,32 +1,85 @@
 {
   "expo": {
-    "name": "KiezCoins Kalender",
-    "slug": "kiezcoins-kalender",
+    "name": "KiezCoins Calendar",
+    "slug": "kiezcoins-calendar",
     "version": "1.0.0",
-    "scheme": "kiezcoinskalender",
+    "scheme": "kiezcoinscalendar",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#EDEBE2",
     "owner": "kiezcoins",
     "ios": {
       "bundleIdentifier": "de.kiezcoins.calendar",
-      "supportsTablet": true
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "de",
+        "CFBundleLocalizations": [
+          "de",
+          "en",
+          "fr",
+          "uk",
+          "ru",
+          "ar",
+          "he"
+        ]
+      }
     },
     "android": {
-      "package": "de.kiezcoins.calendar"
+      "package": "de.kiezcoins.calendar",
+      "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "single",
-      "name": "KiezCoins Kalender",
-      "shortName": "Kalender"
+      "name": "KiezCoins Calendar",
+      "shortName": "Calendar"
     },
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      "expo-image",
+      "expo-localization",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "KiezCoins Calendar zeigt Termine aus den Kalendern auf Deinem Handy, die Du auswählst. Die Termine verlassen Dein Handy nicht.",
+          "remindersPermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "../../assets/android-icon-monochrome.png",
+          "color": "#8F90FA",
+          "sounds": [
+            "../../assets/kater/laute/kater_erinnerung.wav"
+          ]
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false,
       "baseUrl": "/kalender"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "extra": {
+      "supportsRTL": true,
+      "eas": {
+        "projectId": "bb4758e8-f8ec-420c-af4a-2ed0d358f874"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/bb4758e8-f8ec-420c-af4a-2ed0d358f874",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     }
   }
 }

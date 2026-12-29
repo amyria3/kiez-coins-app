@@ -1,13 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
-import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { upcomingCalendarEvents, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
-import { dayRows, type DayRow } from '@kiezcoins/daten/data/dayRows';
-import { answerGroupEntry, loadGroupEntries, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
-import { useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
+import { DAY_TIMES, dayRows, type DayRow, type DayTimes } from '@kiezcoins/daten/data/dayRows';
+import { loadDayTimes } from '@kiezcoins/daten/data/dayTimes';
+import { daysFrom, gridOf } from '@kiezcoins/daten/data/gridDays';
+import { answerGroupEntry, deleteGroupEntry, loadBusy, loadGroupEntries, setGroupEntryDone, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
+import type { BusySlot } from '@kiezcoins/daten/data/groupEntryDates';
+import { hideEvent, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
+import { loadTravelTimes } from '@kiezcoins/daten/data/travelTimes';
+import type { Travel } from '@kiezcoins/daten/data/travel';
+import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
+import { onlyShown } from '@kiezcoins/daten/data/calendarSources';
+import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
+import { loadHabitDays, loadMonth } from '@kiezcoins/daten/data/habitDays';
+import { monthDays } from '@kiezcoins/daten/data/monthStats';
+import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
+import { markReminderDone, moveReminder, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
+import { capitalize } from '@kiezcoins/daten/data/reminderDates';
+import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
+import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
+import { STACK_MENU, habitMenu } from '@kiezcoins/ui/lib/actions';
+import { askStack, askStackName, StackDialogHost } from '@kiezcoins/routine/StackDialog';
+import { stackIdOf } from '@kiezcoins/routine/StackChoice';
+import { createStack, deleteStack, loadStacks, moveToStack, renameStack, type Stack } from '@kiezcoins/daten/data/stacks';
+import { stackShelf } from '@kiezcoins/daten/data/stackView';
 import { errorText } from '@kiezcoins/daten/lib/errors';
 import { useSession } from '@kiezcoins/daten/lib/session';
 import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
@@ -16,32 +36,109 @@ import { Button } from '@kiezcoins/ui/components/Button';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
-import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, font, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
+import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
+import { HabitList, HabitStats, MonthStats } from '../components/HabitViews';
+import { StackList } from '../components/StackList';
+import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
+import { wasOnboarded } from '../lib/onboarding';
+import { reminderMenu, rowMenu } from '../lib/rowMenu';
+import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
-type Data = { list: Reminder[]; events: CalendarEvent[]; group: GroupEntry[] };
+type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; busy: BusySlot[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes; travel: Map<string, Travel> };
+
+const NO_DAYS: HabitDays = { done: new Map(), skipped: new Map() };
 
 /** Tag (Blatt F): Startseite des Kalenders. Ohne Anmeldung geht es zum Anmelden, ohne Fragen vorher. */
 export default function Today() {
   useLook();
   const { loading, session } = useSession();
   if (loading) return null;
-  if (!session) return <Redirect href="/anmelden" />;
-  return <Day me={session.user.id} />;
+  if (!session) return <Redirect href="/willkommen" />;
+  return <Onboarded me={session.user.id} />;
+}
+
+/** Wer den Kalender auf diesem Gerät zum ersten Mal öffnet, kommt erst zu „Kalender verbinden“ (Onboarding Blatt M) */
+function Onboarded({ me }: { me: string }) {
+  const [ok, setOk] = useState<boolean | null>(null);
+  useEffect(() => {
+    wasOnboarded(me).then(setOk);
+  }, [me]);
+  if (ok === null) return null;
+  if (!ok) return <Redirect href="/verbinden" />;
+  return <Day me={me} />;
 }
 
 function Day({ me }: { me: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const hidden = useHiddenEvents();
+  // Ausgeschaltete eigene Arten aus „Deine Kalender“ (Blatt F)
+  const off = useHiddenCalendars();
   const [data, setData] = useState<Data | null>(null);
   const [now, setNow] = useState(() => new Date());
+  const [view, setView] = useState<CalendarView>('1');
+  // Erster Tag im Raster, in Tagen ab heute; zurück nur bis heute, weil die Daten ab heute geladen werden
+  const [offset, setOffset] = useState(0);
+  // Aus einer Mitteilung (Tagesplan): /?tag=JJJJ-MM-TT öffnet diesen Tag, solange er in den geladenen 14 Tagen liegt
+  const { tag } = useLocalSearchParams<{ tag?: string }>();
+  useEffect(() => {
+    if (!tag || !/^\d{4}-\d{2}-\d{2}$/.test(tag)) return;
+    const [ty, tm, td] = tag.split('-').map(Number);
+    const n = new Date();
+    const diff = Math.round((new Date(ty, tm - 1, td).getTime() - new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 86_400_000);
+    if (diff >= 0 && diff < 14) {
+      setView('1');
+      setOffset(diff);
+    }
+  }, [tag]);
+  // Stats · Monat (Blatt H): ‹ › blättert durch die Monate, 0 = dieser Monat; geladen wird erst, wenn Stats offen ist
+  const [month, setMonth] = useState(0);
+  const [monthData, setMonthData] = useState<{ month: number; habitDays: HabitDays; tasksDone: number; events: number } | null>(null);
+  useEffect(() => {
+    if (view !== 'stats' || !data) return;
+    let live = true;
+    loadMonth(me, data.list.filter(isHabit).map((r) => r.id), monthDays(new Date(), month))
+      .then((m) => live && setMonthData({ month, ...m }))
+      .catch(() => live && setMonthData({ month, habitDays: NO_DAYS, tasksDone: 0, events: 0 }));
+    return () => {
+      live = false;
+    };
+  }, [view, month, data, me]);
+  const monthArrows = (
+    <>
+      <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} onPress={() => setMonth((m) => m - 1)} />
+      <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={month === 0} onPress={() => setMonth((m) => Math.min(0, m + 1))} />
+    </>
+  );
+  const switcher = useViewSwitch();
+  const { desktop } = useDesktop();
+  const span = view === '7' ? 7 : view === '3' ? 3 : 1;
+  const themed = view === 'stapel' || view === 'habits' || view === 'stats';
 
   const load = useCallback(() => {
-    Promise.all([loadReminders(), upcomingCalendarEvents(1).catch(() => []), loadGroupEntries().catch(() => [])]).then(([list, events, group]) =>
-      setData({ list: list ?? [], events, group: group ?? [] }),
-    );
-  }, []);
+    // Abgesagte Termine mit, wie in KiezCoins: Sie stehen durchgestrichen statt zu verschwinden
+    Promise.all([
+      loadReminders(),
+      upcomingCalendarEvents(7 + 7, { cancelled: true }).catch(() => []),
+      loadSavedEvents(me).catch(() => []),
+      loadGroupEntries().catch(() => []),
+      loadStacks().catch(() => null),
+      loadDayTimes().catch(() => DAY_TIMES),
+      // Wann andere aus gemeinsamen Kalendern keine Zeit haben (Blatt F), so weit wie die Termine
+      loadBusy(14).catch(() => []),
+      // Fahrzeit vor Terminen (Blatt F); leer, solange die Tabelle fehlt
+      loadTravelTimes(),
+    ]).then(async ([list, events, saved, group, stacks, times, busy, travel]) => {
+      const all = list ?? [];
+      // Haken und Pausen der letzten 7 Tage für Stats; ein Fehler lässt die Reihen leer statt die Seite
+      const week = lastDays(new Date());
+      const habitDays = await loadHabitDays(all.filter(isHabit).map((r) => r.id), week[0], week[week.length - 1]).catch(() => NO_DAYS);
+      setData({ list: all, events, saved, group: group ?? [], busy, stacks: stacks ?? [], habitDays, times, travel });
+    });
+  }, [me]);
   // Beim Öffnen und nach dem Anlegen neu laden
   useFocusEffect(load);
   // Die Linie geht mit der Uhr
@@ -51,38 +148,304 @@ function Day({ me }: { me: string }) {
   }, []);
 
   const day = localDate(now);
-  const view = data ? dayRows(day, now, { list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), group: data.group, me }) : null;
+  const shown = data ? onlyShown({ list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, busy: data.busy, me, times: data.times }, off) : null;
+  const days = daysFrom(localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)), span);
+  const list = shown && span === 1 && !themed ? dayRows(days[0], now, shown) : null;
+  const grid = shown && span > 1 ? gridOf(days, now, shown) : null;
+  const week = lastDays(now);
+  const choose = (v: CalendarView) => {
+    setView(v);
+    setOffset(0);
+  };
   const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
   const open = (row: DayRow) => router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
+  const openReminder = (r: Reminder) => router.push(`/neu?id=${r.id}`);
+  // Habit geöffnet (Blatt H): Stats öffnet die Seite des Habits, „Bearbeiten“ dort das Formular
+  const openHabit = (r: Reminder) => router.push(`/habit?id=${r.id}`);
+  // Antippen = heute geschafft, noch einmal nimmt es zurück (wie der Haken in KiezCoins)
+  const tick = (r: Reminder) =>
+    (r.doneToday ? undoReminderDone(r.id) : markReminderDone(r.id))
+      .then((ok) => {
+        if (!ok) throw new Error();
+        load();
+      })
+      .catch(() => Alert.alert(t('Hat nicht geklappt'), t(r.doneToday ? 'Der Haken ist noch da, das Zurücknehmen ist nicht gespeichert.' : 'Der Haken ist nicht gespeichert, der Eintrag ist noch offen.')));
+  const tickRow = (row: DayRow) => {
+    if (row.source === 'group')
+      return setGroupEntryDone(row.id, days[0], !row.done)
+        .then(load)
+        .catch((e) => Alert.alert(t('Hat nicht geklappt'), errorText(e)));
+    const r = data?.list.find((x) => x.id === row.id);
+    if (r) tick(r);
+  };
+  // Menü an der Zeile (Halten, am Desktop •••): dieselben Handlungen und Rückfragen wie an den Karten in KiezCoins
+  const saved = (failed: string) => (ok: boolean) => (ok ? load() : Alert.alert(t('Hat nicht geklappt'), t(failed)));
+  // Am Desktop gezogen (Blatt F): neuer Tag und neue Uhrzeit, ein Ende wandert mit
+  const move = (row: DayRow, to: MoveTarget) => {
+    const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const minutesOf = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
+    const length = row.time && row.endTime ? minutesOf(row.endTime) - minutesOf(row.time) : null;
+    const until = length && length > 0 ? hhmm(Math.min(24 * 60 - 1, to.minute + length)) : null;
+    void moveReminder(row.id, to.day, hhmm(to.minute), until).then(saved('Der Eintrag ist nicht verschoben.'));
+  };
+  const menuOf = (row: DayRow): ActionItem[] => {
+    const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
+    const entry = row.source === 'group' ? data?.group.find((x) => x.id === row.id) : undefined;
+    const event = row.source === 'event' ? data?.events.find((x) => x.id === row.id) : undefined;
+    // Ohne die Gruppen im Konto des Kalenders: eintragen darf sicher, wer den Eintrag angelegt hat
+    const ids = rowMenu(row, { reminder: r, canEditGroup: !!entry && entry.createdBy === me });
+    const end = (how: 'cancelled' | 'given_up' | 'deleted') => () => r && confirmEnd(r, how, saved('Das ist nicht gespeichert, der Eintrag ist noch da.'));
+    return resolveActions(ids, {
+      edit: () => open(row),
+      copy: r ? () => router.push(`/neu?von=${r.id}`) : undefined,
+      undo: row.done ? () => tickRow(row) : undefined,
+      // Zurück auf heute ohne Meldung wie in KiezCoins: Das Neuladen zeigt den echten Stand
+      undoPostpone: r ? () => void undoPostpone(r.id).then(load, load) : undefined,
+      tomorrow: r ? () => void postponeReminder(r).then(saved('Auf morgen ist nicht gespeichert. Das liegt bei uns, nicht an Dir.')) : undefined,
+      cancel: end('cancelled'),
+      abort: end('cancelled'),
+      giveUp: end('given_up'),
+      delete: entry
+        ? () =>
+            Alert.alert(t('Für alle löschen?'), t('„{want}“ verschwindet für alle in „{group}“. Alle, die dabei sind, bekommen eine Mitteilung.', { want: capitalize(entry.want), group: entry.groupName }), [
+              { text: t('Zurück'), style: 'cancel' },
+              { text: t('Für alle löschen'), style: 'destructive', onPress: () => void deleteGroupEntry(entry.id).then(load, (e) => Alert.alert(t('Hat nicht geklappt'), errorText(e))) },
+            ])
+        : end('deleted'),
+      erase: r ? () => confirmErase(r, saved('Das ist nicht gespeichert, der Eintrag ist noch da.')) : undefined,
+      hide: event ? () => hideEvent(event) : undefined,
+    });
+  };
+  // Menü am Habit (Blatt H): krank und Pausentag sind beide eine Pause für heute, grau, zählt nicht als verpasst
+  const pause = (r: Reminder) => () => void skipReminderToday(r.id).then(saved('Die Pause ist nicht gespeichert, das Habit ist noch offen.'));
+  const habitMenuOf = (r: Reminder): ActionItem[] =>
+    resolveActions(habitMenu({ doneToday: r.doneToday, pausedToday: !!r.skippedToday }), {
+      done: () => tick(r),
+      undo: () => tick(r),
+      sick: pause(r),
+      pauseDay: pause(r),
+      undoPause: () => void undoReminderSkip(r.id).then(saved('Die Pause ist noch da, das Zurücknehmen ist nicht gespeichert.')),
+      edit: () => openReminder(r),
+    });
+  // Stapel (Blatt F) wie in KiezCoins: Karte halten bzw. ••• öffnet dasselbe Menü wie im Tag, dazu Stapel wählen
+  const changeStack = (r: Reminder) => async () => {
+    const pick = await askStack(data?.stacks ?? [], r.stackId ?? null);
+    if (!pick) return;
+    const id = await stackIdOf(pick);
+    if (id === false || !(await moveToStack(r.id, id))) return Alert.alert(t('Hat nicht geklappt'), t('Der Stapel ist nicht gespeichert.'));
+    load();
+  };
+  const reminderMenuOf = (r: Reminder): ActionItem[] => {
+    const end = (how: 'cancelled' | 'given_up' | 'deleted') => () => confirmEnd(r, how, saved('Das ist nicht gespeichert, der Eintrag ist noch da.'));
+    return resolveActions(reminderMenu(r, now), {
+      edit: () => openReminder(r),
+      copy: () => router.push(`/neu?von=${r.id}`),
+      putOnStack: changeStack(r),
+      changeStack: changeStack(r),
+      undo: r.doneToday ? () => tick(r) : undefined,
+      undoPostpone: () => void undoPostpone(r.id).then(load, load),
+      tomorrow: () => void postponeReminder(r).then(saved('Auf morgen ist nicht gespeichert. Das liegt bei uns, nicht an Dir.')),
+      cancel: end('cancelled'),
+      abort: end('cancelled'),
+      giveUp: end('given_up'),
+      delete: end('deleted'),
+      erase: () => confirmErase(r, saved('Das ist nicht gespeichert, der Eintrag ist noch da.')),
+    });
+  };
+  const newStack = async () => {
+    const name = await askStackName('Neuer Stapel', 'Anlegen');
+    if (!name) return;
+    if (!(await createStack(name))) return Alert.alert(t('Hat nicht geklappt'), t('Der Stapel ist nicht angelegt.'));
+    load();
+  };
+  const stackMenuOf = (s: Stack): ActionItem[] =>
+    resolveActions(STACK_MENU, {
+      addTask: () => router.push(`/neu?stapel=${s.id}`),
+      rename: async () => {
+        const name = await askStackName('Stapel umbenennen', 'Speichern', s.name);
+        if (name && name !== s.name) void renameStack(s.id, name).then(saved('Der neue Name ist nicht gespeichert.'));
+      },
+      delete: () =>
+        Alert.alert(t('Stapel löschen?'), t('„{name}“ verschwindet. Die Aufgaben darauf bleiben als einzelne Karten.', { name: s.name }), [
+          { text: t('Zurück'), style: 'cancel' },
+          { text: t('Löschen'), style: 'destructive', onPress: () => void deleteStack(s.id).then(saved('Der Stapel ist noch da.')) },
+        ]),
+    });
   const join = (row: DayRow) =>
     answerGroupEntry(row.id, 'yes')
       .then(load)
       .catch((e) => Alert.alert(t('Hat nicht geklappt'), errorText(e)));
 
+  const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : 'Neuer Termin';
   return (
-    <View style={styles.page}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + size.control + space[32] }]}>
-        <View style={styles.head}>
-          <View style={styles.heading}>
-            <Text style={styles.title}>Heute</Text>
-            <Text noTranslate style={styles.date}>
-              {dateLabel(now)}
-            </Text>
+    <View style={[styles.page, desktop && styles.pageDesktop]}>
+      {/* Desktop (Blatt F unten): links Name, Kopf-Aktion und Deine Kalender, rechts der Kalender */}
+      {desktop ? (
+        <ScrollView style={styles.aside} contentContainerStyle={[styles.asideContent, { paddingTop: insets.top + space[32] }]}>
+          <Text noTranslate style={styles.brand}>
+            <Text noTranslate style={styles.brandStrong}>
+              KiezCoins
+            </Text>{' '}
+            Calendar
+          </Text>
+          <View style={styles.asideButton}>
+            <Button label={newLabel} icon="plus" onPress={() => router.push('/neu')} />
           </View>
-          {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
-          <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
-        </View>
-        <View style={styles.list}>
-          {view && view.rows.length === 0 ? <Text style={styles.empty}>Für heute ist nichts geplant.</Text> : null}
-          {view ? <DayList rows={view.rows} nowAt={view.nowAt} now={clock} onOpen={open} onJoin={join} /> : null}
-        </View>
-      </ScrollView>
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + space[16] }]}>
-        <Button label="Neuer Termin" icon="plus" onPress={() => router.push('/neu')} />
+          <CalendarSources me={me} compact onChange={load} />
+        </ScrollView>
+      ) : null}
+      <View style={styles.main}>
+        <ScrollView
+          contentContainerStyle={[
+            desktop ? styles.deskContent : [styles.content, span > 1 && styles.contentWide],
+            { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + (desktop ? space[32] : size.control + space[32]) },
+          ]}
+        >
+          {desktop ? (
+            /* Desktop (Blatt F): oben links Blättern und „Heute“, rechts Switch und Dein Konto; darunter der Titel */
+            <View style={styles.deskBar}>
+              {themed ? (
+                view === 'stats' ? monthArrows : null
+              ) : (
+                <>
+                  <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
+                  <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => Math.min(14 - span, o + span))} />
+                  <Text style={styles.today} accessibilityRole="button" onPress={() => setOffset(0)}>
+                    Heute
+                  </Text>
+                </>
+              )}
+              <View style={styles.deskBarGap} />
+              <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
+              {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
+              <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
+            </View>
+          ) : switcher.open ? (
+            <View style={styles.switch}>
+              <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
+            </View>
+          ) : null}
+          <View style={desktop ? [styles.deskInner, span > 1 && !themed ? styles.deskInnerWide : null] : undefined}>
+            <View style={styles.head}>
+              <View style={styles.heading}>
+                {themed ? (
+                  <>
+                    <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : 'Stats'}</Text>
+                    {view === 'stats' ? (
+                      <Text noTranslate style={styles.date}>
+                        {monthLabel(now, month)}
+                      </Text>
+                    ) : null}
+                  </>
+                ) : span === 1 ? (
+                  <>
+                    <Text style={styles.title}>{offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}</Text>
+                    <Text noTranslate style={styles.date}>
+                      {dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))}
+                    </Text>
+                  </>
+                ) : (
+                  <Text noTranslate style={styles.title}>
+                    {desktop ? rangeLong(days) : rangeLabel(days)}
+                  </Text>
+                )}
+              </View>
+              {/* Im Tag nur, wenn eine Mitteilung einen anderen Tag geöffnet hat: der Weg zurück nach heute */}
+              {span === 1 && !themed && offset > 0 ? <IconButton icon="chevron-left" accessibilityLabel={t('Zurück zu heute')} onPress={() => setOffset(0)} /> : null}
+              {view === 'stats' && !desktop ? monthArrows : null}
+              {span > 1 && !desktop ? (
+                <>
+                  <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
+                  <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
+                </>
+              ) : null}
+              {/* Kopf-Aktion wie im Entwurf (Blatt F): „Neuer Stapel“ rechts neben dem Titel */}
+              {view === 'stapel' ? (
+                <Text style={styles.headAction} accessibilityRole="button" onPress={() => void newStack()}>
+                  Neuer Stapel
+                </Text>
+              ) : null}
+              {desktop ? null : (
+                <>
+                  {switcher.open ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
+                  {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
+                  <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
+                </>
+              )}
+            </View>
+            {themed ? (
+              shown && data ? (
+                view === 'stapel' ? (
+                  <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
+                ) : view === 'habits' ? (
+                  <HabitList list={data.list} now={now} onTick={tick} menuOf={habitMenuOf} desktop={desktop} />
+                ) : (
+                  <MonthStats
+                    habits={data.list.filter(isHabit)}
+                    days={monthDays(now, month)}
+                    month={monthData?.month === month ? monthData : null}
+                    now={now}
+                    onOpen={openHabit}
+                    week={month === 0 ? <HabitStats habits={data.list.filter(isHabit)} days={week} data={data.habitDays} now={now} onOpen={openHabit} /> : null}
+                  />
+                )
+              ) : null
+            ) : span === 1 ? (
+              <View style={styles.list}>
+                {list && list.rows.length === 0 ? <Text style={styles.empty}>{offset === 0 ? (
+                      <>
+                        {t('Für heute steht nichts im Kalender.')}{' '}
+                        <Text style={styles.emptyLink} accessibilityRole="link" onPress={() => router.push('/konto')}>
+                          Kalender verbinden
+                        </Text>
+                      </>
+                    ) : (
+                      'An diesem Tag steht nichts im Kalender.'
+                    )}</Text> : null}
+                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} /> : null}
+              </View>
+            ) : grid ? (
+              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} />
+            ) : null}
+          </View>
+        </ScrollView>
+        {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
+        <StackDialogHost />
+        {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H); am Desktop steht sie in der linken Spalte */}
+        {desktop ? null : (
+          <View style={[styles.bottom, { paddingBottom: insets.bottom + space[16] }]}>
+            <View style={styles.bottomInner}>
+              <Button label={newLabel} icon="plus" onPress={() => router.push('/neu')} />
+            </View>
+          </View>
+        )}
       </View>
     </View>
   );
+}
+
+/** „Dezember“, in einem anderen Jahr „Dezember 2025“ */
+function monthLabel(now: Date, offset: number): string {
+  const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  return new Intl.DateTimeFormat(localeTag(), d.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' }).format(d);
+}
+
+/** „28.–30.12.“, über den Monat „28.12.–3.1.“ */
+function rangeLabel(days: string[]): string {
+  const [, m1, d1] = days[0].split('-').map(Number);
+  const [, m2, d2] = days[days.length - 1].split('-').map(Number);
+  return m1 === m2 ? `${d1}.–${d2}.${m2}.` : `${d1}.${m1}.–${d2}.${m2}.`;
+}
+
+/** Am Desktop ausgeschrieben wie im Entwurf: „28. Dezember – 3. Januar“ */
+function rangeLong(days: string[]): string {
+  const f = new Intl.DateTimeFormat(localeTag(), { day: 'numeric', month: 'long' });
+  const at = (d: string) => {
+    const [y, m, dd] = d.split('-').map(Number);
+    return f.format(new Date(y, m - 1, dd));
+  };
+  return `${at(days[0])} – ${at(days[days.length - 1])}`;
 }
 
 /** „Mo. 28.12.“; der Tag kurz wie überall in der App (`weekdayShort`) */
@@ -93,16 +456,45 @@ function dateLabel(d: Date): string {
   return `${weekday} ${date}`;
 }
 
+const LIST_WIDTH = DESKTOP_DAY_WIDTH + 2 * space[16];
+const ASIDE_WIDTH = 280;
+
 const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1 },
-    content: { paddingHorizontal: space[16], width: '100%', maxWidth: 680, alignSelf: 'center' },
-    head: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingBottom: space[16] },
+    // Desktop: Kopfleiste so breit wie das Raster, darunter Liste schmal oder Raster breit, je mittig
+    deskContent: { paddingHorizontal: space[40], width: '100%', maxWidth: 1100 + 2 * space[40], alignSelf: 'center' },
+    deskBar: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[24] },
+    deskBarGap: { flex: 1 },
+    today: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingHorizontal: space[8], paddingVertical: space[12] },
+    deskInner: { width: '100%', maxWidth: LIST_WIDTH - 2 * space[16], alignSelf: 'center' },
+    deskInnerWide: { maxWidth: 1100 },
+    pageDesktop: { flexDirection: 'row' },
+    main: { flex: 1, minWidth: 0 },
+    // Linke Spalte am Desktop (Blatt F): fest breit, mit Haarlinie zum Kalender
+    aside: { width: ASIDE_WIDTH, flexGrow: 0, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: color.line.hairline },
+    asideContent: { paddingHorizontal: space[24], paddingBottom: space[32], gap: space[32] },
+    brand: { ...text.body, color: color.text.primary },
+    brandStrong: { fontFamily: font.semiBold },
+    asideButton: { alignItems: 'flex-start' },
+    // Tag, Stapel, Habits und Stats so breit wie der Tag in der Routine von KiezCoins (DESKTOP_DAY_WIDTH, Maria
+    // 2026-12-21), samt 16 Rand je Seite. Vorher 680: Am Desktop standen Name und Kästchen zu weit auseinander
+    // (Maria, 2026-12-29: „unnötig breit“).
+    content: { paddingHorizontal: space[16], width: '100%', maxWidth: LIST_WIDTH, alignSelf: 'center' },
+    // Raster am Desktop breiter, die Liste bleibt lesbar schmal
+    contentWide: { maxWidth: 1100 },
+    switch: { paddingBottom: space[16], maxWidth: LIST_WIDTH },
+    head: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[16] },
     heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
     title: { ...text.headline, color: color.text.primary },
     date: { ...text.body, color: color.text.secondary },
     list: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
-    bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[16], width: '100%', maxWidth: 680, alignSelf: 'center' },
+    emptyLink: { textDecorationLine: 'underline', color: color.text.primary },
+    // Klein und halbfett wie im Entwurf (Blatt F „Neuer Stapel“, Blatt H „Neues Habit“)
+    headAction: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingHorizontal: space[8], paddingVertical: space[12] },
+    // Absolut gesetzt wirkt `alignSelf` nicht: die Leiste geht über die ganze Breite, der Knopf steht mittig darin
+    bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[16], alignItems: 'center' },
+    bottomInner: { width: '100%', maxWidth: LIST_WIDTH },
   }),
 );

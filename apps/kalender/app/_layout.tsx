@@ -1,6 +1,8 @@
+// Zuerst: Merker `_v` aus der Adresse, Ersatz für Safari (lib/webStart.ts)
+import '../lib/webStart';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
-import { SplashScreen, Stack } from 'expo-router';
+import { SplashScreen, Stack, router, useGlobalSearchParams } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { loadLanguage, useTexts } from '@kiezcoins/sprache/texts';
@@ -10,18 +12,31 @@ import { WebAlertHost } from '@kiezcoins/ui/components/WebAlert';
 import { WebSafeArea } from '@kiezcoins/ui/components/WebSafeArea';
 import { KeyboardProvider } from '@kiezcoins/ui/components/Keyboard';
 import { useAppFonts } from '@kiezcoins/ui/theme/fonts';
-import { appLook, paintLookPage, preferShade, useLook } from '@kiezcoins/ui/theme/look';
+import { appLook, keepOwnLook, paintLookPage, useLook } from '@kiezcoins/ui/theme/look';
 import { SpaceScreen } from '@kiezcoins/ui/theme/signal';
 import { color, grain, grainSize, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
 import { StartFilm } from '@kiezcoins/ui/components/StartFilm';
 import { loadStartFilmDue } from '@kiezcoins/ui/lib/startFilm';
 import { useSession } from '@kiezcoins/daten/lib/session';
+import { PageTreeProvider, type PageTree } from '@kiezcoins/ui/lib/goBack';
 import { KalenderAccount } from '../lib/account';
+import { AppError, PageError } from '../components/ErrorPages';
+import { KALENDER_FILM } from '../lib/startFilm';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
-// Hell wie die Entwürfe (Blatt F), solange niemand ein Erscheinungsbild gewählt hat
-preferShade('hell');
+
+/**
+ * Wohin „Zurück“ ohne Verlauf führt (nach Neuladen oder direktem Link): flache Seiten unter „Heute“ (`/`), „Look“ und
+ * „Dein Tag“ unter „Dein Konto“. Ohne diese Angabe galt der Aufbau von KiezCoins mit `/feed` als Start (Daria,
+ * 2026-12-29: „Unmatched Route“ unter /kalender/feed).
+ */
+const PAGES: PageTree = { home: '/', parents: { '/look': '/konto', '/dein-tag': '/konto', '/deine-kalender': '/konto' } };
+// Eigene Look-Wahl, unabhängig von KiezCoins: Kiez hell wie die Entwürfe (Blatt F), bis man im Kalender selbst wählt.
+// Sonst übernahm der Kalender im Browser die Wahl aus KiezCoins, etwa Mono (Maria, 2026-12-29: „im Kalender sehe ich
+// bisher nicht den Kiezlook“). `smooth`: Kiez ohne Handzeichnung wie in den Entwürfen (Blätter F, G, H, M); KiezCoins
+// bleibt handgezeichnet.
+keepOwnLook('kalender', { look: 'kiez', shade: 'hell', smooth: true });
 translateAlerts();
 
 /**
@@ -71,6 +86,12 @@ export default function Layout() {
  */
 function Pages({ filmDue }: { filmDue: boolean }) {
   const lookChanges = useLook();
+  // Merker `_v` nach dem Neuladen wegen eines neuen Stands: Der Router liest die Adresse vor lib/webStart.ts, deshalb
+  // hier aus den Parametern nehmen
+  const { _v: reloadMark } = useGlobalSearchParams<{ _v?: string }>();
+  useEffect(() => {
+    if (reloadMark) router.setParams({ _v: undefined });
+  }, [reloadMark]);
   useTexts();
   const { loading, session } = useSession();
   const [film, setFilm] = useState<'first' | 'again' | 'off'>(filmDue ? 'first' : 'off');
@@ -92,12 +113,19 @@ function Pages({ filmDue }: { filmDue: boolean }) {
     });
   }, [lookChanges]);
   return (
-    <>
+    <PageTreeProvider value={PAGES}>
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
         screenLayout={({ children }) => <SpaceScreen space="me">{children}</SpaceScreen>}
+        // Jede Seite fängt ihren eigenen Absturz ab, wie in KiezCoins
+        unstable_screenErrorBoundary={PageError}
       />
-      {film === 'off' ? null : <StartFilm again={film === 'again'} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
-    </>
+      {film === 'off' ? null : <StartFilm film={KALENDER_FILM} again={film === 'again'} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
+    </PageTreeProvider>
   );
+}
+
+/** Absturz beim Rendern: Fehlerseite statt weißem Bildschirm (wie KiezCoins, src/app/_layout.tsx) */
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  return <AppError error={error} retry={retry} />;
 }

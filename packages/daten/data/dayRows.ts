@@ -4,15 +4,19 @@
 import { END_OF_DAY, isOverdue, isUndated, isoWeekday, localDate } from './reminderDates';
 import type { CalendarEvent } from './calendar';
 import { doneOn, entryKind, isUndatedEntry, occursOn, type GroupAnswer, type GroupEntry } from './groupEntryDates';
-import type { Reminder } from './reminders';
+import type { Daytime, Reminder } from './reminders';
+import type { SavedShowcaseEvent } from './savedEvents';
 
-/** Zeichen in der festen Spalte: Termin ●, Aufgabe ○, Habit als Quadrat (offen/geschafft), verbundener Kalender gestrichelt */
-export type DaySign = 'termin' | 'aufgabe' | 'habit' | 'habitDone' | 'linked';
+/**
+ * Zeichen in der festen Spalte: Termin ●, Aufgabe ○, Habit als Quadrat (offen/geschafft), verbundener Kalender
+ * gestrichelt, gemerkter Schaufenster-Termin gelb
+ */
+export type DaySign = 'termin' | 'aufgabe' | 'habit' | 'habitDone' | 'linked' | 'saved';
 
 export type DayRow = {
-  /** `r:`, `e:` oder `g:` mit der id, wie die Karten in KiezCoins */
+  /** `r:`, `e:`, `s:` oder `g:` mit der id, wie die Karten in KiezCoins */
   key: string;
-  source: 'reminder' | 'event' | 'group';
+  source: 'reminder' | 'event' | 'saved' | 'group';
   id: string;
   title: string;
   sign: DaySign;
@@ -26,18 +30,45 @@ export type DayRow = {
   /** Ohne Uhrzeit in den freien Teil des Tages gelegt („eingeschoben“) */
   inserted?: boolean;
   overdue?: boolean;
-  /** Vorbei oder erledigt: grau */
+  /** Abgesagt (verbundener Kalender oder Schaufenster): durchgestrichen wie die Karte in KiezCoins */
+  cancelled?: boolean;
+  /** Vorbei, erledigt, abgesagt oder „Kann nicht“: grau */
   past: boolean;
+  /** Heute abgehakt; ein Tippen aufs Zeichen nimmt es zurück */
+  done?: boolean;
   place?: string;
-  /** Name des verbundenen Kalenders */
+  /** Name des verbundenen Kalenders oder des Schaufensters */
   calendar?: string;
   group?: { name: string; byName?: string; myAnswer?: GroupAnswer; with: string[] };
+  /** Eingeschoben vor dem Tagesbeginn oder nach dem Feierabend, weil es auch früh oder spät passt (Blatt M) */
+  fits?: 'early' | 'late';
+  /** Habit: jeden Tag, oder wie oft es diese Woche noch ansteht („diese Woche noch 5-mal“) */
+  habit?: { daily: boolean; left?: number };
+  /** Abends: für heute angesetzt, bleibt deshalb stehen („Aufgabe mit Frist“) */
+  deadline?: boolean;
+  /** Geschätzte Dauer in Minuten (die längere bei einer Spanne) und passende Tageszeiten (Blatt I) */
+  minutes?: number;
+  daytimes?: Daytime[];
+  /** Sehr wichtige Frist: roter Punkt statt ○ (Blatt F) */
+  important?: boolean;
+  /** Wartet unter „Ab 08:00“ oder „Morgen zu tun“: blass, aber abhakbar */
+  waiting?: boolean;
 };
+
+/** Tagesbeginn und Feierabend, „HH:MM“ (Blatt M) */
+export type DayTimes = { start: string; end: string };
+/** Ohne Einstellung: 08:00 und 21:00 (Blatt M, Maria Arkadieff, 2026-12-28) */
+export const DAY_TIMES: DayTimes = { start: '08:00', end: '21:00' };
 
 export type DayView = {
   rows: DayRow[];
   /** Vor dieser Zeile steht die Linie mit der Uhrzeit; nur heute */
   nowAt: number | null;
+  /**
+   * Ab dieser Zeile steht Offenes, das nicht eingeschoben wird: vor dem Tagesbeginn unter „Ab 08:00“, nach dem
+   * Feierabend unter „Morgen zu tun“. Es lässt sich dort weiter abhaken.
+   */
+  section?: { at: number; kind: 'later' | 'tomorrow'; from?: string };
 };
 
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -50,7 +81,14 @@ const clock = (t?: string) => (t && t !== END_OF_DAY ? t : undefined);
 export function dayRows(
   day: string,
   now: Date,
-  { list, events, group = [], me }: { list: Reminder[]; events: CalendarEvent[]; group?: GroupEntry[]; me?: string | null },
+  {
+    list,
+    events,
+    saved = [],
+    group = [],
+    me,
+    times,
+  }: { list: Reminder[]; events: CalendarEvent[]; saved?: SavedShowcaseEvent[]; group?: GroupEntry[]; me?: string | null; times?: DayTimes },
 ): DayView {
   const today = localDate(now);
   const nowTime = hhmm(now);
@@ -58,6 +96,7 @@ export function dayRows(
   const [y, m, d] = day.split('-').map(Number);
   const weekday = isoWeekday(new Date(y, m - 1, d));
   const rows: DayRow[] = [];
+  const source = new Map<string, Reminder>();
 
   for (const r of list) {
     const recurring = !r.onDate && (!!r.weekdays?.length || !!r.perWeek);
@@ -73,6 +112,7 @@ export function dayRows(
     const time = overdue ? undefined : (r.atTime ?? clock(r.untilTime));
     const until = !!time && !r.atTime;
     const endTime = r.atTime ? clock(r.untilTime) : undefined;
+    source.set(`r:${r.id}`, r);
     rows.push({
       key: `r:${r.id}`,
       source: 'reminder',
@@ -84,7 +124,12 @@ export function dayRows(
       endTime,
       overdue: overdue || undefined,
       past: pastOf(day, today, nowTime, { done, time, until, endTime, termin: !recurring && !!r.atTime }),
+      done: done || undefined,
       place: r.place,
+      minutes: r.durationMax ?? r.durationMin,
+      important: r.important,
+      daytimes: r.daytimes,
+      habit: recurring ? { daily: r.weekdays?.length === 7, left: r.perWeek ? Math.max(0, r.perWeek - r.doneThisWeek) : undefined } : undefined,
     });
   }
 
@@ -93,6 +138,7 @@ export function dayRows(
     if (date !== day) continue;
     const time = e.allDay ? undefined : hhmm(new Date(e.start));
     const endTime = !e.allDay && e.end ? hhmm(new Date(e.end)) : undefined;
+    const cancelled = e.status === 'cancelled';
     rows.push({
       key: `e:${e.id}`,
       source: 'event',
@@ -102,9 +148,31 @@ export function dayRows(
       time,
       endTime,
       allDay: e.allDay || undefined,
-      past: e.allDay ? day < today : pastOf(day, today, nowTime, { done: false, time, endTime, termin: true }),
+      cancelled: cancelled || undefined,
+      past: cancelled || (e.allDay ? day < today : pastOf(day, today, nowTime, { done: false, time, endTime, termin: true })),
       place: e.location,
       calendar: e.calendar,
+    });
+  }
+
+  // Gemerkt in KiezCoins: Termine aus Schaufenstern, Änderungen und Absagen kommen vom Team
+  for (const e of saved) {
+    const start = new Date(e.startsAt);
+    if (localDate(start) !== day) continue;
+    const time = hhmm(start);
+    const endTime = e.endsAt && localDate(new Date(e.endsAt)) === day ? hhmm(new Date(e.endsAt)) : undefined;
+    rows.push({
+      key: `s:${e.id}`,
+      source: 'saved',
+      id: e.id,
+      title: e.title,
+      sign: 'saved',
+      time,
+      endTime,
+      cancelled: e.cancelled || undefined,
+      past: e.cancelled || pastOf(day, today, nowTime, { done: false, time, endTime, termin: true }),
+      place: e.location,
+      calendar: e.showcase || undefined,
     });
   }
 
@@ -112,8 +180,8 @@ export function dayRows(
     const undated = isUndatedEntry(e);
     if (undated ? !(isToday && !doneOn(e, today)) : !occursOn(e, day)) continue;
     const mine = e.people.find((p) => p.userId === me);
-    if (mine?.answer === 'no') continue;
-    const done = doneOn(e, day);
+    // „Kann nicht“ bleibt grau stehen, wie die Karte in KiezCoins nach hinten rückt; so lässt sich die Antwort ändern
+    const done = doneOn(e, day) || mine?.answer === 'no';
     const time = e.atTime ?? clock(e.untilTime);
     const until = !!time && !e.atTime;
     const endTime = e.atTime ? clock(e.untilTime) : undefined;
@@ -127,6 +195,7 @@ export function dayRows(
       until: until || undefined,
       endTime,
       past: pastOf(day, today, nowTime, { done, time, until, endTime, termin: entryKind(e) === 'termin' }),
+      done: doneOn(e, day) || undefined,
       place: e.place,
       group: {
         name: e.groupName,
@@ -148,9 +217,48 @@ export function dayRows(
   const after = timed.filter((r) => (r.time as string) > nowTime);
   const doneUntimed = untimed.filter((r) => r.past);
   const openUntimed = untimed.filter((r) => !r.past);
-  for (const r of openUntimed) r.inserted = true;
   const head = [...top, ...doneUntimed, ...before];
-  return { rows: [...head, ...openUntimed, ...after], nowAt: head.length };
+  const at = head.length;
+  // Vor dem Tagesbeginn: nur was auch früh passt; der Rest wartet unter „Ab 08:00“ vor den Terminen ab dann
+  if (times && nowTime < times.start) {
+    const early = openUntimed.filter((r) => source.get(r.key)?.fitsEarly);
+    const rest = openUntimed.filter((r) => !early.includes(r));
+    for (const r of early) Object.assign(r, { inserted: true, fits: 'early' });
+    for (const r of rest) r.waiting = true;
+    if (!rest.length) return { rows: [...head, ...early, ...after], nowAt: at };
+    const soon = after.filter((r) => (r.time as string) < times.start);
+    const later = after.filter((r) => !soon.includes(r));
+    const lead = [...head, ...early, ...soon];
+    return { rows: [...lead, ...rest, ...later], nowAt: at, section: { at: lead.length, kind: 'later', from: times.start } };
+  }
+  // Nach dem Feierabend: nur was auch spät passt. Habits ohne Luft in der Woche bleiben bei heute, alles andere
+  // rutscht nach „Morgen zu tun“ und verschwindet nicht.
+  if (times && nowTime >= times.end) {
+    const late = openUntimed.filter((r) => source.get(r.key)?.fitsLate);
+    // Eine Frist heute geht vor: Was für heute angesetzt ist, bleibt stehen, auch „bis 23:59“
+    const due = openUntimed.filter((r) => !late.includes(r) && source.get(r.key)?.onDate === day);
+    const stay = openUntimed.filter((r) => !late.includes(r) && !due.includes(r) && staysToday(source.get(r.key), now));
+    const tomorrow = openUntimed.filter((r) => !late.includes(r) && !due.includes(r) && !stay.includes(r));
+    for (const r of late) Object.assign(r, { inserted: true, fits: 'late' });
+    for (const r of due) r.deadline = true;
+    for (const r of tomorrow) r.waiting = true;
+    const lead = [...head, ...late, ...after, ...due, ...stay];
+    return { rows: [...lead, ...tomorrow], nowAt: at, section: tomorrow.length ? { at: lead.length, kind: 'tomorrow' } : undefined };
+  }
+  for (const r of openUntimed) r.inserted = true;
+  return { rows: [...head, ...openUntimed, ...after], nowAt: at };
+}
+
+/**
+ * Habit, das abends nicht auf morgen rutscht (Maria, 2026-12-28): an Wochentagen geplant, oder „x-mal pro Woche“ ohne
+ * Luft, also nicht mehr genug Tage übrig. Bei 5 von 7 darf es am Montag auf morgen, am Sonntag nicht.
+ */
+function staysToday(r: Reminder | undefined, now: Date): boolean {
+  if (!r || r.onDate) return false;
+  if (r.weekdays?.length) return true;
+  if (!r.perWeek) return false;
+  const left = r.perWeek - r.doneThisWeek;
+  return left > 7 - isoWeekday(now);
 }
 
 function pastOf(

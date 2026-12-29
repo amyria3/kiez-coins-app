@@ -14,10 +14,11 @@ import { armAutoCheck } from '../data/autoCheck';
 import { RoutineList } from './RoutineList';
 import { ScrollToView } from './routine/shared';
 import { publishRoutineData, useRoutineVersion } from '../data/routineView';
-import { addDays, archiveReminder, capitalize, eraseReminder, kindOf, loadReminders, localDate, onlyOnStack, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip, type Reminder, type ReminderEnd } from '@kiezcoins/daten/data/reminders';
+import { addDays, archiveReminder, capitalize, loadReminders, localDate, onlyOnStack, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip, type Reminder, type ReminderEnd } from '@kiezcoins/daten/data/reminders';
 import { deleteStack, createStack, loadStacks, moveToStack, renameStack, type Stack } from '@kiezcoins/daten/data/stacks';
 import { askStack, askStackName } from './routine/stacks';
 import { stackIdOf } from '@kiezcoins/routine/StackChoice';
+import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { t } from '@kiezcoins/sprache/texts';
 import { answerGroupEntry, answerOf, deleteGroupEntry, loadBusy, loadGroupEntries, setGroupEntryDone, type BusySlot, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
 import { canEditCalendar } from '@kiezcoins/daten/data/groupCalendars';
@@ -121,42 +122,12 @@ export function RoutineContent({
       archiveReminder(r.id, how).then(reload);
       return;
     }
-    // Termine sagt man ab (Daria, 2026-11-13); der rote Knopf heißt nie nur „Abbrechen“, das klänge nach „Dialog schließen“
-    const event = kindOf(r) === 'termin' && how === 'cancelled';
-    Alert.alert(
-      how === 'given_up' ? t('Aufgeben?') : how === 'deleted' ? t('Löschen?') : event ? t('Termin absagen?') : t('Das hier abbrechen?'),
-      how === 'given_up'
-        ? t('„Ich will {want}“ verschwindet aus der Liste und zählt als aufgegeben. Was Du geschafft hast, bleibt.', { want: r.want })
-        : how === 'deleted'
-          ? kindOf(r) === 'termin'
-            ? t('„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.', { want: capitalize(r.want) })
-            : t('„Ich will {want}“ verschwindet aus der Liste. Was Du erledigt hast, bleibt im Kalender.', { want: r.want })
-          : event
-            ? t('„{want}“ verschwindet aus der Liste und zählt als abgesagt.', { want: capitalize(r.want) })
-            : t('„Ich will {want}“ verschwindet aus der Liste und zählt als abgebrochen. Was Du geschafft hast, bleibt.', { want: r.want }),
-      [
-        { text: t('Zurück'), style: 'cancel' },
-        {
-          text: how === 'given_up' ? t('Aufgeben') : how === 'deleted' ? t('Löschen') : event ? t('Absagen') : t('Ja, abbrechen'),
-          style: 'destructive',
-          onPress: () => archiveReminder(r.id, how).then(reload),
-        },
-      ],
-    );
+    // Rückfrage und Wortlaut aus @kiezcoins/routine, gleich im Kalender (2026-12-29)
+    confirmEnd(r, how, reload);
   }, [reload]);
   // Endgültig löschen (Daria, 2026-11-30: „Completely Delete, No entry in and Statistik“): immer mit Rückfrage, auch der
   // rote Knopf nennt es „Endgültig löschen“. Nicht rückgängig zu machen, daher kein Wischen dafür.
-  const erase = useCallback((r: Reminder) => {
-    const name = kindOf(r) === 'termin' ? capitalize(r.want) : t('Ich will {want}', { want: r.want });
-    Alert.alert(
-      t('Endgültig löschen?'),
-      t('„{name}“ verschwindet ganz, auch aus Kalender und Statistik. Das lässt sich nicht rückgängig machen.', { name }),
-      [
-        { text: t('Zurück'), style: 'cancel' },
-        { text: t('Endgültig löschen'), style: 'destructive', onPress: () => eraseReminder(r.id).then(reload) },
-      ],
-    );
-  }, [reload]);
+  const erase = useCallback((r: Reminder) => confirmErase(r, reload), [reload]);
   // Gleichbleibende Funktionen, damit RoutineList (memo) beim Sperren der Seite nicht neu rendert
   // Von hier aus darf die Seite „Erledigt“ von selbst abhaken (Daria, 2026-11-30, src/data/autoCheck.ts)
   const onDone = useCallback((r: Reminder) => {

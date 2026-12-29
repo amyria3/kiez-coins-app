@@ -2137,6 +2137,15 @@ const themen = {
     await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'visitenkarte', 'nachbarschaft', 'cafe', 'buffer-alternative', 'ki-posten'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
   ),
 };
+// Entwürfe (scripts/site/themen/entwuerfe/, Plan „Suchseiten“ vom 28.12.2026) baut nur KC_ENTWURF=1 zum Ansehen, immer
+// mit noindex. Vercel setzt die Variable nicht, auf kiezcoins.de erscheinen sie also nie. `ersetzt` nimmt den Platz
+// einer bestehenden Seite ein.
+if (process.env.KC_ENTWURF === '1') {
+  for (const datei of readdirSync(join(siteDir, 'themen', 'entwuerfe')).filter((d) => d.endsWith('.mjs'))) {
+    const m = await import(`./site/themen/entwuerfe/${datei}`);
+    themen[m.ersetzt ?? datei.replace(/\.mjs$/, '')] = { ...m, noindex: true };
+  }
+}
 const themenSprachen = ['de', 'en'];
 const themaDatum = (stand, L) =>
   new Date(`${stand}T12:00:00Z`).toLocaleDateString(L === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' });
@@ -2241,7 +2250,7 @@ ${themenSprachen.map((c, i) => `<link rel="alternate" hreflang="${c}" href="http
   <div class="cp-kopf-text">
     <h1 id="cp-titel">${esc((th.ueberschrift ?? th.titel)[n]).replace(/To-do/g, 'To-\u2060do')}.</h1>
     <p class="cp-vorspann">${verlinkt(th.vorspann[n])}</p>
-    ${th.einrichtung ? einrichtungLeiste(th.einrichtung, n) : `<div class="top-links cp-wege">${
+    ${th.einrichtung ? einrichtungLeiste(th.einrichtung, n) : th.app ? `<div class="top-links cp-wege"><a class="top-link is-haupt" href="${esc(th.app.href[n])}" data-klick="browser">${t('Im Browser öffnen', 'Open in your browser')}</a></div>` : `<div class="top-links cp-wege">${
     appStoreAn() ? `<a class="top-link is-haupt" href="${esc(config.appStoreUrl)}" data-klick="app-store">${t('Im App Store laden', 'Get it on the App Store')}</a>` : ''
   }<a class="top-link" href="${pfad(L)}#android" data-klick="android">${t('Für Android (APK)', 'For Android (APK)')}</a><a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}" data-klick="browser">${t('Im Browser öffnen', 'Open in your browser')}</a></div>`}
     <p class="cp-stand">${t('Stand', 'As of')}: <time datetime="${th.stand}">${themaDatum(th.stand, L)}</time></p>
@@ -2280,7 +2289,7 @@ ${
     ? `  <div class="faq-abschnitt cp-karte" data-zaehlen="karte">
     <div class="as-platz">
 ${stickerSkript(t)}
-${appStoreMeldung(t, `https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}`, appStoreAn() ? esc(config.appStoreUrl) : '', { titel: esc(th.karte.titel[n]), text: esc(th.karte.text[n]), andocken: true, erscheinen: '.faq-liste .faq-frage:nth-child(2)' })}
+${appStoreMeldung(t, th.app ? th.app.href[n] : `https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}`, appStoreAn() && !th.app ? esc(config.appStoreUrl) : '', { titel: esc(th.karte.titel[n]), text: esc(th.karte.text[n]), andocken: true, erscheinen: '.faq-liste .faq-frage:nth-child(2)' })}
     </div>
   </div>
 `
@@ -2334,16 +2343,9 @@ ${appStoreMeldung(t, `https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}
     // auf kiezcoins.de, nicht in Vorschauen und Tests.
     if (!/(^|\.)kiezcoins\.de$/.test(location.hostname)) return;
     // Eigene Geräte zählen getrennt (Maria Arkadieff, 26.12.2026, Migration 20261227000200_seiten_zaehlung_eigene.sql):
-    // einmal eine Seite mit ?eigenes-geraet öffnen merkt das Gerät im Browser, ?eigenes-geraet=aus nimmt es zurück.
-    // Automatisierte Browser (Playwright-Tests) zählen immer als eigen.
-    var eigen = false;
-    try {
-      var marke = new URLSearchParams(location.search).get('eigenes-geraet');
-      if (marke === 'aus') localStorage.removeItem('kc_eigenes_geraet');
-      else if (marke !== null) localStorage.setItem('kc_eigenes_geraet', '1');
-      eigen = localStorage.getItem('kc_eigenes_geraet') === '1';
-    } catch (e) {}
-    if (navigator.webdriver) eigen = true;
+    // ein Besuch mit ?eigenes-geraet in der Adresse zählt als eigen. Das Skript speichert und liest dafür nichts auf
+    // dem Gerät, weder localStorage noch Browsereigenschaften (§ 25 TDDDG, Plan „Suchseiten“ vom 28.12.2026).
+    var eigen = /[?&]eigenes-geraet(=|&|$)/.test(location.search);
     var api = ${JSON.stringify(config.supabaseUrl + '/rest/v1/rpc/seite_zaehlen')};
     var kopf = { apikey: ${JSON.stringify(config.publishableKey)}, 'Content-Type': 'application/json' };
     var seite = ${JSON.stringify(th.pfad[n])};
@@ -2682,7 +2684,9 @@ writeFileSync(join(out, 'logo.svg'), coins[1]);
   for (const [p, noindex] of kanonisch) if (!noindex && !SEITEN.includes(p)) fehler.push(`${p} fehlt in der Sitemap`);
   for (const p of SEITEN) if (!kanonisch.has(p)) fehler.push(`${p} steht in der Sitemap, aber keine gebaute Seite trägt diese kanonische Adresse`);
   else if (kanonisch.get(p)) fehler.push(`${p} steht in der Sitemap, trägt aber noindex`);
-  if (fehler.length) {
+  // Entwürfe tragen noindex auf Adressen, die live in der Sitemap stehen; nur zum Ansehen gebaut, darum ohne Abbruch
+  if (fehler.length && process.env.KC_ENTWURF === '1') console.warn(`Entwurfsbau, Sitemap nicht geprüft:\n  ${fehler.join('\n  ')}`);
+  else if (fehler.length) {
     console.error(`Sitemap passt nicht zu den Seiten:\n  ${fehler.join('\n  ')}`);
     process.exit(1);
   }

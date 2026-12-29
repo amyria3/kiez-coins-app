@@ -17,133 +17,283 @@
     },
     {
       "source": "/gruppen",
-      "destination": "/groups",
-      "permanent": true
+      "destination": "/network/groups",
+      "permanent": false
     },
     {
       "source": "/gruppen/neu",
-      "destination": "/groups/new",
-      "permanent": true
+      "destination": "/network/groups/new",
+      "permanent": false
     },
     {
       "source": "/gruppen/beitreten",
-      "destination": "/groups/join",
-      "permanent": true
+      "destination": "/network/groups/join",
+      "permanent": false
     },
     {
       "source": "/gruppen/:id/aufgabe",
-      "destination": "/groups/:id/task",
-      "permanent": true
+      "destination": "/network/groups/:id/task",
+      "permanent": false
     },
     {
       "source": "/gruppen/:id",
-      "destination": "/groups/:id",
-      "permanent": true
+      "destination": "/network/groups/:id",
+      "permanent": false
     },
     {
       "source": "/freunde/einladen",
-      "destination": "/friends/invite",
-      "permanent": true
+      "destination": "/network/friends/invite",
+      "permanent": false
     },
     {
       "source": "/reise",
-      "destination": "/me",
-      "permanent": true
+      "destination": "/network/me",
+      "permanent": false
     },
     {
       "source": "/kater",
-      "destination": "/cat",
-      "permanent": true
+      "destination": "/network/cat",
+      "permanent": false
     },
     {
       "source": "/texte",
-      "destination": "/texts",
-      "permanent": true
+      "destination": "/network/texts",
+      "permanent": false
     },
     {
       "source": "/rechtliches/:doc",
-      "destination": "/legal/:doc",
-      "permanent": true
+      "destination": "/network/legal/:doc",
+      "permanent": false
     },
     {
       "source": "/vorher-nachher/:id",
-      "destination": "/before-after/:id",
-      "permanent": true
+      "destination": "/network/before-after/:id",
+      "permanent": false
     },
     {
       "source": "/settings/:page",
-      "destination": "/account/:page",
-      "permanent": true
+      "destination": "/network/account/:page",
+      "permanent": false
     },
     {
       "source": "/account/datenabrufe",
-      "destination": "/account/data-access",
-      "permanent": true
+      "destination": "/network/account/data-access",
+      "permanent": false
     },
     {
       "source": "/account/freunde",
-      "destination": "/account/friends",
-      "permanent": true
+      "destination": "/network/account/friends",
+      "permanent": false
     },
     {
       "source": "/account/funktionen",
-      "destination": "/account/features",
-      "permanent": true
+      "destination": "/network/account/features",
+      "permanent": false
     },
     {
       "source": "/account/geschlecht",
-      "destination": "/account/gender",
-      "permanent": true
+      "destination": "/network/account/gender",
+      "permanent": false
     },
     {
       "source": "/account/sprache",
-      "destination": "/account/language",
-      "permanent": true
+      "destination": "/network/account/language",
+      "permanent": false
     },
     {
       "source": "/account/umfrage/ergebnis",
-      "destination": "/account/survey/results",
-      "permanent": true
+      "destination": "/network/account/survey/results",
+      "permanent": false
     },
     {
       "source": "/onboarding/deckname",
-      "destination": "/onboarding/handle",
-      "permanent": true
+      "destination": "/network/onboarding/handle",
+      "permanent": false
     },
     {
       "source": "/onboarding/funktionen",
-      "destination": "/onboarding/features",
-      "permanent": true
+      "destination": "/network/onboarding/features",
+      "permanent": false
     },
     {
       "source": "/onboarding/kodex",
-      "destination": "/onboarding/code-of-conduct",
-      "permanent": true
+      "destination": "/network/onboarding/code-of-conduct",
+      "permanent": false
     },
     {
       "source": "/onboarding/ohne-mail",
-      "destination": "/onboarding/no-email",
-      "permanent": true
+      "destination": "/network/onboarding/no-email",
+      "permanent": false
     },
     {
       "source": "/challenge/:id/flag",
-      "destination": "/challenge/:id/report",
-      "permanent": true
+      "destination": "/network/challenge/:id/report",
+      "permanent": false
     },
     {
       "source": "/challenge/:id/flag/success",
-      "destination": "/challenge/:id/report/success",
-      "permanent": true
+      "destination": "/network/challenge/:id/report/success",
+      "permanent": false
     },
     {
       "source": "/challenge/:id/payment",
-      "destination": "/challenge/:id/received",
-      "permanent": true
+      "destination": "/network/challenge/:id/received",
+      "permanent": false
     },
     {
       "source": "/challenge/:id/payment/success",
-      "destination": "/challenge/:id/received/success",
-      "permanent": true
+      "destination": "/network/challenge/:id/received/success",
+      "permanent": false
+    },
+    {
+      "source": "/network/gruppen",
+      "destination": "/network/groups",
+      "permanent": false
+    },
+    {
+      "source": "/network/gruppen/neu",
+      "destination": "/network/groups/new",
+      "permanent": false
+    },
+    {
+      "source": "/network/gruppen/beitreten",
+      "destination": "/network/groups/join",
+      "permanent": false
+    },
+    {
+      "source": "/network/gruppen/:id/aufgabe",
+      "destination": "/network/groups/:id/task",
+      "permanent": false
+    },
+    {
+      "source": "/network/gruppen/:id",
+      "destination": "/network/groups/:id",
+      "permanent": false
+    },
+    {
+      "source": "/network/freunde/einladen",
+      "destination": "/network/friends/invite",
+      "permanent": false
+    },
+    {
+      "source": "/network/reise",
+      "destination": "/network/me",
+      "permanent": false
+    },
+    {
+      "source": "/network/kater",
+      "destination": "/network/cat",
+      "permanent": false
+    },
+    {
+      "source": "/network/texte",
+      "destination": "/network/texts",
+      "permanent": false
+    },
+    {
+      "source": "/network/rechtliches/:doc",
+      "destination": "/network/legal/:doc",
+      "permanent": false
+    },
+    {
+      "source": "/network/vorher-nachher/:id",
+      "destination": "/network/before-after/:id",
+      "permanent": false
+    },
+    {
+      "source": "/network/settings/:page",
+      "destination": "/network/account/:page",
+      "permanent": false
+    },
+    {
+      "source": "/network/account/datenabrufe",
+      "destination": "/network/account/data-access",
+      "permanent": false
+    },
+    {
+      "source": "/network/account/freunde",
+      "destination": "/network/account/friends",
+      "permanent": false
+    },
+    {
+      "source": "/network/account/funktionen",
+      "destination": "/network/account/features",
+      "permanent": false
+    },
+    {
+      "source": "/network/account/geschlecht",
+      "destination": "/network/account/gender",
+      "permanent": false
+    },
+    {
+      "source": "/network/account/sprache",
+      "destination": "/network/account/language",
+      "permanent": false
+    },
+    {
+      "source": "/network/account/umfrage/ergebnis",
+      "destination": "/network/account/survey/results",
+      "permanent": false
+    },
+    {
+      "source": "/network/onboarding/deckname",
+      "destination": "/network/onboarding/handle",
+      "permanent": false
+    },
+    {
+      "source": "/network/onboarding/funktionen",
+      "destination": "/network/onboarding/features",
+      "permanent": false
+    },
+    {
+      "source": "/network/onboarding/kodex",
+      "destination": "/network/onboarding/code-of-conduct",
+      "permanent": false
+    },
+    {
+      "source": "/network/onboarding/ohne-mail",
+      "destination": "/network/onboarding/no-email",
+      "permanent": false
+    },
+    {
+      "source": "/network/challenge/:id/flag",
+      "destination": "/network/challenge/:id/report",
+      "permanent": false
+    },
+    {
+      "source": "/network/challenge/:id/flag/success",
+      "destination": "/network/challenge/:id/report/success",
+      "permanent": false
+    },
+    {
+      "source": "/network/challenge/:id/payment",
+      "destination": "/network/challenge/:id/received",
+      "permanent": false
+    },
+    {
+      "source": "/network/challenge/:id/payment/success",
+      "destination": "/network/challenge/:id/received/success",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "destination": "/network/",
+      "permanent": false
+    },
+    {
+      "source": "/network",
+      "destination": "/network/",
+      "permanent": false
+    },
+    {
+      "source": "/kalender",
+      "destination": "/kalender/",
+      "permanent": false
+    },
+    {
+      "source": "/:path((?!network(?:/|$)|kalender(?:/|$)|\\.well-known/|sw\\.js$|manifest\\.json$|icon-192\\.png$|icon-512\\.png$|apple-touch-icon\\.png$|start\\.js$|favicon\\.ico$|gesicht(?:/|$)|animations/|vorfuehrung/).+)",
+      "destination": "/network/:path",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -152,13 +302,13 @@
       "destination": "/kalender/index.html"
     },
     {
-      "source": "/:path((?!_expo/|assets/).*)",
-      "destination": "/index.html"
+      "source": "/network/:path((?!_expo/|assets/).*)",
+      "destination": "/network/index.html"
     }
   ],
   "headers": [
     {
-      "source": "/((?!vorfuehrung).*)",
+      "source": "/((?!vorfuehrung|network/vorfuehrung).*)",
       "headers": [
         {
           "key": "X-Content-Type-Options",
@@ -170,7 +320,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://kiezcoins.de; media-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://4aa01712b6e835bc6e2d25b639cb6410.eu.r2.cloudflarestorage.com; font-src 'self' data:; connect-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://4aa01712b6e835bc6e2d25b639cb6410.eu.r2.cloudflarestorage.com wss://aqxzxpxrshizlaqyjplw.supabase.co https://nominatim.openstreetmap.org https://photon.komoot.io; frame-src 'self' https://kiezcoins.de; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-X8pi83qt7/OShyxgZXKsLPDfONaFo2LIBIxp9Cw3XCQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://kiezcoins.de; media-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://4aa01712b6e835bc6e2d25b639cb6410.eu.r2.cloudflarestorage.com; font-src 'self' data:; connect-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://4aa01712b6e835bc6e2d25b639cb6410.eu.r2.cloudflarestorage.com wss://aqxzxpxrshizlaqyjplw.supabase.co https://nominatim.openstreetmap.org https://photon.komoot.io; frame-src 'self' https://kiezcoins.de; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
         },
         {
           "key": "X-Frame-Options",
@@ -195,7 +345,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://kiezcoins.de; media-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://4aa01712b6e835bc6e2d25b639cb6410.eu.r2.cloudflarestorage.com; font-src 'self' data:; connect-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://4aa01712b6e835bc6e2d25b639cb6410.eu.r2.cloudflarestorage.com wss://aqxzxpxrshizlaqyjplw.supabase.co https://nominatim.openstreetmap.org https://photon.komoot.io; frame-src 'self' https://kiezcoins.de; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://kiezcoins.de https://www.kiezcoins.de"
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-X8pi83qt7/OShyxgZXKsLPDfONaFo2LIBIxp9Cw3XCQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://kiezcoins.de; media-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://4aa01712b6e835bc6e2d25b639cb6410.eu.r2.cloudflarestorage.com; font-src 'self' data:; connect-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://4aa01712b6e835bc6e2d25b639cb6410.eu.r2.cloudflarestorage.com wss://aqxzxpxrshizlaqyjplw.supabase.co https://nominatim.openstreetmap.org https://photon.komoot.io; frame-src 'self' https://kiezcoins.de; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://kiezcoins.de https://www.kiezcoins.de"
         },
         {
           "key": "Permissions-Policy",
@@ -204,7 +354,28 @@
       ]
     },
     {
-      "source": "/:path((?!_expo/|assets/).*)",
+      "source": "/network/vorfuehrung(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-X8pi83qt7/OShyxgZXKsLPDfONaFo2LIBIxp9Cw3XCQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://kiezcoins.de; media-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://4aa01712b6e835bc6e2d25b639cb6410.eu.r2.cloudflarestorage.com; font-src 'self' data:; connect-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://4aa01712b6e835bc6e2d25b639cb6410.eu.r2.cloudflarestorage.com wss://aqxzxpxrshizlaqyjplw.supabase.co https://nominatim.openstreetmap.org https://photon.komoot.io; frame-src 'self' https://kiezcoins.de; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://kiezcoins.de https://www.kiezcoins.de"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=(self)"
+        }
+      ]
+    },
+    {
+      "source": "/:path((?!_expo/|assets/|network/_expo/|network/assets/).*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -222,7 +393,25 @@
       ]
     },
     {
+      "source": "/network/_expo/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/network/assets/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -245,6 +434,15 @@
     },
     {
       "source": "/k/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/network/k/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

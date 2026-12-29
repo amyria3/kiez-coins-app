@@ -1,5 +1,6 @@
 import { Linking, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
+import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 
 import { CalendarSettings } from '@kiezcoins/routine/CalendarSettings';
 import { signOut, useSession } from '@kiezcoins/daten/lib/session';
@@ -7,13 +8,14 @@ import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
+import { Mitteilungen } from '../components/Mitteilungen';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
-import { useLook } from '@kiezcoins/ui/theme/look';
+import { appLook, lookName, useLook } from '@kiezcoins/ui/theme/look';
 import { space } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Dein Konto im Kalender: verbundene Kalender (dieselben Einstellungen wie in KiezCoins unter Funktionen › Kalender),
- * Anmeldung und Abmelden. Konto und Kalender gelten für beide Apps.
+ * Mitteilungen auf diesem Gerät, Anmeldung und Abmelden. Konto und Kalender gelten für beide Apps.
  */
 export default function Account() {
   useLook();
@@ -21,12 +23,23 @@ export default function Account() {
   const goBack = useGoBack();
   const { loading, session } = useSession();
   if (loading) return null;
-  if (!session) return <Redirect href="/anmelden" />;
+  if (!session) return <Redirect href="/willkommen" />;
   return (
-    <SubScreen title="Dein Konto" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Heute">
+    <SubScreen title="Dein Konto" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Heute" column={DESKTOP_MENU_WIDTH}>
       <View style={{ gap: space[32] }}>
+        <View>
+          {/* Was der Kalender zeigt, eigene und gemeinsame Kalender (Blatt F); am Desktop steht es links neben dem Kalender */}
+          <NavRow label="Deine Kalender" onPress={() => router.push('/deine-kalender')} />
+          {/* Tagesbeginn und Feierabend (Blatt M) */}
+          <NavRow label="Dein Tag" onPress={() => router.push('/dein-tag')} />
+          {/* Kiez oder Mono, hell oder dunkel: dieselbe Auswahl wie in KiezCoins (Maria, 2026-12-29) */}
+          <NavRow label="Look" value={lookName(appLook.look)} onPress={() => router.push('/look')} />
+        </View>
         <FieldGroup heading label="Kalender">
           <CalendarSettings />
+        </FieldGroup>
+        <FieldGroup heading label="Mitteilungen">
+          <Mitteilungen />
         </FieldGroup>
         <FieldGroup heading label="Anmeldung">
           {/* E-Mail und Passwort ändern: dasselbe Konto, die Seite dafür hat die Web-App */}
@@ -35,7 +48,7 @@ export default function Account() {
             label="Abmelden"
             variant="secondary"
             onPress={() => {
-              signOut().finally(() => router.replace('/anmelden'));
+              signOut().finally(() => router.replace('/willkommen'));
             }}
           />
         </FieldGroup>

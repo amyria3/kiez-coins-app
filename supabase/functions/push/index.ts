@@ -18,6 +18,7 @@ import webpush from 'npm:web-push@3.6.7';
 
 import { istIntern } from '../_shared/grenze.ts';
 
+import { calendarUrl, devicesFor } from './geraete.ts';
 import { translatePush } from './texte.ts';
 
 const cors = {
@@ -33,7 +34,7 @@ const VAPID_PRIVATE = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
 if (VAPID_PUBLIC && VAPID_PRIVATE) webpush.setVapidDetails('mailto:kontakt@kiezcoins.de', VAPID_PUBLIC, VAPID_PRIVATE);
 
 type Outbox = { id: number; user_id: string; category: string; title: string; body: string; url: string };
-type Device = { id: string; kind: 'web' | 'expo'; endpoint: string; p256dh: string | null; auth: string | null; lang: string | null };
+type Device = { id: string; kind: 'web' | 'expo'; endpoint: string; p256dh: string | null; auth: string | null; lang: string | null; app?: 'kiezcoins' | 'kalender' | null };
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -70,20 +71,23 @@ Deno.serve(async (req) => {
       .is('sent_at', null)
       .select('id');
     if (!claimed?.length) continue;
-    // Ohne Spalte `lang` (Migration 20261223000800 noch nicht eingespielt) wie bisher auf Deutsch
-    const withLang = await admin
-      .from('push_subscriptions')
-      .select('id, kind, endpoint, p256dh, auth, lang')
-      .eq('user_id', row.user_id);
-    const devices = withLang.error
-      ? (await admin.from('push_subscriptions').select('id, kind, endpoint, p256dh, auth').eq('user_id', row.user_id)).data
-      : withLang.data;
+    // Ohne Spalte `app` (Migration 20261229000300) zählt jedes Gerät als KiezCoins, ohne `lang` (20261223000800) wie
+    // bisher auf Deutsch
+    let devices: unknown[] | null = null;
+    for (const columns of ['id, kind, endpoint, p256dh, auth, lang, app', 'id, kind, endpoint, p256dh, auth, lang', 'id, kind, endpoint, p256dh, auth']) {
+      const { data, error } = await admin.from('push_subscriptions').select(columns).eq('user_id', row.user_id);
+      if (!error) {
+        devices = data;
+        break;
+      }
+    }
     const errors: string[] = [];
     let ok = 0;
     const payload: Payload = { title: row.title, body: row.body, url: row.url, tag: `${row.category}-${row.id}` };
     // Mehrere Konten auf einem Gerät (Migration 20261130000200): Dort nennt der Titel das Konto, und der Link wechselt
     // beim Tippen in dieses Konto (`?konto=`, src/app/_layout.tsx).
-    const list = (devices ?? []) as Device[];
+    // Erinnerungen in den Kalender, wenn die Person ihn hat; alles andere an KiezCoins (./geraete.ts)
+    const list = devicesFor(row.category, (devices ?? []) as Device[]);
     if (row.category === 'messages' && list.some((d) => d.kind === 'expo')) payload.sender = await sender(admin, row.url, row.user_id);
     const { data: shared } = list.length
       ? await admin
@@ -106,7 +110,9 @@ Deno.serve(async (req) => {
     for (const d of list) {
       // Sprache des Geräts; was die Tafel nicht kennt (Nachrichten, Kommentare, Neuigkeiten), bleibt wie geschrieben
       const local = { ...payload, ...translatePush(d.lang, row.category, row.title, row.body) };
-      const out = sharedEndpoints.has(d.endpoint) ? forAccount(local) : local;
+      const shared = sharedEndpoints.has(d.endpoint) ? forAccount(local) : local;
+      // Die Kalender-App hat eigene Seiten; Knöpfe richten sich weiter nach dem alten Link (expoCategory)
+      const out = d.app === 'kalender' ? { ...shared, url: calendarUrl(shared.url), category: expoCategory(shared) } : shared;
       try {
         if (d.kind === 'web') await sendWeb(d, d.lang ? { ...out, lang: d.lang } : out);
         else {
@@ -171,7 +177,8 @@ async function checkReceipts(
 }
 
 /** `lang`: Sprache des Geräts, nur für Web-Push; der Service Worker beschriftet damit die Knöpfe (public/sw.js) */
-type Payload = { title: string; body: string; url: string; tag: string; sender?: Sender; lang?: string };
+/** `category`: Knöpfe, schon festgelegt (Kalender-App, deren Link anders aussieht); sonst aus dem Link (expoCategory) */
+type Payload = { title: string; body: string; url: string; tag: string; sender?: Sender; lang?: string; category?: string | null };
 type Sender = { id: string; avatar: string | null };
 
 /**
@@ -244,6 +251,8 @@ async function sendWeb(d: Device, payload: Payload) {
 }
 
 /** Gibt die Ticket-Nummer zurück, unter der Expo später die Quittung führt */
+const categoryOf = (p: Payload) => (p.category !== undefined ? p.category : expoCategory(p));
+
 async function sendExpo(d: Device, payload: Payload): Promise<string | null> {
   const res = await fetch('https://exp.host/--/api/v2/push/send', {
     method: 'POST',
@@ -258,7 +267,7 @@ async function sendExpo(d: Device, payload: Payload): Promise<string | null> {
       ...(payload.sender ? { mutableContent: true } : {}),
       priority: expoPriority(payload),
       ...expoSound(payload),
-      ...(expoCategory(payload) ? { categoryId: expoCategory(payload) } : {}),
+      ...(categoryOf(payload) ? { categoryId: categoryOf(payload) } : {}),
     }),
   });
   const json = (await res.json().catch(() => ({}))) as {

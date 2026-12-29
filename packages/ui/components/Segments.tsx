@@ -39,6 +39,8 @@ export type SegmentTab<K extends string> = {
   planned?: boolean;
   /** Bereich; ohne Angabe ist `private` in `me`, alles andere `shared` */
   space?: SegmentSpace;
+  /** Eigene Spur im selben Bereich (`tracksOf`) */
+  track?: string;
 };
 
 export type SegmentsProps<K extends string> = {
@@ -55,6 +57,11 @@ export type SegmentsProps<K extends string> = {
   lead?: SegmentLead;
   /** Meldet, wie breit der Umschalter ohne Kürzen ist (`fullWidth`), sobald alle Beschriftungen gemessen sind */
   onFullWidth?: (width: number) => void;
+  /**
+   * Spuren teilen die Zeile nach der Breite ihrer Beschriftungen statt nach der Zahl der Reiter. Für Spuren mit sehr
+   * ungleich langen Wörtern, etwa „1 · 3 · 7“ neben „Stapel · Habits · Stats“ im Kalender. Ohne bleibt es wie bisher.
+   */
+  fitTracks?: boolean;
 };
 
 /**
@@ -77,10 +84,10 @@ const LEAD_KEY = '__lead';
 
 type Box = { x: number; width: number; height: number };
 const sameBox = (a: Box | undefined, b: Box) => !!a && a.x === b.x && a.width === b.width && a.height === b.height;
-type Entry = { key: string; label: string; planned?: boolean; space?: SegmentSpace; lead?: boolean };
+type Entry = { key: string; label: string; planned?: boolean; space?: SegmentSpace; track?: string; lead?: boolean };
 type Pos = Animated.Value | Animated.AnimatedInterpolation<number>;
 
-export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead, onFullWidth }: SegmentsProps<K>) {
+export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead, onFullWidth, fitTracks = false }: SegmentsProps<K>) {
   const signal = usePrivateSignal();
   const spaceAccent = useAccentColor();
   const maskId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -270,7 +277,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
         return (
           <View
             key={n}
-            style={[styles.track, L.solo ? styles.trackSolo : { flexGrow: members.length }]}
+            style={[styles.track, L.solo ? styles.trackSolo : { flexGrow: fitTracks && allMeasured ? members.reduce((a, i) => a + widths[i]! + 2 * METRICS.pad, 0) : members.length }]}
             onLayout={(e) => {
               const { x, width: w, height: h } = e.nativeEvent.layout;
               const box = { x, width: w, height: h };

@@ -55,7 +55,23 @@ export type Reminder = {
    * Fehlt: Standard, 60 vor „um“ und „von“, 180 vor „bis“. 0: keine Mitteilung.
    */
   remindBefore?: number;
+  /** Darf auch vor dem Tagesbeginn oder nach dem Feierabend eingeschoben werden (Blatt M, Migration 20261229000500) */
+  fitsEarly?: boolean;
+  fitsLate?: boolean;
+  /** Geschätzte Dauer in Minuten, fest oder als Spanne bis `durationMax` (Blatt I, Migration 20261229000600) */
+  durationMin?: number;
+  durationMax?: number;
+  /** Passt am besten: keine, eine oder mehrere Tageszeiten (Blatt I, Migration 20261229000600) */
+  daytimes?: Daytime[];
+  /** Sehr wichtige Frist: roter Punkt (Blatt F, Migration 20261229000700) */
+  important?: boolean;
 };
+
+export type Daytime = 'morning' | 'midday' | 'evening';
+export const DAYTIMES: Daytime[] = ['morning', 'midday', 'evening'];
+
+/** Dauer und Tageszeit; leer ist „keine Angabe“ */
+export type ReminderPlan = { durationMin: number | null; durationMax: number | null; daytimes: Daytime[] };
 
 export type ReminderInput = {
   want: string;
@@ -76,6 +92,10 @@ export type ReminderInput = {
   stackId?: string | null;
   /** Minuten vor der Uhrzeit; `null` ist der Standard, fehlt das Feld, bleibt die Spalte unberührt */
   remindBefore?: number | null;
+  /** Dauer und Tageszeit; fehlt das Feld, bleiben die Spalten unberührt (so laufen Konten vor der Migration weiter) */
+  plan?: ReminderPlan;
+  /** Sehr wichtig; fehlt das Feld, bleibt die Spalte unberührt (so laufen Konten vor der Migration weiter) */
+  important?: boolean;
 };
 
 type Row = {
@@ -96,6 +116,12 @@ type Row = {
   started_challenge_id?: string | null;
   stack_id?: string | null;
   remind_before?: number | null;
+  fits_early?: boolean | null;
+  fits_late?: boolean | null;
+  duration_min?: number | null;
+  duration_max?: number | null;
+  daytimes?: string[] | null;
+  important?: boolean | null;
 };
 
 /** Lädt die eigenen Erinnerungen. `null`, wenn etwas schiefgeht. */
@@ -141,7 +167,7 @@ export async function loadReminders(): Promise<Reminder[] | null> {
     ? await supabase.from('reminder_skipped').select('reminder_id, day').in('reminder_id', rows.map((r) => r.id)).gte('day', localDate(since))
     : { data: [] as { reminder_id: string; day: string }[] };
   const skippedRows = (skipped ?? []) as { reminder_id: string; day: string }[];
-  const postponed = await loadPostponed();
+  const postponed = await loadPostponed(rows.filter((r) => !r.on_date && !!r.per_week).map((r) => r.id), today0);
   return rows.map((r) => {
     const mine = doneRows.filter((d) => d.reminder_id === r.id);
     const mySkips = r.on_date ? [] : skippedRows.filter((d) => d.reminder_id === r.id);
@@ -168,6 +194,12 @@ export async function loadReminders(): Promise<Reminder[] | null> {
       postponedToday: !r.on_date && !!r.per_week && postponed[r.id] === today0,
       stackId: r.stack_id ?? undefined,
       remindBefore: r.remind_before ?? undefined,
+      fitsEarly: r.fits_early || undefined,
+      fitsLate: r.fits_late || undefined,
+      durationMin: r.duration_min ?? undefined,
+      durationMax: r.duration_min && r.duration_max ? r.duration_max : undefined,
+      important: r.important || undefined,
+      daytimes: r.daytimes?.length ? (r.daytimes.filter((d) => (DAYTIMES as string[]).includes(d)) as Daytime[]) : undefined,
     };
   });
 }
@@ -367,13 +399,23 @@ const extrasOf = (input: Pick<ReminderInput, 'place' | 'phone' | 'link'>) => ({
 
 export async function createReminder(input: ReminderInput): Promise<boolean> {
   const base = { want: input.want.trim(), description: input.description?.trim() || null };
-  const { error } = await supabase.from('reminders').insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input) });
+  const { error } = await supabase.from('reminders').insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input), ...(input.important === undefined ? {} : { important: input.important }) });
   return !error;
 }
 
 /** Spalte `remind_before` nur, wenn das Formular das Feld gezeigt hat */
 const remindOf = (input: Pick<ReminderInput, 'remindBefore'>) =>
   input.remindBefore === undefined ? {} : { remind_before: input.remindBefore };
+
+/** Spalten für Dauer und Tageszeit nur, wenn das Formular etwas angibt oder vorher etwas stand */
+const planOf = ({ plan }: Pick<ReminderInput, 'plan'>) =>
+  plan === undefined
+    ? {}
+    : {
+        duration_min: plan.durationMin,
+        duration_max: plan.durationMin !== null && plan.durationMax !== null && plan.durationMax > plan.durationMin ? plan.durationMax : null,
+        daytimes: plan.daytimes.length ? DAYTIMES.filter((d) => plan.daytimes.includes(d)) : null,
+      };
 
 /** Spalte `stack_id` nur, wenn das Formular Stapel kennt; sonst bleibt der Stapel, wie er ist */
 const stackOf = (input: Pick<ReminderInput, 'stackId'>) => (input.stackId === undefined ? {} : { stack_id: input.stackId });
@@ -411,7 +453,7 @@ export async function replaceReminder(id: string, input: ReminderInput): Promise
   const empty = { per_week: null, preferred_day: null, weekdays: null, on_date: null, at_time: null, until_time: null };
   const { error } = await supabase
     .from('reminders')
-    .update({ ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input) })
+    .update({ ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input), ...(input.important === undefined ? {} : { important: input.important }) })
     .eq('id', id);
   return !error;
 }
@@ -570,12 +612,14 @@ export async function loadCheckIn(day: string): Promise<{ mood: Mood; answers: s
 /**
  * Auf morgen schieben (Daria, 2026-11-29). Baut auf „Später“ auf, reicht aber bis morgen:
  * - Einmalige Aufgabe von heute: Der Tag wird morgen, für alle Geräte. Uhrzeit und Frist bleiben.
- * - „x-mal pro Woche“: Heute ruht sie, ohne dass das Wochenziel sinkt; morgen ist sie wieder offen. Wie „Später“ gilt
- *   das nur auf diesem Gerät, eine eigene Tabelle braucht es dafür nicht.
+ * - „x-mal pro Woche“: Heute ruht sie, ohne dass das Wochenziel sinkt; morgen ist sie wieder offen. Seit 2026-12-28
+ *   steht das in `reminder_postponed` (Migration 20261229000200), damit KiezCoins und der Kalender auf allen Geräten
+ *   dasselbe zeigen. Der Gerätespeicher läuft weiter mit: ältere Versionen lesen nur ihn, und ohne Tabelle oder Netz
+ *   bleibt es wie bisher auf diesem Gerät.
  * Die Karte bietet es nur an, wenn `canPostpone` stimmt.
  */
 const POSTPONED_KEY = 'routine-auf-morgen';
-async function loadPostponed(): Promise<Record<string, string>> {
+async function loadPostponedLocal(): Promise<Record<string, string>> {
   try {
     const v = await AsyncStorage.getItem(POSTPONED_KEY);
     return v ? (JSON.parse(v) as Record<string, string>) : {};
@@ -583,11 +627,29 @@ async function loadPostponed(): Promise<Record<string, string>> {
     return {};
   }
 }
-async function savePostponed(id: string, day: string | null): Promise<boolean> {
+/** Heute ruhende „x-mal pro Woche“ (`ids`), aus Datenbank und Gerät zusammen; nur der Tag `today` zählt */
+async function loadPostponed(ids: string[], today: string): Promise<Record<string, string>> {
+  const local = Object.fromEntries(Object.entries(await loadPostponedLocal()).filter(([id, d]) => d === today && ids.includes(id)));
+  if (!ids.length) return local;
+  const { data, error } = await supabase.from('reminder_postponed').select('reminder_id').in('reminder_id', ids).eq('day', today);
+  if (error || !data) return local;
+  const server = Object.fromEntries((data as { reminder_id: string }[]).map((d) => [d.reminder_id, today]));
+  // Was nur auf diesem Gerät liegt (vor der Migration geschoben), einmal nachtragen
+  const missing = Object.keys(local).filter((id) => !server[id]);
+  if (missing.length)
+    supabase
+      .from('reminder_postponed')
+      .upsert(missing.map((reminder_id) => ({ reminder_id, day: today })), { onConflict: 'reminder_id,day', ignoreDuplicates: true })
+      .then(({ error: failed }) => (failed ? undefined : Promise.all(missing.map((id) => savePostponedLocal(id, null)))), () => undefined);
+  return { ...local, ...server };
+}
+/** Tabelle gibt es (noch) nicht: Migration nicht eingespielt */
+const noTable = (e: { code?: string } | null) => e?.code === '42P01' || e?.code === 'PGRST205';
+async function savePostponedLocal(id: string, day: string | null): Promise<boolean> {
   try {
     const today = localDate();
     // Nur heutige Einträge behalten, ältere haben sich erledigt
-    const all = Object.fromEntries(Object.entries(await loadPostponed()).filter(([, d]) => d === today));
+    const all = Object.fromEntries(Object.entries(await loadPostponedLocal()).filter(([, d]) => d === today));
     if (day) all[id] = day;
     else delete all[id];
     await AsyncStorage.setItem(POSTPONED_KEY, JSON.stringify(all));
@@ -595,6 +657,25 @@ async function savePostponed(id: string, day: string | null): Promise<boolean> {
   } catch {
     return false;
   }
+}
+/**
+ * Schreibt in die Datenbank. Nur wenn das scheitert (keine Tabelle, kein Netz), merkt sich das Gerät den Tag. So heißt
+ * ein Eintrag im Gerätespeicher immer „noch nicht in der Datenbank“, und „Zurück auf heute“ auf einem anderen Gerät
+ * wird nicht von hier aus wieder überschrieben.
+ */
+async function savePostponed(id: string, day: string | null): Promise<boolean> {
+  const today = localDate();
+  const { error } = day
+    ? await supabase.from('reminder_postponed').upsert({ reminder_id: id, day }, { onConflict: 'reminder_id,day', ignoreDuplicates: true })
+    : await supabase.from('reminder_postponed').delete().eq('reminder_id', id).eq('day', today);
+  if (!error) {
+    await savePostponedLocal(id, null);
+    return true;
+  }
+  const local = await savePostponedLocal(id, day);
+  // Zurück auf heute, aber die Datenbank war nicht zu erreichen: Die Zeile dort bliebe, also nicht als geklappt melden.
+  // Fehlt die Tabelle noch (Migration nicht eingespielt), gilt wie bisher nur das Gerät.
+  return day || noTable(error) ? local : false;
 }
 export async function postponeReminder(r: Reminder): Promise<boolean> {
   if (r.onDate) {
@@ -707,3 +788,24 @@ export async function nudgeAllowed(take: boolean, now = new Date()): Promise<boo
   return true;
 }
 
+
+/**
+ * „Passt auch früh“ und „Passt auch spät“ (Blatt M) einzeln speichern. Getrennt vom Formular, damit Anlegen und Ändern
+ * auch ohne die Migration 20261229000500 weiter gehen; ohne sie meldet nur dieser Schalter einen Fehler.
+ */
+export async function saveFits(id: string, fits: { early?: boolean; late?: boolean }): Promise<boolean> {
+  const row: Record<string, boolean> = {};
+  if (fits.early !== undefined) row.fits_early = fits.early;
+  if (fits.late !== undefined) row.fits_late = fits.late;
+  const { error } = await supabase.from('reminders').update(row).eq('id', id);
+  return !error;
+}
+
+/**
+ * Am Desktop verschoben oder eingeplant (Blatt F: „Am Desktop … drei Linien zum Verschieben“): einmaliger Eintrag an
+ * einen Tag und eine Uhrzeit. Eine Aufgabe ohne Uhrzeit bekommt damit Tag und Uhrzeit, ein Ende bleibt so lang wie vorher.
+ */
+export async function moveReminder(id: string, onDate: string, atTime: string, untilTime: string | null): Promise<boolean> {
+  const { error } = await supabase.from('reminders').update({ on_date: onDate, at_time: atTime, until_time: untilTime }).eq('id', id);
+  return !error;
+}

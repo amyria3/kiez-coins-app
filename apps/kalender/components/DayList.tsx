@@ -1,11 +1,15 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { DayRow, DaySign } from '@kiezcoins/daten/data/dayRows';
+import type { DayRow, DaySign, DayView } from '@kiezcoins/daten/data/dayRows';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
+import { leaveAt, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { t } from '@kiezcoins/sprache/texts';
+import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Text } from '@kiezcoins/ui/components/T';
-import { color, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, palette, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Tag als gewöhnliche Liste nach Uhrzeit (Blatt F, Maria 2026-12-28): Zeitspalte, feste Zeichenspalte, Titel bündig.
@@ -15,23 +19,72 @@ import { color, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens'
 export function DayList({
   rows,
   nowAt,
+  section,
   now,
   onOpen,
   onJoin,
+  onTick,
+  menuOf,
+  desktop,
+  travel,
 }: {
   rows: DayRow[];
   nowAt: number | null;
+  section?: DayView['section'];
   now: string;
   onOpen: (row: DayRow) => void;
   onJoin: (row: DayRow) => void;
+  /** Abhaken und zurücknehmen, wie „Erledigt“ in KiezCoins; nur heute */
+  onTick?: (row: DayRow) => void;
+  /** Menü an der Zeile: Halten öffnet es, am Desktop auch ••• am Ende der Zeile, sichtbar beim Darüberfahren */
+  menuOf?: (row: DayRow) => ActionItem[];
+  desktop?: boolean;
+  /** Fahrzeiten je Eintrag (`travelTimes.ts`): „Losfahren“ über dem Termin (Blatt F) */
+  travel?: ReadonlyMap<string, Travel>;
 }) {
   const items: React.ReactNode[] = [];
   rows.forEach((row, i) => {
     if (i === nowAt) items.push(<NowLine key="now" time={now} />);
-    items.push(<Row key={row.key} row={row} line={i > 0 && i !== nowAt} onOpen={onOpen} onJoin={onJoin} />);
+    if (section && i === section.at) items.push(<SectionHead key="section" label={section.kind === 'tomorrow' ? t('Morgen zu tun') : t('Ab {time}', { time: section.from ?? '' })} />);
+    const way = travel ? travelOf(row, travel) : undefined;
+    const line = i > 0 && i !== nowAt && i !== section?.at;
+    // Die Zeile „Losfahren“ gehört zum Termin darunter: Die Linie steht über ihr, nicht zwischen beiden
+    if (way && row.time) items.push(<TravelLine key={`way:${row.key}`} time={row.time} travel={way} line={line} />);
+    items.push(<Row key={row.key} row={row} line={line && !way} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} />);
   });
   if (nowAt !== null && nowAt >= rows.length) items.push(<NowLine key="now" time={now} />);
   return <View>{items}</View>;
+}
+
+/** „Morgen zu tun“ oder „Ab 08:00“ (Blatt M): Überschrift über Offenem, das jetzt nicht eingeschoben wird */
+function SectionHead({ label }: { label: string }) {
+  return (
+    <View style={styles.section} accessibilityRole="header">
+      <Text noTranslate style={styles.sectionLabel}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** Wie man hinkommt, für die Zeile „Losfahren“ und den Pfeil im Raster */
+export const travelText = (w: Travel) => `${w.estimated ? t('ca. {count} Min.', { count: w.minutes }) : t('{count} Min.', { count: w.minutes })} ${t(MODE[w.mode])}`;
+const MODE: Record<Travel['mode'], string> = { transit: 'mit Öffentlichen', bike: 'mit dem Rad', car: 'mit dem Auto', walk: 'zu Fuß' };
+
+/** „12:12 Losfahren · 18 Min. mit Öffentlichen“ (Blatt F): leise Zeile direkt über dem Termin */
+function TravelLine({ time, travel, line }: { time: string; travel: Travel; line: boolean }) {
+  return (
+    <View style={[styles.way, line && styles.rowLine]}>
+      <View style={styles.timeCol}>
+        <Text noTranslate style={[styles.time, styles.wayText]}>
+          {leaveAt(time, travel.minutes)}
+        </Text>
+      </View>
+      <Text noTranslate style={[styles.wayLabel, styles.wayText]}>
+        {t('Losfahren')} · {travelText(travel)}
+      </Text>
+    </View>
+  );
 }
 
 function NowLine({ time }: { time: string }) {
@@ -45,18 +98,66 @@ function NowLine({ time }: { time: string }) {
   );
 }
 
-function Row({ row, line, onOpen, onJoin }: { row: DayRow; line: boolean; onOpen: (row: DayRow) => void; onJoin: (row: DayRow) => void }) {
-  const quiet = row.past;
-  const ink = quiet ? color.text.secondary : color.text.primary;
-  const opens = row.source !== 'event';
+/** Abhakbar: Aufgaben und Habits, eigene und aus Gruppen; Termine, Verbundenes und Gemerktes nicht */
+export const tickable = (row: DayRow) =>
+  (row.source === 'reminder' || row.source === 'group') && row.sign !== 'termin' && !row.cancelled && row.group?.myAnswer !== 'no';
+
+type RowProps = {
+  row: DayRow;
+  line: boolean;
+  onOpen: (row: DayRow) => void;
+  onJoin: (row: DayRow) => void;
+  onTick?: (row: DayRow) => void;
+  menu: ActionItem[];
+  desktop: boolean;
+};
+
+/**
+ * Menü an der Zeile (2026-12-29, Prüfung Kalender: absagen und löschen ging nicht): Halten öffnet es wie an den Karten
+ * in KiezCoins, am Desktop zusätzlich ••• am Zeilenende, das beim Darüberfahren erscheint und seinen Platz immer hält,
+ * damit die Titel nicht springen. Eine Zeile ohne Formular (verbundener Kalender) öffnet das Menü auch beim Tippen.
+ */
+function Row(props: RowProps) {
+  if (!props.menu.length) return <RowBody {...props} />;
   return (
-    <Pressable
-      onPress={opens ? () => onOpen(row) : undefined}
-      disabled={!opens}
-      accessibilityRole={opens ? 'button' : undefined}
-      style={({ pressed }) => [styles.row, line && styles.rowLine, pressed && styles.pressed]}
-    >
-      <View style={styles.timeCol}>
+    <ManageButton
+      items={props.menu}
+      label="Mehr zu diesem Eintrag"
+      trigger={(open) => <RowBody {...props} openMenu={open} />}
+    />
+  );
+}
+
+function RowBody({ row, line, onOpen, onJoin, onTick, desktop, openMenu }: RowProps & { openMenu?: () => void }) {
+  const [hover, setHover] = useState(false);
+  // Über ••• verlässt die Maus die Fläche dahinter; ••• bleibt trotzdem sichtbar
+  const [hoverMore, setHoverMore] = useState(false);
+  // Gedrückt wie bisher: die ganze Zeile wird blasser
+  const [down, setDown] = useState(false);
+  const quiet = row.past || !!row.waiting;
+  const ink = quiet ? color.text.secondary : color.text.primary;
+  // Verbundene und gemerkte Termine lassen sich hier nur lesen
+  const opens = row.source === 'reminder' || row.source === 'group';
+  const press = opens ? () => onOpen(row) : openMenu;
+  // Haken, „Bin dabei“ und ••• sind eigene Knöpfe. Im Web wird jeder Pressable mit Rolle zu <button>, und ein Knopf
+  // darf keinen Knopf enthalten (2026-12-29, Abgleich mit den Entwürfen). Deshalb liegt die Fläche, die den Eintrag
+  // öffnet, als eigener Knopf hinter der Zeile; Zeit und Titel lassen Tippen zu ihr durch, die drei Knöpfe liegen darüber.
+  return (
+    <View style={[styles.row, line && styles.rowLine, down && styles.pressed]}>
+      <Pressable
+        onPress={press}
+        onLongPress={openMenu}
+        delayLongPress={400}
+        onPressIn={() => setDown(true)}
+        onPressOut={() => setDown(false)}
+        onHoverIn={desktop ? () => setHover(true) : undefined}
+        onHoverOut={desktop ? () => setHover(false) : undefined}
+        disabled={!press}
+        accessibilityRole={press ? 'button' : undefined}
+        accessibilityLabel={press ? capitalize(row.title) : undefined}
+        style={StyleSheet.absoluteFill}
+      />
+      <View pointerEvents="none" style={styles.timeCol}>
         {row.until ? (
           <Text style={[styles.time, styles.until]}>bis</Text>
         ) : null}
@@ -66,11 +167,24 @@ function Row({ row, line, onOpen, onJoin }: { row: DayRow; line: boolean; onOpen
           </Text>
         ) : null}
       </View>
-      <View style={styles.signCol}>
-        <Sign sign={row.sign} quiet={quiet} />
-      </View>
-      <View style={styles.body}>
-        <Text noTranslate style={[styles.title, { color: ink }]}>
+      {onTick && tickable(row) ? (
+        <Pressable
+          onPress={() => onTick(row)}
+          hitSlop={12}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: !!row.done }}
+          accessibilityLabel={t(row.done ? '{name}: erledigt, tippen nimmt es zurück' : '{name}: erledigt', { name: row.title })}
+          style={styles.signCol}
+        >
+          <Sign sign={row.done && row.sign === 'aufgabe' ? 'aufgabeDone' : row.sign} quiet={quiet && !row.done} />
+        </Pressable>
+      ) : (
+        <View pointerEvents="none" style={styles.signCol}>
+          <Sign sign={row.sign} quiet={quiet} />
+        </View>
+      )}
+      <View pointerEvents="none" style={styles.body}>
+        <Text noTranslate style={[styles.title, { color: ink }, row.cancelled && styles.struck]}>
           {capitalize(row.title)}
         </Text>
         {subOf(row) ? (
@@ -84,15 +198,35 @@ function Row({ row, line, onOpen, onJoin }: { row: DayRow; line: boolean; onOpen
           <Pill label="Bin dabei" small onPress={() => onJoin(row)} />
         </View>
       ) : null}
-    </Pressable>
+      {desktop && openMenu ? (
+        <Pressable
+          onPress={openMenu}
+          hitSlop={8}
+          onHoverIn={() => setHoverMore(true)}
+          onHoverOut={() => setHoverMore(false)}
+          accessibilityRole="button"
+          accessibilityLabel={t('Mehr zu diesem Eintrag')}
+          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.more, !hover && !hoverMore && !focused && styles.moreHidden, pressed && styles.pressed]}
+        >
+          <Icon name="more" color={ink} size={size.icon} />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
 /** Zweite Zeile: woher und wo, Ende, Art */
 function subOf(row: DayRow): string {
   const parts: string[] = [];
+  if (row.cancelled) parts.push(t('Abgesagt'));
+  if (row.group?.myAnswer === 'no') parts.push(t('Du kannst nicht'));
   if (row.overdue) parts.push(t('Überfällig'));
   if (row.sign === 'habit' || row.sign === 'habitDone') parts.push(row.sign === 'habitDone' ? `${t('Habit')} · ${t('geschafft')}` : t('Habit'));
+  // Was abends stehen bleibt oder wartet, sagt, warum: jeden Tag, noch so oft diese Woche, Frist (Blatt M)
+  const settled = !row.inserted && !row.time && !row.past;
+  if (settled && row.habit && row.sign === 'habit')
+    parts.push(row.habit.left !== undefined ? t('diese Woche noch {n}-mal', { n: row.habit.left }) : row.habit.daily ? t('jeden Tag') : '');
+  if (settled && !row.habit && row.source === 'reminder' && !row.place) parts.push(row.deadline ? t('Aufgabe mit Frist') : t('Aufgabe'));
   if (row.group) parts.push(row.group.name);
   if (row.calendar) parts.push(row.calendar);
   if (row.allDay) parts.push(t('ganztägig'));
@@ -100,16 +234,22 @@ function subOf(row: DayRow): string {
   else if (row.group?.byName) parts.push(t('von {name}', { name: row.group.byName }));
   if (row.endTime) parts.push(t('bis {time}', { time: row.endTime }));
   if (row.inserted) parts.push(t('eingeschoben'));
-  return parts.join(' · ');
+  if (row.fits) parts.push(row.fits === 'early' ? t('passt auch früh') : t('passt auch spät'));
+  return parts.filter(Boolean).join(' · ');
 }
 
 const SIGN = 10;
 
-function Sign({ sign, quiet }: { sign: DaySign; quiet: boolean }) {
+/** Zeichen der festen Spalte, auch in Stapel und Habits */
+export function Sign({ sign, quiet }: { sign: DaySign | 'aufgabeDone'; quiet: boolean }) {
   const ink = quiet ? color.text.secondary : color.text.primary;
   if (sign === 'termin') return <View style={[styles.dot, { backgroundColor: ink }]} />;
   if (sign === 'aufgabe') return <View style={[styles.dot, styles.ring, { borderColor: ink }]} />;
+  // Gemerkt: in der Farbe der Schaufenster-Karten, mit Rand, damit es auf hellem Grund steht
+  if (sign === 'saved') return <View style={[styles.dot, styles.ring, { borderColor: ink, backgroundColor: color.routine.showcase }]} />;
   if (sign === 'linked') return <View style={[styles.dot, styles.ring, styles.dashed, { borderColor: ink }]} />;
+  // Abgehakte Aufgabe: grün wie das geschaffte Habit, rund wie die Aufgabe
+  if (sign === 'aufgabeDone') return <View style={[styles.dot, { backgroundColor: palette.green }]} />;
   if (sign === 'habitDone') return <View style={[styles.square, { backgroundColor: palette.green }]} />;
   return <View style={[styles.square, styles.ring, { borderColor: ink }]} />;
 }
@@ -117,6 +257,11 @@ function Sign({ sign, quiet }: { sign: DaySign; quiet: boolean }) {
 const styles = themed(() =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
+    way: { flexDirection: 'row', alignItems: 'baseline', paddingTop: space[12], marginBottom: -space[4] },
+    wayLabel: { ...text.caption, flex: 1, marginLeft: 18 + space[12] },
+    wayText: { color: color.text.secondary },
+    section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
+    sectionLabel: { ...text.body, color: color.text.primary },
     rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline },
     pressed: { opacity: 0.6 },
     timeCol: { width: 64, paddingTop: 2 },
@@ -125,8 +270,12 @@ const styles = themed(() =>
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
     title: { ...text.bodyLarge },
+    struck: { textDecorationLine: 'line-through' },
     sub: { ...text.small, color: color.text.secondary },
     trail: { marginLeft: space[12], alignSelf: 'center' },
+    // Fläche wie die drei Punkte an den Karten (34), mittig zur ersten Zeile
+    more: { width: 34, height: text.bodyLarge.lineHeight, marginLeft: space[8], alignItems: 'center', justifyContent: 'center' },
+    moreHidden: { opacity: 0 },
     dot: { width: SIGN, height: SIGN, borderRadius: SIGN / 2 },
     square: { width: SIGN, height: SIGN, borderRadius: 2 },
     ring: { borderWidth: 1.5 },

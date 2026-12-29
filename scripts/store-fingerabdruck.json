@@ -1,0 +1,6 @@
+{
+  "_": "Fingerabdruck (runtimeVersion) der Store-Version von KiezCoins. Updates erreichen nur Builds mit genau diesem Wert. Nach jedem Store-Release beide Werte von der Build-Seite auf expo.dev („Fingerprint“) hier eintragen. Gelesen von scripts/fingerabdruck-pruefen.mjs (Workflows „Prüfen“ und „Android-Updates“).",
+  "stand": "KiezCoins 1.0.1, Build 20 (b34b9df), am 23.12.2026 bei Apple eingereicht. Android: letzte APK (34).",
+  "ios": "5afcdf379a03f6073883251cc29daa0c83a3560d",
+  "android": "8459921b01575211470fe0a2cbe4e888e155ae2d"
+}
