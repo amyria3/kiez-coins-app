@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, space, text, themed } from '@kiezcoins/ui/theme/tokens';

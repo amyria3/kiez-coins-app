@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 
 import { useFeature } from '../data/unlock';
 import { t } from '@kiezcoins/sprache/texts';

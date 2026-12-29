@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 
 import type { CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import type { Travel } from '@kiezcoins/daten/data/travel';

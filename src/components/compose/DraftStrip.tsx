@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { ScrollView } from "@kiezcoins/ui/components/Scroll";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 
