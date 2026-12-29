@@ -126,7 +126,7 @@ function Row({
         </Text>
         {note ? <Text style={styles.note}>{note}</Text> : null}
       </View>
-      <Toggle label={label} value={value} onValueChange={onChange} />
+      <Toggle label={label} value={value} onValueChange={onChange} small={compact} />
     </View>
   );
 }

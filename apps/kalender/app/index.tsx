@@ -116,6 +116,8 @@ function Day({ me }: { me: string }) {
     </>
   );
   const switcher = useViewSwitch();
+  // Blatt F: Nur im Tag blendet die Switch aus, in 3 Tagen, Woche, Stapel, Habits und Stats steht sie ganz über dem Kopf
+  const barOpen = switcher.open || view !== '1';
   const { desktop } = useDesktop();
   const span = view === '7' ? 7 : view === '3' ? 3 : 1;
   const themed = view === 'stapel' || view === 'habits' || view === 'stats';
@@ -354,7 +356,7 @@ function Day({ me }: { me: string }) {
               {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
               <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
             </View>
-          ) : switcher.open ? (
+          ) : barOpen ? (
             <View style={styles.switch}>
               <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
             </View>
@@ -406,10 +408,9 @@ function Day({ me }: { me: string }) {
               ) : null}
               {desktop ? null : (
                 <>
-                  {switcher.open ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
-                  {/* Profilkreis heißt in beiden Apps „Dein Konto“; am Handy nur im Tag, in 3 Tagen und Woche braucht der
-                      Zeitraum den Platz (Blatt F) */}
-                  {span > 1 && !themed ? null : <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />}
+                  {barOpen ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
+                  {/* Profilkreis heißt in beiden Apps „Dein Konto“, oben rechts in jeder Ansicht */}
+                  <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
                 </>
               )}
             </View>

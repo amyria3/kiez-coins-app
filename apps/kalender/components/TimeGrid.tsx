@@ -10,7 +10,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { travelText } from './DayList';
-import { color, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, font, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /** Verschieben am Desktop rastet auf Viertelstunden ein */
 const SNAP = 15;
@@ -210,6 +210,10 @@ export function TimeGrid({
               ? null
               : d.items.map((item) => {
                   const way = travelOf(item.row, travel);
+                  // Schrift nie auf Schrift: Endet direkt davor ein anderer Kasten, fehlt der Haken hier. Die Fahrzeit
+                  // steht dann im Tag („Losfahren“) und im geöffneten Termin.
+                  const room = (WAY_HEIGHT / HOUR) * 60;
+                  if (d.items.some((o) => o !== item && o.start < item.start && o.end > item.start - room)) return null;
                   return way ? <Way key={`way:${item.row.key}`} top={top(item.start)} travel={way} /> : null;
                 })}
             {d.deadlines.map(({ row, at }) => (
@@ -493,12 +497,13 @@ const styles = themed(() =>
       left: 0,
       right: 0,
       height: StyleSheet.hairlineWidth,
-      backgroundColor: color.line.hairline,
+      // Rasterlinien klar sichtbar wie in Blatt F
+      backgroundColor: color.line.row,
     },
     column: { position: 'relative' },
     columnLine: {
       borderLeftWidth: StyleSheet.hairlineWidth,
-      borderLeftColor: color.line.hairline,
+      borderLeftColor: color.line.row,
     },
     lifted: { zIndex: 5 },
     place: { position: 'absolute', paddingHorizontal: 2 },
@@ -549,9 +554,10 @@ const styles = themed(() =>
       color: color.text.secondary,
       paddingHorizontal: space[4],
     },
-    title: { ...text.body, color: color.text.primary },
-    titleShort: { ...text.small, color: color.text.primary },
-    titleCompact: { ...text.caption, color: color.text.primary },
+    // Titel kräftiger als die Uhrzeit, wie in Blatt F: hilft beim Überfliegen
+    title: { ...text.body, fontFamily: font.medium, color: color.text.primary },
+    titleShort: { ...text.small, fontFamily: font.medium, color: color.text.primary },
+    titleCompact: { ...text.caption, fontFamily: font.medium, color: color.text.primary },
     quiet: { color: color.text.secondary },
     struck: { textDecorationLine: 'line-through' },
     small: { ...text.small },
