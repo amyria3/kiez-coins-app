@@ -58,6 +58,8 @@ export const ACTIONS = {
   restore: { label: 'Wiederherstellen', role: 'state' },
   putOnStack: { label: 'Auf einen Stapel legen', role: 'state' },
   changeStack: { label: 'Stapel wechseln', role: 'state' },
+  // Aufgabe ohne Datum vom Stapel in einen Tag holen (Blatt F: am Desktop per Ziehen, am Handy aus dem Menü)
+  schedule: { label: 'Einplanen', role: 'state' },
   done: { label: 'Heute geschafft', role: 'state' },
   undo: { label: 'Haken zurücknehmen', role: 'state' },
   sick: { label: 'Ich bin heute krank', role: 'state' },
@@ -139,7 +141,7 @@ export const STACK_MENU: ActionId[] = ['addTask', 'rename', 'delete'];
 
 /**
  * Menü einer Aufgabe in der Routine: Bearbeiten, Kopie erstellen, Stapel, Haken bzw. Aussetzen zurücknehmen oder
- * Später, Auf morgen, Aufgeben, Abbrechen, Löschen. Es steht nur, was zum Zustand passt: Später nur offen, Haken
+ * Einplanen (nur ohne Datum), Später, Auf morgen, Aufgeben, Abbrechen, Löschen. Es steht nur, was zum Zustand passt: Später nur offen, Haken
  * zurücknehmen und Löschen nur erledigt (seit 2026-11-18), Aufgeben im Menü, sobald der Knopf „Aussetzen“ heißt oder
  * die Karte ruht (seit 2026-11-27). „Auf morgen“ direkt unter „Später“, nur wenn es geht (Daria, 2026-11-29).
  * Einmalig und erledigt: kommt nicht wieder, also Löschen statt Abbrechen oder Aufgeben (Daria, 2026-11-13).
@@ -156,11 +158,14 @@ export function taskMenu(r: {
   canPostpone: boolean;
   /** Auf der Karte steht „Aussetzen“ statt „Aufgeben“ */
   skipShown: boolean;
+  /** Ohne Datum (Irgendwann): lässt sich einplanen */
+  undated?: boolean;
 }): ActionId[] {
   const finished = r.resting && r.once;
   return when([
     'edit',
     'copy',
+    r.undated && !r.resting && 'schedule',
     r.once && (r.stacked ? 'changeStack' : 'putOnStack'),
     r.doneToday && 'undo',
     r.skippedToday && 'undoSkip',

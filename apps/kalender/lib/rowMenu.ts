@@ -1,6 +1,6 @@
 import type { DayRow } from '@kiezcoins/daten/data/dayRows';
 import type { Reminder } from '@kiezcoins/daten/data/reminders';
-import { canPostpone, isOnce, kindOf } from '@kiezcoins/daten/data/reminderDates';
+import { canPostpone, isOnce, isUndated, kindOf } from '@kiezcoins/daten/data/reminderDates';
 import { appointmentMenu, calendarEventMenu, groupEntryMenu, taskMenu, type ActionId } from '@kiezcoins/ui/lib/actions';
 
 /**
@@ -32,5 +32,6 @@ export function reminderMenu(r: Reminder, now = new Date()): ActionId[] {
     resting,
     canPostpone: canPostpone(r, now),
     skipShown: false,
+    undated: isUndated(r),
   });
 }

@@ -269,6 +269,8 @@ function Day({ me }: { me: string }) {
     return resolveActions(reminderMenu(r, now), {
       edit: () => openReminder(r),
       copy: () => router.push(`/neu?von=${r.id}`),
+      // Am Handy das Formular mit Tag und Uhrzeit; am Desktop zieht man die Aufgabe ins Raster oder öffnet sie rechts
+      schedule: () => (desktop ? openReminder(r) : router.push(`/neu?id=${r.id}&einplanen=1`)),
       putOnStack: changeStack(r),
       changeStack: changeStack(r),
       undo: r.doneToday ? () => tick(r) : undefined,
