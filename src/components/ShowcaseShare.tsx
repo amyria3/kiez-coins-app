@@ -7,7 +7,7 @@ import { sendCardMail, type CardMailResult, type Showcase } from '../data/showca
 import { useStore } from '../data/store';
 import { visibleEmail } from '../data/auth';
 import { t } from '@kiezcoins/sprache/texts';
-import { letzteGrenzeText } from '../data/grenze';
+import { letzteGrenzeText } from '@kiezcoins/daten/lib/grenze';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice } from '@kiezcoins/ui/components/Content';

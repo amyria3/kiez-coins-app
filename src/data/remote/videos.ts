@@ -8,7 +8,7 @@ import type { ImageSource } from '../types';
 import { videoOf, type VideoRef, type VideoRow } from '../video';
 import { stripVideoMetadata } from '../../lib/videoMetadata';
 import { ShownError } from '@kiezcoins/daten/lib/errors';
-import { antwortVon, grenzeAus, grenzeText } from '../grenze';
+import { antwortVon, grenzeAus, grenzeText } from '@kiezcoins/daten/lib/grenze';
 
 /** Typ aus der Dateiendung, falls die Auswahl keinen liefert */
 const typeOf = (video: VideoRef) =>
