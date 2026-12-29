@@ -4,6 +4,7 @@
 # Aufruf: scripts/migrationen/testdatenbank.sh <Live-Verbindung>
 # Danach läuft die Testdatenbank unter postgresql://postgres:postgres@127.0.0.1:54322/postgres.
 # Die Zeitpläne aus pg_cron werden angelegt, aber gleich abgeschaltet: Die Testdatenbank soll nichts verschicken.
+# Abschalten über cron.alter_job: postgres darf cron.job lokal nicht direkt ändern (Probelauf 2026-12-29).
 # Nichts aus den Zeilen kommt ins Protokoll, nur Zahlen.
 set -euo pipefail
 URL=${1:?Verbindung fehlt}
@@ -22,6 +23,7 @@ grep -vE '^ALTER ROLE "supabase_|SET "?session_preload_libraries"?' "$AB/roles.s
 psql "$ZIEL" -X -q --single-transaction -v ON_ERROR_STOP=1 -v VERBOSITY=terse \
   -f "$AB/roles_ziel.sql" -f "$AB/schema.sql" -f "$AB/zusatz.sql" \
   -c 'SET session_replication_role = replica' -f "$AB/data.sql" >/dev/null
-psql "$ZIEL" -X -q -v ON_ERROR_STOP=1 -v VERBOSITY=terse -f "$AB/cron.sql" -c 'update cron.job set active = false' >/dev/null
+psql "$ZIEL" -X -q -v ON_ERROR_STOP=1 -v VERBOSITY=terse -f "$AB/cron.sql" \
+  -c 'select cron.alter_job(jobid, active => false) from cron.job' >/dev/null
 rm -rf "$AB"
 echo "Testdatenbank steht: $(psql "$ZIEL" -X -At -c "select count(*) from pg_tables where schemaname = 'public'") Tabellen, $(psql "$ZIEL" -X -At -c 'select count(*) from auth.users') Konten (wie live)."
