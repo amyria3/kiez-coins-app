@@ -22,7 +22,7 @@ export function durationLabel(minutes: number): string {
   return `${t('{n} Std.', { n: String(hours) })} ${t('{n} Min.', { n: String(rest) })}`;
 }
 
-const DAYTIME_LABEL: Record<Daytime, string> = { morning: 'Morgens', midday: 'Mittags', evening: 'Abends' };
+export const DAYTIME_LABEL: Record<Daytime, string> = { morning: 'Morgens', midday: 'Mittags', evening: 'Abends' };
 
 /**
  * Geschätzte Dauer und passende Tageszeit (Blatt I; Maria Arkadieff, 2026-12-29). Ein Tipp auf die Höchstdauer
