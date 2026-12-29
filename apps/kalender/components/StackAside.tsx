@@ -5,7 +5,7 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /** Breite der Stapel-Spalte neben 3 Tagen und Woche: schmaler als ein geöffneter Eintrag, das Raster braucht den Platz */
-export const STACK_ASIDE_WIDTH = 340;
+export const STACK_ASIDE_WIDTH = 300;
 
 /**
  * Stapel rechts neben 3 Tagen und Woche (Desktop, Fahrplan „Einplanen per Ziehen“): dieselbe Stapel-Liste wie in der

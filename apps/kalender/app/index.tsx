@@ -198,10 +198,11 @@ function Day({ me }: { me: string }) {
   // Aufgabe auf ihrem Stapel, mit „von … bis“ (Zeichen ○) so lang wie ihre geschätzte Dauer, sonst eine Stunde.
   const [stackShown, setStackShown] = useState(true);
   const dropAtRef = useRef<((x: number, y: number) => MoveTarget | null) | null>(null);
-  const [dragging, setDragging] = useState<{ title: string; x: number; y: number; at: MoveTarget | null } | null>(null);
+  const [dragging, setDragging] = useState<{ title: string; length: number; x: number; y: number; at: MoveTarget | null } | null>(null);
+  const lengthOf = (r: Reminder) => r.durationMax ?? r.durationMin ?? 60;
   const plan = (r: Reminder, to: MoveTarget) => {
     const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-    const end = Math.min(24 * 60 - 1, to.minute + (r.durationMax ?? r.durationMin ?? 60));
+    const end = Math.min(24 * 60 - 1, to.minute + lengthOf(r));
     void moveReminder(r.id, to.day, hhmm(to.minute), hhmm(end)).then(saved('Die Aufgabe ist nicht eingeplant.'));
   };
   const landing = useRef<MoveTarget | null>(null);
@@ -209,7 +210,7 @@ function Day({ me }: { me: string }) {
     // Beim Loslassen zählt die Stelle, die der Kasten zuletzt angezeigt hat
     if (phase === 'move') {
       landing.current = dropAtRef.current?.(p.x, p.y) ?? null;
-      return setDragging({ title: r.want, x: p.x, y: p.y, at: landing.current });
+      return setDragging({ title: r.want, length: lengthOf(r), x: p.x, y: p.y, at: landing.current });
     }
     setDragging(null);
     const at = landing.current;
@@ -438,7 +439,7 @@ function Day({ me }: { me: string }) {
                 {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} /> : null}
               </View>
             ) : grid ? (
-              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} dropAtRef={dropAtRef} />
+              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
             ) : null}
           </View>
         </ScrollView>
@@ -467,12 +468,9 @@ function Day({ me }: { me: string }) {
           <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop onDrag={dragTask} />
         </StackAside>
       ) : null}
-      {/* Die gezogene Aufgabe folgt dem Zeiger, mit der Uhrzeit, an der sie landet */}
-      {dragging ? (
+      {/* Außerhalb des Rasters folgt die gezogene Aufgabe dem Zeiger; darüber rastet sie in der Spalte ein */}
+      {dragging && !dragging.at ? (
         <View pointerEvents="none" style={[styles.ghost, { left: dragging.x + 12, top: dragging.y + 8 }]}>
-          <Text noTranslate style={styles.ghostTime}>
-            {dragging.at ? `${String(Math.floor(dragging.at.minute / 60)).padStart(2, '0')}:${String(dragging.at.minute % 60).padStart(2, '0')}` : '–'}
-          </Text>
           <Text noTranslate numberOfLines={1} style={styles.ghostTitle}>
             {capitalize(dragging.title)}
           </Text>
@@ -536,7 +534,6 @@ const styles = themed(() =>
       borderColor: color.text.primary,
       backgroundColor: color.bg.surface,
     },
-    ghostTime: { ...text.meta, color: color.text.secondary },
     ghostTitle: { ...text.small, color: color.text.primary },
     today: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingHorizontal: space[8], paddingVertical: space[12] },
     deskInner: { width: '100%', maxWidth: LIST_WIDTH - 2 * space[16], alignSelf: 'center' },
