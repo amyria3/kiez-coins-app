@@ -49,7 +49,7 @@ import { StackList, type TaskDrag } from '../components/StackList';
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
-import { FeedList, openInKiezCoins } from '../components/FeedList';
+import { FeedList } from '../components/FeedList';
 import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/suggestStore';
 import { shownSuggestions } from '../lib/shownSuggestions';
 import { setFormSuggestSource } from '../lib/formSuggest';
@@ -394,8 +394,8 @@ function Day({ me }: { me: string }) {
       .catch((e) => Alert.alert(t('Hat nicht geklappt'), errorText(e)));
 
   const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : view === 'feed' ? 'Neuer Post' : 'Neuer Termin';
-  // Posten geht vorerst über KiezCoins, wie „Öffentlich posten“ am Habit; das Erstellen-Blatt zieht als Nächstes ins Paket
-  const create = () => (view === 'feed' ? openInKiezCoins('/feed?erstellen=1') : router.push('/neu'));
+  // Im Feed legt der Knopf einen Post an (Blatt H, Seite „Neuer Post“), sonst einen Termin, eine Aufgabe oder ein Habit
+  const create = () => router.push(view === 'feed' ? '/post' : '/neu');
   return (
     <View style={[styles.page, desktop && styles.pageDesktop]}>
       {/* Desktop (Blatt F unten): links Name, Kopf-Aktion und Deine Kalender, rechts der Kalender */}
