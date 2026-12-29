@@ -436,7 +436,7 @@ function Day({ me }: { me: string }) {
                     </Text>{' '}
                     Calendar
                   </Text>
-                  <SideToggle style={styles.toggleEnd} label="Deine Kalender einfahren" onPress={() => setRailed(true)} />
+                  <IconButton style={styles.closeNear} icon="close" iconSize={CLOSE_SIZE} accessibilityLabel={t('Deine Kalender einfahren')} onPress={() => setRailed(true)} />
                 </>
               )}
             </View>
@@ -677,11 +677,15 @@ const MAIN_PAD = COLUMN_AIR + PAGE_GUTTER_DESK;
 const BAR_WIDTH = 648;
 const STACK_FROM = ASIDE_WIDTH + 2 * MAIN_PAD + BAR_WIDTH + STACK_ASIDE_WIDTH;
 /**
- * Zeichen zum Ein- und Ausfahren: Fenster mit Leiste (Phosphor `sidebar-simple`, dünne Linie, wenig Rand), statt des
- * Menü-Icons (Maria, 2026-12-29: „Padding kleiner, also anderes Zeichen“). Entwurf: vor dem Merge als Icon nach dem
- * Icon-Regelwerk aufnehmen.
+ * Zeichen zum Ausfahren der eingefahrenen Leiste: Fenster mit Leiste (Maria, 2026-12-29: „Padding kleiner, also
+ * anderes Zeichen“). Platzhalter Phosphor `sidebar-simple`, bis das gezeichnete Icon in unserer Linie da ist; kommt so
+ * nicht in den Merge.
  */
 const TOGGLE_ICON = 22;
+/** x so hoch wie die Großbuchstaben des Namens etwas überragt (Größe 10 → 15 Punkt), und Luft davor */
+const CLOSE_SIZE = 10;
+const CLOSE_GLYPH = 15;
+const CLOSE_AIR = space[12];
 function SideToggle({ label, onPress, style }: { label: string; onPress: () => void; style: StyleProp<ViewStyle> }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t(label)} hitSlop={4} onPress={onPress} style={({ pressed }) => [styles.sideToggle, style, pressed && { opacity: 0.6 }]}>
@@ -750,12 +754,14 @@ const styles = themed(() =>
     asideContent: { paddingLeft: ASIDE_PAD_LEFT, paddingRight: ASIDE_PAD_RIGHT, paddingBottom: space[32], gap: space[32] },
     brand: { ...text.body, color: color.text.primary },
     brandStrong: { fontFamily: font.semiBold },
-    brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    brandRow: { flexDirection: 'row', alignItems: 'center' },
     // Zeichen an der Kante von Name und Zeichen, die Tippfläche ragt in den Rand (wie der erste Pfeil rechts)
     sideToggle: { width: size.touchTarget, height: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
     // Das Zeichen (bis auf 1 Punkt am Rand seiner Fläche) an der Kante von Name und Knopf, die Tippfläche ragt in den Rand
     toggleStart: { marginLeft: -(size.touchTarget - TOGGLE_ICON) / 2 - 1 },
-    toggleEnd: { marginRight: -(size.touchTarget - TOGGLE_ICON) / 2 - 1 },
+    // Offen: unser x (Maria, 2026-12-29: „Dieses Icon zeigen, wenn die linke Leiste zugeklappt ist, sonst x zeigen“),
+    // dicht hinter dem Namen („Padding deutlich kleiner“): 12 Luft bis zum Zeichen, die Tippfläche ragt in die Luft
+    closeNear: { marginLeft: CLOSE_AIR - (size.touchTarget - CLOSE_GLYPH) / 2 },
     railCreate: { height: size.control, alignItems: 'center', justifyContent: 'center' },
     // Abstand zum Namen wie unter der Kopfleiste rechts (48, Zeile 2): Knopf und Titel beginnen auf einer Höhe
     asideButton: { alignItems: 'flex-start', marginTop: GRID - space[32] },
