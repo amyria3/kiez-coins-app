@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { estimateMinutes, type Point, type Travel, type TravelMode, TRAVEL_MODES } from '@kiezcoins/daten/data/travel';
+import { estimateMinutes, type Point, type Travel, type TravelKind, type TravelMode, TRAVEL_MODES } from '@kiezcoins/daten/data/travel';
 import { loadHome, loadTravelFor, saveTravel } from '@kiezcoins/daten/data/travelTimes';
 import { placePoint } from '@kiezcoins/daten/data/placeSearch';
 import { t } from '@kiezcoins/sprache/texts';
@@ -24,8 +24,9 @@ export type TravelState = ReturnType<typeof useTravel>;
  * mit „ca.“ gezeigt; ohne Zuhause oder Ort gibt es keine Schätzung (Entscheidung 2026-12-29). Fehlt die Tabelle, bleibt
  * das Feld leer und Speichern schlägt still fehl, der Termin selbst ist davon nicht berührt.
  * `id`: beim Bearbeiten; dann speichert jede Änderung sofort. Beim Anlegen speichert `save(id)` nach dem Termin.
+ * `kind`: auch an geöffneten Terminen verbundener Kalender (`calendar`, Blatt G „Nur für Dich“).
  */
-export function useTravel({ id, place, live }: { id?: string; place: string; live: boolean }) {
+export function useTravel({ id, place, live, kind = 'reminder' }: { id?: string; place: string; live: boolean; kind?: TravelKind }) {
   const [mode, setMode] = useState<TravelMode | null>(null);
   const [minutes, setMinutes] = useState('');
   const [home, setHome] = useState<Point | null | undefined>(undefined);
@@ -36,7 +37,7 @@ export function useTravel({ id, place, live }: { id?: string; place: string; liv
     let alive = true;
     loadHome().then((p) => alive && setHome(p), () => alive && setHome(null));
     if (id)
-      loadTravelFor('reminder', id).then((tr) => {
+      loadTravelFor(kind, id).then((tr) => {
         if (!alive) return;
         loaded.current = true;
         if (!tr) return;
@@ -46,7 +47,7 @@ export function useTravel({ id, place, live }: { id?: string; place: string; liv
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, kind]);
 
   // Punkt des Orts erst nach einer Pause im Tippen und nur, wenn es ein Zuhause gibt
   useEffect(() => {
@@ -73,7 +74,7 @@ export function useTravel({ id, place, live }: { id?: string; place: string; liv
   };
   const value = valueFor(mode);
 
-  const save = (entryId: string, v: Travel | null = value) => saveTravel('reminder', entryId, v, place);
+  const save = (entryId: string, v: Travel | null = value) => saveTravel(kind, entryId, v, place);
 
   // Beim Bearbeiten: ein anderer Ort ersetzt die alte Schätzung, eigene Minuten bleiben
   const lastTarget = useRef<Point | null>(null);
@@ -95,6 +96,7 @@ export function TravelFields({
   hasPlace,
   track,
   mark,
+  label = 'Wie kommst Du hin? (nur für Dich)',
 }: {
   travel: TravelState;
   id?: string;
@@ -102,6 +104,8 @@ export function TravelFields({
   /** Live speichern: Arbeit mit Häkchen „Gespeichert“ verbinden */
   track?: (key: string, work: Promise<boolean>) => void;
   mark?: (key: string) => SaveState;
+  /** Unter der Überschrift „Nur für Dich“ ohne den Zusatz */
+  label?: string;
 }) {
   const { mode, setMode, minutes, setMinutes, home, estimate } = travel;
   const persist = (key: string, v: Travel | null) => id && track?.(key, travel.save(id, v));
@@ -121,7 +125,7 @@ export function TravelFields({
           : undefined;
   return (
     <>
-      <FieldGroup label="Wie kommst Du hin? (nur für Dich)" saveState={mark?.('travelMode')}>
+      <FieldGroup label={label} saveState={mark?.('travelMode')}>
         <ChipGroup>
           {TRAVEL_MODES.map((m) => (
             <Chip key={m} label={LABEL[m]} selected={mode === m} onPress={() => pick(m)} />
