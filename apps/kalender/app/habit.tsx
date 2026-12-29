@@ -7,7 +7,7 @@ import { loadHabitDays } from '@kiezcoins/daten/data/habitDays';
 import { habitCount, habitRow, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { loadReminders, markReminderDone, undoReminderDone, type Reminder } from '@kiezcoins/daten/data/reminders';
-import { goalText } from '@kiezcoins/daten/data/reminderText';
+import { challengeText, goalText } from '@kiezcoins/daten/data/reminderText';
 import { useSession } from '@kiezcoins/daten/lib/session';
 import { t } from '@kiezcoins/sprache/texts';
 import { Button } from '@kiezcoins/ui/components/Button';
@@ -23,7 +23,7 @@ import { color, font, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { HabitWeek } from '../components/HabitViews';
 
 /**
- * Habit geöffnet (Blatt H, 2026-12-28): die letzten 7 Tage, Ort, Beschreibung, Link, Erinnerung, unten „Heute
+ * Habit geöffnet (Blatt H, 2026-12-28): die letzten 7 Tage, Ort, Beschreibung, Links, Erinnerung, unten „Heute
  * geschafft“. Bearbeiten öffnet das Formular aus KiezCoins. Abschnitte ohne Inhalt fehlen.
  */
 export default function HabitDetail() {
@@ -75,7 +75,8 @@ export default function HabitDetail() {
     <SubScreen
       title={r ? capitalize(r.want) : ''}
       // x-mal pro Woche mit Uhrzeit: „3× pro Woche · um 07:30“ wie im Entwurf
-      subtitle={r ? (r.perWeek && r.atTime ? `${goalText(r)} · ${t('um {time}', { time: r.atTime })}` : goalText(r)) : undefined}
+      // Me-Challenge dahinter: „3× pro Woche · Me-Challenge, Tag 12 von 30“ (Blatt H)
+      subtitle={r ? [r.perWeek && r.atTime ? `${goalText(r)} · ${t('um {time}', { time: r.atTime })}` : goalText(r), challengeText(r)].filter(Boolean).join(' · ') : undefined}
       navigation="back"
       onLeadingPress={goBack}
       backLabel={von === 'habits' ? 'Zurück zu Habits' : 'Zurück zu Stats'}
@@ -110,16 +111,19 @@ export default function HabitDetail() {
               <LinkedText own value={r.description} style={styles.value} />
             </Section>
           ) : null}
-          {r.link ? (
-            <Section label="Link">
-              <Pressable onPress={() => openLink(r.link!)} accessibilityRole="link" style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}>
-                <Text noTranslate style={styles.source}>
-                  {linkSource(r.link)}
-                </Text>
-                <Text noTranslate numberOfLines={1} style={[styles.link, styles.grow]}>
-                  {shortLinkText(r.link)}
-                </Text>
-              </Pressable>
+          {/* Alle Links (Blatt H: Spotify, YouTube, beliebig); Quelle grau davor, wie im Entwurf */}
+          {r.links?.length ? (
+            <Section label={r.links.length > 1 ? 'Links' : 'Link'}>
+              {r.links.map((link, i) => (
+                <Pressable key={i} onPress={() => openLink(link)} accessibilityRole="link" style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}>
+                  <Text noTranslate style={styles.source}>
+                    {linkSource(link)}
+                  </Text>
+                  <Text noTranslate numberOfLines={1} style={[styles.link, styles.grow]}>
+                    {shortLinkText(link)}
+                  </Text>
+                </Pressable>
+              ))}
             </Section>
           ) : null}
           {remind ? (

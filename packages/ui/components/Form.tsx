@@ -239,7 +239,8 @@ export function TextField({
         fill && styles.fill,
         canReveal && styles.inputReveal,
         !canReveal && end ? styles.inputEnd : null,
-        truncate && !focused ? styles.truncate : null,
+        // Adressen zeigen ihr Ende (`showEnd`): Mit „…“ am Ende bliebe das nach rechts gescrollte Feld leer (2026-12-29)
+        truncate && !focused && !showEnd ? styles.truncate : null,
         error ? styles.inputError : null,
         // Aktives Feld mit kräftigerem Rand; das Innere rückt um die Differenz ein, damit nichts springt
         focused || hinted ? styles.inputFocused : null,

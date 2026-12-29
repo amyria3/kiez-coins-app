@@ -29,6 +29,9 @@ import { editableCalendars } from '@kiezcoins/daten/data/groupCalendars';
 /** Zuletzt gewählter Kalender beim Anlegen (Plan „Kalender gemeinsam nutzen“: „Vorbelegt ist der zuletzt gewählte“) */
 const LAST_CALENDAR = 'kalender.zuletzt';
 
+/** Übliche Längen einer Me-Challenge; eine geladene andere Dauer bleibt, bis man eine Wahl tippt */
+const CHALLENGE_DAYS = [7, 14, 21, 30];
+
 /**
  * Formular für neue und bestehende Erinnerungen. Mit `editId` lädt es die Erinnerung und speichert sie über
  * `replaceReminder`; alle Felder wie beim Anlegen, auch die Art (Daria, 2026-11-16).
@@ -123,6 +126,11 @@ export function ReminderForm({
   // Sehr wichtige Frist: roter Punkt im Kalender (Blatt F, Maria 2026-12-28: „einfach roten Punkt“)
   const [important, setImportant] = useState(false);
   const [hadImportant, setHadImportant] = useState(false);
+  // Weitere Links und Me-Challenge mit Dauer (Blatt H)
+  const [moreLinks, setMoreLinks] = useState<string[]>([]);
+  const [challengeDays, setChallengeDays] = useState<number | null>(null);
+  const [challengeFrom, setChallengeFrom] = useState<string | null>(null);
+  const [hadChallenge, setHadChallenge] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // Live speichern beim Bearbeiten: erst, wenn die Erinnerung geladen ist
@@ -298,6 +306,11 @@ export function ReminderForm({
       }
       setImportant(!!r.important);
       setHadImportant(!!r.important);
+      setMoreLinks(r.links?.slice(1) ?? []);
+      setChallengeDays(r.challengeDays ?? null);
+      // Kopie beginnt neu am Tag des Anlegens
+      setChallengeFrom(editId ? (r.challengeFrom ?? null) : null);
+      setHadChallenge(!!r.challengeDays);
       if (r.durationMin || r.daytimes?.length) {
         setPlan({ durationMin: r.durationMin ?? null, durationMax: r.durationMax ?? null, daytimes: r.daytimes ?? [] });
         setHadPlan(true);
@@ -382,6 +395,9 @@ export function ReminderForm({
       // Nur bei einer Frist; ohne Frist wird ein vorher gesetzter Schalter zurückgenommen. War er nie an und ist er aus,
       // bleibt die Spalte unberührt (so speichert das Formular auch vor der Migration 20261229000700)
       ...(important || hadImportant ? { important: importantShown && important } : {}),
+      // Dauer nur bei Habits; gesetzt oder vorher gesetzt, sonst bleiben die Spalten unberührt
+      ...(challengeDays || hadChallenge ? { challenge: mode !== 'once' && challengeDays ? { days: challengeDays, from: challengeFrom ?? localDate() } : null } : {}),
+      links: [extras.link, ...moreLinks],
       ...(hadPlan || plan.durationMin !== null || plan.daytimes.length ? { plan: { ...plan, daytimes: daytimeShown ? plan.daytimes : [] } } : {}),
     };
     if (editId) return !!(await replaceReminder(editId, input));
@@ -419,7 +435,7 @@ export function ReminderForm({
   };
 
   // Zuletzt gespeicherter Stand: Ist er unverändert, schreibt Live-Speichern nichts
-  const snapshot = JSON.stringify([want.trim(), description, extras, mode, day, date, timeKind, from, until, required, remind, perWeek, preferredDay, days, pick, people, plan, important]);
+  const snapshot = JSON.stringify([want.trim(), description, extras, mode, day, date, timeKind, from, until, required, remind, perWeek, preferredDay, days, pick, people, plan, important, moreLinks, challengeDays]);
   const savedSnapshot = useRef<string | null>(null);
   useEffect(() => {
     if (live && savedSnapshot.current === null) savedSnapshot.current = snapshot;
@@ -502,7 +518,16 @@ export function ReminderForm({
         left={(field) => (
           <>
             <TextField label="Ich will …" placeholder="joggen gehen" value={want} onChangeText={setWant} maxLength={60} required autoFocus={autoFocus && !editId} nudge={wantField} {...field} {...autosave('want', field)} />
-            <ReminderExtrasFields value={extras} onChange={setExtras} field={field} live={live ? (key) => autosave(key, field) : undefined} onPlacePick={() => requestSave('place')} />
+            <ReminderExtrasFields
+              value={extras}
+              onChange={setExtras}
+              field={field}
+              live={live ? (key) => autosave(key, field) : undefined}
+              onPlacePick={() => requestSave('place')}
+              moreLinks={moreLinks}
+              onMoreLinks={calendarOf ? undefined : setMoreLinks}
+              liveMore={live ? () => autosave('links', field) : undefined}
+            />
           </>
         )}
         right={(field) => <TextField label="Beschreibung" value={description} onChangeText={setDescription} maxLength={500} multiline fill {...field} {...autosave('description', field)} />}
@@ -676,6 +701,18 @@ export function ReminderForm({
           {durationShown ? <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} /> : null}
         </>
       )}
+      {/* Me-Challenge (Blatt H): ein Habit mit Dauer, im Kalender steht „Tag 12 von 30“. Nochmal tippen gibt es nicht,
+          „Ohne Ende“ nimmt die Dauer weg. */}
+      {!calendarOf && mode !== 'once' ? (
+        <FieldGroup label="Als Me-Challenge (optional)" saveState={saves.mark('challenge')}>
+          <ChipGroup>
+            <Chip label="Ohne Ende" selected={!challengeDays} onPress={() => choose('challenge', setChallengeDays)(null)} />
+            {CHALLENGE_DAYS.map((n) => (
+              <Chip key={n} label={t('{n} Tage', { n })} selected={challengeDays === n} onPress={() => choose('challenge', setChallengeDays)(n)} />
+            ))}
+          </ChipGroup>
+        </FieldGroup>
+      ) : null}
       {/* Wer ist dabei (Maria, 2026-12-28): Mitglieder zum Antippen. Wer eingetragen wird, bekommt eine Mitteilung und
           antwortet mit „Bin dabei“ oder „Kann nicht“. Ohne Auswahl betrifft der Eintrag alle. */}
       {groupOf ? (

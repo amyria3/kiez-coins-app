@@ -2,6 +2,7 @@
 import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
 import { weekdayShort } from './weekdays';
 import { addDays, END_OF_DAY, isoWeekday, isUndated, localDate, type Reminder } from './reminders';
+import { challengeDay } from './reminderDates';
 
 /** Einmalig: „Heute bis 18:00“, „Morgen um 9:00“, „Do, 12.11. von 9:00 bis 11:00“, „bis Sa, 22.11.“ */
 export function whenText(r: Pick<Reminder, 'onDate' | 'atTime' | 'untilTime'>, now = new Date()): string {
@@ -28,6 +29,13 @@ export function dayName(date: string, now = new Date()): string {
 }
 
 /** „4× pro Woche“, „Mo, Mi, Fr · 18:00“, „Mo, Mi bis 10:00“ oder „Morgen um 9:00“ */
+/** Me-Challenge mit Dauer: „Me-Challenge, Tag 12 von 30“ (Blatt H), danach „Me-Challenge, 30 Tage vorbei“ */
+export function challengeText(r: Reminder, now = new Date()): string | null {
+  const c = challengeDay(r, now);
+  if (!c) return null;
+  return c.over ? t('Me-Challenge, {n} Tage vorbei', { n: c.of }) : t('Me-Challenge, Tag {day} von {of}', { day: c.day, of: c.of });
+}
+
 export function goalText(r: Reminder): string {
   if (isUndated(r)) return t('Irgendwann');
   if (r.onDate) return `${whenText(r)} · ${r.required === false ? t('Optional') : t('Pflicht')}`;

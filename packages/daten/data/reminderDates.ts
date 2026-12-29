@@ -190,6 +190,18 @@ export const routineLabel = (r: Reminder, doneAfter = r.doneThisWeek + 1) =>
   `${capitalize(r.want)} ${Math.min(doneAfter, goalOf(r))}/${goalOf(r)}`;
 
 /** „joggen gehen“ → „Joggen gehen“, für Titel und Markierung */
+/**
+ * Me-Challenge mit Dauer (Blatt H „Tag 12 von 30“): der wievielte Tag heute ist. `null` ohne Dauer oder vor dem
+ * ersten Tag; nach dem letzten Tag `over`, die Zahl bleibt beim letzten.
+ */
+export function challengeDay(r: Pick<Reminder, 'challengeDays' | 'challengeFrom'>, now = new Date()): { day: number; of: number; over: boolean } | null {
+  if (!r.challengeDays || !r.challengeFrom) return null;
+  const [y, m, d] = r.challengeFrom.split('-').map(Number);
+  const day = Math.round((dayStart(now).getTime() - new Date(y, m - 1, d).getTime()) / 86_400_000) + 1;
+  if (day < 1) return null;
+  return { day: Math.min(day, r.challengeDays), of: r.challengeDays, over: day > r.challengeDays };
+}
+
 export const capitalize = (s: string) => (s ? s[0].toLocaleUpperCase() + s.slice(1) : s);
 
 /** „9:00“ oder „18:30“ */

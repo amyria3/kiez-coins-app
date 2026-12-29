@@ -259,7 +259,10 @@ function subOf(row: DayRow): string {
   if (row.cancelled) parts.push(t('Abgesagt'));
   if (row.group?.myAnswer === 'no') parts.push(t('Du kannst nicht'));
   if (row.overdue) parts.push(t('Überfällig'));
-  if (row.sign === 'habit' || row.sign === 'habitDone') parts.push(row.sign === 'habitDone' ? `${t('Habit')} · ${t('geschafft')}` : t('Habit'));
+  // Me-Challenge statt „Habit“ (Blatt H: „21:30 Lesen · Me-Challenge · Tag 12 von 30“)
+  const kind = row.habit?.challenge ? t('Me-Challenge') : t('Habit');
+  if (row.sign === 'habit' || row.sign === 'habitDone') parts.push(row.sign === 'habitDone' ? `${kind} · ${t('geschafft')}` : kind);
+  if (row.habit?.challenge) parts.push(t('Tag {day} von {of}', row.habit.challenge));
   // Was abends stehen bleibt oder wartet, sagt, warum: jeden Tag, noch so oft diese Woche, Frist (Blatt M)
   const settled = !row.inserted && !row.time && !row.past;
   if (settled && row.habit && row.sign === 'habit')
