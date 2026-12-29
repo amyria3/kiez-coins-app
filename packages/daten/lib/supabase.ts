@@ -2,6 +2,7 @@ import { AppState, Platform } from 'react-native';
 import { createClient } from '@supabase/supabase-js';
 import { authStorage } from './authStorage';
 import { NoSocket, PRESENTATION, presentationAuthStorage, presentationFetch } from './presentation';
+import { KALENDER_PRESENTATION, kalenderFetch } from './presentationKalender';
 
 // Supabase-Projekt „KiezCoins Data“. URL und Publishable Key sind öffentlich und dürfen in die App;
 // geschützt werden die Daten über Row Level Security. Für ein anderes Projekt in `.env.local` setzen:
@@ -19,9 +20,10 @@ export const supabase = createClient(
   supabaseKey,
   PRESENTATION
     ? {
-        // Vorführmodus (src/lib/presentation.ts): Antworten aus der Datei des Beispielcafés, nichts geht an Supabase
+        // Vorführmodus (presentation.ts): Antworten aus der Datei des Beispielcafés, im Kalender aus einer kleinen
+        // Datenbank im Arbeitsspeicher (presentationKalender.ts). Nichts geht an Supabase.
         auth: { storage: presentationAuthStorage(`sb-${projectRef}-auth-token`), autoRefreshToken: false, persistSession: true, detectSessionInUrl: false },
-        global: { fetch: presentationFetch },
+        global: { fetch: KALENDER_PRESENTATION ? kalenderFetch : presentationFetch },
         realtime: { transport: NoSocket as never },
       }
     : {

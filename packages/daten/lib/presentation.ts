@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { webBase } from '@kiezcoins/ui/lib/webBase';
 import { Platform } from 'react-native';
 
@@ -16,8 +17,11 @@ import { Platform } from 'react-native';
 export const PRESENTATION =
   Platform.OS === 'web' && typeof window !== 'undefined' && window.location.pathname.slice(webBase().length).startsWith('/vorfuehrung');
 
+/** Läuft hier KiezCoins Calendar (apps/kalender)? Am Namen der App, nicht an der Adresse, die sich ändern kann */
+export const IS_KALENDER = Constants.expoConfig?.slug === 'kiezcoins-calendar';
+
 /** Konto des Beispielcafés (nur in der Datei, angemeldet wird niemand) */
-const DEMO_USER = 'ded0524c-df2f-4947-a9df-e7cc8cc93abd';
+export const DEMO_USER = 'ded0524c-df2f-4947-a9df-e7cc8cc93abd';
 
 // ---------------------------------------------------------------------------
 // Speicher im Arbeitsspeicher statt localStorage/sessionStorage
@@ -51,6 +55,14 @@ if (PRESENTATION) {
   for (const name of ['localStorage', 'sessionStorage'] as const) {
     Object.defineProperty(window, name, { value: new MemoryStorage(), configurable: true });
   }
+  // Kalender (presentationKalender.ts): Schritt „Kalender verbinden“ und Startfilm gelten als gesehen, die Vorführung
+  // beginnt direkt im Tag
+  if (IS_KALENDER) {
+    const today = new Date();
+    const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    window.localStorage.setItem('kalender_onboarded_v1', DEMO_USER);
+    window.localStorage.setItem('start_film_day_v1', day);
+  }
   // Links zu fremden Seiten (Cal.com, Stripe, Google) öffnet die Vorführung nicht: Es sind Beispieladressen
   window.open = () => null;
 }
@@ -63,7 +75,7 @@ type Recorded = { m: string; p: string; q: string; b: string | null; s: number; 
 
 const base64url = (s: string) => btoa(s).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 /** Sitzung, die nie abläuft und nirgends gilt: Die Signatur prüft niemand, weil keine Anfrage die Datenbank erreicht */
-function demoSession() {
+export function demoSession() {
   const exp = 4102444800; // 01.01.2100
   const user = { id: DEMO_USER, aud: 'authenticated', role: 'authenticated', email: 'hallo@kiezliebe.de', app_metadata: {}, user_metadata: {} };
   const token = [
