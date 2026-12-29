@@ -5,15 +5,17 @@ import type { FoundEvent } from '@kiezcoins/daten/data/messageEvents';
  * Nachricht“ › „Selbst eintragen“). Nur im Speicher der laufenden App: Die Nachricht enthält Worte anderer Menschen
  * und gehört nicht in die Adresse oder auf die Festplatte.
  */
-let draft: Partial<FoundEvent> & { want?: string } = {};
+type Draft = { want: string; description?: string; nothingFound?: boolean } & Partial<FoundEvent>;
+let draft: Partial<Draft> = {};
 
-export function setMessageDraft(d: { want: string; description?: string } & Partial<FoundEvent>): void {
+/** `nothingFound`: Das Lesen fand keinen Termin, das Formular sagt es oben */
+export function setMessageDraft(d: Draft): void {
   draft = d;
 }
 
 /** Holt die Vorlage einmal ab */
-export function takeMessageDraft(): ({ want: string; description?: string } & Partial<FoundEvent>) | undefined {
+export function takeMessageDraft(): Draft | undefined {
   const d = draft;
   draft = {};
-  return d.want !== undefined ? (d as { want: string } & Partial<FoundEvent>) : undefined;
+  return d.want !== undefined ? (d as Draft) : undefined;
 }
