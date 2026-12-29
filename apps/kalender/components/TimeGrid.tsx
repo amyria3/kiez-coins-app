@@ -218,8 +218,8 @@ export function TimeGrid({
                   if (d.items.some((o) => o !== item && o.start < item.start && o.end > item.start - room)) return null;
                   return way ? <Way key={`way:${item.row.key}`} top={top(item.start)} travel={way} /> : null;
                 })}
-            {d.deadlines.map(({ row, at }) => (
-              <Deadline key={row.key} row={row} top={top(at)} compact={compact} />
+            {d.deadlines.map(({ row, at, lane, lanes }) => (
+              <Deadline key={row.key} row={row} top={top(at)} lane={lane} lanes={lanes} compact={compact} wide={wide} />
             ))}
             {grid.nowAt?.day === d.day ? (
               <View pointerEvents="none" style={[styles.now, { top: top(grid.nowAt.minute) - 1 }]} accessibilityLabel={t('Jetzt')}>
@@ -433,18 +433,45 @@ function Box({
 }
 
 /** Frist: Linie zur Uhrzeit, darunter „bis 18:00 Steuer abgeben“; das Zeichen ○ wie in der Liste */
-function Deadline({ row, top, compact }: { row: DayRow; top: number; compact: boolean }) {
+function Deadline({ row, top, lane, lanes, compact, wide }: { row: DayRow; top: number; lane: number; lanes: number; compact: boolean; wide: boolean }) {
+  const phone = !wide && !compact;
+  // Schmal wie die Kästen am Desktop in der Woche: nur der Titel, die Linie zeigt die Uhrzeit
+  const [narrow, setNarrow] = useState(false);
   const ink = row.past ? color.text.secondary : color.text.primary;
+  // Trifft die Frist auf einen Kasten, steht sie in ihrer eigenen Spur daneben, wie zwei Termine (Daria, 2026-12-29:
+  // „flex nutzen damit beides Platz hat“). Allein geht die Linie über die ganze Spalte.
+  const place = lanes > 1 ? { left: `${(100 / lanes) * lane}%` as const, width: `${100 / lanes}%` as const, right: undefined, paddingHorizontal: 2 } : null;
   return (
-    <View pointerEvents="none" style={[styles.deadline, { top: top - 1 }]}>
-      <View style={[styles.deadlineLine, { backgroundColor: ink }]} />
-      <View style={styles.deadlineLabel}>
-        {/* Sehr wichtige Frist: roter Punkt statt ○ (Blatt F, Maria 2026-12-28: „einfach roten Punkt“) */}
-        <View style={row.important && !row.past ? styles.importantDot : [styles.ring, { borderColor: ink }]} />
-        <Text noTranslate numberOfLines={1} style={[styles.small, { color: ink }]}>
-          {compact ? t('bis {time}', { time: row.time ?? '' }) : `${t('bis {time}', { time: row.time ?? '' })} ${capitalize(row.title)}`}
-        </Text>
-      </View>
+    <View
+      pointerEvents="none"
+      style={[styles.deadline, { top: top - 1 }, place]}
+      onLayout={place && wide && !compact ? (e: LayoutChangeEvent) => setNarrow(e.nativeEvent.layout.width < NARROW_BOX) : undefined}
+    >
+      <View style={[styles.deadlineLine, { backgroundColor: place && row.important && !row.past ? palette.red : ink }]} />
+      {place ? (
+        // In der Spur aufgebaut wie der Kasten daneben, nach Silben getrennt. Die Linie zeigt schon die Frist, das ○
+        // entfällt; sehr wichtig färbt die Linie rot.
+        <View style={[styles.deadlineStack, (phone || narrow) && styles.deadlineStackPhone, compact && styles.deadlineStackCompact]}>
+          {/* Woche am Handy wie die Kästen dort nur der Titel; sonst Uhrzeit oben, darunter der Titel */}
+          {compact || narrow ? null : (
+            // Am Handy ist die Spur zu schmal für „bis 18:00“: dort nur die Uhrzeit wie im Kasten daneben
+            <Text noTranslate numberOfLines={1} style={[styles.meta, phone && styles.metaPhone, { color: ink }]}>
+              {phone ? row.time : t('bis {time}', { time: row.time ?? '' })}
+            </Text>
+          )}
+          <Text noTranslate numberOfLines={2} style={[compact || phone ? styles.titleCompact : styles.titleShort, HYPHENATE, { color: ink }]}>
+            {capitalize(row.title)}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.deadlineLabel}>
+          {/* Sehr wichtige Frist: roter Punkt statt ○ (Blatt F, Maria 2026-12-28: „einfach roten Punkt“) */}
+          <View style={row.important && !row.past ? styles.importantDot : [styles.ring, { borderColor: ink }]} />
+          <Text noTranslate numberOfLines={1} style={[styles.small, styles.deadlineText, { color: ink }]}>
+            {compact ? t('bis {time}', { time: row.time ?? '' }) : `${t('bis {time}', { time: row.time ?? '' })} ${capitalize(row.title)}`}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -582,8 +609,14 @@ const styles = themed(() =>
       gap: space[4],
       paddingTop: 2,
       paddingLeft: 2,
-      width: 400,
+      paddingRight: 4,
     },
+    // Die Beschriftung bleibt in ihrer Spalte und kürzt sich, statt über den Nachbartag zu laufen
+    deadlineText: { flexShrink: 1, minWidth: 0 },
+    // Text an derselben Kante wie im Kasten daneben: Rand 1 und Innenabstand des Kastens
+    deadlineStack: { paddingTop: space[4], paddingHorizontal: 1 + space[8] },
+    deadlineStackPhone: { paddingHorizontal: 1 + 6 },
+    deadlineStackCompact: { paddingHorizontal: 1 + 3, paddingTop: 2 },
     ring: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5 },
     importantDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.red },
     now: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: color.text.primary, zIndex: 2 },
