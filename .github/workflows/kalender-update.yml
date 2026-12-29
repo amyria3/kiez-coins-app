@@ -33,9 +33,10 @@ jobs:
           echo "Projekt: $SLUG ($PID)"
           [ "$SLUG" = "kiezcoins-calendar" ] || { echo "::error::Falsches Projekt"; exit 1; }
           npx eas-cli@$EAS_CLI build:view $BUILD_5 --json > build.json
-          node -e "const b=require('./build.json');console.log('Build 5:', b.appBuildVersion, b.runtimeVersion, b.channel, b.platform, b.project?.slug)"
-          WANT=$(node -p "require('./build.json').runtimeVersion")
-          CHANNEL=$(node -p "require('./build.json').channel")
+          node -e "const b=require('./build.json');console.log('Felder:', Object.keys(b).join(', '))"
+          WANT=$(node -p "const b=require('./build.json');b.runtimeVersion??b.runtime?.version??b.runtime?.runtimeVersion")
+          CHANNEL=$(node -p "const b=require('./build.json');b.channel??b.updateChannel??b.metadata?.channel")
+          echo "Build 5: Nummer $(node -p "require('./build.json').appBuildVersion")"
           HAVE=$(npx expo-updates runtimeversion:resolve --platform ios | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).runtimeVersion))")
           echo "Fingerabdruck Build 5: $WANT"; echo "Fingerabdruck jetzt:   $HAVE"; echo "Kanal: $CHANNEL"
           [ "$WANT" = "$HAVE" ] || { echo "::error::Fingerabdruck passt nicht zu Build 5, nichts veröffentlicht"; exit 1; }
