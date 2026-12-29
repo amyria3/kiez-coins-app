@@ -1220,11 +1220,13 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
   position: fixed; z-index: 890; left: 0; top: 0; width: max-content; box-sizing: border-box; padding: 26px 34px 30px; display: grid; justify-items: start; gap: 0;
   border: 1px solid transparent; border-image: var(--hand-knopf-linie-senf) 19 31 fill / 16px 26px; color: #0D0E19; cursor: pointer;
   filter: drop-shadow(0 8px 16px var(--schatten)); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-  opacity: 0; transition: opacity 300ms, scale 260ms var(--barrier); will-change: transform; }
+  opacity: 0; transition: opacity 300ms, scale 260ms var(--barrier); will-change: transform; pointer-events: none; }
 .as-meldung[hidden] { display: none; }
-.as-meldung.is-da { opacity: 1; animation: as-schweben 5.2s ease-in-out infinite; }
+/* Klickbar nur, solange sie zu sehen ist: Unsichtbar wartet sie an ihrem Platz und lag dort über dem Telefon der
+   Kalender-Seite (Maria, 29.12.2026: „Klicken geht im Moment nur oberhalb der Schrift“). */
+.as-meldung.is-da { opacity: 1; animation: as-schweben 5.2s ease-in-out infinite; pointer-events: auto; }
 .as-meldung.is-unterwegs { animation: none; }
-.as-meldung.is-weg { opacity: 0; scale: .9; }
+.as-meldung.is-weg { opacity: 0; scale: .9; pointer-events: none; }
 /* Klick: kurzes Wackeln an Ort und Stelle (Daria, 09.12.2026: Wegfliegen ist unnütz) */
 .as-meldung.is-wackeln { animation: as-wackeln 420ms cubic-bezier(.3,.7,.4,1); }
 @keyframes as-wackeln { 0% { rotate: 0deg; scale: 1; } 18% { rotate: -1.8deg; scale: 1.02; } 38% { rotate: 1.4deg; } 58% { rotate: -.8deg; } 78% { rotate: .3deg; } 100% { rotate: 0deg; scale: 1; } }
@@ -1302,7 +1304,7 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
    ihr Platz steht in der rechten Spalte wie die Punkte. Dort steht sie fest, solange sie eingeordnet ist (und ohne
    JavaScript immer), sonst schwimmt sie wie auf der Startseite. Ihr Text bricht innerhalb der Breite von Titel und Knopf um. */
 .cp-karte .as-platz { grid-column: 2; }
-.as-platz .as-meldung { position: relative; opacity: 1; }
+.as-platz .as-meldung { position: relative; opacity: 1; pointer-events: auto; }
 .as-meldung.is-angedockt:not(.is-wackeln) { animation: none; }
 .as-meldung.is-angedockt .as-zu { display: none; }
 .as-text { justify-self: stretch; width: 0; min-width: 100%; margin: -8px 0 24px; font: 400 17px/1.4 var(--sans); text-wrap: pretty; }

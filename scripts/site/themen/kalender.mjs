@@ -68,13 +68,6 @@ export const abschnitte = [
       ['Tippe auf <strong>„Neuer Termin“</strong>. Deine Termine erscheinen neben Deinen Aufgaben.', 'Tap <strong>“New event”</strong>. Your events appear next to your tasks.'],
     ],
   },
-  {
-    h: ['Was sie nicht kann', 'What it can’t do'],
-    punkte: [
-      ['Verbundene Kalender liest KiezCoins Calendar nur. Ändern und Einladen machst Du weiter in Deinem Kalender.', 'KiezCoins Calendar only reads connected calendars. You still edit events and send invitations in your own calendar.'],
-      ['Vorerst läuft sie im Browser, auch auf dem Handy.', 'For now it runs in your browser, on your phone too.'],
-    ],
-  },
 ];
 
 export const fragen = [
