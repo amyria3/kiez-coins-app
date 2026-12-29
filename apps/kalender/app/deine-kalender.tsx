@@ -22,7 +22,7 @@ export default function YourCalendars() {
       title="Deine Kalender"
       navigation="back"
       onLeadingPress={goBack}
-      backLabel="Zurück zu Dein Konto"
+      backLabel="Zurück zu Deinem Konto"
       column={DESKTOP_MENU_WIDTH}
       actions={<ShareButton />}
     >

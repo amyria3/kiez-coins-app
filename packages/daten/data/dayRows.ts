@@ -244,7 +244,8 @@ export function dayRows(
     const stay = openUntimed.filter((r) => !late.includes(r) && !due.includes(r) && staysToday(source.get(r.key), now));
     const tomorrow = openUntimed.filter((r) => !late.includes(r) && !due.includes(r) && !stay.includes(r));
     for (const r of late) Object.assign(r, { inserted: true, fits: 'late' });
-    for (const r of due) r.deadline = true;
+    // Frist heute ohne Uhrzeit steht wie in Blatt M mit „bis 23:59“ in der Zeitspalte
+    for (const r of due) Object.assign(r, { deadline: true, ...(r.time ? {} : { time: '23:59', until: true }) });
     for (const r of tomorrow) r.waiting = true;
     const lead = [...head, ...late, ...after, ...due, ...stay];
     return { rows: [...lead, ...tomorrow], nowAt: at, section: tomorrow.length ? { at: lead.length, kind: 'tomorrow' } : undefined };
