@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
-import type { Found, FoundEvent } from '@kiezcoins/daten/data/messageEvents';
+import { senderOf, type Found, type FoundEvent } from '@kiezcoins/daten/data/messageEvents';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { whenText } from '@kiezcoins/daten/data/reminderText';
 import { errorText } from '@kiezcoins/daten/lib/errors';
@@ -97,6 +97,8 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
       setMessage(text);
       setSaved({});
       setChoice(null);
+      // Nichts gefunden und Claude (noch) nicht da: gleich ins Formular
+      if (!result.events.length && !result.past && (by === 'claude' || !CLAUDE_READY)) return toForm(text);
       setFound({ ...result, by });
       // Ein Termin: gleich speichern
       if (result.events.length === 1) await store(result.events, [0]);
@@ -122,8 +124,13 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
     setSaved((s) => ({ ...s, [i]: null }));
   };
 
-  const selfEnter = () => {
-    setMessageDraft({ want: '', description: message.trim() });
+  /**
+   * Kein Termin gefunden: gleich das Formular, vorbelegt mit einer Erinnerung „{Name}?“ ohne Tag und der Nachricht
+   * als Beschreibung (Maria, 2026-12-29, 23:04). Der Name kommt aus der Kopfzeile, sonst bleibt der Titel leer.
+   */
+  const toForm = (text: string) => {
+    const name = senderOf(text);
+    setMessageDraft({ want: name ? t('{name}?', { name }) : '', description: text.trim(), nothingFound: true });
     router.replace('/neu?aus=nachricht');
   };
 
@@ -145,7 +152,7 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
     <View style={styles.all}>
       <View style={styles.chat}>
         {events.length === 0 ? (
-          <Notice message={found.past ? t('Der Termin in dieser Nachricht ist schon vorbei.') : found.by === 'claude' ? t('Auch Claude hat in dieser Nachricht keinen Termin mit Tag gefunden.') : t('In dieser Nachricht steht kein Termin mit Tag.')} />
+          <Notice message={found.past ? t('Der Termin in dieser Nachricht ist schon vorbei.') : found.by === 'claude' ? t('Auch Claude konnte in diesem Text keinen Termin erkennen.') : t('Das System konnte in diesem Text keinen Termin erkennen.')} />
         ) : many ? (
           <>
             <Notice message={t('{n} Termine aus dieser Nachricht importieren?', { n: events.length })} />
@@ -192,7 +199,7 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
 
       <View style={styles.reply}>
         {askLabel ? <ChatReply label={askLabel} sent={busy} onPress={() => void read(message, 'claude')} /> : null}
-        {events.length === 0 ? <ChatReply label="Selbst eintragen" sent={false} onPress={selfEnter} /> : null}
+        {events.length === 0 && !found.past ? <ChatReply label="Selbst eintragen" sent={false} onPress={() => toForm(message)} /> : null}
       </View>
 
       {savedCount ? <Button label="Fertig" onPress={onDone} /> : null}
