@@ -7,6 +7,12 @@ import { Cancelled, cancelEnable, enableSpeech, level, recognize, speechOn, to16
 import { SPEECH_LEVEL, sentenceDone } from '../lib/speechAudio';
 import { LEVEL_BARS, SpeechPanel, type SpeechView } from './SpeechPanel';
 
+/**
+ * Platz, den das kleine Fenster über „Neuer Termin“ braucht (Krabbe und Mikrofon samt Abstand). Die Liste darunter
+ * bekommt ihn unten dazu, damit der letzte Eintrag nie dauerhaft verdeckt ist.
+ */
+export const SPEECH_DOCK_ROOM = 56;
+
 /** So oft werden während des Zuhörens die bisher gesagten Wörter erkannt, damit sie im Fenster mitlaufen */
 const LIVE_EVERY_MS = 2000;
 /** Ein Strich des Pegels */
@@ -20,7 +26,11 @@ const LEVEL_STEP_MS = 100;
  *
  * Termine ändert diese Fassung noch nicht: Dafür fehlt das Deuten des Satzes (welcher Termin, was ändert sich).
  */
-export function SpeechDock({ bottom }: { bottom: number }) {
+/**
+ * `hidden`: Solange die Krabbe etwas anderes fragt (z. B. nach Mitteilungen), steht sie nicht zweimal auf dem Bildschirm.
+ * Ein laufendes Gespräch bleibt stehen, nur der Ruhezustand weicht.
+ */
+export function SpeechDock({ bottom, hidden = false }: { bottom: number; hidden?: boolean }) {
   const [view, setView] = useState<SpeechView>({ step: 'rest' });
   const chunks = useRef<Float32Array[]>([]);
   const rate = useRef(16000);
@@ -73,8 +83,6 @@ export function SpeechDock({ bottom }: { bottom: number }) {
     } catch (error) {
       setView({ step: 'unclear', said: live.current, why: errorText(error) });
     }
-    // `inTurn` ist stabil genug: es liest nur Refs
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stream]);
 
   const listen = useCallback(async () => {
@@ -178,6 +186,7 @@ export function SpeechDock({ bottom }: { bottom: number }) {
     }
   };
 
+  if (hidden && view.step === 'rest') return null;
   return (
     <SpeechPanel
       view={view}

@@ -47,7 +47,7 @@ import { StackList, type TaskDrag } from '../components/StackList';
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
-import { SpeechDock } from '../components/SpeechDock';
+import { SPEECH_DOCK_ROOM, SpeechDock } from '../components/SpeechDock';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
 type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; busy: BusySlot[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes; travel: Map<string, Travel> };
@@ -340,7 +340,7 @@ function Day({ me }: { me: string }) {
         <ScrollView
           contentContainerStyle={[
             desktop ? styles.deskContent : [styles.content, span > 1 && styles.contentWide],
-            { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + (desktop || view === 'stats' ? space[32] : size.control + space[48]) },
+            { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + (desktop ? space[32] : (view === 'stats' ? space[32] : size.control + space[48]) + SPEECH_DOCK_ROOM) },
           ]}
         >
           {desktop ? (
