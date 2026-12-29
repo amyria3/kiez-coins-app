@@ -8,16 +8,76 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, font, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { EventDetail, eventWhen } from './EventDetail';
+import { GroupEntryActions, GroupEntryDetail, groupEntryWhen } from './GroupEntryDetail';
+import type { GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
+import { capitalize, localDate } from '@kiezcoins/daten/data/reminderDates';
+import { ACTIONS } from '@kiezcoins/ui/lib/actions';
 
 /** Was rechts offen ist: eigener Eintrag (`id`) oder Eintrag eines gemeinsamen Kalenders (`group`) */
-export type OpenEntry = { id: string; group: boolean; event?: CalendarEvent; travel?: Travel };
+export type OpenEntry = {
+  id: string;
+  group: boolean;
+  event?: CalendarEvent;
+  travel?: Travel;
+  /** Gemeinsamer Eintrag zum Ansehen (Blatt E) statt gleich das Formular; `day`: an diesem Tag geöffnet */
+  view?: boolean;
+  day?: string;
+};
 
 /**
  * Desktop (Blatt G unten, „Tag mit geöffnetem Termin“): Ein Eintrag öffnet sich in einer Spalte rechts neben dem
  * Kalender, oben „Schließen“, darunter dasselbe Formular wie am Handy (`@kiezcoins/routine`). Der Kalender bleibt
  * daneben stehen; Speichern schließt die Spalte und lädt neu.
  */
-export function EntryAside({ entry, onClose, onSaved, myEmail }: { entry: OpenEntry; onClose: () => void; onSaved: () => void; myEmail?: string }) {
+export function EntryAside({
+  entry,
+  groupEntry,
+  me,
+  onClose,
+  onSaved,
+  onEdit,
+  onChanged,
+  myEmail,
+}: {
+  entry: OpenEntry;
+  groupEntry?: GroupEntry;
+  me?: string;
+  onClose: () => void;
+  onSaved: () => void;
+  onEdit?: () => void;
+  onChanged?: () => void;
+  myEmail?: string;
+}) {
+  // Eintrag eines gemeinsamen Kalenders (Blatt E, Desktop): „Schließen“ links, „Bearbeiten“ rechts, unten die Antwort
+  if (entry.view && groupEntry) {
+    const day = entry.day ?? localDate();
+    return (
+      <View style={styles.aside}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <View style={styles.head}>
+            <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
+              Schließen
+            </Text>
+            <Text style={styles.close} accessibilityRole="button" onPress={onEdit}>
+              {ACTIONS.edit.label}
+            </Text>
+          </View>
+          <View>
+            <Text noTranslate style={styles.title} accessibilityRole="header">
+              {capitalize(groupEntry.want)}
+            </Text>
+            <Text noTranslate style={styles.when}>
+              {groupEntryWhen(groupEntry, day)}
+            </Text>
+          </View>
+          <GroupEntryDetail e={groupEntry} me={me} compact />
+          <View style={styles.answer}>
+            <GroupEntryActions e={groupEntry} me={me} day={day} onChanged={onChanged ?? onSaved} split />
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
   // Termin aus einem verbundenen Kalender (Blatt G unten): nur ansehen, geändert wird er dort, wo er herkommt
   if (entry.event)
     return (
@@ -72,6 +132,8 @@ const styles = themed(() =>
     close: { ...text.small, fontFamily: font.medium, color: color.text.primary, alignSelf: 'flex-start', paddingVertical: space[12] },
     title: { ...text.headline, color: color.text.primary },
     save: { flexDirection: 'row', justifyContent: 'flex-end' },
+    head: { flexDirection: 'row', justifyContent: 'space-between' },
+    answer: { flexDirection: 'row', gap: space[8] },
     when: { ...text.small, color: color.text.secondary, marginTop: space[4] },
   }),
 );
