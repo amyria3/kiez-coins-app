@@ -325,6 +325,19 @@ function stripHeaders(message: string, now: Date): { text: string; ref: Date } {
  * derselben Zeile, sonst aus der nächsten Zeile ohne eigenen Tag, sonst die eine Uhrzeit des Absatzes. Titel aus dem
  * Rest der Zeile, sonst aus der ersten Zeile des Absatzes oder der Nachricht ohne Tag.
  */
+/**
+ * Wer die Nachricht geschrieben hat, aus der Kopfzeile kopierter Nachrichten („[29.12.26, 21:02] Esra: …“,
+ * „Esra, [29.12.2026 21:15]“). Ohne Kopfzeile, etwa beim Teilen einer einzelnen Nachricht, `undefined`.
+ */
+export function senderOf(message: string): string | undefined {
+  for (const line of message.replace(/\r\n?/g, '\n').replace(/[\u00a0\u202f]/g, ' ').split('\n')) {
+    const [whatsapp, android, telegram] = HEADERS.map((h) => line.match(h));
+    const name = (whatsapp ?? android)?.[6]?.replace(/:\s*$/, '') ?? telegram?.[0].split(', [')[0];
+    if (name?.trim()) return name.trim();
+  }
+  return undefined;
+}
+
 export function findEvents(message: string, now: Date = new Date()): Found {
   const { text, ref } = stripHeaders(message, now);
   const today = isoDay(now);

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkFound, findEvents } from '../packages/daten/data/messageEvents';
+import { checkFound, findEvents, senderOf } from '../packages/daten/data/messageEvents';
 
 // Dienstag, 29.12.2026, 22:00
 const NOW = new Date(2026, 11, 29, 22, 0);
@@ -133,4 +133,11 @@ describe('Vorschlag eines Modells prüfen', () => {
       ],
     );
   });
+});
+
+it('senderOf: Name aus der Kopfzeile, sonst nichts', () => {
+  assert.equal(senderOf('[29.12.26, 21:02:13] Esra: Lass uns nach Silvester was machen!'), 'Esra');
+  assert.equal(senderOf('29.12.26, 21:15 - Ali Demir: Kommst Du?'), 'Ali Demir');
+  assert.equal(senderOf('Mira, [29.12.2026 21:15]\nTreffen wir uns mal?'), 'Mira');
+  assert.equal(senderOf('Lass uns nach Silvester mal wieder was zusammen machen!'), undefined);
 });
