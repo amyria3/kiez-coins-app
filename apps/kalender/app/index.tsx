@@ -274,74 +274,102 @@ function Day({ me }: { me: string }) {
         </ScrollView>
       ) : null}
       <View style={styles.main}>
-        <ScrollView contentContainerStyle={[styles.content, span > 1 && styles.contentWide, { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + (desktop ? space[32] : size.control + space[32]) }]}>
-          {switcher.open ? (
+        <ScrollView
+          contentContainerStyle={[
+            desktop ? styles.deskContent : [styles.content, span > 1 && styles.contentWide],
+            { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + (desktop ? space[32] : size.control + space[32]) },
+          ]}
+        >
+          {desktop ? (
+            /* Desktop (Blatt F): oben links Blättern und „Heute“, rechts Switch und Dein Konto; darunter der Titel */
+            <View style={styles.deskBar}>
+              {themed ? null : (
+                <>
+                  <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
+                  <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => Math.min(14 - span, o + span))} />
+                  <Text style={styles.today} accessibilityRole="button" onPress={() => setOffset(0)}>
+                    Heute
+                  </Text>
+                </>
+              )}
+              <View style={styles.deskBarGap} />
+              <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
+              {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
+              <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
+            </View>
+          ) : switcher.open ? (
             <View style={styles.switch}>
               <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
             </View>
           ) : null}
-          <View style={styles.head}>
-            <View style={styles.heading}>
-              {themed ? (
-                <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : 'Stats'}</Text>
-              ) : span === 1 ? (
-                <>
-                  <Text style={styles.title}>{offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}</Text>
-                  <Text noTranslate style={styles.date}>
-                    {dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))}
+          <View style={desktop ? [styles.deskInner, span > 1 && !themed ? styles.deskInnerWide : null] : undefined}>
+            <View style={styles.head}>
+              <View style={styles.heading}>
+                {themed ? (
+                  <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : 'Stats'}</Text>
+                ) : span === 1 ? (
+                  <>
+                    <Text style={styles.title}>{offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}</Text>
+                    <Text noTranslate style={styles.date}>
+                      {dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))}
+                    </Text>
+                  </>
+                ) : (
+                  <Text noTranslate style={styles.title}>
+                    {desktop ? rangeLong(days) : rangeLabel(days)}
                   </Text>
+                )}
+              </View>
+              {/* Im Tag nur, wenn eine Mitteilung einen anderen Tag geöffnet hat: der Weg zurück nach heute */}
+              {span === 1 && !themed && offset > 0 ? <IconButton icon="chevron-left" accessibilityLabel={t('Zurück zu heute')} onPress={() => setOffset(0)} /> : null}
+              {span > 1 && !desktop ? (
+                <>
+                  <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
+                  <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
                 </>
-              ) : (
-                <Text noTranslate style={styles.title}>
-                  {rangeLabel(days)}
+              ) : null}
+              {/* Kopf-Aktion wie im Entwurf (Blatt F): „Neuer Stapel“ rechts neben dem Titel */}
+              {view === 'stapel' ? (
+                <Text style={styles.headAction} accessibilityRole="button" onPress={() => void newStack()}>
+                  Neuer Stapel
                 </Text>
+              ) : null}
+              {desktop ? null : (
+                <>
+                  {switcher.open ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
+                  {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
+                  <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
+                </>
               )}
             </View>
-            {/* Im Tag nur, wenn eine Mitteilung einen anderen Tag geöffnet hat: der Weg zurück nach heute */}
-            {span === 1 && !themed && offset > 0 ? <IconButton icon="chevron-left" accessibilityLabel={t('Zurück zu heute')} onPress={() => setOffset(0)} /> : null}
-            {span > 1 ? (
-              <>
-                <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
-                <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
-              </>
+            {themed ? (
+              shown && data ? (
+                view === 'stapel' ? (
+                  <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
+                ) : view === 'habits' ? (
+                  <HabitList list={data.list} now={now} onTick={tick} menuOf={habitMenuOf} desktop={desktop} />
+                ) : (
+                  <HabitStats habits={data.list.filter(isHabit)} days={week} data={data.habitDays} now={now} onOpen={openReminder} />
+                )
+              ) : null
+            ) : span === 1 ? (
+              <View style={styles.list}>
+                {list && list.rows.length === 0 ? <Text style={styles.empty}>{offset === 0 ? (
+                      <>
+                        {t('Für heute steht nichts im Kalender.')}{' '}
+                        <Text style={styles.emptyLink} accessibilityRole="link" onPress={() => router.push('/konto')}>
+                          Kalender verbinden
+                        </Text>
+                      </>
+                    ) : (
+                      'An diesem Tag steht nichts im Kalender.'
+                    )}</Text> : null}
+                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} /> : null}
+              </View>
+            ) : grid ? (
+              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} />
             ) : null}
-            {/* Kopf-Aktion wie im Entwurf (Blatt F): „Neuer Stapel“ rechts neben dem Titel */}
-            {view === 'stapel' ? (
-              <Text style={styles.headAction} accessibilityRole="button" onPress={() => void newStack()}>
-                Neuer Stapel
-              </Text>
-            ) : null}
-            {switcher.open ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
-            {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
-            <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
           </View>
-          {themed ? (
-            shown && data ? (
-              view === 'stapel' ? (
-                <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
-              ) : view === 'habits' ? (
-                <HabitList list={data.list} now={now} onTick={tick} menuOf={habitMenuOf} desktop={desktop} />
-              ) : (
-                <HabitStats habits={data.list.filter(isHabit)} days={week} data={data.habitDays} now={now} onOpen={openReminder} />
-              )
-            ) : null
-          ) : span === 1 ? (
-            <View style={styles.list}>
-              {list && list.rows.length === 0 ? <Text style={styles.empty}>{offset === 0 ? (
-                    <>
-                      {t('Für heute steht nichts im Kalender.')}{' '}
-                      <Text style={styles.emptyLink} accessibilityRole="link" onPress={() => router.push('/konto')}>
-                        Kalender verbinden
-                      </Text>
-                    </>
-                  ) : (
-                    'An diesem Tag steht nichts im Kalender.'
-                  )}</Text> : null}
-              {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} /> : null}
-            </View>
-          ) : grid ? (
-            <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} />
-          ) : null}
         </ScrollView>
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
         <StackDialogHost />
@@ -365,6 +393,16 @@ function rangeLabel(days: string[]): string {
   return m1 === m2 ? `${d1}.–${d2}.${m2}.` : `${d1}.${m1}.–${d2}.${m2}.`;
 }
 
+/** Am Desktop ausgeschrieben wie im Entwurf: „28. Dezember – 3. Januar“ */
+function rangeLong(days: string[]): string {
+  const f = new Intl.DateTimeFormat(localeTag(), { day: 'numeric', month: 'long' });
+  const at = (d: string) => {
+    const [y, m, dd] = d.split('-').map(Number);
+    return f.format(new Date(y, m - 1, dd));
+  };
+  return `${at(days[0])} – ${at(days[days.length - 1])}`;
+}
+
 /** „Mo. 28.12.“; der Tag kurz wie überall in der App (`weekdayShort`) */
 function dateLabel(d: Date): string {
   const short = weekdayShort(isoWeekday(d));
@@ -379,6 +417,13 @@ const ASIDE_WIDTH = 280;
 const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1 },
+    // Desktop: Kopfleiste so breit wie das Raster, darunter Liste schmal oder Raster breit, je mittig
+    deskContent: { paddingHorizontal: space[40], width: '100%', maxWidth: 1100 + 2 * space[40], alignSelf: 'center' },
+    deskBar: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[24] },
+    deskBarGap: { flex: 1 },
+    today: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingHorizontal: space[8], paddingVertical: space[12] },
+    deskInner: { width: '100%', maxWidth: LIST_WIDTH - 2 * space[16], alignSelf: 'center' },
+    deskInnerWide: { maxWidth: 1100 },
     pageDesktop: { flexDirection: 'row' },
     main: { flex: 1, minWidth: 0 },
     // Linke Spalte am Desktop (Blatt F): fest breit, mit Haarlinie zum Kalender
