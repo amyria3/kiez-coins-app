@@ -1,0 +1,8 @@
+Kater aus Marias Figma-Fassung 598:337, Feder 1.25 dp (Strich 26.3 Rahmeneinheiten, 1 dp = 21.1), Kreis 60 dp samt Strich, Mitte 687/699, Radius 618
+Kreis: ok
+Ebenen: ROT (ihre Formen bleiben, Befund gemeldet)
+Ebenen Kater (Marias Figma-Fassung) Kreis > Brille > Augen > Nase und Mund > Kopf: Kopf LÄUFT DURCH Brille (3 Stellen); Kopf LÄUFT DURCH Brille (6 Stellen)
+Augen: Strich 1×22, kürzer als 1,2 Striche (32): wird bei 1.25 dp ein Punkt
+Augen: Strich 0×18, kürzer als 1,2 Striche (32): wird bei 1.25 dp ein Punkt
+Nase und Mund: geschlossene Form 47×20, innen 0.0 Striche Luft: läuft bei 1.25 dp zu
+Ebenen Kater (Figma, Kopf hinter der Brille mit Lücke) Kreis > Brille > Augen > Nase und Mund > Kopf: ok

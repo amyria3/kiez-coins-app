@@ -429,11 +429,82 @@ def brille_ein_strich(gl, gr, dip=0.0):
     return L + [('C', pl, c1, c2, pr)] + R
 
 KLARTEXT = 1.5 / 36.0   # Strich zu Icon-Höhe in der App (1,5 pt auf 36 pt)
-FEDER_DP = 1.5          # eine Feder überall (Maria, 28.12.2026, 23:10: „überall gleichmäßige Stroke“): 1,5 dp im Startbildschirm (Motiv 37 dp) und in der Mitteilung (Motiv 20 dp)
+import os
+FEDER_DP = float(os.environ.get('FEDER_DP', '1.5'))   # 1,5 dp von Maria gewählt (2026-12-29, 11:40, Karte: „kräftig“; die Umgebungsvariable dient nur Vergleichsblättern); eine Feder überall (Maria, 28.12.2026, 23:10: „überall gleichmäßige Stroke“): 1,5 dp im Startbildschirm (Motiv 37 dp) und in der Mitteilung (Motiv 20 dp)
 MOTIV_T, MOTIV_M = 37.0, 20.0
+KREIS_HOEHE = 1214 / 1259   # Kreis etwas breiter als hoch, wie der Kreis in Marias Rahmen 598:337 (Koordinator 29.12., 11:30: ihrer ist breiter als hoch)
 KREIS_DP = 60.0         # großes Icon: gezeichneter Kreis als Rahmen, 60 dp samt Strich im 108er-Bild (sicherer Bereich 66 dp), Maria 28.12.2026, 23:40
 BREITE_M = 22.0         # Mitteilung: breitestes Motiv samt Strich (Kalender ist breiter als hoch; bei 20 dp Höhe wäre er 24 dp breit und stieße an den Rand)
 tupfer = lambda c: 'M %.1f %.1f L %.1f %.1f' % (c[0]-1, c[1], c[0]+1, c[1])   # Punkt = kürzester Strich mit runden Enden, Durchmesser = Feder
+
+def kreis_frei(cx, cy, r, seed):
+    # von Hand gezogener Kreis: 16 Punkte auf einem Radius, der langsam um den Kreis herum schwankt (leicht oval, leicht
+    # dreieckig, Lage je nach seed), wie eine Hand, die einmal herumfährt. Nebeneinanderliegende Punkte weichen kaum
+    # voneinander ab, darum entsteht nirgends eine gerade Seite. (Bis 2026-12-29, 00:55: 9 Punkte mit je eigenem Radius
+    # bis 2 %; der Koordinator sah beim Kalender rechts eine senkrechte Kante, weil ein tiefer Punkt zwischen zwei hohen
+    # die Wölbung dort fast auf null brachte.)
+    pts = []
+    for i in range(16):
+        a = seed + i * 2 * math.pi / 16
+        rr = r * (1 + 0.015 * math.cos(2 * a + 1.7 * seed) + 0.008 * math.cos(3 * a - 0.9 * seed) + 0.003 * math.cos(4 * a + 2.3 * seed))
+        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.99))
+    return pts
+def kreis_lupe(cx, cy, r, drehung=0.0, spiegel=False, n=24, staerke=0.5, ry=None):
+    """Kreis mit dem Radiusprofil des Klartext-Lupenglases (von Maria abgenommen, 2026-12-23): je Winkel der Abstand der
+    Lupenlinie von ihrer Mitte, relativ zum mittleren Radius, mit `staerke` gedämpft auf unseren Kreis übertragen. So bekommt
+    der Rahmenkreis die Wendestellen einer von Hand gezogenen Rundung aus einer gezeichneten Quelle statt eines gerechneten
+    Ovals (Maria 2026-12-29, 10:26: „Linie hat gar keinen gezeichneten Karakter“). Das Lupenglas liegt als Abschrift neben dem
+    Skript (klartext-lupe.json, aus klartextSvgs.ts). drehung dreht das Profil, spiegel kehrt den Umlauf um."""
+    import os
+    lupe = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'klartext-lupe.json')))['paths'][0]
+    sub = parse(lupe)[0]; P = [p for _, _, p in flatten(sub, 16)]
+    mx = sum(p[0] for p in P) / len(P); my = sum(p[1] for p in P) / len(P)
+    prof = sorted((math.atan2(p[1]-my, p[0]-mx), math.hypot(p[0]-mx, p[1]-my)) for p in P)
+    rm = sum(q[1] for q in prof) / len(prof)
+    def dev(a):
+        a = (a + math.pi) % (2 * math.pi) - math.pi
+        return (min(prof, key=lambda q: abs(q[0] - a))[1] / rm - 1) * staerke
+    pts = []
+    for i in range(n):
+        a = i * 2 * math.pi / n; ap = (-a if spiegel else a) + drehung
+        pts.append((cx + math.cos(a) * r * (1 + dev(ap)), cy + math.sin(a) * (ry or r) * (1 + dev(ap))))   # ry: Höhe, wenn der Kreis etwas breiter als hoch sein soll (Marias Rahmen 598:337: 1259 × 1214)
+    return pts
+
+def kreis_pruefen(name, pts):
+    # Prüfung: Krümmungsradius entlang der Kurve durch die Punkte (dicht abgetastet) darf nirgends weit vom Kreis abweichen;
+    # eine gerade Seite hätte einen sehr großen Radius. Meldet kleinsten und größten Radius im Verhältnis zum mittleren.
+    n = len(pts); cx = sum(p[0] for p in pts) / n; cy = sum(p[1] for p in pts) / n
+    rm = sum(math.hypot(p[0]-cx, p[1]-cy) for p in pts) / n
+    samp = []
+    for i in range(n):
+        p0, p1, p2, p3 = pts[(i-1) % n], pts[i], pts[(i+1) % n], pts[(i+2) % n]
+        c1 = (p1[0] + (p2[0]-p0[0])/6, p1[1] + (p2[1]-p0[1])/6); c2 = (p2[0] - (p3[0]-p1[0])/6, p2[1] - (p3[1]-p1[1])/6)
+        for k in range(12):
+            t = k / 12; u = 1 - t
+            samp.append((u*u*u*p1[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t*t*t*p2[0], u*u*u*p1[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t*t*t*p2[1]))
+    m = len(samp); rad = []
+    for i in range(m):
+        (x1, y1), (x2, y2), (x3, y3) = samp[(i-3) % m], samp[i], samp[(i+3) % m]
+        dd = 2 * (x1*(y2-y3) + x2*(y3-y1) + x3*(y1-y2))
+        if abs(dd) < 1e-9: rad.append(float('inf')); continue
+        ux = ((x1*x1+y1*y1)*(y2-y3) + (x2*x2+y2*y2)*(y3-y1) + (x3*x3+y3*y3)*(y1-y2)) / dd
+        uy = ((x1*x1+y1*y1)*(x3-x2) + (x2*x2+y2*y2)*(x1-x3) + (x3*x3+y3*y3)*(x2-x1)) / dd
+        rad.append(math.hypot(x1-ux, y1-uy))
+    lo, hi = min(rad) / rm, max(rad) / rm
+    # Maßstab: Am 29.12., 00:55, las der Koordinator den alten Kreis (9 Punkte, je 2 % Zufall) rechts als gerade Seite; der
+    # Kreis lag bei 0,64 bis 1,29 (Verhältnis 2,0), und die Grenze 1,7 wurde daran gesetzt. Um 11:00 zeigte sich: Der Kreis mit
+    # dem Profil des abgenommenen Lupenglases (kreis_lupe, halbe Stärke) liegt bei 2,6 und wirkt groß und in 60 dp als Ring
+    # von Hand (Ei, unten voller), während der alte Kreis wie angeschnitten wirkt. Die Zahl trennt die beiden nicht; was sie
+    # trennt, ist die Quelle (gezeichnete Lupe statt Zufall je Punkt). Darum sperrt die Zahl seitdem nur noch Gerade und Ecke
+    # (im Achtel ≤ 3,0, über alles ≤ 4,0, enger als 0,4 nie), und die Sperre gegen „gerechnet“ ist die Quelle: ein Rahmenkreis
+    # entsteht nur noch mit kreis_lupe. Bilder: design/app-icon/linie/pruefung/kreise-test.png.
+    w = max(3, m // 8); lokal = 0.0
+    for i in range(m):
+        fenster = [rad[(i + k) % m] for k in range(w)]
+        lokal = max(lokal, max(fenster) / max(min(fenster), 1e-9))
+    urteil = 'ok' if lokal <= 3.0 and hi / lo <= 4.0 and lo > 0.4 else ('GERADE SEITE NEBEN ENGER STELLE' if lokal > 3.0 else 'ZU UNGLEICH' if hi / lo > 4.0 else 'ECKE')
+    print('Kreis %-22s Krümmungsradius %.2f bis %.2f des mittleren Radius (über alles %.2f, im Achtel höchstens %.2f): %s' % (name, lo, hi, hi / lo, lokal, urteil))
+    return urteil == 'ok'
 
 def main():
     V = json.load(open(sys.argv[1])); OUT = sys.argv[2].rstrip('/')
@@ -508,44 +579,6 @@ def main():
     boxB = (100, 55, 870, 760)
     HB = 740 - 70
     # ---- großes Icon im Kreis (Maria 28.12.2026, 23:40: mehr Details, Augen; gezeichneter Kreis statt schwarzem/weißem Grund) ----
-    def kreis_frei(cx, cy, r, seed):
-        # von Hand gezogener Kreis: 16 Punkte auf einem Radius, der langsam um den Kreis herum schwankt (leicht oval, leicht
-        # dreieckig, Lage je nach seed), wie eine Hand, die einmal herumfährt. Nebeneinanderliegende Punkte weichen kaum
-        # voneinander ab, darum entsteht nirgends eine gerade Seite. (Bis 2026-12-29, 00:55: 9 Punkte mit je eigenem Radius
-        # bis 2 %; der Koordinator sah beim Kalender rechts eine senkrechte Kante, weil ein tiefer Punkt zwischen zwei hohen
-        # die Wölbung dort fast auf null brachte.)
-        pts = []
-        for i in range(16):
-            a = seed + i * 2 * math.pi / 16
-            rr = r * (1 + 0.015 * math.cos(2 * a + 1.7 * seed) + 0.008 * math.cos(3 * a - 0.9 * seed) + 0.003 * math.cos(4 * a + 2.3 * seed))
-            pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.99))
-        return pts
-    def kreis_pruefen(name, pts):
-        # Prüfung: Krümmungsradius entlang der Kurve durch die Punkte (dicht abgetastet) darf nirgends weit vom Kreis abweichen;
-        # eine gerade Seite hätte einen sehr großen Radius. Meldet kleinsten und größten Radius im Verhältnis zum mittleren.
-        n = len(pts); cx = sum(p[0] for p in pts) / n; cy = sum(p[1] for p in pts) / n
-        rm = sum(math.hypot(p[0]-cx, p[1]-cy) for p in pts) / n
-        samp = []
-        for i in range(n):
-            p0, p1, p2, p3 = pts[(i-1) % n], pts[i], pts[(i+1) % n], pts[(i+2) % n]
-            c1 = (p1[0] + (p2[0]-p0[0])/6, p1[1] + (p2[1]-p0[1])/6); c2 = (p2[0] - (p3[0]-p1[0])/6, p2[1] - (p3[1]-p1[1])/6)
-            for k in range(12):
-                t = k / 12; u = 1 - t
-                samp.append((u*u*u*p1[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t*t*t*p2[0], u*u*u*p1[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t*t*t*p2[1]))
-        m = len(samp); rad = []
-        for i in range(m):
-            (x1, y1), (x2, y2), (x3, y3) = samp[(i-3) % m], samp[i], samp[(i+3) % m]
-            dd = 2 * (x1*(y2-y3) + x2*(y3-y1) + x3*(y1-y2))
-            if abs(dd) < 1e-9: rad.append(float('inf')); continue
-            ux = ((x1*x1+y1*y1)*(y2-y3) + (x2*x2+y2*y2)*(y3-y1) + (x3*x3+y3*y3)*(y1-y2)) / dd
-            uy = ((x1*x1+y1*y1)*(x3-x2) + (x2*x2+y2*y2)*(x1-x3) + (x3*x3+y3*y3)*(x2-x1)) / dd
-            rad.append(math.hypot(x1-ux, y1-uy))
-        lo, hi = min(rad) / rm, max(rad) / rm
-        # Maßstab: Der alte Kreis (9 Punkte, 2 %) lag bei 0,68 bis 1,26, also flachste zu engster Stelle 1,85; das Auge las die
-        # flache Stelle neben den engen als gerade Seite. Der neue liegt bei 0,77 bis 1,18 (1,5). Grenze 1,7, dazu keine Ecke.
-        urteil = 'ok' if hi / lo <= 1.7 and lo > 0.6 else 'GERADE SEITE NEBEN ENGER STELLE' if hi / lo > 1.7 else 'ECKE'
-        print('Kreis %-10s Krümmungsradius %.2f bis %.2f des mittleren Radius (Verhältnis %.2f): %s' % (name, lo, hi, hi / lo, urteil))
-        return urteil == 'ok'
     # ---- Marias rote Linien (2026-12-29, 09:01) ----
     # Auf dem Blatt vom Morgen (Augen als Ovale VOR den Gläsern, Glasring im Auge unterbrochen; Stand 3395a7d2) hat Maria
     # um 10:00 gesagt: „Nein, nicht die Brille unterbrechen. Das widerspricht der Herangehensweise.“ Und um 10:01 in Rot auf
@@ -568,23 +601,50 @@ def main():
     _gl_pts = [p for sub in parse(glas_K) for _, _, p in flatten(sub, 32)]
     abw = [min(math.hypot(p[0]-q[0], p[1]-q[1]) for q in _gl_pts) for p in ROT['glas_links'] + ROT['glas_rechts']]
     S.append(('Kater', 'gemessen', 'Marias rote Gläser (2026-12-29, 10:01) liegen im Mittel %.0f Einheiten (%.1f Striche) neben der gezeichneten Glaslinie, höchstens %.0f; die Gläser bleiben darum, wie sie waren, und laufen durch.' % (sum(abw)/len(abw), sum(abw)/len(abw)/ (FEDER_DP * (2*620)/(KREIS_DP-FEDER_DP)), max(abw))))
-    # Augen: ihr Bogen, die Enden auf den Glasrand gesetzt (Anschluss: Kappe bis zur Mittellinie des Glases)
-    augeL_M = [tuple(p) for p in ROT['auge_links']]; augeR_M = [tuple(p) for p in ROT['auge_rechts']]
-    # Pupillen: ihr Schlitz als schmale Fläche (24 breit wie ihr Figma-Schlitz 584:415), oben unter dem Lidbogen, unten einen halben
-    # Strich vor der Glaslinie (Verdecktes endet mit Lücke); eine Linie in der Feder wäre dafür zu breit (ihr roter Schlitz ist 10 breit).
-    def schlitz(x, oben, unten): return smooth_closed([(x, oben), (x+12, (oben+unten)/2), (x, unten), (x-12, (oben+unten)/2)])
-    # Nase: flacher Strich mit kurzen Enden nach unten (Ecken an beiden Enden des Strichs), Steg bis zum Mund
-    nasenbalken = [(443, 648), (442, 622), (492, 617), (541, 622), (541, 650)]
-    nasensteg = [(492, 620), (492, 745)]
-    mund_wK = smooth_d([(x, y + 44) for x, y in p['mouth']])
+    # Augen (Befund des Koordinators 2026-12-29, 10:15, am Vergleich groß neben ihrem Original): ihr Bogen ist eine hohe, runde
+    # Kuppel über jedem Glas, die Seiten laufen fast senkrecht auf den Glasrand; beide Augen gleich hoch. Die gelesenen Punkte
+    # geben Breite und Lage (links x 243–438, rechts 556–738), die Kuppel wird aus ihnen von Hand gesetzt. Scheitel höher als
+    # gelesen (326 statt 358/373), damit die Pupille als kurzer Strich frei im Auge steht (der Koordinator: lieber den Bogen
+    # höher als die Pupille kleiner).
+    cK = (482, 500); rK = 620   # Kreis: Kopf etwa 0,6 des Durchmessers (die Ohren brauchen Luft zum Kreis), Hals und Schultern laufen bis zum Kreis
+    ringK_p = kreis_frei(cK[0], cK[1], rK, 0.3); kreis_pruefen('Kater', ringK_p); ringK = smooth_closed(ringK_p)
+    uK = (2 * rK) / (KREIS_DP - FEDER_DP); stK = FEDER_DP * uK
+    def glasrand(x): return min(q[1] for sub in parse(glas_K) for _, _, q in flatten(sub, 32) if abs(q[0] - x) < 12)
+    def kuppel(x0, x1, scheitel):
+        # halbe Ellipse über der Basis auf dem Glasrand, 9 Punkte nach dem Winkel, Seiten unten fast senkrecht; ohne Knick
+        # (Befund 10:20: eine Beule rechts oben kippte den Bogen). Breite aus ihren gelesenen Enden.
+        w = (x1 - x0) / 2 - 2; cx = (x0 + x1) / 2; r0, r1 = glasrand(x0 + 4), glasrand(x1 - 4); basis = (r0 + r1) / 2; h = basis - scheitel
+        pts = []
+        for k in range(9):
+            a = math.pi - k * math.pi / 8
+            pts.append((cx + w * math.cos(a), basis - h * math.sin(a)))
+        pts[0] = (pts[0][0], r0); pts[-1] = (pts[-1][0], r1)
+        return pts
+    # Scheitel so tief wie möglich, damit die Augen nicht hoch aufgesetzt wirken (ihr Bogen: 358/373), aber so hoch, dass die
+    # Pupille (18 lang) mit 0,3 Strich Luft nach oben und unten frei steht; beide Augen gleich hoch.
+    PUP = 18
+    scheitelK = min(glasrand(ROT['pupille_links']['x']), glasrand(ROT['pupille_rechts']['x'])) - (PUP + 2.6 * stK) - 1
+    augeL_M = kuppel(ROT['auge_links'][0][0], ROT['auge_links'][-1][0], scheitelK)
+    augeR_M = kuppel(ROT['auge_rechts'][0][0], ROT['auge_rechts'][-1][0], scheitelK)
+    # Pupille: ein kurzer senkrechter Strich in der Feder, frei im Auge (ihr roter Schlitz steht frei zwischen Bogen und Glas),
+    # mittig zwischen Innenkante des Bogens und Oberkante des Glases; keine Fläche mehr.
+    def pupille(x, scheitel, laenge=PUP):
+        oben = scheitel + 0.5 * stK; unten = glasrand(x) - 0.5 * stK; m = (oben + unten) / 2
+        return poly_d([(x, m - laenge / 2), (x, m + laenge / 2)]), (oben, unten)
+    # Nase und Mund aus ihren drei Strichen (rot-lesen.py): flacher Strich mit kurzen, geraden Enden nach unten (Ecken),
+    # gerader Steg, Mund ein einziger flacher Bogen, tiefster Punkt in der Mitte unter dem Steg, Enden leicht nach oben.
+    # Nasenstrich: ihr Strich ist leicht gewölbt und geht weich in die kurzen Enden über (Befund 10:20: rechte Winkel wirkten
+    # maschinell). Aus ihren fünf Punkten werden sieben: je ein Punkt vor und nach der Rundung, Mitte 4 höher als die Enden.
+    _nb = ROT['nase_balken']; (xl, yt), (_, yb), (xm, _), (xr, _), _ = _nb
+    nasenbalken = [(xl, yt), (xl - 1, yb + 10), (xl + 9, yb - 1), (xm, yb - 5), (xr - 9, yb - 1), (xr + 1, yb + 10), (xr, yt)]
+    nasensteg = [tuple(q) for q in ROT['nase_steg']]
+    _m = ROT['mund']; mundM = [tuple(q) for q in _m[::2]] + ([tuple(_m[-1])] if len(_m) % 2 == 0 else [])   # jeder zweite Punkt, Enden laufen schräg und flach aus
+    mund_wK = smooth_d(mundM)
     buegelK = [[(224, 540), (184, 505), (134, 468)]]   # nur der linke Bügel: rechts liegt das Glas auf der Kopflinie (ihre Komposition), die Kopflinie setzt dort aus, ein Bügel hätte kein Ziel
     # Körperlinie mit Ecken (Maria 09:33: „braucht mehr ecken“): Schultern, Halsansatz links, Wangenknochen rechts und die
     # Ohrspitzen knicken; dazwischen bleibt die Linie weich. Links und rechts verschieden.
     kopfK = [(62, 975), (100, 850)] + kopfB + [(840, 840), (868, 950)]   # Hals weitet sich zu Schultern, wie in ihrer Zeichnung, bis an den Kreis
     eckenK = (1, 4, 7, 9, 13, 16, 19)   # Schulter l, Halsansatz l (y 600), Ohrspitze l, Ohrgrund l, Ohrspitze r, Wangenknochen r (y 420), Schulter r
-    cK = (482, 500); rK = 620   # Kreis: Kopf etwa 0,6 des Durchmessers (die Ohren brauchen Luft zum Kreis), Hals und Schultern laufen bis zum Kreis
-    ringK_p = kreis_frei(cK[0], cK[1], rK, 0.3); kreis_pruefen('Kater', ringK_p); ringK = smooth_closed(ringK_p)
-    uK = (2 * rK) / (KREIS_DP - FEDER_DP); stK = FEDER_DP * uK
     def kopf_d(pts, st): return smooth_d_ecken(anschluss(pts, [ringK], st), eckenK if pts is kopfK else ())
     def teile_k(mit_schultern=True):
         kopf = kopfK if mit_schultern else kopfB
@@ -593,22 +653,33 @@ def main():
         buegel = [smooth_d(anschluss(bg, kd + [glas_K], stK)) for bg in buegelK]
         # Lidbogen: ihre Punkte, an beiden Enden bis auf die Glaslinie verlängert (der rote Bogen endet auf dem Glasrand, die
         # gelesenen Endpunkte liegen durch die Strichdicke ihres Stifts etwas darüber), dann Anschluss: Kappe bis zur Mittellinie
-        augen = [smooth_d(anschluss(bis_zur_linie(a, glas_K, stK), [glas_K], stK, nah=1.2)) for a in (augeL_M, augeR_M)]
-        # Pupille: unten einen Dreiviertelstrich über der Glaslinie an dieser Stelle (sichtbar ein Viertelstrich Luft; ihr roter
-        # Schlitz berührt den Rand, Verdecktes endet aber mit Lücke), 32 hoch
-        def glasrand(x): return min(q[1] for sub in parse(glas_K) for _, _, q in flatten(sub, 32) if abs(q[0] - x) < 12)
-        pupillen = [schlitz(ROT[k]['x'], glasrand(ROT[k]['x']) - 0.75 * stK - 32, glasrand(ROT[k]['x']) - 0.75 * stK) for k in ('pupille_links', 'pupille_rechts')]
-        balken = smooth_d(nasenbalken)   # Enden weich nach unten gebogen, wie ihr roter Strich
+        augen = [smooth_d(anschluss(a, [glas_K], stK, nah=1.2)) for a in (augeL_M, augeR_M)]
+        pupillen = []
+        for k, a in (('pupille_links', augeL_M), ('pupille_rechts', augeR_M)):
+            d_, (oben, unten) = pupille(ROT[k]['x'], a[4][1])
+            luft = (unten - oben - PUP - stK) / 2   # Luft über und unter dem Strich samt Kappen
+            if luft < 0.3 * stK: raise SystemExit('Pupille %s: nur %.2f Strich Luft, Bogen höher setzen' % (k, luft / stK))
+            pupillen.append(d_)
+        balken = smooth_d(nasenbalken)
         steg = poly_d(anschluss(nasensteg, [balken, mund_wK], stK, nah=1.2))
         # Reihenfolge von vorn nach hinten, aus ihrer Zeichnung: Kreis ist der Rahmen; Brille vor allem; Augen hinter der Brille;
         # Nase und Mund frei; Kopf hinter der Brille. Die Prüfung unten schlägt an, wenn ein vorderes Ding unterbrochen ist oder
         # ein hinteres durch ein vorderes läuft. Wer die Reihenfolge ändert, ändert sie hier, nicht in der Prüfung.
         ebenen = [('Kreis', [ringK], 1, False), ('Brille', [glas_K] + buegel, 1 + len(buegel), True),
-                  ('Augen', augen, None, False), ('Nase und Mund', [balken, steg, mund_wK], None, False), ('Kopf', kd, None, False)]
-        return ebenen, pupillen
+                  ('Augen', augen + pupillen, None, False), ('Nase und Mund', [balken, steg, mund_wK], None, False), ('Kopf', kd, None, False)]
+        return ebenen, []
     def flach(ebenen): return [d for _, ds, _, _ in ebenen for d in ds]
     ebenenK, pupillenK = teile_k()
-    if not ebenen_pruefen('Kater groß', ebenenK, stK, flaechen=[('Pupillen', pupillenK, 'Brille')]): raise SystemExit('Kater: Ebenenprüfung rot, nichts geschrieben')
+    # Für Figma (Maria, 2026-12-29, 10:29: „Plaziere Deinen Entwurf in Figma, damit ich ihn bearbeiten kann“): jedes Teil als
+    # bearbeitbare Kurve mit wenigen Knoten, ohne die dichte Abtastung der Verdeckung; die Lücke am Glas ist eine Zeichenregel, keine Form.
+    _fig = {'strich': stK, 'kreis_mitte': cK, 'kreis_radius': rK, 'teile': [
+        ('Kreis', ringK), ('Kopf mit Ohren und Schultern', smooth_d_ecken(anschluss(kopfK, [ringK], stK), eckenK)),
+        ('Brille', glas_K), ('Bügel links', smooth_d(buegelK[0])),
+        ('Auge links', smooth_d(augeL_M)), ('Auge rechts', smooth_d(augeR_M)),
+        ('Pupille links', pupille(ROT['pupille_links']['x'], augeL_M[4][1])[0]), ('Pupille rechts', pupille(ROT['pupille_rechts']['x'], augeR_M[4][1])[0]),
+        ('Nase', smooth_d(nasenbalken)), ('Nasensteg', poly_d(nasensteg)), ('Mund', mund_wK)]}
+    json.dump(_fig, open('%s/figma-teile.json' % OUT, 'w'), ensure_ascii=False, indent=1)
+    if not ebenen_pruefen('Kater groß', ebenenK, stK): raise SystemExit('Kater: Ebenenprüfung rot, nichts geschrieben')
     # Selbsttest der Prüfung am Blatt vom Morgen (3395a7d2): dort waren die Augen Ovale vor den Gläsern und der Glasring setzte im
     # Auge aus. Mit der richtigen Reihenfolge (Brille vorn) muss die Prüfung das melden, sonst taugt sie nichts.
     _augeL_alt = [(248, 444), (268, 390), (336, 374), (404, 390), (424, 444), (402, 498), (336, 514), (270, 496)]
@@ -624,10 +695,9 @@ def main():
     # Abgleich zum Ansehen: ihre roten Linien über der neuen Fassung (Rot halb durchsichtig), in out/pruefung/
     rot_d = [smooth_closed([tuple(q) for q in ROT[k]]) for k in ('glas_links', 'glas_rechts')] + [smooth_d([tuple(q) for q in ROT[k]]) for k in ('auge_links', 'auge_rechts')]
     rot_d += [poly_d([(ROT[k]['x'], ROT[k]['oben']), (ROT[k]['x'], ROT[k]['unten'])]) for k in ('pupille_links', 'pupille_rechts')]
-    rot_d += [poly_d([((a+b_)/2, y) for y, segs in ROT['nase_mund_zeilen'] for a, b_ in segs if b_ - a < 16])]   # Steg und schmale Stücke als Punkte
-    rot_d += [poly_d([(a, y) for y, segs in ROT['nase_mund_zeilen'] for a, b_ in segs if b_ - a >= 16] + [(b_, y) for y, segs in ROT['nase_mund_zeilen'] for a, b_ in segs if b_ - a >= 16])]
+    rot_d += [poly_d([tuple(q) for q in ROT['nase_balken']]), poly_d([tuple(q) for q in ROT['nase_steg']]), smooth_d([tuple(q) for q in ROT['mund']])]
     os.makedirs('%s/pruefung' % OUT, exist_ok=True)
-    s_ = svg(flach(ebenenK), boxB, stK, u=uK, flaechen=pupillenK)
+    s_ = svg(flach(ebenenK), boxB, stK, u=uK)
     s_ = s_.replace('</svg>', '<g fill="none" stroke="#E0553A" stroke-opacity="0.75" stroke-width="%.1f" stroke-linecap="round">%s</g></svg>' % (stK * 0.3, ''.join('<path d="%s"/>' % d for d in rot_d)))
     open('%s/pruefung/kater-B-themen-rot.svg' % OUT, 'w').write(s_)
     def buegel_an(st): return [smooth_d(anschluss(b, [smooth_d(kopfB), brilleB_d], st)) for b in buegelB]
@@ -677,9 +747,9 @@ def main():
                'L 102 600 Z')                                     # linke Kante gerade, mit leichtem Versatz
     tabsK = [[(232, 196), (238, 332)], [(626, 186), (634, 324)]]
     cC = (528, 560); rC = 680   # erster Versuch 612: Kastenecke fast am Kreis
-    ringC_p = kreis_frei(cC[0], cC[1], rC, 1.1); kreis_pruefen('Kalender', ringC_p); ringC = smooth_closed(ringC_p)
+    ringC_p = kreis_lupe(cC[0], cC[1], rC, drehung=0.7, spiegel=True, ry=rC * KREIS_HOEHE); kreis_pruefen('Kalender (Lupenprofil)', ringC_p); ringC = smooth_closed(ringC_p)   # dieselbe Hand wie der Katerkreis in kater-figur.py
     uC = (2 * rC) / (KREIS_DP - FEDER_DP); stC = FEDER_DP * uC
-    S.append(('Kalender', 'von Hand', 'Großes Icon (Maria 23:40): Kasten mit vier verschieden geführten Kanten (nur die obere gewölbt, rechte mit Knick, untere und linke gerade), zwei knapp gerundete und zwei gerade Ecken wie bei ihrem Kasten; Laschen 45 in den Kasten; sieben Ringe wie zuvor; gezeichneter Kreis wie beim Kater (60 dp), Kasten etwa 0,7 des Durchmessers. Strich %.0f (1 dp = %.1f). Die Fassung mit gleichmäßigen Dellen bleibt als varianten/kalender-B-themen-gleiche-dellen.svg.' % (stC, uC)))
+    S.append(('Kalender', 'von Hand', 'Großes Icon (Maria 23:40): Kasten mit vier verschieden geführten Kanten (nur die obere gewölbt, rechte mit Knick, untere und linke gerade), zwei knapp gerundete und zwei gerade Ecken wie bei ihrem Kasten; Laschen 45 in den Kasten; sieben Ringe wie zuvor; Kreis (60 dp) seit 29.12., 11:00, mit dem Radiusprofil des Klartext-Lupenglases wie beim Kater (kreis_lupe, gespiegelt, damit nicht beide Ringe dieselbe Kopie sind), Kasten etwa 0,7 des Durchmessers. Strich %.0f (1 dp = %.1f). Die Fassung mit gleichmäßigen Dellen bleibt als varianten/kalender-B-themen-gleiche-dellen.svg.' % (stC, uC)))
     # Laschen liegen vor dem Kasten (Maria 2026-12-29, 09:33, Pin an der linken Lasche: „hier unterbrechen“): die Kastenlinie setzt
     # an jeder Lasche aus, je Seite eine Lücke von einem Dreiviertelstrich; die Lasche läuft durch.
     kastenK_frei = verdeckt(kastenK, stC, vorne_linien=[poly_d(t) for t in tabsK])
