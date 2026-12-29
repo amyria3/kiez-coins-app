@@ -10,6 +10,7 @@ import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, palette, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { Faces } from './CalendarSources';
 
 /**
  * Tag als gewöhnliche Liste nach Uhrzeit (Blatt F, Maria 2026-12-28): Zeitspalte, feste Zeichenspalte, Titel bündig.
@@ -79,6 +80,10 @@ function TravelLine({ time, travel, line }: { time: string; travel: Travel; line
         <Text noTranslate style={[styles.time, styles.wayText]}>
           {leaveAt(time, travel.minutes)}
         </Text>
+      </View>
+      {/* Zeichen „Geschätzter Weg“ aus der Legende von Blatt F, wie im Raster */}
+      <View style={styles.signCol}>
+        <View style={styles.wayHook} />
       </View>
       <Text noTranslate style={[styles.wayLabel, styles.wayText]}>
         {t('Losfahren')} · {travelText(travel)}
@@ -176,11 +181,11 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, openMenu }: RowPr
           accessibilityLabel={t(row.done ? '{name}: erledigt, tippen nimmt es zurück' : '{name}: erledigt', { name: row.title })}
           style={styles.signCol}
         >
-          <Sign sign={row.done && row.sign === 'aufgabe' ? 'aufgabeDone' : row.sign} quiet={quiet && !row.done} />
+          <Sign sign={row.done && row.sign === 'aufgabe' ? 'aufgabeDone' : row.sign} quiet={quiet && !row.done} important={row.important} />
         </Pressable>
       ) : (
         <View pointerEvents="none" style={styles.signCol}>
-          <Sign sign={row.sign} quiet={quiet} />
+          <Sign sign={row.sign} quiet={quiet} important={row.important} />
         </View>
       )}
       <View pointerEvents="none" style={styles.body}>
@@ -193,6 +198,12 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, openMenu }: RowPr
           </Text>
         ) : null}
       </View>
+      {/* Ist dabei (Blatt F): Dein Profilkreis wie in Deine Kalender */}
+      {row.group?.me && !quiet ? (
+        <View style={styles.trail}>
+          <Faces people={[{ userId: 'me', handle: row.group.me }]} small />
+        </View>
+      ) : null}
       {row.group?.myAnswer === 'open' && !quiet ? (
         <View style={styles.trail}>
           <Pill label="Bin dabei" small onPress={() => onJoin(row)} />
@@ -230,7 +241,8 @@ function subOf(row: DayRow): string {
   if (row.group) parts.push(row.group.name);
   if (row.calendar) parts.push(row.calendar);
   if (row.allDay) parts.push(t('ganztägig'));
-  if (row.place) parts.push(row.place);
+  // In der Liste nur der erste Teil der Adresse („Philippuskirche“, Blatt F), geöffnet steht sie ganz
+  if (row.place) parts.push(row.place.split(',')[0]);
   else if (row.group?.byName) parts.push(t('von {name}', { name: row.group.byName }));
   if (row.endTime) parts.push(t('bis {time}', { time: row.endTime }));
   if (row.inserted) parts.push(t('eingeschoben'));
@@ -241,8 +253,10 @@ function subOf(row: DayRow): string {
 const SIGN = 10;
 
 /** Zeichen der festen Spalte, auch in Stapel und Habits */
-export function Sign({ sign, quiet }: { sign: DaySign | 'aufgabeDone'; quiet: boolean }) {
+export function Sign({ sign, quiet, important }: { sign: DaySign | 'aufgabeDone'; quiet: boolean; important?: boolean }) {
   const ink = quiet ? color.text.secondary : color.text.primary;
+  // Sehr wichtige Frist: roter Punkt statt ○, wie im Raster (Blatt F)
+  if (important && !quiet && sign === 'aufgabe') return <View style={[styles.dot, { backgroundColor: palette.red }]} />;
   if (sign === 'termin') return <View style={[styles.dot, { backgroundColor: ink }]} />;
   if (sign === 'aufgabe') return <View style={[styles.dot, styles.ring, { borderColor: ink }]} />;
   // Gemerkt: in der Farbe der Schaufenster-Karten, mit Rand, damit es auf hellem Grund steht
@@ -258,7 +272,8 @@ const styles = themed(() =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
     way: { flexDirection: 'row', alignItems: 'baseline', paddingTop: space[12], marginBottom: -space[4] },
-    wayLabel: { ...text.caption, flex: 1, marginLeft: 18 + space[12] },
+    wayLabel: { ...text.caption, flex: 1, marginLeft: space[12] },
+    wayHook: { width: 12, height: 8, marginTop: 2, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.secondary },
     wayText: { color: color.text.secondary },
     section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
     sectionLabel: { ...text.body, color: color.text.primary },

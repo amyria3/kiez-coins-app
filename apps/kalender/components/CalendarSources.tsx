@@ -126,13 +126,13 @@ function Row({
         </Text>
         {note ? <Text style={styles.note}>{note}</Text> : null}
       </View>
-      <Toggle label={label} value={value} onValueChange={onChange} />
+      <Toggle label={label} value={value} onValueChange={onChange} small={compact} />
     </View>
   );
 }
 
 /** Initialen der Leute einer Gruppe, überlappend wie im Entwurf; höchstens vier */
-function Faces({ people, small }: { people: SharedCalendar['people']; small?: boolean }) {
+export function Faces({ people, small }: { people: SharedCalendar['people']; small?: boolean }) {
   const d = small ? 18 : 24;
   return (
     <View style={styles.faces}>

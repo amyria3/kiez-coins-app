@@ -600,7 +600,16 @@ export function ChoiceRow({
 }
 
 /** Der Schalter allein, ohne Zeile; die Bezeichnung dient dem Screenreader. */
-export function Toggle({ label, value, onValueChange }: { label: string; value: boolean; onValueChange: (value: boolean) => void }) {
+export function Toggle({ label, value, onValueChange, small }: { label: string; value: boolean; onValueChange: (value: boolean) => void; small?: boolean }) {
+  // Klein (Seitenleiste des Kalenders am Desktop, Blatt F): derselbe Schalter, auf 70 % verkleinert
+  if (small)
+    return (
+      <View style={{ width: Math.round(SWITCH_W * 0.7), height: Math.round(SWITCH_H * 0.7), alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ transform: [{ scale: 0.7 }] }}>
+          <Toggle label={label} value={value} onValueChange={onValueChange} />
+        </View>
+      </View>
+    );
   return glassControls ? (
     <GlassSwitch label={label} value={value} onValueChange={onValueChange} />
   ) : (

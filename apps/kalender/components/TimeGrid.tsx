@@ -10,7 +10,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { travelText } from './DayList';
-import { color, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, font, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /** Verschieben am Desktop rastet auf Viertelstunden ein */
 const SNAP = 15;
@@ -201,6 +201,7 @@ export function TimeGrid({
                 top={top(item.start)}
                 height={((item.end - item.start) / 60) * HOUR}
                 compact={compact}
+                wide={wide}
                 onOpen={onOpen}
                 drag={drag && movable(item.row) ? drag : undefined}
               />
@@ -209,6 +210,10 @@ export function TimeGrid({
               ? null
               : d.items.map((item) => {
                   const way = travelOf(item.row, travel);
+                  // Schrift nie auf Schrift: Endet direkt davor ein anderer Kasten, fehlt der Haken hier. Die Fahrzeit
+                  // steht dann im Tag („Losfahren“) und im geöffneten Termin.
+                  const room = (WAY_HEIGHT / HOUR) * 60;
+                  if (d.items.some((o) => o !== item && o.start < item.start && o.end > item.start - room)) return null;
                   return way ? <Way key={`way:${item.row.key}`} top={top(item.start)} travel={way} /> : null;
                 })}
             {d.deadlines.map(({ row, at }) => (
@@ -272,6 +277,7 @@ function Box({
   top,
   height,
   compact,
+  wide,
   onOpen,
   drag,
 }: {
@@ -280,6 +286,8 @@ function Box({
   top: number;
   height: number;
   compact: boolean;
+  /** Desktop: Nur hier rückt die Uhrzeit in schmalen Spalten aus dem Kasten; am Handy steht sie wie in Blatt F oben */
+  wide?: boolean;
   onOpen: (row: DayRow) => void;
   drag?: {
     dayAt: (fromDay: string, dx: number) => string;
@@ -327,13 +335,15 @@ function Box({
   const meta = [shown ?? (row.inserted ? hhmm : row.time), row.group?.name ?? (row.source === 'saved' ? row.calendar : undefined)].filter(Boolean).join(' · ');
   const width = `${100 / item.lanes}%` as const;
   const short = height < 44;
-  const lines = Math.max(1, Math.floor((height - 8) / (compact ? 15 : 19)) - (compact ? 0 : 1));
+  // Am Handy in 3 Tagen kleinere Schrift wie in Blatt F, damit „Oma zum Arzt“ in die Spalte passt
+  const phone = !wide && !compact;
+  const lines = Math.max(1, Math.floor((height - 8) / (compact || phone ? 15 : 19)) - (compact ? 0 : 1));
   const narrowLines = Math.max(1, Math.floor((height - 8) / 17));
   return (
     // Außen Lage und Ziehen, innen Antippen: Pressable übernimmt sonst die Berührung, und Ziehen käme nie an
     <View
       {...(pan?.panHandlers ?? {})}
-      onLayout={compact ? undefined : (e: LayoutChangeEvent) => setNarrow(e.nativeEvent.layout.width < NARROW_BOX)}
+      onLayout={compact || !wide ? undefined : (e: LayoutChangeEvent) => setNarrow(e.nativeEvent.layout.width < NARROW_BOX)}
       // Gekürzter Titel: Im Browser steht er beim Darüberfahren ganz da, geöffnet ohnehin
       ref={(el: unknown) => {
         if (Platform.OS === 'web' && el) (el as { title: string }).title = [row.time, capitalize(row.title)].filter(Boolean).join(' ');
@@ -360,7 +370,7 @@ function Box({
           styles.box,
           compact && styles.boxCompact,
           short && !compact && styles.boxShort,
-          narrow && styles.boxNarrow,
+          (narrow || phone) && styles.boxNarrow,
           dashed && styles.dashed,
           row.inserted && styles.inserted,
           row.source === 'saved' && styles.saved,
@@ -392,15 +402,15 @@ function Box({
           </Text>
         ) : short ? (
           // Zu niedrig für zwei Zeilen: Zeit und Titel in einer
-          <Text noTranslate numberOfLines={1} style={[styles.titleShort, quiet && styles.quiet]}>
-            {narrow ? null : <Text noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}  `}</Text>}
+          <Text noTranslate numberOfLines={1} style={[phone ? styles.titleCompact : styles.titleShort, quiet && styles.quiet]}>
+            {narrow ? null : <Text noTranslate style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet]}>{`${meta}  `}</Text>}
             <Text noTranslate style={row.cancelled && styles.struck}>
               {capitalize(row.title)}
             </Text>
           </Text>
         ) : (
           <>
-            <Text noTranslate numberOfLines={1} style={[styles.meta, quiet && styles.quiet, row.inserted && styles.metaSuggested]}>
+            <Text noTranslate numberOfLines={1} style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet, row.inserted && styles.metaSuggested]}>
               {meta}
             </Text>
             {row.inserted ? (
@@ -409,7 +419,7 @@ function Box({
                 <Icon name="questionmark" size={10} color={color.text.secondary} />
               </View>
             ) : null}
-            <Text noTranslate numberOfLines={lines} style={[styles.title, quiet && styles.quiet, row.cancelled && styles.struck]}>
+            <Text noTranslate numberOfLines={lines} style={[phone ? [styles.titleCompact, HYPHENATE] : styles.title, quiet && styles.quiet, row.cancelled && styles.struck]}>
               {capitalize(row.title)}
             </Text>
           </>
@@ -487,12 +497,13 @@ const styles = themed(() =>
       left: 0,
       right: 0,
       height: StyleSheet.hairlineWidth,
-      backgroundColor: color.line.hairline,
+      // Rasterlinien klar sichtbar wie in Blatt F
+      backgroundColor: color.line.row,
     },
     column: { position: 'relative' },
     columnLine: {
       borderLeftWidth: StyleSheet.hairlineWidth,
-      borderLeftColor: color.line.hairline,
+      borderLeftColor: color.line.row,
     },
     lifted: { zIndex: 5 },
     place: { position: 'absolute', paddingHorizontal: 2 },
@@ -524,6 +535,7 @@ const styles = themed(() =>
     grip: { position: 'absolute', top: 5, right: 6 },
     meta: { ...text.meta, color: color.text.primary, flexShrink: 1 },
     suggestInline: { color: color.text.secondary },
+    metaPhone: { fontSize: 11, lineHeight: 15 },
     metaSuggested: { paddingRight: 22, color: color.text.secondary },
     suggestMark: {
       position: 'absolute',
@@ -542,9 +554,10 @@ const styles = themed(() =>
       color: color.text.secondary,
       paddingHorizontal: space[4],
     },
-    title: { ...text.body, color: color.text.primary },
-    titleShort: { ...text.small, color: color.text.primary },
-    titleCompact: { ...text.caption, color: color.text.primary },
+    // Titel kräftiger als die Uhrzeit, wie in Blatt F: hilft beim Überfliegen
+    title: { ...text.body, fontFamily: font.medium, color: color.text.primary },
+    titleShort: { ...text.small, fontFamily: font.medium, color: color.text.primary },
+    titleCompact: { ...text.caption, fontFamily: font.medium, color: color.text.primary },
     quiet: { color: color.text.secondary },
     struck: { textDecorationLine: 'line-through' },
     small: { ...text.small },
