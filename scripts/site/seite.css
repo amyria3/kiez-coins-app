@@ -1145,32 +1145,46 @@ ol.cp-punkte li { counter-increment: cp; padding-inline-start: 28px; }
 ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline-start: 0; top: 18px; font: 400 12px/2.05 var(--mono); color: var(--muted); }
 .cp-punkte code { font: 400 14px/1.5 var(--mono); overflow-wrap: anywhere; }
 /* Themen-Blasen (Maria, 2026-12-29: „schwebende Themencluster … handgezeichnete Bubble … Geht jemand drüber, erscheinen
-   ebenfalls schwebend handgezeichnete Bubbles mit einzelnen Punkten“; „Linie näher am Text“, „wackelige Hand“).
-   Breit: Themen als Wolke links, die Punkte des offenen Themas schweben rechts als eigene Blasen aus ihm heraus.
-   Schmal: Themen als lockere Gruppe, Punkte darunter. Die Umrisse zeichnet CLUSTER_SKRIPT auf die echte Größe jeder
-   Blase (scripts/site/blase-hand.mjs, Linie der Klartext-Icons), damit die Linie eng am Text liegt und nicht verzerrt. Ein Objekt hat Linie oder
-   Ton: Themen und Punkte Linie, offenes Thema Senf-Fläche. Ohne JavaScript stehen alle Punkte als Liste unter ihrem Thema. */
+   ebenfalls schwebend handgezeichnete Bubbles mit einzelnen Punkten“; „Linie näher am Text“, „wackelige Hand“;
+   22:37: „schwebende Bubbles … runder“, „die on hover eingeblendeten Bubbles über den anderen …, darunter ein overlay“,
+   „Können sich die einzelnen Antworten um die Mutterbubble – Thema – herum gruppieren?“).
+   Themen: ovale Blasen, locker verteilt, jede schwebt in eigenem Takt. Offen: ein halb durchsichtiger Schleier im Ton der
+   Seite legt sich über die übrigen Themen, das gewählte Thema bleibt an seinem Platz (läuft der Maus nicht weg) und wird
+   Senf, seine Punkte liegen als Pillen über allem rund um es herum; schmal darüber und darunter. Die Lage rechnet
+   CLUSTER_SKRIPT (--x, --y), die Umrisse zeichnet es auf die echte Größe (scripts/site/blase-hand.mjs, Linie der
+   Klartext-Icons). Ein Objekt hat Linie oder Ton: Themen und Punkte Linie, offenes Thema Senf-Fläche.
+   Ohne JavaScript stehen alle Punkte als Liste unter ihrem Thema. */
 .faq-abschnitt:has(.cl) { grid-template-columns: minmax(0, 1fr); gap: 26px; }
 .faq-abschnitt:has(.cl) > h2 { position: static; }
 .cl-kern { position: relative; isolation: isolate; border: 0; background: none; color: var(--text); padding: 8px 15px 8px 14px;
-  font: 500 20px/1.2 var(--display); letter-spacing: -.01em; max-width: 13em; text-align: center; text-wrap: balance; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  font: 500 20px/1.2 var(--display); letter-spacing: -.01em; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cl-wort { display: inline-block; max-width: 11em; text-wrap: balance; }
 .cl-kern:focus-visible { outline: none; }
 .cl-kern:focus-visible .cl-hand .l { stroke-width: 2.5; }
 .cl-hand { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .cl-hand .l { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: opacity 180ms; }
 .cl-hand .f { fill: var(--senf); opacity: 0; transition: opacity 180ms; }
-/* Punkte: gezeichnete Linie wie die Themen (Maria: „handgezeichnete Bubbles mit einzelnen Punkten“); eine weiße Fläche
-   allein zeigte die Hand auf dem Cremeton der Seite kaum. Rangfolge über Schrift: Themen 20/500, Punkte 16/400. */
 .cl-kern[aria-expanded="true"] .cl-hand .f { opacity: 1; }
 .cl-kern[aria-expanded="true"] .cl-hand .l { opacity: 0; }
+/* Punkte: Pillen mit gezeichneter Linie auf der Fläche der Seite, damit sie über dem Schleier und anderen Themen lesbar bleiben.
+   Rangfolge über Schrift: Themen 20/500, Punkte 16/400. */
 .cl-name { margin: 20px 0 12px; font: 400 12px/1.5 var(--mono); color: var(--muted); }
 .cl-punkte { list-style: none; margin: 0; padding: 0; }
-.cl-punkte li { position: relative; isolation: isolate; padding: 10px 16px 11px; font: 400 16px/1.4 var(--sans); text-wrap: pretty; }
+.cl-punkte li { position: relative; isolation: isolate; padding: 11px 20px 12px; font: 400 16px/1.4 var(--sans); text-wrap: pretty; }
 .cl-punkte strong { font-weight: 500; }
 .cl:not(.is-js) .cl-kerne { display: flex; flex-wrap: wrap; gap: 12px; }
 .cl:not(.is-js) .cl-punkte { display: grid; gap: 12px; }
+.cl.is-js { position: relative; height: var(--hoehe, 420px); }
 .cl.is-js .cl-name { display: none; }
 .cl.is-js .cl-feld:not(.is-offen) { display: none; }
+.cl.is-js .cl-kern { position: absolute; left: var(--x); top: var(--y); z-index: 1; display: flex; align-items: center; justify-content: center; padding: 0; }
+.cl.is-js .cl-felder { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.cl.is-js .cl-punkte li { position: absolute; left: var(--x); top: var(--y); width: max-content; max-width: var(--w); pointer-events: auto; }
+.cl.is-js .cl-punkte li .cl-hand .f { opacity: 1; fill: var(--bg); }
+.cl-schleier { position: absolute; inset: -24px -24px; z-index: 2; background: color-mix(in srgb, var(--bg) 82%, transparent);
+  opacity: 0; pointer-events: none; transition: opacity 220ms ease; }
+.cl.is-auf .cl-schleier { opacity: 1; pointer-events: auto; }
+.cl.is-js .cl-kern[aria-expanded="true"] { z-index: 3; }
 /* Schweben: jede Blase in eigenem Takt, über translate, damit es sich mit dem Aufgehen (transform) nicht stört */
 .cl.is-js .cl-kern, .cl.is-js .cl-punkte li { animation: cl-schweben var(--takt, 6.4s) ease-in-out var(--ab, 0s) infinite; }
 .cl.is-js .cl-kern:nth-child(2) { --takt: 7.2s; --ab: -2.4s; }
@@ -1179,9 +1193,10 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
 .cl.is-js .cl-kern:nth-child(5) { --takt: 7.7s; --ab: -3.2s; }
 .cl.is-js .cl-punkte li:nth-child(2) { --takt: 7.4s; --ab: -2.7s; }
 .cl.is-js .cl-punkte li:nth-child(3) { --takt: 6.1s; --ab: -4.6s; }
-@keyframes cl-schweben { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+.cl.is-js .cl-punkte li:nth-child(4) { --takt: 6.7s; --ab: -1.9s; }
+@keyframes cl-schweben { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 .cl.is-js .cl-kern { rotate: var(--r, 0deg); transition: scale 260ms cubic-bezier(.34,1.56,.64,1); }
-.cl.is-js .cl-kern:hover { scale: 1.05; }
+.cl.is-js:not(.is-auf) .cl-kern:hover { scale: 1.05; }
 .cl.is-js .cl-kern:nth-child(1) { --r: -2deg; }
 .cl.is-js .cl-kern:nth-child(2) { --r: 1.5deg; }
 .cl.is-js .cl-kern:nth-child(3) { --r: -1deg; }
@@ -1191,21 +1206,11 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
 .cl.is-js .cl-punkte li:nth-child(1) { --r: -.8deg; }
 .cl.is-js .cl-punkte li:nth-child(2) { --r: .9deg; }
 .cl.is-js .cl-punkte li:nth-child(3) { --r: -.4deg; }
-/* Breit: feste Bühne, Lage rechnet das Skript (--x, --y) */
-.cl.is-breit { position: relative; height: var(--hoehe, 380px); }
-.cl.is-breit .cl-kern { position: absolute; left: var(--x); top: var(--y); }
-.cl.is-breit .cl-felder { position: absolute; inset: 0; pointer-events: none; }
-.cl.is-breit .cl-punkte li { position: absolute; left: var(--x); top: var(--y); width: max-content; max-width: var(--w); pointer-events: auto; }
-/* Schmal: Themen locker untereinander versetzt, Punkte darunter */
-.cl.is-js:not(.is-breit) .cl-kerne { display: flex; flex-wrap: wrap; gap: 14px 12px; padding: 4px 6px; }
-.cl.is-js:not(.is-breit) .cl-kern { font-size: 18px; padding: 7px 14px 7px 13px; }
-.cl.is-js:not(.is-breit) .cl-kern:nth-child(even) { margin-top: 10px; }
-.cl.is-js:not(.is-breit) .cl-feld { flex: 0 0 100%; }
-.cl.is-js:not(.is-breit) .cl-punkte { display: grid; gap: 14px; margin: 6px 0 10px; padding-inline: 6px; }
-.cl.is-js:not(.is-breit) .cl-punkte li { margin-inline-end: 18px; font-size: 16px; }
-.cl.is-js:not(.is-breit) .cl-punkte li:nth-child(2) { margin-inline: 18px 0; }
+.cl.is-js .cl-punkte li:nth-child(4) { --r: .6deg; }
+.cl.is-js:not(.is-breit) .cl-kern { font-size: 18px; }
 @media (prefers-reduced-motion: reduce) {
   .cl.is-js .cl-kern, .cl.is-js .cl-punkte li { animation: none; transition: none; }
+  .cl-schleier { transition: none; }
 }
 @media (max-width: 900px) {
   .faq-abschnitt { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 48px; }
