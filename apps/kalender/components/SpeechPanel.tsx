@@ -86,7 +86,9 @@ export function SpeechPanel({
   const rows: ReactNode[] = [];
   const said = 'said' in view ? view.said : '';
   if (view.step === 'ask') {
-    rows.push(<Notice key="frage" message="Termine per Sprache ändern? Dafür lädt der Kalender einmal das Sprachmodell (574 MB, am besten im WLAN). Was Du sagst, versteht er auf dem Handy, es verlässt es nicht." />);
+    // Wortlaut von Maria Arkadieff (2026-12-29). Kommt später Claude zum Deuten dazu, stimmt „nicht weitergesendet“
+    // nicht mehr: dann diesen Text mit der Einwilligung neu fassen.
+    rows.push(<Notice key="frage" message="Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell runterladen (574 MB, am besten im WLAN). Deine Eingaben werden in der App auf Deinem Telefon verarbeitet und nicht weitergesendet." />);
     rows.push(<Reply key="an" label="Sprache einschalten" onPress={onEnable} first />);
     rows.push(<Reply key="nicht" label="Nicht jetzt" onPress={onClose} />);
   } else if (view.step === 'download') {
