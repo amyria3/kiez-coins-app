@@ -28,12 +28,18 @@
     },
     "android": {
       "package": "de.kiezcoins.calendar",
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/app-icon/android-icon-foreground.png",
+        "backgroundColor": "#D7F151",
+        "monochromeImage": "./assets/app-icon/android-icon-monochrome.png"
+      }
     },
     "web": {
       "output": "single",
       "name": "KiezCoins Calendar",
-      "shortName": "Calendar"
+      "shortName": "Calendar",
+      "favicon": "./assets/app-icon/favicon.png"
     },
     "plugins": [
       "expo-router",
@@ -50,7 +56,7 @@
       [
         "expo-notifications",
         {
-          "icon": "../../assets/android-icon-monochrome.png",
+          "icon": "./assets/app-icon/notification-icon.png",
           "color": "#8F90FA",
           "sounds": [
             "../../assets/kater/laute/kater_erinnerung.wav"
@@ -90,6 +96,7 @@
       "url": "https://u.expo.dev/bb4758e8-f8ec-420c-af4a-2ed0d358f874",
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
-    }
+    },
+    "icon": "./assets/app-icon/icon.png"
   }
 }
