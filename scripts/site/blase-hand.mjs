@@ -9,7 +9,8 @@
 //    Dasselbe Profil trägt den Handkreis des App-Icons (scripts/app-icon-linie/linie.py, kreis_lupe).
 // 2. Die Geraden folgen einem von Hand gesetzten Zug (HANDZUG): langsames Abtreiben mit Knicken, keine Welle, kein Zittern.
 //    Jede Blase beginnt an einer anderen Stelle des Zugs.
-// 3. Die Grundform ist schief: Ecken ungleich rund (±18 %), Ober- und Unterkante leicht gekippt.
+// 3. Die Grundform ist schief: Ecken ungleich rund (±18 %), Ober- und Unterkante leicht gekippt. Mit `oval: true` wird die Blase
+//    ein Ei aus vier Bögen (Enden enger, Seiten bauchen) statt einer Pille; die Punkte bleiben Pillen.
 // 4. Zuletzt wenige Ausrutscher wie bei Glocke, Abschicken und Anhang (scripts/icons-kiez/hand-nachziehen.py, Maria 2026-12-23
 //    „ja deutlich besser“): Gauß-Beulen mit σ 1,5–2,8 px, etwa eine je 22 px Linie, bis 0,4 px hoch, die Enden bleiben fest.
 //    Kein hand(): dessen Sprünge gehören auf die Kiez-Bänder (2,8 breit), auf der Feder von 1,5 px werden sie Stufen und Haken
@@ -95,10 +96,10 @@ export function glatt(k, schritt = 1.4, zu = false) {
 export const pfad = (pts, zu = false) => pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('') + (zu ? 'Z' : '');
 
 /**
- * Knoten einer Blase im Kasten w × h (px). `ecke`: größter Eckradius (Standard: Pille). Gibt { strich, flaeche } zurück:
+ * Knoten einer Blase im Kasten w × h (px). `ecke`: größter Eckradius (Standard: Pille). `oval`: Ei statt Pille. Gibt { strich, flaeche } zurück:
  * `strich` die Knoten des offenen Strichs mit Überlauf, `flaeche` die geschlossenen Knoten ohne Überlauf.
  */
-export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
+export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND, oval = false } = {}) {
   const rnd = zufall(saat * 2654435761 + 97);
   const x0 = rand, y0 = rand, x1 = w - rand, y1 = h - rand;
   const H = y1 - y0, W = x1 - x0;
@@ -117,13 +118,14 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
   const zug = () => { const v = HANDZUG[zugI % HANDZUG.length] * m; zugI++; return v; };
 
   const K = [];
+  const grenze = rand - 1.3, weich = (v) => grenze * Math.tanh(v / grenze);   // seitlicher Versatz bleibt weich unter dem Rand (Linie samt Ausrutscher im Kasten)
   // Gerade zwischen zwei Punkten, Knoten alle `schritt`, seitlich der Handzug + Kippen (linear von a nach b)
   const gerade = (a, b, kipp) => {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < schritt * 0.6) return;
     const n = Math.max(1, Math.round(l / schritt)); const nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l;
     for (let i = 1; i < n; i++) {
       const t = i / n, ein = Math.min(1, t / 0.25, (1 - t) / 0.25);   // Zug läuft am Bogen weich ein und aus (sonst Stufe am Übergang)
-      const v = zug() * ein + kipp * (t - 0.5); K.push([a[0] + (b[0] - a[0]) * t + nx * v, a[1] + (b[1] - a[1]) * t + ny * v]);
+      const v = weich(zug() * ein + kipp * (t - 0.5)); K.push([a[0] + (b[0] - a[0]) * t + nx * v, a[1] + (b[1] - a[1]) * t + ny * v]);
     }
   };
   // Viertelbogen um Mitte c mit Radius r von Winkel a0 bis a1, Radius mit dem Lupenprofil
@@ -136,6 +138,46 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
     }
   };
   const Q = Math.PI / 2;
+  if (oval) {
+    // Schwebende Blase (Maria, 2026-12-29, 23:37: „kann man sie runder machen?“): ein Ei aus vier Bögen (Zeichner-Oval), kein
+    // Ellipsenmaß, denn eine echte Ellipse läuft bei breiten Wörtern spitz zu. Enden sind Bögen mit drei Viertel der halben Höhe,
+    // die Seiten große Bögen, die tangential anschließen und nach außen bauchen. Hälften ungleich (bis 10 %), Endradien ungleich.
+    const a = W / 2, b = H / 2, sx = (rnd() * 2 - 1) * 0.1 * a, sy = (rnd() * 2 - 1) * 0.1 * b;
+    const cx = x0 + a + sx, cy = y0 + b + sy;
+    const rEnde = [0.75 * b * (1 + (rnd() * 2 - 1) * 0.1), 0.75 * b * (1 + (rnd() * 2 - 1) * 0.1)];   // rechts, links
+    // Viertel im Uhrzeigersinn ab oben Mitte: [Halbbreite, Halbhöhe, Endradius, Vorzeichen x, Vorzeichen y (Bildschirm), rückwärts]
+    const viertel = [[a - sx, b + sy, rEnde[0], 1, -1, false], [a - sx, b - sy, rEnde[0], 1, 1, true], [a + sx, b - sy, rEnde[1], -1, 1, false], [a + sx, b + sy, rEnde[1], -1, -1, true]];
+    for (const [A, B, r0, gx, gy, rueck] of viertel) {
+      const r = Math.min(r0, 0.9 * Math.min(A, B));
+      const R = ((A - r) ** 2 + B * B - r * r) / (2 * (B - r));          // Seitenbogen, tangential an den Endbogen
+      const cs = [0, B - R], ce = [A - r, 0];                            // Mitten: Seite, Ende (lokal, v nach oben)
+      const dx = ce[0] - cs[0], dy = ce[1] - cs[1], dl = Math.hypot(dx, dy);
+      const T = [cs[0] + dx / dl * R, cs[1] + dy / dl * R];               // Berührpunkt
+      const w1 = Math.atan2(T[1] - cs[1], T[0] - cs[0]), w2 = Math.atan2(T[1] - ce[1], T[0] - ce[0]);
+      const pts = [];
+      const n1 = Math.max(2, Math.round(Math.abs(Q - w1) * R / schritt));
+      for (let i = 0; i <= n1; i++) { const t = Q + (w1 - Q) * i / n1; const u = cs[0] + Math.cos(t) * R, v = cs[1] + Math.sin(t) * R; pts.push([u, v, Math.min(1, (A - r - u) / (2 * schritt))]); }
+      const n2 = Math.max(2, Math.round(Math.abs(w2) * r / (schritt * 0.7)));
+      for (let i = 1; i <= n2; i++) { const t = w2 + (0 - w2) * i / n2; pts.push([ce[0] + Math.cos(t) * r, ce[1] + Math.sin(t) * r, 0]); }
+      if (rueck) pts.reverse();
+      for (const [u, v, flach] of pts) { const q = [cx + gx * u, cy + gy * v]; q.flach = Math.max(0, flach); K.push(q); }
+    }
+    // doppelte Knoten an den Nähten der Viertel vor der Hand entfernen (sonst bekommen zwei gleiche Punkte zwei Züge: Zacken)
+    for (let i = K.length - 1; i > 0; i--) if (Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1]) < 0.8) K.splice(i, 1);
+    if (K.length > 1 && Math.hypot(K[0][0] - K[K.length - 1][0], K[0][1] - K[K.length - 1][1]) < 0.8) K.pop();
+    // Hand: Lupenprofil nach Bogenlänge, Handzug nur auf den Seitenbögen (ein- und ausgeblendet), beides quer zur Linie
+    const L = K.reduce((acc, p, i) => i ? acc + Math.hypot(p[0] - K[i - 1][0], p[1] - K[i - 1][1]) : 0, 0);
+    const masz = Math.min(10, staerke * b * b / (b + 6));
+    let sPos = 0;
+    for (let i = 0; i < K.length; i++) {
+      if (i) sPos += Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1]);
+      const p = K[i], prev = K[(i - 1 + K.length) % K.length], next = K[(i + 1) % K.length];
+      const tx = next[0] - prev[0], ty = next[1] - prev[1], tl = Math.hypot(tx, ty) || 1;
+      const nx = ty / tl, ny = -tx / tl;                                  // nach außen (Umlauf im Uhrzeigersinn, y nach unten)
+      const v = weich(lupe(2 * Math.PI * sPos / L + drehung) * masz + (p.flach > 0 ? zug() * p.flach * 0.8 : 0));
+      const q = [p[0] + nx * v, p[1] + ny * v]; q.flach = p.flach; K[i] = q;
+    }
+  } else {
   // Umlauf im Uhrzeigersinn, Start oben links nach der Ecke
   const obenA = [x0 + r[0], y0], obenB = [x1 - r[1], y0];
   K.push(obenA); gerade(obenA, obenB, kippOben);
@@ -146,6 +188,7 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
   bogen([x0 + r[3], y1 - r[3]], r[3], Q, 2 * Q, true);
   gerade([x0, y1 - r[3]], [x0, y0 + r[0]], 0);
   bogen([x0 + r[0], y0 + r[0]], r[0], 2 * Q, 3 * Q, true);
+  }
   // doppelte Knoten (Bogenanfang = Geradenende) entfernen
   const F = K.filter((p, i) => i === 0 || Math.hypot(p[0] - K[i - 1][0], p[1] - K[i - 1][1]) > 0.8);
   if (Math.hypot(F[0][0] - F[F.length - 1][0], F[0][1] - F[F.length - 1][1]) < 0.8) F.pop();   // der letzte Bogen endet auf dem ersten Knoten
@@ -156,10 +199,12 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
   // ein kurzes Stück aus, dabei weicht er zur Seite ab, wie ein Stift, der absetzt (so enden auch Kamera und Anhang). Eine lange
   // zweite Spur daneben las sich als zweimal gezogen, immer dieselbe Stelle als Stempel (zweiter bis vierter Blick 2026-12-29).
   const n = F.length;
-  const kanten = F.map((p, i) => i).filter(i => (Math.abs(F[i][1] - y0) < 1.5 || Math.abs(F[i][1] - y1) < 1.5) && F[i][0] > x0 + rMax + schritt * 0.5 && F[i][0] < x1 - rMax - schritt * 0.5);   // auf der Geraden, nicht am Bogenende
+  const kanten = F.map((p, i) => i).filter(i => oval
+    ? F[i].flach >= 0.99   // Oval: auf den Seitenbögen, weg vom Ende
+    : (Math.abs(F[i][1] - y0) < 1.5 || Math.abs(F[i][1] - y1) < 1.5) && F[i][0] > x0 + rMax + schritt * 0.5 && F[i][0] < x1 - rMax - schritt * 0.5);   // auf der Geraden, nicht am Bogenende
   const start = kanten.length ? kanten[Math.floor(rnd() * kanten.length)] : Math.floor(rnd() * n);
   const auslauf = 3 + rnd() * 5;                                          // px über den Anfang hinaus
-  const versatz = (rnd() < 0.5 ? -1 : 1) * (0.15 + rnd() * 0.2) * auslauf;  // flaches seitliches Abweichen am Ende (steiler wurde es ein Haken)
+  const versatz = (0.15 + rnd() * 0.2) * auslauf;   // flaches Abweichen am Ende nach innen (steiler wurde es ein Haken; nach außen liefe es aus dem Kasten)
   const S = [];
   for (let k = start; k <= start + n; k++) S.push(F[k % n]);
   const a = F[start], b = F[(start + 1) % n]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l;
