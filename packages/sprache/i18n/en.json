@@ -2400,7 +2400,7 @@
   "Auf dem Gerät ist kein Platz mehr.": "There’s no space left on this device.",
   "„{name}“": "“{name}”",
   "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {One change is} other {# changes are}} waiting for a connection.",
-  "Ohne Netz. Du siehst den letzten Stand.": "No connection. You’re seeing the last saved state.",
+  "Gerade kein Netz – Du siehst den letzten gespeicherten Stand!": "No connection right now – you’re seeing the last saved state!",
   "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "A photo that was waiting for a connection is no longer on this device. The post will appear without it.",
   "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "The server didn’t accept a photo that was waiting for a connection."
 }

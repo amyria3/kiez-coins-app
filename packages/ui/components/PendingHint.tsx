@@ -27,7 +27,7 @@ export function PendingHint({
     <Text style={[styles.text, style]} accessibilityRole={onPress ? 'button' : 'text'} accessibilityLiveRegion="polite" onPress={onPress}>
       {count
         ? t('{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.', { n: count })
-        : t('Ohne Netz. Du siehst den letzten Stand.')}
+        : t('Gerade kein Netz – Du siehst den letzten gespeicherten Stand!')}
     </Text>
   );
 }
