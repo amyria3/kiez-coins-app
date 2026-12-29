@@ -58,9 +58,14 @@ export async function sendCode(email: string, createUser: boolean): Promise<stri
   // Steht die Adresse nicht in den erlaubten Weiterleitungen von Supabase, nimmt Supabase wie bisher die Startseite.
   // Die Netzwerk-App liegt seit 29.12.2026 unter /network; der Link nennt die Adresse ohne /network, wie sie in den
   // erlaubten Weiterleitungen steht. web-app/vercel.json leitet sie samt Parametern nach /network weiter.
+  // Der Kalender liegt seit 29.12.2026 unter /calendar; der Link nennt weiter /kalender, wie bisher in den erlaubten
+  // Weiterleitungen, vercel.json leitet ihn samt Parametern und Anmeldedaten nach /calendar weiter.
   const emailRedirectTo =
     Platform.OS === 'web' && typeof window !== 'undefined'
-      ? window.location.href.split('#')[0].replace(/^(https?:\/\/[^/]+)\/network(?=[/?]|$)/, '$1')
+      ? window.location.href
+          .split('#')[0]
+          .replace(/^(https?:\/\/[^/]+)\/network(?=[/?]|$)/, '$1')
+          .replace(/^(https?:\/\/[^/]+)\/calendar(?=[/?]|$)/, '$1/kalender')
       : undefined;
   const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: createUser, emailRedirectTo } });
   return error ? authErrorText(error) : null;
