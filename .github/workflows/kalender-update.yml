@@ -35,7 +35,7 @@ jobs:
           npx eas-cli@$EAS_CLI build:view $BUILD_5 --json > build.json
           node -e "const b=require('./build.json');console.log('Felder:', Object.keys(b).join(', '))"
           WANT=$(node -p "const b=require('./build.json');b.runtimeVersion??b.runtime?.version??b.runtime?.runtimeVersion")
-          CHANNEL=$(node -p "const b=require('./build.json');b.channel??b.updateChannel??b.metadata?.channel")
+          CHANNEL=$(node -p "const b=require('./build.json');b.updateChannel?.name??b.channel")
           echo "Build 5: Nummer $(node -p "require('./build.json').appBuildVersion")"
           HAVE=$(npx expo-updates runtimeversion:resolve --platform ios | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).runtimeVersion))")
           echo "Fingerabdruck Build 5: $WANT"; echo "Fingerabdruck jetzt:   $HAVE"; echo "Kanal: $CHANNEL"
