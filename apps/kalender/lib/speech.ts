@@ -90,12 +90,29 @@ export async function warmUp(): Promise<WhisperContext> {
 
 export type Heard = { text: string; language: string };
 
+// Die laufende Erkennung, damit der fertige Satz nicht auf ein halbes Zwischenergebnis warten muss
+let running: (() => Promise<void>) | null = null;
+
 /** Ton als Float32 in 16 kHz, mono → Text und erkannte Sprache. Läuft ganz auf dem Handy. */
 export async function recognize(audio: Float32Array, _newSentence = false): Promise<Heard> {
   const c = await warmUp();
-  const { promise } = c.transcribeData(audio.buffer as ArrayBuffer, { language: 'auto', maxThreads: 4 });
-  const { result, language } = await promise;
-  return { text: result.trim(), language };
+  // temperatureInc 0: kein zweiter und dritter Durchgang, wenn Whisper unsicher ist. Der kostet auf älteren
+  // iPhones jeweils so viel wie der erste.
+  const { stop, promise } = c.transcribeData(audio.buffer as ArrayBuffer, { language: 'auto', maxThreads: 4, temperatureInc: 0 });
+  running = stop;
+  try {
+    const { result, language } = await promise;
+    return { text: result.trim(), language };
+  } finally {
+    if (running === stop) running = null;
+  }
+}
+
+/** Bricht die laufende Erkennung ab, ihr Ergebnis bleibt dann leer oder halb */
+export async function stopRecognizing(): Promise<void> {
+  const stop = running;
+  running = null;
+  await stop?.().catch(() => {});
 }
 
 /** Whisper auf dem Handy erkennt die Sprache bei jedem Stück selbst, hier gibt es nichts zurückzusetzen */

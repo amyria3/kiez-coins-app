@@ -134,6 +134,9 @@ export async function recognize(audio: Float32Array, newSentence = false): Promi
   return heard;
 }
 
+/** Im Browser rechnet ein Zwischenergebnis nur kurz, hier gibt es nichts abzubrechen */
+export async function stopRecognizing(): Promise<void> {}
+
 /** Neues Gespräch: Sprache beim nächsten Erkennen neu bestimmen */
 export function newConversation(): void {
   fresh = true;

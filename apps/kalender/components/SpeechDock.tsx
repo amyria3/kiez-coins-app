@@ -18,7 +18,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { whenText } from '@kiezcoins/daten/data/reminderText';
 import { EXAMPLE, inTurn, localInterpreter, type Candidate, type Intent, type Interpreter } from '../lib/speechIntent';
 import { onDeviceInterpreter } from '../modules/on-device-model';
-import { Cancelled, cancelEnable, enableSpeech, level, newConversation, recognize, speechOn, speechSupported, to16kHz, warmUp } from '../lib/speech';
+import { Cancelled, cancelEnable, enableSpeech, level, newConversation, recognize, speechOn, speechSupported, stopRecognizing, to16kHz, warmUp } from '../lib/speech';
 import { MicrophoneDenied, useMicrophone } from '../lib/microphone';
 import { SPEECH_LEVEL, sentenceDone } from '../lib/speechAudio';
 import { LEVEL_BARS, SpeechPanel, type SpeechView } from './SpeechPanel';
@@ -31,6 +31,8 @@ export const SPEECH_DOCK_ROOM = speechSupported ? 56 : 0;
 
 /** So oft werden während des Zuhörens die bisher gesagten Wörter erkannt, damit sie im Fenster mitlaufen */
 const LIVE_EVERY_MS = 2000;
+// Länger als das wartet niemand auf das Mitschreiben eines Satzes
+const ARRIVING_LIMIT_MS = 90_000;
 /** Ein Strich des Pegels */
 const LEVEL_STEP_MS = 100;
 
@@ -95,6 +97,8 @@ export function SpeechDock({
   // Whisper erkennt immer nur einen Satz zugleich: jede Erkennung wartet auf die davor
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const live = useRef('');
+  // Zählt jeden fertigen Satz; ändert sich die Zahl, ist das Warten darauf abgebrochen
+  const rounds = useRef(0);
   const listening = useRef(false);
   // Was „Rückgängig“ tut, und die Absage, die noch auf das Ja wartet
   const undo = useRef<(() => Promise<boolean>) | null>(null);
@@ -180,20 +184,42 @@ export function SpeechDock({
     if (!listening.current) return;
     listening.current = false;
     stream.stop();
-    setView({ step: 'arriving', said: live.current });
+    const round = ++rounds.current;
+    setView({ step: 'arriving', said: live.current, since: Date.now() });
+    // Ein Zwischenergebnis, das noch rechnet, abbrechen: Der ganze Satz wird gleich ohnehin neu erkannt
+    stopRecognizing();
+    // Ältere iPhones brauchen für das große Modell lange. Nach dieser Zeit aufgeben statt endlos zu warten.
+    const limit = setTimeout(() => {
+      if (rounds.current !== round) return;
+      rounds.current++;
+      stopRecognizing();
+      setView({ step: 'unclear', said: '', why: 'Das Mitschreiben dauert auf diesem iPhone zu lange. Im Kalender ist nichts geändert.' });
+    }, ARRIVING_LIMIT_MS);
     try {
       const audio = to16kHz(chunks.current, rate.current);
       chunks.current = [];
       const heard = await inTurn(() => recognize(audio, true));
+      clearTimeout(limit);
+      // Abgebrochen oder aufgegeben: ein halbes Ergebnis nicht ausführen
+      if (rounds.current !== round) return;
       const said = heard.text.trim();
       if (!said) return setView({ step: 'unclear', said: '', why: 'Ich habe nichts gehört. Sprich ruhig etwas lauter.' });
       setView({ step: 'working', said });
       const intent = await interpret(said, candidatesOf(known.current, shown.current), new Date());
       await act(said, intent);
     } catch (error) {
+      clearTimeout(limit);
+      if (rounds.current !== round) return;
       setView({ step: 'unclear', said: live.current, why: errorText(error) });
     }
   }, [stream]);
+
+  /** Warten auf das Mitschreiben abbrechen: nichts wird geändert */
+  const stopWaiting = useCallback(() => {
+    rounds.current++;
+    stopRecognizing();
+    setView({ step: 'rest' });
+  }, []);
 
   const listen = useCallback(async () => {
     try {
@@ -277,6 +303,9 @@ export function SpeechDock({
   const close = () => {
     listening.current = false;
     stream.stop();
+    // Ein Satz, der noch mitgeschrieben wird, soll das Fenster nicht wieder öffnen
+    rounds.current++;
+    stopRecognizing();
     setView({ step: 'rest' });
   };
 
@@ -304,6 +333,7 @@ export function SpeechDock({
       }}
       onAgain={listen}
       onFinish={finish}
+      onStopWaiting={stopWaiting}
       onConfirm={confirm}
       onUndo={view.step === 'done' && undo.current ? takeBack : undefined}
       onClose={close}

@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, SvgXml } from 'react-native-svg';
 
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice, SaidBubble, SystemAvatar } from '@kiezcoins/ui/components/Content';
@@ -31,7 +31,7 @@ export type SpeechView =
   | { step: 'ask' }
   | { step: 'download'; share: number }
   | { step: 'listening'; said: string; levels: number[] }
-  | { step: 'arriving'; said: string }
+  | { step: 'arriving'; said: string; since: number }
   | { step: 'working'; said: string }
   | { step: 'confirm'; said: string; question: string; yes: string }
   | { step: 'done'; said: string; result: string }
@@ -57,6 +57,7 @@ export function SpeechPanel({
   onCancel,
   onAgain,
   onFinish,
+  onStopWaiting,
   onConfirm,
   onUndo,
   onClose,
@@ -71,6 +72,8 @@ export function SpeechPanel({
   onAgain: () => void;
   /** Beim Zuhören: Satz ist fertig, ohne auf die Stille zu warten */
   onFinish: () => void;
+  /** Beim Mitschreiben: nicht länger warten, nichts ändern */
+  onStopWaiting: () => void;
   /** Antwort auf die Nachfrage: `true` ändert, `false` lässt alles, wie es ist */
   onConfirm: (yes: boolean) => void;
   /** Fehlt, solange die Änderung nicht zurückgenommen werden kann (Testfassung ändert noch nichts) */
@@ -79,6 +82,24 @@ export function SpeechPanel({
 }) {
   useLook();
   const pos = useRef(new Animated.ValueXY()).current;
+  const box = useRef<View>(null);
+  const screen = useWindowDimensions();
+  // Nach dem Ziehen und beim Wechsel zwischen Pille und Fenster ganz auf den Bildschirm zurückschieben. Pille und
+  // Fenster teilen die Verschiebung; eine nach links gezogene Pille schob das breite Fenster sonst rechts hinaus.
+  const keepInside = () => {
+    box.current?.measureInWindow((x, y, width, height) => {
+      if (!width) return;
+      const margin = space[12];
+      const dx = x < margin ? margin - x : x + width > screen.width - margin ? Math.max(margin - x, screen.width - margin - (x + width)) : 0;
+      const dy = y < margin * 4 ? margin * 4 - y : y + height > screen.height - margin ? screen.height - margin - (y + height) : 0;
+      if (!dx && !dy) return;
+      pos.stopAnimation(({ x: px, y: py }) => {
+        Animated.spring(pos, { toValue: { x: px + dx, y: py + dy }, useNativeDriver: false, bounciness: 4 }).start();
+      });
+    });
+  };
+  const inside = useRef(keepInside);
+  inside.current = keepInside;
   const pan = useRef(
     dragPan({
       // Ab 4 Punkten Bewegung ist es Ziehen statt Tippen, wie bei der Pille
@@ -86,8 +107,14 @@ export function SpeechPanel({
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => pos.extractOffset(),
       onPanResponderMove: Animated.event([null, { dx: pos.x, dy: pos.y }], { useNativeDriver: false }),
-      onPanResponderRelease: () => pos.flattenOffset(),
-      onPanResponderTerminate: () => pos.flattenOffset(),
+      onPanResponderRelease: () => {
+        pos.flattenOffset();
+        inside.current();
+      },
+      onPanResponderTerminate: () => {
+        pos.flattenOffset();
+        inside.current();
+      },
     }),
   ).current;
 
@@ -125,9 +152,10 @@ export function SpeechPanel({
     } else if (view.step === 'arriving') {
       rows.push(
         <View key="mit" style={styles.change}>
-          <Notice message="Ich schreibe noch mit …" />
+          <Arriving since={view.since} />
         </View>,
       );
+      rows.push(<Reply key="abbrechen" label="Abbrechen" onPress={onStopWaiting} first />);
     } else if (view.step === 'working') {
       rows.push(
         <View key="arbeit" style={styles.change}>
@@ -164,7 +192,7 @@ export function SpeechPanel({
   if (view.step === 'rest') {
     return (
       <View style={[styles.wrap, styles.wrapRest, { bottom }]} pointerEvents="box-none">
-        <Animated.View style={[styles.rest, { transform: pos.getTranslateTransform() }]} {...pan.panHandlers}>
+        <Animated.View ref={box} onLayout={keepInside} style={[styles.rest, { transform: pos.getTranslateTransform() }]} {...pan.panHandlers}>
           <Grip />
           <Pressable onPress={onStart} accessibilityRole="button" accessibilityLabel="Sprechen" style={({ pressed }) => [styles.restBody, pressed && styles.pressed]}>
             <SystemAvatar />
@@ -177,7 +205,7 @@ export function SpeechPanel({
 
   return (
     <View style={[styles.wrap, { bottom }]} pointerEvents="box-none">
-      <Animated.View style={[styles.panel, { transform: pos.getTranslateTransform() }]} {...pan.panHandlers}>
+      <Animated.View ref={box} onLayout={keepInside} style={[styles.panel, { transform: pos.getTranslateTransform() }]} {...pan.panHandlers}>
         <View style={styles.head} accessibilityHint="Ziehen verschiebt das Fenster">
           <Grip />
           <Text style={styles.title}>Sprechen</Text>
@@ -229,6 +257,28 @@ function Level({ levels }: { levels: number[] }) {
         <View key={i} style={[styles.bar, { height: 3 + Math.min(1, v * 8) * 15 }]} />
       ))}
     </View>
+  );
+}
+
+/**
+ * Wartezeile beim Mitschreiben mit Sekunden, damit man sieht, dass es weiterläuft. Das große Sprachmodell braucht
+ * auf älteren iPhones für einen Satz deutlich länger als auf neuen, beim ersten Mal kommt das Laden dazu.
+ */
+function Arriving({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, []);
+  const seconds = Math.max(0, Math.round((now - since) / 1000));
+  return (
+    <Notice
+      message={
+        seconds < 5
+          ? 'Ich schreibe noch mit …'
+          : t('Ich schreibe noch mit … {seconds} s. Auf diesem iPhone dauert das etwas.', { seconds })
+      }
+    />
   );
 }
 
