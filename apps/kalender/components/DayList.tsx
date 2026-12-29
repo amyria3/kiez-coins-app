@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { DayRow, DaySign, DayView } from '@kiezcoins/daten/data/dayRows';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
+import { clockOf } from '@kiezcoins/daten/data/suggestTimes';
 import { leaveAt, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
@@ -49,7 +50,7 @@ export function DayList({
   const items: React.ReactNode[] = [];
   rows.forEach((row, i) => {
     if (i === nowAt) items.push(<NowLine key="now" time={now} />);
-    if (section && i === section.at) items.push(<SectionHead key="section" label={section.kind === 'tomorrow' ? t('Morgen zu tun') : t('Ab {time}', { time: section.from ?? '' })} />);
+    if (section && i === section.at) items.push(<SectionHead key="section" label={SECTION[section.kind](section.from ?? '')} />);
     const way = travel ? travelOf(row, travel) : undefined;
     const line = i > 0 && i !== nowAt && i !== section?.at;
     // Die Zeile „Losfahren“ gehört zum Termin darunter: Die Linie steht über ihr, nicht zwischen beiden
@@ -59,6 +60,13 @@ export function DayList({
   if (nowAt !== null && nowAt >= rows.length) items.push(<NowLine key="now" time={now} />);
   return <View>{items}</View>;
 }
+
+const SECTION: Record<NonNullable<DayView['section']>['kind'], (from: string) => string> = {
+  tomorrow: () => t('Morgen zu tun'),
+  later: (time) => t('Ab {time}', { time }),
+  // Ohne Vorschlag (Blatt I): nichts frei, heute nicht oder ausgeschaltet
+  untimed: () => t('Ohne Uhrzeit'),
+};
 
 /** „Morgen zu tun“ oder „Ab 08:00“ (Blatt M): Überschrift über Offenem, das jetzt nicht eingeschoben wird */
 function SectionHead({ label }: { label: string }) {
@@ -150,7 +158,8 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, opened, afterWay,
   const ink = quiet ? color.text.secondary : color.text.primary;
   // Verbundene und gemerkte Termine lassen sich hier nur lesen
   const opens = row.source === 'reminder' || row.source === 'group' || row.source === 'event';
-  const press = opens ? () => onOpen(row) : openMenu;
+  // Ein Vorschlag öffnet die Wahl, nicht das Formular (Blatt I: „Vorschlag antippen · von selbst ändert sich nichts“)
+  const press = opens && !row.suggestion ? () => onOpen(row) : openMenu;
   // Haken, „Bin dabei“ und ••• sind eigene Knöpfe. Im Web wird jeder Pressable mit Rolle zu <button>, und ein Knopf
   // darf keinen Knopf enthalten (2026-12-29, Abgleich mit den Entwürfen). Deshalb liegt die Fläche, die den Eintrag
   // öffnet, als eigener Knopf hinter der Zeile; Zeit und Titel lassen Tippen zu ihr durch, die drei Knöpfe liegen darüber.
@@ -174,12 +183,16 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, opened, afterWay,
           <Text style={[styles.time, styles.until]}>bis</Text>
         ) : null}
         {row.time ? (
-          <Text noTranslate style={[styles.time, { color: quiet ? color.text.secondary : color.text.primary }]}>
+          <Text noTranslate style={[styles.time, { color: quiet || row.suggestion ? color.text.secondary : color.text.primary }]}>
             {row.time}
           </Text>
         ) : null}
       </View>
-      {onTick && tickable(row) ? (
+      {row.suggestion ? (
+        <View pointerEvents="none" style={styles.signCol}>
+          <SuggestSign />
+        </View>
+      ) : onTick && tickable(row) ? (
         <Pressable
           onPress={() => onTick(row)}
           hitSlop={12}
@@ -235,6 +248,9 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, opened, afterWay,
 
 /** Zweite Zeile: woher und wo, Ende, Art */
 function subOf(row: DayRow): string {
+  // Vorschlag (Blatt I): „Vorschlag · 15 Min. · frei bis 15:00“
+  if (row.suggestion) return [t('Vorschlag'), t('{count} Min.', { count: row.suggestion.length }), t('frei bis {time}', { time: clockOf(row.suggestion.freeUntil) })].join(' · ');
+  if (row.unplanned) return t('kein Vorschlag');
   const parts: string[] = [];
   if (row.cancelled) parts.push(t('Abgesagt'));
   if (row.group?.myAnswer === 'no') parts.push(t('Du kannst nicht'));
@@ -251,13 +267,23 @@ function subOf(row: DayRow): string {
   // In der Liste nur der erste Teil der Adresse („Philippuskirche“, Blatt F), geöffnet steht sie ganz
   if (row.place) parts.push(row.place.split(',')[0]);
   else if (row.group?.byName) parts.push(t('von {name}', { name: row.group.byName }));
-  if (row.endTime) parts.push(t('bis {time}', { time: row.endTime }));
+  // Eingeschoben vor dem Ende: „Habit · eingeschoben · bis 17:30“ (Blatt I)
   if (row.inserted) parts.push(t('eingeschoben'));
+  if (row.endTime) parts.push(t('bis {time}', { time: row.endTime }));
   if (row.fits) parts.push(row.fits === 'early' ? t('passt auch früh') : t('passt auch spät'));
   return parts.filter(Boolean).join(' · ');
 }
 
 const SIGN = 10;
+
+/** Zeichen „Vorschlag“ aus der Legende von Blatt F und I: Fragezeichen im Kreis, wie im Raster */
+function SuggestSign() {
+  return (
+    <View style={styles.suggest}>
+      <Icon name="questionmark" size={8} color={color.text.secondary} />
+    </View>
+  );
+}
 
 /** Zeichen der festen Spalte, auch in Stapel und Habits */
 export function Sign({ sign, quiet, important }: { sign: DaySign | 'aufgabeDone'; quiet: boolean; important?: boolean }) {
@@ -306,6 +332,7 @@ const styles = themed(() =>
     dot: { width: SIGN, height: SIGN, borderRadius: SIGN / 2 },
     square: { width: SIGN, height: SIGN, borderRadius: 2 },
     ring: { borderWidth: 1.5 },
+    suggest: { width: SIGN + 4, height: SIGN + 4, borderRadius: (SIGN + 4) / 2, borderWidth: 1, borderColor: color.text.secondary, alignItems: 'center', justifyContent: 'center' },
     dashed: { borderStyle: 'dashed' },
     now: { flexDirection: 'row', alignItems: 'center', height: 16, marginVertical: -8, zIndex: 1 },
     nowTime: { marginRight: space[8] },

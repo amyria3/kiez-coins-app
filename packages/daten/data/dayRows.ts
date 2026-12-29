@@ -6,6 +6,7 @@ import type { CalendarEvent } from './calendar';
 import { doneOn, entryKind, isUndatedEntry, occursOn, type GroupAnswer, type GroupEntry } from './groupEntryDates';
 import type { Daytime, Reminder } from './reminders';
 import type { SavedShowcaseEvent } from './savedEvents';
+import { busyOf, clockOf, minutesOf, SUGGEST_DEFAULT_MINUTES, suggestTimes, type Suggestion } from './suggestTimes';
 
 /**
  * Zeichen in der festen Spalte: Termin ●, Aufgabe ○, Habit als Quadrat (offen/geschafft), verbundener Kalender
@@ -54,6 +55,27 @@ export type DayRow = {
   important?: boolean;
   /** Wartet unter „Ab 08:00“ oder „Morgen zu tun“: blass, aber abhakbar */
   waiting?: boolean;
+  /** Vorgeschlagene Uhrzeit (Blatt I): Zeichen „Vorschlag“, Zeit blass, antippen öffnet die Wahl */
+  suggestion?: Suggestion;
+  /** Steht unter „Ohne Uhrzeit“: kein Vorschlag, weil nichts frei ist oder Du heute keinen willst */
+  unplanned?: boolean;
+};
+
+/**
+ * Passende Zeiten (Blatt I), heute zwischen Tagesbeginn und Feierabend. Ohne `plan` bleibt es beim Einschieben unter
+ * der Linie (Raster, ältere Aufrufe). `on`: Schalter „Passende Zeiten vorschlagen“; aus steht Offenes ohne Vorschlag
+ * unter „Ohne Uhrzeit“.
+ */
+export type DayPlan = {
+  on: boolean;
+  /** Haken je Erinnerung (`done_at`), die letzten 90 Tage */
+  history?: ReadonlyMap<string, string[]>;
+  /** Heute eingeschoben, je Zeilenschlüssel „HH:MM“ */
+  placed?: Readonly<Record<string, string>>;
+  /** Zeilenschlüssel ohne Vorschlag: heute nicht, oder für diesen Eintrag ausgeschaltet */
+  skip?: ReadonlySet<string>;
+  /** Fahrzeit vor einem Termin in Minuten: Sie ist belegt wie der Termin („Losfahren“, Blatt F) */
+  travel?: (row: DayRow) => number | undefined;
 };
 
 /** Tagesbeginn und Feierabend, „HH:MM“ (Blatt M) */
@@ -69,7 +91,7 @@ export type DayView = {
    * Ab dieser Zeile steht Offenes, das nicht eingeschoben wird: vor dem Tagesbeginn unter „Ab 08:00“, nach dem
    * Feierabend unter „Morgen zu tun“. Es lässt sich dort weiter abhaken.
    */
-  section?: { at: number; kind: 'later' | 'tomorrow'; from?: string };
+  section?: { at: number; kind: 'later' | 'tomorrow' | 'untimed'; from?: string };
 };
 
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -89,7 +111,8 @@ export function dayRows(
     group = [],
     me,
     times,
-  }: { list: Reminder[]; events: CalendarEvent[]; saved?: SavedShowcaseEvent[]; group?: GroupEntry[]; me?: string | null; times?: DayTimes },
+    plan,
+  }: { list: Reminder[]; events: CalendarEvent[]; saved?: SavedShowcaseEvent[]; group?: GroupEntry[]; me?: string | null; times?: DayTimes; plan?: DayPlan },
 ): DayView {
   const today = localDate(now);
   const nowTime = hhmm(now);
@@ -250,8 +273,58 @@ export function dayRows(
     const lead = [...head, ...late, ...after, ...due, ...stay];
     return { rows: [...lead, ...tomorrow], nowAt: at, section: tomorrow.length ? { at: lead.length, kind: 'tomorrow' } : undefined };
   }
+  if (plan) return planned(head, after, openUntimed, { now, nowTime, at, times: times ?? DAY_TIMES, plan });
   for (const r of openUntimed) r.inserted = true;
   return { rows: [...head, ...openUntimed, ...after], nowAt: at };
+}
+
+/**
+ * Heute mit passenden Zeiten (Blatt I): Eingeschobenes steht wie ein Eintrag zu seiner Uhrzeit, der Rest bekommt einen
+ * Vorschlag in einer freien Lücke. Was keinen bekommt, steht am Ende unter „Ohne Uhrzeit“.
+ */
+function planned(
+  head: DayRow[],
+  after: DayRow[],
+  open: DayRow[],
+  { now, nowTime, at, times, plan }: { now: Date; nowTime: string; at: number; times: DayTimes; plan: DayPlan },
+): DayView {
+  const timed = [...after];
+  const rest: DayRow[] = [];
+  for (const r of open) {
+    const placedAt = plan.placed?.[r.key];
+    if (placedAt) {
+      const end = minutesOf(placedAt) + (r.minutes ?? SUGGEST_DEFAULT_MINUTES);
+      Object.assign(r, { time: placedAt, endTime: end < 24 * 60 ? clockOf(end) : undefined, inserted: true });
+      // Schon begonnen: steht vor der Linie, bleibt aber offen
+      if (placedAt <= nowTime) head.push(r);
+      else timed.push(r);
+    } else rest.push(r);
+  }
+  const want = plan.on ? rest.filter((r) => !plan.skip?.has(r.key)) : [];
+  const suggestions = suggestTimes(
+    want.map((r) => ({ key: r.key, id: r.id, minutes: r.minutes, daytimes: r.daytimes })),
+    {
+      day: now,
+      from: Math.max(minutesOf(nowTime), minutesOf(times.start)),
+      end: minutesOf(times.end),
+      busy: busyOf([...head, ...timed].map((r) => ({ ...r, travel: plan.travel?.(r) }))),
+      history: plan.history,
+    },
+    now,
+  );
+  const none: DayRow[] = [];
+  for (const r of rest) {
+    const s = suggestions.get(r.key);
+    if (s) Object.assign(r, { time: clockOf(s.start), suggestion: s });
+    else if (plan.on) Object.assign(r, { unplanned: true });
+    (s ? timed : none).push(r);
+  }
+  timed.sort((a, b) => (a.time as string).localeCompare(b.time as string));
+  // Vor der Linie: Ganztägiges und Erledigtes oben, dann nach Uhrzeit, auch was schon begonnen hat
+  const top = head.slice(0, at).filter((r) => !r.time);
+  const before = head.filter((r) => r.time).sort((a, b) => (a.time as string).localeCompare(b.time as string));
+  const lead = [...top, ...before];
+  return { rows: [...lead, ...timed, ...none], nowAt: lead.length, section: none.length ? { at: lead.length + timed.length, kind: 'untimed' } : undefined };
 }
 
 /**

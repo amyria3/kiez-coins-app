@@ -70,6 +70,12 @@ export const ACTIONS = {
   undoSkip: { label: 'Aussetzen zurücknehmen', role: 'state' },
   undoPostpone: { label: 'Zurück auf heute', role: 'state' },
   later: { label: 'Später', role: 'state' },
+  // Vorschlag einer passenden Zeit (Blatt I): annehmen, selbst wählen, heute keinen, warum
+  insertAt: { label: 'Um {time} einschieben', role: 'state' },
+  otherTime: { label: 'Andere Zeit', role: 'state' },
+  notToday: { label: 'Heute nicht', role: 'state' },
+  uninsert: { label: 'Wieder ohne Uhrzeit', role: 'state' },
+  whyTime: { label: 'Warum diese Zeit?', role: 'navigate' },
   tomorrow: { label: 'Auf morgen', role: 'state' },
   giveUp: { label: 'Aufgeben', role: 'state' },
   abort: { label: 'Das hier abbrechen', role: 'state' },
@@ -232,6 +238,12 @@ export function groupEntryMenu(e: { canEdit: boolean; done: boolean }): ActionId
 export function savedEventMenu(): ActionId[] {
   return ['toShowcase', 'unsave'];
 }
+
+/**
+ * Vorschlag einer passenden Zeit (Blatt I, „Vorschlag antippen · von selbst ändert sich nichts“): einschieben, andere
+ * Zeit, heute nicht, warum. Erst Einschieben macht ihn zu einem gewöhnlichen Eintrag.
+ */
+export const SUGGESTION_MENU: ActionId[] = ['insertAt', 'otherTime', 'notToday', 'whyTime'];
 
 /** Termin im Schaufenster, fürs Team: Absagen, solange er weder abgesagt noch vorbei ist, dann Löschen */
 export function showcaseEventMenu(e: { cancelled: boolean; past: boolean }): ActionId[] {
