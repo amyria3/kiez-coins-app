@@ -1,4 +1,6 @@
 import Constants from 'expo-constants';
+import { ShownError } from '@kiezcoins/daten/lib/errors';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Sprechen im Browser (Maria Arkadieff, 2026-12-29: „Was mir hier auch fehlt, ist die Spracheingabe“, am Mac). Dasselbe
@@ -19,10 +21,11 @@ const MODEL_FILES: Record<string, number> = { 'encoder_model_q4f16.onnx': 369_97
 const MODEL_BYTES = Object.values(MODEL_FILES).reduce((a, b) => a + b, 0);
 /** Für Texte: „563 MB“ */
 export const MODEL_SIZE = `${Math.round(MODEL_BYTES / 1e6)} MB`;
-/** Wo erkannt wird, für den Satz beim Einschalten */
-export const WHERE = 'im Browser auf Deinem Gerät';
+/** Satz beim Einschalten (Wortlaut Maria Arkadieff, 2026-12-29), ganz als Schlüssel für t(), {size} = MODEL_SIZE */
+export const ASK_TEXT =
+  'Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Deine Eingaben werden im Browser auf Deinem Gerät verarbeitet und nicht weitergesendet.';
 /** Wo das Modell liegt, für den Schalter unter Dein Konto */
-export const STORED = 'in diesem Browser';
+export const ON_TEXT = 'Eingeschaltet, das Sprachmodell liegt in diesem Browser ({size}).';
 
 const KEY = 'kalender:sprechen';
 // Zwischenspeicher von transformers.js (Cache API)
@@ -76,7 +79,7 @@ export async function enableSpeech(progress: (share: number) => void): Promise<v
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<{ features: Set<string> } | null> } }).gpu;
   const adapter = await gpu?.requestAdapter().catch(() => null);
   if (!adapter?.features.has('shader-f16')) {
-    throw new Error('Dieser Browser kann das Sprachmodell nicht rechnen. Am Mac geht es in Safari ab Version 26 und in Chrome.');
+    throw new ShownError(t('Dieser Browser kann das Sprachmodell nicht rechnen. Am Mac geht es in Safari ab Version 26 und in Chrome.'));
   }
   const loaded: Record<string, number> = {};
   const load = call<void>({ type: 'load' }, (file, bytes) => {

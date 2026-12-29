@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream } from 'expo-audio';
+import { t } from '@kiezcoins/sprache/texts';
 
 /** Mikrofon für „Sprechen“: liefert rohe Stücke (Float32, mono) mit ihrer Abtastrate. Im Browser: microphone.web.ts. */
 export type Microphone = { start(): Promise<void>; stop(): void };
@@ -18,7 +19,7 @@ export function useMicrophone(onBuffer: (data: Float32Array, rate: number) => vo
     () => ({
       async start() {
         const permission = await requestRecordingPermissionsAsync();
-        if (!permission.granted) throw new MicrophoneDenied('Das Mikrofon ist für den Kalender nicht erlaubt. Erlaube es in den Einstellungen des Handys.');
+        if (!permission.granted) throw new MicrophoneDenied(t('Das Mikrofon ist für den Kalender nicht erlaubt. Erlaube es in den Einstellungen des Handys.'));
         await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
         await stream.start();
       },

@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 // Einstieg über „./index“: Das Paket nennt in `exports` nur Unterpfade, keinen Wurzeleintrag
 import { initWhisper, type WhisperContext } from 'whisper.rn/index';
+import { ShownError } from '@kiezcoins/daten/lib/errors';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Eigene Spracherkennung (Maria, 2026-12-29: Siri versteht zu schlecht, „unsere App [soll] eine eigene Technologie dafür
@@ -22,10 +24,11 @@ const MODEL_URL = `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${M
 const MODEL_BYTES = 574_041_195;
 /** Für Texte: „574 MB“ */
 export const MODEL_SIZE = `${Math.round(MODEL_BYTES / 1e6)} MB`;
-/** Wo erkannt wird, für den Satz beim Einschalten (Wortlaut Maria Arkadieff, 2026-12-29) */
-export const WHERE = 'in der App auf Deinem Telefon';
+/** Satz beim Einschalten (Wortlaut Maria Arkadieff, 2026-12-29), ganz als Schlüssel für t(), {size} = MODEL_SIZE */
+export const ASK_TEXT =
+  'Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Deine Eingaben werden in der App auf Deinem Telefon verarbeitet und nicht weitergesendet.';
 /** Wo das Modell liegt, für den Schalter unter Dein Konto */
-export const STORED = 'auf diesem Handy';
+export const ON_TEXT = 'Eingeschaltet, das Sprachmodell liegt auf diesem Handy ({size}).';
 
 const KEY = 'kalender:sprechen';
 const folder = () => `${FileSystem.documentDirectory}sprache`;
@@ -53,7 +56,7 @@ export async function enableSpeech(progress: (share: number) => void): Promise<v
       const done = await download.downloadAsync();
       if (!done) throw new Cancelled();
       const got = await FileSystem.getInfoAsync(part);
-      if (!got.exists || got.size !== MODEL_BYTES) throw new Error('Das Sprachmodell kam nicht vollständig an. Versuch es noch einmal, am besten im WLAN.');
+      if (!got.exists || got.size !== MODEL_BYTES) throw new ShownError(t('Das Sprachmodell kam nicht vollständig an. Versuch es noch einmal, am besten im WLAN.'));
       await FileSystem.moveAsync({ from: part, to: target });
     } finally {
       download = null;

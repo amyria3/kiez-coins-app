@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
 import Constants from 'expo-constants';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Mikrofon im Browser für „Sprechen“ (Maria Arkadieff, 2026-12-29): getUserMedia und ein AudioWorklet
@@ -20,7 +21,7 @@ export function useMicrophone(onBuffer: (data: Float32Array, rate: number) => vo
         try {
           media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
         } catch {
-          throw new MicrophoneDenied('Das Mikrofon ist für den Kalender nicht erlaubt. Erlaube es in den Einstellungen des Browsers für diese Seite.');
+          throw new MicrophoneDenied(t('Das Mikrofon ist für den Kalender nicht erlaubt. Erlaube es in den Einstellungen des Browsers für diese Seite.'));
         }
         const context = new AudioContext();
         const base = (Constants.expoConfig?.experiments?.baseUrl ?? '').replace(/\/$/, '');

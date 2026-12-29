@@ -5,12 +5,13 @@ import Svg, { Circle, SvgXml } from 'react-native-svg';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice, SaidBubble, SystemAvatar } from '@kiezcoins/ui/components/Content';
 import { phXml } from '@kiezcoins/ui/components/icons/phosphor';
 import { GearsLoader, SMALL_GEARS } from '@kiezcoins/ui/components/GearsLoader';
+import { t } from '@kiezcoins/sprache/texts';
 import { Text } from '@kiezcoins/ui/components/T';
 import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, groundStyle, radius, space, stroke, text, themed } from '@kiezcoins/ui/theme/tokens';
 
-import { MODEL_SIZE, WHERE } from '../lib/speech';
+import { ASK_TEXT, MODEL_SIZE } from '../lib/speech';
 
 /**
  * Was das Fenster gerade zeigt. Die Reihenfolge ist der Weg eines Satzes (Maria Arkadieff, 2026-12-29: „wenn Sachen
@@ -95,12 +96,12 @@ export function SpeechPanel({
   if (view.step === 'ask') {
     // Wortlaut von Maria Arkadieff (2026-12-29); im Browser „im Browser auf Deinem Gerät“ und die Größe der Web-Fassung. Kommt später Claude zum Deuten dazu, stimmt „nicht weitergesendet“
     // nicht mehr: dann diesen Text mit der Einwilligung neu fassen.
-    rows.push(<Notice key="frage" message={`Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell runterladen (${MODEL_SIZE}, am besten im WLAN). Deine Eingaben werden ${WHERE} verarbeitet und nicht weitergesendet.`} />);
+    rows.push(<Notice key="frage" message={t(ASK_TEXT, { size: MODEL_SIZE })} />);
     rows.push(<Reply key="an" label="Sprache einschalten" onPress={onEnable} first />);
     rows.push(<Reply key="nicht" label="Nicht jetzt" onPress={onClose} />);
   } else if (view.step === 'download') {
     rows.push(
-      <Notice key="laden" message={`Das Sprachmodell lädt … ${Math.round(view.share * 100)} %`}>
+      <Notice key="laden" message={t('Das Sprachmodell lädt … {percent} %', { percent: Math.round(view.share * 100) })}>
         <View style={styles.track}>
           <View style={[styles.fill, { width: `${Math.round(view.share * 100)}%` }]} />
         </View>

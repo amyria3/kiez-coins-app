@@ -14,7 +14,9 @@ import {
   undoReminderDone,
   type Reminder,
 } from '@kiezcoins/daten/data/reminders';
-import { dayWord, inTurn, localInterpreter, type Candidate, type Intent, type Interpreter } from '../lib/speechIntent';
+import { t } from '@kiezcoins/sprache/texts';
+import { whenText } from '@kiezcoins/daten/data/reminderText';
+import { EXAMPLE, inTurn, localInterpreter, type Candidate, type Intent, type Interpreter } from '../lib/speechIntent';
 import { onDeviceInterpreter } from '../modules/on-device-model';
 import { Cancelled, cancelEnable, enableSpeech, level, newConversation, recognize, speechOn, speechSupported, to16kHz, warmUp } from '../lib/speech';
 import { MicrophoneDenied, useMicrophone } from '../lib/microphone';
@@ -123,28 +125,27 @@ export function SpeechDock({
   /** Führt aus, was der Satz meint; Absagen erst nach dem Ja */
   const act = async (said: string, intent: Intent) => {
     undo.current = null;
-    if (intent.kind === 'unclear') return setView({ step: 'unclear', said, why: intent.why });
+    if (intent.kind === 'unclear') return setView({ step: 'unclear', said, why: intent.example ? `${t(intent.why, intent.vars)} ${t(EXAMPLE)}` : t(intent.why, intent.vars) });
     if (intent.kind === 'cancel') {
       pending.current = { said, intent };
-      return setView({ step: 'confirm', said, question: `„${intent.title}“ absagen? Es steht dann durchgestrichen im Kalender.`, yes: 'Ja, absagen' });
+      return setView({ step: 'confirm', said, question: t('„{title}“ absagen? Es steht dann durchgestrichen im Kalender.', { title: intent.title }), yes: 'Ja, absagen' });
     }
-    const now = new Date();
     let ok = false;
     let result = '';
     if (intent.kind === 'move') {
       const before = known.current.find((r) => r.id === intent.id);
       ok = await moveReminder(intent.id, intent.onDate, intent.atTime, intent.untilTime);
       undo.current = () => restoreReminderWhen(intent.id, before?.onDate ?? null, before?.atTime ?? null, before?.untilTime ?? null);
-      result = `„${intent.title}“ ist jetzt ${dayWord(intent.onDate, now)} um ${intent.atTime}${intent.untilTime ? `, bis ${intent.untilTime}` : ''}.`;
+      result = t('„{title}“ ist verschoben. Neu: {when}.', { title: intent.title, when: whenText({ onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined }) });
     } else if (intent.kind === 'create') {
       const id = await createReminder({ want: intent.title, onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined, required: true });
       ok = !!id;
       if (id) undo.current = () => eraseReminder(id);
-      result = `„${intent.title}“ steht jetzt ${dayWord(intent.onDate, now)}${intent.atTime ? ` um ${intent.atTime}` : ''} im Kalender.`;
+      result = t('„{title}“ steht im Kalender: {when}.', { title: intent.title, when: whenText({ onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined }) });
     } else if (intent.kind === 'done') {
       ok = !!(await markReminderDone(intent.id));
       undo.current = () => undoReminderDone(intent.id);
-      result = `„${intent.title}“ ist für heute abgehakt.`;
+      result = t('„{title}“ ist für heute abgehakt.', { title: intent.title });
     }
     if (!ok) {
       undo.current = null;
@@ -163,7 +164,7 @@ export function SpeechDock({
     if (!ok) return setView({ step: 'unclear', said: wait.said, why: 'Das hat nicht geklappt, der Termin steht noch im Kalender.' });
     undo.current = () => restoreReminder(wait.intent.id);
     onChanged();
-    setView({ step: 'done', said: wait.said, result: `„${wait.intent.title}“ ist abgesagt.` });
+    setView({ step: 'done', said: wait.said, result: t('„{title}“ ist abgesagt.', { title: wait.intent.title }) });
   };
 
   const takeBack = async () => {
