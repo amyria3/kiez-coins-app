@@ -45,7 +45,8 @@ describe('Tagesansicht (Blatt F, 2026-12-28)', () => {
   it('Zeichen, Frist, Ende, eingeschoben, Gruppe', () => {
     const by = (t: string) => view.rows.find((r) => r.title === t)!;
     assert.equal(by('Yoga').sign, 'habitDone');
-    assert.equal(by('Zahnarzt').sign, 'aufgabe');
+    // Blatt F und G: Zahnarzt von 12:30 bis 13:30 ist ein Termin ●
+    assert.equal(by('Zahnarzt').sign, 'termin');
     assert.equal(by('Zahnarzt').endTime, '13:30');
     assert.equal(by('Chorprobe').sign, 'linked');
     assert.equal(by('Steuer abgeben').until, true);

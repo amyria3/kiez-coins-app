@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { leaveAt, travelKey, travelOf, type Travel } from '../packages/daten/data/travel';
+import { airKm, estimateMinutes, leaveAt, travelKey, travelOf, type Travel } from '../packages/daten/data/travel';
 import type { DayRow } from '../packages/daten/data/dayRows';
 
 const row = (r: Partial<DayRow>): DayRow => ({ key: 'r:1', source: 'reminder', id: '1', title: 'Zahnarzt', sign: 'termin', past: false, time: '12:30', ...r });
@@ -20,5 +20,20 @@ describe('Fahrzeit (Blatt F)', () => {
     assert.equal(travelOf(row({ until: true }), all), undefined);
     assert.equal(travelOf(row({ past: true }), all), undefined);
     assert.equal(travelOf(row({ source: 'saved' }), all), undefined);
+  });
+});
+
+describe('Fahrzeit schätzen', () => {
+  // Leipzig: Lindenau (Philippuskirche) und Connewitz, etwa 4,5 km Luftlinie
+  const lindenau = { latitude: 51.335, longitude: 12.333 };
+  const connewitz = { latitude: 51.305, longitude: 12.381 };
+  it('Luftlinie in km', () => {
+    const km = airKm(lindenau, connewitz);
+    assert.ok(km > 4.4 && km < 4.8, String(km));
+  });
+  it('Fahrrad schneller als Öffentliche, auf 5 Minuten gerundet', () => {
+    assert.equal(estimateMinutes(lindenau, connewitz, 'bike'), 25);
+    assert.equal(estimateMinutes(lindenau, connewitz, 'transit'), 30);
+    assert.equal(estimateMinutes(lindenau, lindenau, 'bike'), 5);
   });
 });

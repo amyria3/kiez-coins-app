@@ -17,6 +17,7 @@ import { appLook, keepOwnLook, paintLookPage, useLook } from '@kiezcoins/ui/them
 import { SpaceScreen } from '@kiezcoins/ui/theme/signal';
 import { color, grain, grainSize, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
+import { katerSaying } from '@kiezcoins/sprache/kater';
 import { StartFilm } from '@kiezcoins/ui/components/StartFilm';
 import { loadStartFilmDue } from '@kiezcoins/ui/lib/startFilm';
 import { useSession } from '@kiezcoins/daten/lib/session';
@@ -32,7 +33,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
  * „Dein Tag“ unter „Dein Konto“. Ohne diese Angabe galt der Aufbau von KiezCoins mit `/feed` als Start (Daria,
  * 2026-12-29: „Unmatched Route“ unter /kalender/feed).
  */
-const PAGES: PageTree = { home: '/', parents: { '/look': '/konto', '/dein-tag': '/konto', '/deine-kalender': '/konto' } };
+const PAGES: PageTree = { home: '/', parents: { '/look': '/konto', '/dein-tag': '/konto', '/deine-kalender': '/konto', '/termin': '/' } };
 // Eigene Look-Wahl, unabhängig von KiezCoins: Kiez hell wie die Entwürfe (Blatt F), bis man im Kalender selbst wählt.
 // Sonst übernahm der Kalender im Browser die Wahl aus KiezCoins, etwa Mono (Maria, 2026-12-29: „im Kalender sehe ich
 // bisher nicht den Kiezlook“). `smooth`: Kiez ohne Handzeichnung wie in den Entwürfen (Blätter F, G, H, M); KiezCoins
@@ -134,7 +135,7 @@ function Pages({ filmDue }: { filmDue: boolean }) {
         // Jede Seite fängt ihren eigenen Absturz ab, wie in KiezCoins
         unstable_screenErrorBoundary={PageError}
       />
-      {film === 'off' ? null : <StartFilm film={KALENDER_FILM} again={film === 'again'} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
+      {film === 'off' ? null : <StartFilm film={KALENDER_FILM} again={film === 'again'} saying={() => katerSaying('wiederkommen')?.text ?? null} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
     </PageTreeProvider>
   );
 }

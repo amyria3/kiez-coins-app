@@ -42,7 +42,7 @@ type SubScreenProps = {
   motif?: PageMotif;
   /** Überschrift direkt umbenennen: Stift nach dem Titel, Tippen macht die Überschrift zum Eingabefeld */
   rename?: PageRename;
-  /** Name des Wegs zurück neben dem Pfeil, z. B. „Zurück zu den anderen Gruppen“ */
+  /** Name des Wegs zurück neben dem Pfeil, z. B. „Zurück zu den anderen Gruppen“; leer: nur der Pfeil, wenn das Ziel keinen Namen hat */
   backLabel?: string;
   /** Suche in der Seite: Lupe im Kopf, das Feld fährt unter dem Seitentitel aus (z. B. „Dein Konto“) */
   search?: PageSearch;
@@ -242,7 +242,7 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
     <SectionIndexProvider>
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={columnStyle}>
-        {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} trailing={trailing} backLabel={backLabel ? t(backLabel) : undefined} tool={search ? <PageSearchBar search={search} onWideChange={setSearchWide} /> : undefined} toolWide={!!search && searchWide} />}
+        {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} trailing={trailing} backLabel={backLabel ? t(backLabel) : backLabel} tool={search ? <PageSearchBar search={search} onWideChange={setSearchWide} /> : undefined} toolWide={!!search && searchWide} />}
       </View>
       <View style={[styles.barLine, scrolled && styles.barLineOn, columnStyle]} />
       <KeyboardArea style={styles.flex}>

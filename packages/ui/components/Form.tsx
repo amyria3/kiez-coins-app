@@ -600,7 +600,16 @@ export function ChoiceRow({
 }
 
 /** Der Schalter allein, ohne Zeile; die Bezeichnung dient dem Screenreader. */
-export function Toggle({ label, value, onValueChange }: { label: string; value: boolean; onValueChange: (value: boolean) => void }) {
+export function Toggle({ label, value, onValueChange, small }: { label: string; value: boolean; onValueChange: (value: boolean) => void; small?: boolean }) {
+  // Klein (Seitenleiste des Kalenders am Desktop, Blatt F): derselbe Schalter, auf 70 % verkleinert
+  if (small)
+    return (
+      <View style={{ width: Math.round(SWITCH_W * 0.7), height: Math.round(SWITCH_H * 0.7), alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ transform: [{ scale: 0.7 }] }}>
+          <Toggle label={label} value={value} onValueChange={onValueChange} />
+        </View>
+      </View>
+    );
   return glassControls ? (
     <GlassSwitch label={label} value={value} onValueChange={onValueChange} />
   ) : (
@@ -648,7 +657,7 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
       </Svg>
       {/* Klartext: Spur mit gezeichneter Linie in Tinte, aus wäre sie weiß auf Weiß unsichtbar (Daria, 2026-11-29:
           „Switches nicht sichtbar“). Liegt über der Füllung, damit sie auch an bleibt. */}
-      {shapes.inkOutline ? (
+      {shapes.switchOutline ? (
         <Svg width={HAND_W} height={HAND_H} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Path d={HAND_TRACK_LINE} transform={`translate(${stroke.primary / 2} ${stroke.primary / 2})`} fill="none" stroke={color.text.primary} strokeWidth={stroke.primary} />
         </Svg>
@@ -669,7 +678,7 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
           {/* Dunkler Knopf in der Farbe des Hintergrunds (Daria, 2026-11-13) */}
           <Path d={HAND_KNOB} fill={color.bg.screen} />
           {/* Klartext: Knopf mit Linie, damit er auch auf der weißen Spur steht */}
-          {shapes.inkOutline ? (
+          {shapes.switchOutline ? (
             <Path d={HAND_KNOB_LINE} transform={`translate(${stroke.primary / 2} ${stroke.primary / 2})`} fill="none" stroke={color.text.primary} strokeWidth={stroke.primary} />
           ) : null}
         </Svg>

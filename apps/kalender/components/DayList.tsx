@@ -9,7 +9,8 @@ import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMe
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Text } from '@kiezcoins/ui/components/T';
-import { color, palette, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, palette, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { Faces } from './CalendarSources';
 
 /**
  * Tag als gewöhnliche Liste nach Uhrzeit (Blatt F, Maria 2026-12-28): Zeitspalte, feste Zeichenspalte, Titel bündig.
@@ -27,6 +28,7 @@ export function DayList({
   menuOf,
   desktop,
   travel,
+  openedId,
 }: {
   rows: DayRow[];
   nowAt: number | null;
@@ -41,6 +43,8 @@ export function DayList({
   desktop?: boolean;
   /** Fahrzeiten je Eintrag (`travelTimes.ts`): „Losfahren“ über dem Termin (Blatt F) */
   travel?: ReadonlyMap<string, Travel>;
+  /** Eintrag, der am Desktop rechts offen ist */
+  openedId?: string;
 }) {
   const items: React.ReactNode[] = [];
   rows.forEach((row, i) => {
@@ -49,8 +53,8 @@ export function DayList({
     const way = travel ? travelOf(row, travel) : undefined;
     const line = i > 0 && i !== nowAt && i !== section?.at;
     // Die Zeile „Losfahren“ gehört zum Termin darunter: Die Linie steht über ihr, nicht zwischen beiden
-    if (way && row.time) items.push(<TravelLine key={`way:${row.key}`} time={row.time} travel={way} line={line} />);
-    items.push(<Row key={row.key} row={row} line={line && !way} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} />);
+    if (way && row.time) items.push(<TravelLine key={`way:${row.key}`} time={row.time} travel={way} line={line} opened={!!openedId && row.id === openedId} />);
+    items.push(<Row key={row.key} row={row} line={line && !way} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} afterWay={!!way} />);
   });
   if (nowAt !== null && nowAt >= rows.length) items.push(<NowLine key="now" time={now} />);
   return <View>{items}</View>;
@@ -72,13 +76,17 @@ export const travelText = (w: Travel) => `${w.estimated ? t('ca. {count} Min.', 
 const MODE: Record<Travel['mode'], string> = { transit: 'mit Öffentlichen', bike: 'mit dem Rad', car: 'mit dem Auto', walk: 'zu Fuß' };
 
 /** „12:12 Losfahren · 18 Min. mit Öffentlichen“ (Blatt F): leise Zeile direkt über dem Termin */
-function TravelLine({ time, travel, line }: { time: string; travel: Travel; line: boolean }) {
+function TravelLine({ time, travel, line, opened }: { time: string; travel: Travel; line: boolean; opened?: boolean }) {
   return (
-    <View style={[styles.way, line && styles.rowLine]}>
+    <View style={[styles.way, line && styles.rowLine, opened && styles.opened, opened && styles.wayOpened]}>
       <View style={styles.timeCol}>
         <Text noTranslate style={[styles.time, styles.wayText]}>
           {leaveAt(time, travel.minutes)}
         </Text>
+      </View>
+      {/* Zeichen „Geschätzter Weg“ aus der Legende von Blatt F, wie im Raster */}
+      <View style={styles.signCol}>
+        <View style={styles.wayHook} />
       </View>
       <Text noTranslate style={[styles.wayLabel, styles.wayText]}>
         {t('Losfahren')} · {travelText(travel)}
@@ -110,6 +118,10 @@ type RowProps = {
   onTick?: (row: DayRow) => void;
   menu: ActionItem[];
   desktop: boolean;
+  /** Am Desktop rechts geöffnet: Zeile hell hinterlegt wie in Blatt G */
+  opened?: boolean;
+  /** Steht unter „Losfahren“: beide teilen die helle Fläche ohne Überlappung */
+  afterWay?: boolean;
 };
 
 /**
@@ -128,7 +140,7 @@ function Row(props: RowProps) {
   );
 }
 
-function RowBody({ row, line, onOpen, onJoin, onTick, desktop, openMenu }: RowProps & { openMenu?: () => void }) {
+function RowBody({ row, line, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu }: RowProps & { openMenu?: () => void }) {
   const [hover, setHover] = useState(false);
   // Über ••• verlässt die Maus die Fläche dahinter; ••• bleibt trotzdem sichtbar
   const [hoverMore, setHoverMore] = useState(false);
@@ -137,13 +149,13 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, openMenu }: RowPr
   const quiet = row.past || !!row.waiting;
   const ink = quiet ? color.text.secondary : color.text.primary;
   // Verbundene und gemerkte Termine lassen sich hier nur lesen
-  const opens = row.source === 'reminder' || row.source === 'group';
+  const opens = row.source === 'reminder' || row.source === 'group' || row.source === 'event';
   const press = opens ? () => onOpen(row) : openMenu;
   // Haken, „Bin dabei“ und ••• sind eigene Knöpfe. Im Web wird jeder Pressable mit Rolle zu <button>, und ein Knopf
   // darf keinen Knopf enthalten (2026-12-29, Abgleich mit den Entwürfen). Deshalb liegt die Fläche, die den Eintrag
   // öffnet, als eigener Knopf hinter der Zeile; Zeit und Titel lassen Tippen zu ihr durch, die drei Knöpfe liegen darüber.
   return (
-    <View style={[styles.row, line && styles.rowLine, down && styles.pressed]}>
+    <View style={[styles.row, line && styles.rowLine, opened && styles.opened, opened && afterWay && styles.rowAfterWay, down && styles.pressed]}>
       <Pressable
         onPress={press}
         onLongPress={openMenu}
@@ -176,11 +188,11 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, openMenu }: RowPr
           accessibilityLabel={t(row.done ? '{name}: erledigt, tippen nimmt es zurück' : '{name}: erledigt', { name: row.title })}
           style={styles.signCol}
         >
-          <Sign sign={row.done && row.sign === 'aufgabe' ? 'aufgabeDone' : row.sign} quiet={quiet && !row.done} />
+          <Sign sign={row.done && row.sign === 'aufgabe' ? 'aufgabeDone' : row.sign} quiet={quiet && !row.done} important={row.important} />
         </Pressable>
       ) : (
         <View pointerEvents="none" style={styles.signCol}>
-          <Sign sign={row.sign} quiet={quiet} />
+          <Sign sign={row.sign} quiet={quiet} important={row.important} />
         </View>
       )}
       <View pointerEvents="none" style={styles.body}>
@@ -193,6 +205,12 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, openMenu }: RowPr
           </Text>
         ) : null}
       </View>
+      {/* Ist dabei (Blatt F): Dein Profilkreis wie in Deine Kalender */}
+      {row.group?.me && !quiet ? (
+        <View style={styles.trail}>
+          <Faces people={[{ userId: 'me', handle: row.group.me }]} small />
+        </View>
+      ) : null}
       {row.group?.myAnswer === 'open' && !quiet ? (
         <View style={styles.trail}>
           <Pill label="Bin dabei" small onPress={() => onJoin(row)} />
@@ -226,11 +244,12 @@ function subOf(row: DayRow): string {
   const settled = !row.inserted && !row.time && !row.past;
   if (settled && row.habit && row.sign === 'habit')
     parts.push(row.habit.left !== undefined ? t('diese Woche noch {n}-mal', { n: row.habit.left }) : row.habit.daily ? t('jeden Tag') : '');
-  if (settled && !row.habit && row.source === 'reminder' && !row.place) parts.push(row.deadline ? t('Aufgabe mit Frist') : t('Aufgabe'));
+  if ((settled || row.deadline) && !row.habit && row.source === 'reminder' && !row.place) parts.push(row.deadline ? t('Aufgabe mit Frist') : t('Aufgabe'));
   if (row.group) parts.push(row.group.name);
   if (row.calendar) parts.push(row.calendar);
   if (row.allDay) parts.push(t('ganztägig'));
-  if (row.place) parts.push(row.place);
+  // In der Liste nur der erste Teil der Adresse („Philippuskirche“, Blatt F), geöffnet steht sie ganz
+  if (row.place) parts.push(row.place.split(',')[0]);
   else if (row.group?.byName) parts.push(t('von {name}', { name: row.group.byName }));
   if (row.endTime) parts.push(t('bis {time}', { time: row.endTime }));
   if (row.inserted) parts.push(t('eingeschoben'));
@@ -241,8 +260,10 @@ function subOf(row: DayRow): string {
 const SIGN = 10;
 
 /** Zeichen der festen Spalte, auch in Stapel und Habits */
-export function Sign({ sign, quiet }: { sign: DaySign | 'aufgabeDone'; quiet: boolean }) {
+export function Sign({ sign, quiet, important }: { sign: DaySign | 'aufgabeDone'; quiet: boolean; important?: boolean }) {
   const ink = quiet ? color.text.secondary : color.text.primary;
+  // Sehr wichtige Frist: roter Punkt statt ○, wie im Raster (Blatt F)
+  if (important && !quiet && sign === 'aufgabe') return <View style={[styles.dot, { backgroundColor: palette.red }]} />;
   if (sign === 'termin') return <View style={[styles.dot, { backgroundColor: ink }]} />;
   if (sign === 'aufgabe') return <View style={[styles.dot, styles.ring, { borderColor: ink }]} />;
   // Gemerkt: in der Farbe der Schaufenster-Karten, mit Rand, damit es auf hellem Grund steht
@@ -258,12 +279,18 @@ const styles = themed(() =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
     way: { flexDirection: 'row', alignItems: 'baseline', paddingTop: space[12], marginBottom: -space[4] },
-    wayLabel: { ...text.caption, flex: 1, marginLeft: 18 + space[12] },
+    wayLabel: { ...text.caption, flex: 1, marginLeft: space[12] },
+    wayHook: { width: 12, height: 8, marginTop: 2, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.secondary },
     wayText: { color: color.text.secondary },
     section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
     sectionLabel: { ...text.body, color: color.text.primary },
     rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline },
     pressed: { opacity: 0.6 },
+    // „Losfahren“ gehört zum Termin: Ist er geöffnet, liegt die Zeile mit in der hellen Fläche, ohne sich zu überlappen
+    wayOpened: { marginBottom: 0 },
+    rowAfterWay: { paddingTop: space[8] },
+    // Hell hinterlegt wie im Entwurf (Papier mit 60 % auf dem Grund), etwas breiter als die Zeile
+    opened: { backgroundColor: withAlpha(color.paper, 0.6), marginHorizontal: -space[8], paddingHorizontal: space[8] },
     timeCol: { width: 64, paddingTop: 2 },
     time: { ...text.meta, color: color.text.primary },
     until: { color: color.text.secondary },

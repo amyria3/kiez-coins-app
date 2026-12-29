@@ -18,7 +18,7 @@ export default function LookScreen() {
   if (loading) return null;
   if (!session) return <Redirect href="/willkommen" />;
   return (
-    <SubScreen title="Look" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Dein Konto" column={DESKTOP_MENU_WIDTH}>
+    <SubScreen title="Look" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Deinem Konto" column={DESKTOP_MENU_WIDTH}>
       <LookChoice />
     </SubScreen>
   );

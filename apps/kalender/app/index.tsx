@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import type { BusySlot } from '@kiezcoins/daten/data/groupEntryDates';
 import { hideEvent, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { loadTravelTimes } from '@kiezcoins/daten/data/travelTimes';
-import type { Travel } from '@kiezcoins/daten/data/travel';
+import { travelKey, type Travel } from '@kiezcoins/daten/data/travel';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
 import { onlyShown } from '@kiezcoins/daten/data/calendarSources';
 import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
@@ -41,8 +41,9 @@ import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
 import { EntryAside, type OpenEntry } from '../components/EntryAside';
+import { StackAside } from '../components/StackAside';
 import { HabitList, HabitStats, MonthStats } from '../components/HabitViews';
-import { StackList } from '../components/StackList';
+import { StackList, type TaskDrag } from '../components/StackList';
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
@@ -74,6 +75,7 @@ function Onboarded({ me }: { me: string }) {
 }
 
 function Day({ me }: { me: string }) {
+  const { session } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const hidden = useHiddenEvents();
@@ -116,6 +118,8 @@ function Day({ me }: { me: string }) {
     </>
   );
   const switcher = useViewSwitch();
+  // Blatt F: Nur im Tag blendet die Switch aus, in 3 Tagen, Woche, Stapel, Habits und Stats steht sie ganz über dem Kopf
+  const barOpen = switcher.open || view !== '1';
   const { desktop } = useDesktop();
   const span = view === '7' ? 7 : view === '3' ? 3 : 1;
   const themed = view === 'stapel' || view === 'habits' || view === 'stats';
@@ -163,8 +167,15 @@ function Day({ me }: { me: string }) {
 
   // Am Desktop öffnet ein Eintrag rechts neben dem Kalender (Blatt G), am Handy als eigene Seite
   const [opened, setOpened] = useState<OpenEntry | null>(null);
-  const open = (row: DayRow) =>
-    desktop ? setOpened({ id: row.id, group: row.source === 'group' }) : router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
+  const open = (row: DayRow) => {
+    // Termin aus Google (Blatt G): am Handy eigene Seite, am Desktop rechts
+    if (row.source === 'event') {
+      const event = data?.events.find((x) => x.id === row.id);
+      if (!event) return;
+      return desktop ? setOpened({ id: row.id, group: false, event, travel: data?.travel.get(travelKey('calendar', row.id)) }) : router.push(`/termin?id=${encodeURIComponent(row.id)}`);
+    }
+    return desktop ? setOpened({ id: row.id, group: row.source === 'group' }) : router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
+  };
   const openReminder = (r: Reminder) => (desktop ? setOpened({ id: r.id, group: false }) : router.push(`/neu?id=${r.id}`));
   // Habit geöffnet (Blatt H): Stats öffnet die Seite des Habits, „Bearbeiten“ dort das Formular
   const openHabit = (r: Reminder) => router.push(`/habit?id=${r.id}`);
@@ -193,6 +204,29 @@ function Day({ me }: { me: string }) {
     const length = row.time && row.endTime ? minutesOf(row.endTime) - minutesOf(row.time) : null;
     const until = length && length > 0 ? hhmm(Math.min(24 * 60 - 1, to.minute + length)) : null;
     void moveReminder(row.id, to.day, hhmm(to.minute), until).then(saved('Der Eintrag ist nicht verschoben.'));
+  };
+  // Stapel neben 3 Tagen und Woche (Desktop): Aufgabe ins Raster ziehen plant sie ein. Eingeplant bleibt sie eine
+  // Aufgabe auf ihrem Stapel, mit „von … bis“ (Zeichen ○) so lang wie ihre geschätzte Dauer, sonst eine Stunde.
+  const [stackShown, setStackShown] = useState(true);
+  const dropAtRef = useRef<((x: number, y: number) => MoveTarget | null) | null>(null);
+  const [dragging, setDragging] = useState<{ title: string; length: number; x: number; y: number; at: MoveTarget | null } | null>(null);
+  const lengthOf = (r: Reminder) => r.durationMax ?? r.durationMin ?? 60;
+  const plan = (r: Reminder, to: MoveTarget) => {
+    const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const end = Math.min(24 * 60 - 1, to.minute + lengthOf(r));
+    void moveReminder(r.id, to.day, hhmm(to.minute), hhmm(end)).then(saved('Die Aufgabe ist nicht eingeplant.'));
+  };
+  const landing = useRef<MoveTarget | null>(null);
+  const dragTask: TaskDrag = (r, p, phase) => {
+    // Beim Loslassen zählt die Stelle, die der Kasten zuletzt angezeigt hat
+    if (phase === 'move') {
+      landing.current = dropAtRef.current?.(p.x, p.y) ?? null;
+      return setDragging({ title: r.want, length: lengthOf(r), x: p.x, y: p.y, at: landing.current });
+    }
+    setDragging(null);
+    const at = landing.current;
+    landing.current = null;
+    if (phase === 'end' && at) plan(r, at);
   };
   const menuOf = (row: DayRow): ActionItem[] => {
     const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
@@ -246,6 +280,8 @@ function Day({ me }: { me: string }) {
     return resolveActions(reminderMenu(r, now), {
       edit: () => openReminder(r),
       copy: () => router.push(`/neu?von=${r.id}`),
+      // Am Handy das Formular mit Tag und Uhrzeit; am Desktop zieht man die Aufgabe ins Raster oder öffnet sie rechts
+      schedule: () => (desktop ? openReminder(r) : router.push(`/neu?id=${r.id}&einplanen=1`)),
       putOnStack: changeStack(r),
       changeStack: changeStack(r),
       undo: r.doneToday ? () => tick(r) : undefined,
@@ -322,11 +358,16 @@ function Day({ me }: { me: string }) {
                 </>
               )}
               <View style={styles.deskBarGap} />
+              {span > 1 && !themed && !stackShown && !opened ? (
+                <Text style={styles.today} accessibilityRole="button" onPress={() => setStackShown(true)}>
+                  Stapel daneben
+                </Text>
+              ) : null}
               <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
               {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
               <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
             </View>
-          ) : switcher.open ? (
+          ) : barOpen ? (
             <View style={styles.switch}>
               <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
             </View>
@@ -378,8 +419,8 @@ function Day({ me }: { me: string }) {
               ) : null}
               {desktop ? null : (
                 <>
-                  {switcher.open ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
-                  {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
+                  {barOpen ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
+                  {/* Profilkreis heißt in beiden Apps „Dein Konto“, oben rechts in jeder Ansicht */}
                   <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
                 </>
               )}
@@ -413,10 +454,10 @@ function Day({ me }: { me: string }) {
                     ) : (
                       'An diesem Tag steht nichts im Kalender.'
                     )}</Text> : null}
-                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} /> : null}
+                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} openedId={desktop ? opened?.id : undefined} /> : null}
               </View>
             ) : grid ? (
-              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} />
+              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
             ) : null}
           </View>
         </ScrollView>
@@ -440,6 +481,7 @@ function Day({ me }: { me: string }) {
       </View>
       {desktop && opened ? (
         <EntryAside
+          myEmail={session?.user.email}
           entry={opened}
           onClose={() => setOpened(null)}
           onSaved={() => {
@@ -447,6 +489,18 @@ function Day({ me }: { me: string }) {
             load();
           }}
         />
+      ) : desktop && span > 1 && !themed && stackShown && data ? (
+        <StackAside onHide={() => setStackShown(false)}>
+          <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop onDrag={dragTask} />
+        </StackAside>
+      ) : null}
+      {/* Außerhalb des Rasters folgt die gezogene Aufgabe dem Zeiger; darüber rastet sie in der Spalte ein */}
+      {dragging && !dragging.at ? (
+        <View pointerEvents="none" style={[styles.ghost, { left: dragging.x + 12, top: dragging.y + 8 }]}>
+          <Text noTranslate numberOfLines={1} style={styles.ghostTitle}>
+            {capitalize(dragging.title)}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
@@ -493,6 +547,20 @@ const styles = themed(() =>
     deskContent: { paddingHorizontal: space[40], width: '100%', maxWidth: 1100 + 2 * space[40], alignSelf: 'center' },
     deskBar: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[24] },
     deskBarGap: { flex: 1 },
+    // Gezogene Aufgabe: Kasten wie im Raster, gestrichelt wie ein Vorschlag
+    ghost: {
+      position: 'absolute',
+      zIndex: 20,
+      maxWidth: 220,
+      paddingHorizontal: space[8],
+      paddingVertical: space[4],
+      borderRadius: 6,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: color.text.primary,
+      backgroundColor: color.bg.surface,
+    },
+    ghostTitle: { ...text.small, color: color.text.primary },
     today: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingHorizontal: space[8], paddingVertical: space[12] },
     deskInner: { width: '100%', maxWidth: LIST_WIDTH - 2 * space[16], alignSelf: 'center' },
     deskInnerWide: { maxWidth: 1100 },

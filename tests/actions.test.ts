@@ -173,3 +173,12 @@ describe('Habit beim Abhaken (Blatt H, 2026-12-28)', () => {
     assert.deepEqual(habitMenu({ doneToday: false, pausedToday: true }), ['undoPause', 'edit']);
   });
 });
+
+describe('Einplanen (Blatt F)', () => {
+  it('nur bei Aufgaben ohne Datum, die offen sind, vor „Stapel wechseln“', () => {
+    const m = task({ once: true, stacked: true, undated: true });
+    assert.ok(m.indexOf('schedule') >= 0 && m.indexOf('schedule') < m.indexOf('changeStack'));
+    assert.ok(!task({ once: true, stacked: true }).includes('schedule'));
+    assert.ok(!task({ once: true, stacked: true, undated: true, doneToday: true, resting: true }).includes('schedule'));
+  });
+});
