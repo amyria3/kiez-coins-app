@@ -1691,5 +1691,13 @@
   "Noch kein Stapel. Beim Anlegen einer Aufgabe kannst Du einen anfangen.": "Стосів поки немає. Його можна почати, коли створюєш завдання.",
   "Jetzt": "Зараз",
   "Ansichten zeigen": "Показати види",
-  "KiezCoins Calendar": "KiezCoins Calendar"
+  "KiezCoins Calendar": "KiezCoins Calendar",
+  "Seite nicht gefunden": "Сторінку не знайдено",
+  "Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.": "За адресою «{adresse}» у календарі немає сторінки.",
+  "Der Kalender hat die Seiten „Heute“, „Neuer Termin“ und „Dein Konto“. Feed, Gruppen und Posts gibt es nur in KiezCoins.": "У календарі є сторінки «Сьогодні», «Нова подія» і «Твій акаунт». Стрічка, групи й пости є лише в KiezCoins.",
+  "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf im Kalender hierher, liegt der Fehler bei uns.": "Найчастіше посилання застаріле або неповне. Якщо сюди привела кнопка в календарі, помилка на нашому боці.",
+  "Zu Heute": "До «Сьогодні»",
+  "KiezCoins öffnen": "Відкрити KiezCoins",
+  "Unter der Adresse „{adresse}“ gibt es in KiezCoins keine Seite.": "За адресою «{adresse}» у KiezCoins немає сторінки.",
+  "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "Найчастіше посилання застаріле або неповне. Якщо сюди привела кнопка в KiezCoins, помилка на нашому боці."
 }

@@ -19,11 +19,19 @@ import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
 import { StartFilm } from '@kiezcoins/ui/components/StartFilm';
 import { loadStartFilmDue } from '@kiezcoins/ui/lib/startFilm';
 import { useSession } from '@kiezcoins/daten/lib/session';
+import { PageTreeProvider, type PageTree } from '@kiezcoins/ui/lib/goBack';
 import { KalenderAccount } from '../lib/account';
 import { AppError, PageError } from '../components/ErrorPages';
 import { KALENDER_FILM } from '../lib/startFilm';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/**
+ * Wohin „Zurück“ ohne Verlauf führt (nach Neuladen oder direktem Link): flache Seiten unter „Heute“ (`/`), „Look“ und
+ * „Dein Tag“ unter „Dein Konto“. Ohne diese Angabe galt der Aufbau von KiezCoins mit `/feed` als Start (Daria,
+ * 2026-12-29: „Unmatched Route“ unter /kalender/feed).
+ */
+const PAGES: PageTree = { home: '/', parents: { '/look': '/konto', '/dein-tag': '/konto' } };
 // Hell wie die Entwürfe (Blatt F), solange niemand ein Erscheinungsbild gewählt hat
 preferShade('hell');
 translateAlerts();
@@ -102,7 +110,7 @@ function Pages({ filmDue }: { filmDue: boolean }) {
     });
   }, [lookChanges]);
   return (
-    <>
+    <PageTreeProvider value={PAGES}>
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
         screenLayout={({ children }) => <SpaceScreen space="me">{children}</SpaceScreen>}
@@ -110,7 +118,7 @@ function Pages({ filmDue }: { filmDue: boolean }) {
         unstable_screenErrorBoundary={PageError}
       />
       {film === 'off' ? null : <StartFilm film={KALENDER_FILM} again={film === 'again'} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
-    </>
+    </PageTreeProvider>
   );
 }
 

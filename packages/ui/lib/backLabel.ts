@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { useIsFocused, usePathname, useRouter } from 'expo-router';
 
 import { t } from '@kiezcoins/sprache/texts';
-import { parentOf } from './goBack';
+import { parentOf, usePageTree } from './goBack';
 
 /**
  * „‹ Zurück zu …“ auf jeder Unterseite (Maria Arkadieff, 2026-12-21, UX_UI_Regeln „Jeder Weg führt zurück“: „auf
@@ -106,8 +106,9 @@ export function backLabelFor(target: string): string | undefined {
 export function useBackLabel(): string | undefined {
   const pathname = usePathname();
   const router = useRouter();
+  const tree = usePageTree();
   useSyncExternalStore(subscribe, () => version, () => version);
   const previous = visited[visited.length - 1] === pathname ? visited[visited.length - 2] : visited[visited.length - 1];
-  const target = router.canGoBack() && previous ? previous : parentOf(pathname);
+  const target = router.canGoBack() && previous ? previous : parentOf(pathname, tree);
   return backLabelFor(target);
 }
