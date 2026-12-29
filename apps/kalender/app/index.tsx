@@ -388,7 +388,7 @@ function Day({ me }: { me: string }) {
                 view === 'stapel' ? (
                   <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
                 ) : view === 'habits' ? (
-                  <HabitList list={data.list} now={now} onTick={tick} menuOf={habitMenuOf} desktop={desktop} />
+                  <HabitList list={data.list} now={now} onTick={tick} onOpen={(r) => router.push(`/habit?id=${r.id}&von=habits`)} menuOf={habitMenuOf} desktop={desktop} />
                 ) : (
                   <MonthStats
                     habits={data.list.filter(isHabit)}

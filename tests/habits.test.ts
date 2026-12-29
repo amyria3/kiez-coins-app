@@ -46,8 +46,8 @@ describe('Habits und Stats (Blatt H, 2026-12-28)', () => {
     ];
     assert.equal(isHabit(list[5]), false);
     const { today, week } = habitsToTick(list, NOW);
-    // Offen nach Uhrzeit, dann geschafft, dann Pause (bleibt stehen, damit sie sich zurücknehmen lässt)
-    assert.deepEqual(today.map((r) => r.id), ['k', 'y', 'p']);
+    // Nach Uhrzeit wie im Entwurf; Geschafftes und Pause bleiben an ihrer Stelle stehen
+    assert.deepEqual(today.map((r) => r.id), ['p', 'y', 'k']);
     assert.deepEqual(week.map((r) => r.id), ['j']);
   });
 });
