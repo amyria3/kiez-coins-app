@@ -7,11 +7,12 @@ import { Segments, type SegmentTab } from '@kiezcoins/ui/components/Segments';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { color, size, space, themed } from '@kiezcoins/ui/theme/tokens';
 
-export type CalendarView = '1' | '3' | '7' | 'stapel' | 'habits' | 'stats';
+export type CalendarView = '1' | '3' | '7' | 'stapel' | 'habits' | 'stats' | 'feed';
 
 /**
- * Switch des Kalenders (Maria, 2026-12-28): „1 · 3 · 7 | Stapel · Habits · Stats“, zwei Spuren im Bereich „Me &
- * Myself“. Der Feed kommt nicht in 1.0 (Maria, 2026-12-28, 19:32). Stapel, Habits und Stats seit 2026-12-29.
+ * Switch des Kalenders (Maria, 2026-12-28): „1 · 3 · 7 | Stapel · Habits · Stats | Feed“, drei Spuren im Bereich „Me &
+ * Myself“, Feed als eigene Spur (Bildkarte 28.12., 16:49). Ziel sind die Entwürfe (Maria, 2026-12-29, 10:22), der Feed
+ * gehört dazu.
  */
 const TABS: SegmentTab<CalendarView>[] = [
   { key: '1', label: '1', space: 'me', track: 'tage' },
@@ -20,8 +21,9 @@ const TABS: SegmentTab<CalendarView>[] = [
   { key: 'stapel', label: 'Stapel', space: 'me', track: 'themen' },
   { key: 'habits', label: 'Habits', space: 'me', track: 'themen' },
   { key: 'stats', label: 'Stats', space: 'me', track: 'themen' },
+  { key: 'feed', label: 'Feed', space: 'me', track: 'feed' },
 ];
-const READY = new Set<CalendarView>(['1', '3', '7', 'stapel', 'habits', 'stats']);
+const READY = new Set<CalendarView>(['1', '3', '7', 'stapel', 'habits', 'stats', 'feed']);
 
 /** Nach 12 Sekunden ohne Berührung blendet der Switch am Handy aus (Maria, 2026-12-28, Blatt D) */
 const HIDE_AFTER = 12_000;
