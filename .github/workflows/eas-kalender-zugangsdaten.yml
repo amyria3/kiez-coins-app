@@ -1,7 +1,6 @@
 # Einmalig (2026-12-29, TestFlight-Test „Sprechen“, Freigabe im Projekt): ordnet dem Kalender (kiezcoins-calendar,
 # de.kiezcoins.calendar) das vorhandene Verteilungszertifikat von KiezCoins zu und legt das eine Bereitstellungsprofil
-# für App Store an. Schaltet an der App-ID genau die Fähigkeiten aus den Entitlements ein (Mitteilungen,
-# Extended Virtual Addressing). Bricht ab, sobald ein neues Zertifikat, ein Löschen oder eine Rückfrage nötig wäre.
+# für App Store an. An der App-ID bleibt es bei Mitteilungen (aus den Entitlements). Bricht ab, sobald ein neues Zertifikat, ein Löschen oder eine Rückfrage nötig wäre.
 # Gibt nie Zertifikat, Passwort oder Schlüssel aus. Wird nach dem Lauf wieder gelöscht.
 name: EAS Kalender-Zugangsdaten (einmalig)
 on:
@@ -82,7 +81,7 @@ jobs:
             const certs = await AppleDistributionCertificateQuery.getAllForAccountAsync(graphqlClient, account.name);
             if (certs.some((c) => (c.iosAppBuildCredentialsList ?? []).some((b) => b.iosAppCredentials?.appleAppIdentifier?.bundleIdentifier === BUNDLE)))
               stop('dem Kalender ist schon ein Zertifikat zugeordnet');
-            const entitlements = { 'aps-environment': 'production', 'com.apple.developer.kernel.extended-virtual-addressing': true };
+            const entitlements = { 'aps-environment': 'production' };
             const ctx = new CredentialsContext({
               projectInfo: { exp: { name: 'KiezCoins Calendar', slug: 'kiezcoins-calendar', ios: { bundleIdentifier: BUNDLE } }, projectId: PROJECT_ID },
               nonInteractive: false,

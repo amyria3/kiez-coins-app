@@ -1,9 +1,10 @@
 // Config Plugin „Sprechen“ (2026-12-29): legt den Einstieg für Siri, Aktionstaste und Kontrollzentrum
-// (TerminPerSpracheIntent.swift) in das App-Ziel und setzt Mikrofon-Text und Speicher-Berechtigung für das Sprachmodell.
+// (TerminPerSpracheIntent.swift) in das App-Ziel. Mehr Adressraum (extended-virtual-addressing) ist bewusst nicht
+// gesetzt: Apples Schnittstelle kann die Fähigkeit nicht einschalten (2026-12-29), das 574-MB-Modell sollte ohne sie laufen (am Gerät prüfen).
 // Nichts unter ios/ von Hand: Das Plugin schreibt beim Prebuild (Continuous Native Generation).
 const fs = require('fs');
 const path = require('path');
-const { IOSConfig, withDangerousMod, withEntitlementsPlist, withXcodeProject } = require('expo/config-plugins');
+const { IOSConfig, withDangerousMod, withXcodeProject } = require('expo/config-plugins');
 
 const FILE = 'TerminPerSpracheIntent.swift';
 
@@ -27,14 +28,6 @@ function withIntentFile(config) {
   });
 }
 
-// Großes Modell (574 MB): Apple empfiehlt dafür mehr Adressraum, whisper.rn ebenso
-function withMemory(config) {
-  return withEntitlementsPlist(config, (c) => {
-    c.modResults['com.apple.developer.kernel.extended-virtual-addressing'] = true;
-    return c;
-  });
-}
-
 module.exports = function withSprechen(config) {
-  return withMemory(withIntentFile(config));
+  return withIntentFile(config);
 };
