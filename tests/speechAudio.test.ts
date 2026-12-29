@@ -1,0 +1,33 @@
+// Tonrechnung der eigenen Spracherkennung im Kalender (apps/kalender/lib/speechAudio.ts, 2026-12-29)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { MAX_MS, SILENCE_MS, level, sentenceDone, to16kHz } from '../apps/kalender/lib/speechAudio';
+
+test('16 kHz bleibt, wie es ist, Stücke werden aneinandergehängt', () => {
+  const out = to16kHz([new Float32Array([0.1, 0.2]), new Float32Array([0.3])], 16000);
+  assert.deepEqual(Array.from(out).map((x) => Math.round(x * 10) / 10), [0.1, 0.2, 0.3]);
+});
+
+test('48 kHz wird auf ein Drittel gemittelt', () => {
+  const out = to16kHz([new Float32Array([0.3, 0.3, 0.3, 0.6, 0.6, 0.6])], 48000);
+  assert.equal(out.length, 2);
+  assert.ok(Math.abs(out[0] - 0.3) < 1e-6 && Math.abs(out[1] - 0.6) < 1e-6);
+});
+
+test('Pegel ist der RMS-Wert', () => {
+  assert.ok(Math.abs(level(new Float32Array([0.5, -0.5])) - 0.5) < 1e-6);
+  assert.equal(level(new Float32Array([])), 0);
+});
+
+test('Satzende: erst nach dem ersten Wort und kurzer Stille', () => {
+  const t0 = 1_000_000;
+  // Noch niemand hat gesprochen: nicht abschneiden
+  assert.equal(sentenceDone(null, null, t0, t0 + 5000), false);
+  // Gesprochen, eben noch laut
+  assert.equal(sentenceDone(t0 + 500, t0 + 2000, t0, t0 + 2000 + SILENCE_MS - 1), false);
+  // Gesprochen, dann still
+  assert.equal(sentenceDone(t0 + 500, t0 + 2000, t0, t0 + 2000 + SILENCE_MS), true);
+  // Höchstdauer
+  assert.equal(sentenceDone(null, null, t0, t0 + MAX_MS), true);
+});

@@ -35,6 +35,7 @@ import { StackList } from '../components/StackList';
 import { TimeGrid } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { rowMenu } from '../lib/rowMenu';
+import { speechSupported } from '../lib/speech';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
 type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes };
@@ -245,7 +246,13 @@ function Day({ me }: { me: string }) {
       <View style={[styles.bottom, { paddingBottom: insets.bottom + space[16] }]}>
         <View style={[styles.bottomInner, desktop && styles.bottomInnerDesktop]}>
           {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H) */}
-          <Button label={view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : 'Neuer Termin'} icon="plus" onPress={() => router.push('/neu')} />
+          <View style={styles.actions}>
+            <View style={speechSupported ? styles.actionMain : null}>
+              <Button label={view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : 'Neuer Termin'} icon="plus" onPress={() => router.push('/neu')} />
+            </View>
+            {/* Sprechen (Testfassung, 2026-12-29): Der erste Tipp ist der Moment zum Einschalten, nie ein Hinweis von selbst */}
+            {speechSupported ? <Button label="Sprechen" variant="secondary" onPress={() => router.push('/sprechen')} /> : null}
+          </View>
         </View>
       </View>
     </View>
@@ -286,5 +293,7 @@ const styles = themed(() =>
     bottomInner: { width: '100%', maxWidth: 680 },
     // Am Desktop hat der Knopf Knopfbreite und steht mittig, am Handy geht er über die ganze Breite
     bottomInnerDesktop: { alignItems: 'center' },
+    actions: { flexDirection: 'row', gap: space[8] },
+    actionMain: { flex: 1 },
   }),
 );

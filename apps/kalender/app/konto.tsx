@@ -9,6 +9,8 @@ import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Mitteilungen } from '../components/Mitteilungen';
+import { SpeechSwitch } from '../components/SpeechSwitch';
+import { speechSupported } from '../lib/speech';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { space } from '@kiezcoins/ui/theme/tokens';
@@ -35,6 +37,11 @@ export default function Account() {
         <FieldGroup heading label="Mitteilungen">
           <Mitteilungen />
         </FieldGroup>
+        {speechSupported ? (
+          <FieldGroup heading label="Sprechen">
+            <SpeechSwitch />
+          </FieldGroup>
+        ) : null}
         <FieldGroup heading label="Anmeldung">
           {/* E-Mail und Passwort ändern: dasselbe Konto, die Seite dafür hat die Web-App */}
           <NavRow label="E-Mail und Passwort" value={session.user.email ?? ''} iconEnd="external" onPress={() => Linking.openURL('https://app.kiezcoins.de/account/credentials')} />

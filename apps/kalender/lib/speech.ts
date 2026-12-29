@@ -1,0 +1,94 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
+// Einstieg über „./index“: Das Paket nennt in `exports` nur Unterpfade, keinen Wurzeleintrag
+import { initWhisper, type WhisperContext } from 'whisper.rn/index';
+
+/**
+ * Eigene Spracherkennung (Maria, 2026-12-29: Siri versteht zu schlecht, „unsere App [soll] eine eigene Technologie dafür
+ * nutzen“, auch bei starkem Akzent und in der Muttersprache). Whisper large-v3-turbo läuft auf dem Handy (whisper.rn,
+ * Metal): Der Ton verlässt das Gerät nicht, keine Kosten je Anfrage. Das Modell erkennt die Sprache selbst, auch
+ * Ukrainisch, Arabisch, Hebräisch, Türkisch und Persisch.
+ *
+ * Eingeschaltet wird nur, wenn jemand selbst sprechen will (erster Tipp auf „Sprechen“, ein Einstieg wie Siri oder der
+ * Schalter unter Dein Konto), nie von selbst und nie mitten in etwas anderem (Maria, 2026-12-29: „der Moment muss
+ * günstig sein“). Darum ist die Funktion hier ausnahmsweise erst nach dem Einschalten da: Sie braucht 574 MB und das
+ * Mikrofon, beides gibt nur die Person selbst frei.
+ */
+export const speechSupported = true;
+
+/** Modell aus dem whisper.cpp-Verzeichnis (MIT), quantisiert (q5_0). Das Herunterladen schickt nichts mit. */
+const MODEL = 'ggml-large-v3-turbo-q5_0.bin';
+const MODEL_URL = `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${MODEL}`;
+const MODEL_BYTES = 574_041_195;
+/** Für Texte: „574 MB“ */
+export const MODEL_SIZE = `${Math.round(MODEL_BYTES / 1e6)} MB`;
+
+const KEY = 'kalender:sprechen';
+const folder = () => `${FileSystem.documentDirectory}sprache`;
+const modelPath = () => `${folder()}/${MODEL}`;
+
+export async function speechOn(): Promise<boolean> {
+  if ((await AsyncStorage.getItem(KEY).catch(() => null)) !== 'an') return false;
+  const info = await FileSystem.getInfoAsync(modelPath()).catch(() => null);
+  return !!info?.exists && info.size === MODEL_BYTES;
+}
+
+export class Cancelled extends Error {}
+
+let download: FileSystem.DownloadResumable | null = null;
+
+/** Lädt das Modell einmal herunter, `progress` von 0 bis 1. Abbrechen mit `cancelEnable`. */
+export async function enableSpeech(progress: (share: number) => void): Promise<void> {
+  const target = modelPath();
+  const info = await FileSystem.getInfoAsync(target);
+  if (!(info.exists && info.size === MODEL_BYTES)) {
+    await FileSystem.makeDirectoryAsync(folder(), { intermediates: true }).catch(() => {});
+    const part = `${target}.teil`;
+    download = FileSystem.createDownloadResumable(MODEL_URL, part, {}, (p) => progress(p.totalBytesWritten / MODEL_BYTES));
+    try {
+      const done = await download.downloadAsync();
+      if (!done) throw new Cancelled();
+      const got = await FileSystem.getInfoAsync(part);
+      if (!got.exists || got.size !== MODEL_BYTES) throw new Error('Das Sprachmodell kam nicht vollständig an. Versuch es noch einmal, am besten im WLAN.');
+      await FileSystem.moveAsync({ from: part, to: target });
+    } finally {
+      download = null;
+    }
+  }
+  progress(1);
+  await AsyncStorage.setItem(KEY, 'an');
+}
+
+export async function cancelEnable(): Promise<void> {
+  const d = download;
+  download = null;
+  await d?.cancelAsync().catch(() => {});
+}
+
+/** Ausschalten gibt den Platz frei: Das Modell wird gelöscht. */
+export async function disableSpeech(): Promise<void> {
+  await AsyncStorage.setItem(KEY, 'aus');
+  await context?.release().catch(() => {});
+  context = null;
+  await FileSystem.deleteAsync(folder(), { idempotent: true }).catch(() => {});
+}
+
+let context: WhisperContext | null = null;
+
+/** Lädt das Modell in den Speicher (beim ersten Mal ein bis zwei Sekunden). Früh aufrufen, während jemand spricht. */
+export async function warmUp(): Promise<WhisperContext> {
+  if (!context) context = await initWhisper({ filePath: modelPath(), useGpu: true, useCoreMLIos: false });
+  return context;
+}
+
+export type Heard = { text: string; language: string };
+
+/** Ton als Float32 in 16 kHz, mono → Text und erkannte Sprache. Läuft ganz auf dem Handy. */
+export async function recognize(audio: Float32Array): Promise<Heard> {
+  const c = await warmUp();
+  const { promise } = c.transcribeData(audio.buffer as ArrayBuffer, { language: 'auto', maxThreads: 4 });
+  const { result, language } = await promise;
+  return { text: result.trim(), language };
+}
+
+export { to16kHz, level } from './speechAudio';

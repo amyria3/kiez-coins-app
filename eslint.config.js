@@ -16,6 +16,12 @@ module.exports = defineConfig([
     },
   },
   {
+    // whisper.rn nennt in `exports` nur Unterpfade (`./*`), keinen Wurzeleintrag; Metro und TypeScript finden
+    // `whisper.rn/index`, der Resolver von eslint-plugin-import nicht (Kalender, Sprechen, 2026-12-29)
+    files: ['apps/kalender/lib/speech.ts'],
+    rules: { 'import/no-unresolved': ['error', { ignore: ['^whisper\\.rn/'] }], 'import/namespace': 'off' },
+  },
+  {
     // Typografie gebunden (Daria, 2026-11-13): Schriftgröße, Zeilenhöhe und Schrift kommen aus den Rollen in `text`
     // (packages/ui/theme/tokens.ts). Erlaubt bleibt die Hervorhebung über `font.*`, etwa fett im Fließtext.
     files: ['src/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}'],

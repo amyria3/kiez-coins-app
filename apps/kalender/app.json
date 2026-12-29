@@ -61,7 +61,16 @@
         {
           "faceIDPermission": false
         }
-      ]
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "KiezCoins Calendar hört nur zu, wenn Du „Sprechen“ wählst. Was Du sagst, wird auf Deinem Handy verstanden und verlässt es nicht.",
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "./plugins/sprechen"
     ],
     "experiments": {
       "typedRoutes": false,
