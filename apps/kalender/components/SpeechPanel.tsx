@@ -138,7 +138,7 @@ export function SpeechPanel({
   } else {
     // Die App spricht zuerst, darunter das Gesagte, darunter ihre Antwort: Frage und Antwort wie im Chat
     rows.push(
-      <Notice key="zuhoeren" message={view.step === 'listening' ? 'Ich höre zu.' : 'Ich habe zugehört, das Mikrofon ist aus.'} />,
+      <Notice key="zuhoeren" message={view.step === 'listening' ? 'Das Mikrofon ist an.' : 'Das Mikrofon ist aus.'} />,
     );
     if (said || view.step === 'listening') {
       rows.push(
@@ -279,8 +279,8 @@ function Arriving({ since }: { since: number }) {
     <Notice
       message={
         seconds < 5
-          ? 'Ich schreibe noch mit …'
-          : t('Ich schreibe noch mit … {seconds} s', { seconds })
+          ? 'Das System schreibt Deinen Satz auf …'
+          : t('Das System schreibt Deinen Satz auf … {seconds} s', { seconds })
       }
     />
   );
