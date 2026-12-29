@@ -1,4 +1,5 @@
-# Einmalig, nur lesend: prüft, ob Build 3 des Kalenders in TestFlight installierbar ist.
+# Einmalig: trägt die Kontoinhaberin (nur sie) in die interne Gruppe des Kalenders ein und prüft danach.
+# Keine externen Tester, keine Prüfung durch Apple. E-Mail wird nicht ins Log geschrieben.
 name: TestFlight prüfen (einmalig)
 on:
   push:
@@ -14,7 +15,6 @@ jobs:
         env:
           P8: ${{ secrets.ASC_API_KEY_P8 }}
         run: |
-          sleep 240
           node - <<'JS'
           const crypto = require('crypto');
           const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -30,6 +30,19 @@ jobs:
             for (const b of builds.data) {
               const d = builds.included?.find((i) => i.type === 'buildBetaDetails' && i.id === b.relationships.buildBetaDetail.data?.id);
               console.log('Build', b.attributes.version, '| Verarbeitung', b.attributes.processingState, '| Verschlüsselung beantwortet', b.attributes.usesNonExemptEncryption, '| intern', d?.attributes.internalBuildState, '| abgelaufen', b.attributes.expired);
+            }
+            const post = async (p, data) => { const r = await fetch('https://api.appstoreconnect.apple.com' + p, { method: 'POST', headers: { Authorization: 'Bearer ' + jwt, 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) }); const j = r.status === 204 ? {} : await r.json(); if (!r.ok) throw new Error(p + ' ' + r.status + ' ' + JSON.stringify(j.errors?.map((e) => e.detail))); return j; };
+            const internal = (await get(`/v1/apps/${app}/betaGroups?limit=20`)).data.filter((g) => g.attributes.isInternalGroup);
+            if (internal.length !== 1) throw new Error('Abbruch: nicht genau eine interne Gruppe');
+            const users = (await get('/v1/users?limit=50')).data;
+            const holder = users.filter((u) => u.attributes.roles.includes('ACCOUNT_HOLDER'));
+            console.log('Nutzer im Team:', users.length, '| Kontoinhaber:', holder.length);
+            if (holder.length !== 1) throw new Error('Abbruch: Kontoinhaberin nicht eindeutig');
+            const u = holder[0].attributes;
+            const existing = (await get(`/v1/betaGroups/${internal[0].id}/betaTesters?limit=50`)).data;
+            if (existing.length === 0) {
+              await post('/v1/betaTesters', { type: 'betaTesters', attributes: { email: u.username, firstName: u.firstName, lastName: u.lastName }, relationships: { betaGroups: { data: [{ type: 'betaGroups', id: internal[0].id }] } } });
+              console.log('Kontoinhaberin in die interne Gruppe eingetragen');
             }
             const groups = await get(`/v1/apps/${app}/betaGroups?limit=20`);
             for (const g of groups.data) {
