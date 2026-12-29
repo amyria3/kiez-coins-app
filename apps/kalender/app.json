@@ -71,7 +71,15 @@
       "policy": "fingerprint"
     },
     "extra": {
-      "supportsRTL": true
+      "supportsRTL": true,
+      "eas": {
+        "projectId": "bb4758e8-f8ec-420c-af4a-2ed0d358f874"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/bb4758e8-f8ec-420c-af4a-2ed0d358f874",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     }
   }
 }
