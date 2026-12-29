@@ -53,9 +53,11 @@ export function DayList({
     if (section && i === section.at) items.push(<SectionHead key="section" label={SECTION[section.kind](section.from ?? '')} />);
     const way = travel ? travelOf(row, travel) : undefined;
     const line = i > 0 && i !== nowAt && i !== section?.at;
+    // Unter einem Vorschlag ist die Linie gestrichelt: noch nicht fest (Blatt I)
+    const dashed = line && !!rows[i - 1]?.suggestion;
     // Die Zeile „Losfahren“ gehört zum Termin darunter: Die Linie steht über ihr, nicht zwischen beiden
-    if (way && row.time) items.push(<TravelLine key={`way:${row.key}`} time={row.time} travel={way} line={line} opened={!!openedId && row.id === openedId} />);
-    items.push(<Row key={row.key} row={row} line={line && !way} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} afterWay={!!way} />);
+    if (way && row.time) items.push(<TravelLine key={`way:${row.key}`} time={row.time} travel={way} line={line} dashed={dashed} opened={!!openedId && row.id === openedId} />);
+    items.push(<Row key={row.key} row={row} line={line && !way} dashed={dashed} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} afterWay={!!way} />);
   });
   if (nowAt !== null && nowAt >= rows.length) items.push(<NowLine key="now" time={now} />);
   return <View>{items}</View>;
@@ -84,9 +86,9 @@ export const travelText = (w: Travel) => `${w.estimated ? t('ca. {count} Min.', 
 const MODE: Record<Travel['mode'], string> = { transit: 'mit Öffentlichen', bike: 'mit dem Rad', car: 'mit dem Auto', walk: 'zu Fuß' };
 
 /** „12:12 Losfahren · 18 Min. mit Öffentlichen“ (Blatt F): leise Zeile direkt über dem Termin */
-function TravelLine({ time, travel, line, opened }: { time: string; travel: Travel; line: boolean; opened?: boolean }) {
+function TravelLine({ time, travel, line, dashed, opened }: { time: string; travel: Travel; line: boolean; dashed?: boolean; opened?: boolean }) {
   return (
-    <View style={[styles.way, line && styles.rowLine, opened && styles.opened, opened && styles.wayOpened]}>
+    <View style={[styles.way, line && styles.rowLine, dashed && styles.dashedLine, opened && styles.opened, opened && styles.wayOpened]}>
       <View style={styles.timeCol}>
         <Text noTranslate style={[styles.time, styles.wayText]}>
           {leaveAt(time, travel.minutes)}
@@ -121,6 +123,8 @@ export const tickable = (row: DayRow) =>
 type RowProps = {
   row: DayRow;
   line: boolean;
+  /** Linie darüber gestrichelt, weil darüber ein Vorschlag steht */
+  dashed?: boolean;
   onOpen: (row: DayRow) => void;
   onJoin: (row: DayRow) => void;
   onTick?: (row: DayRow) => void;
@@ -148,7 +152,7 @@ function Row(props: RowProps) {
   );
 }
 
-function RowBody({ row, line, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu }: RowProps & { openMenu?: () => void }) {
+function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu }: RowProps & { openMenu?: () => void }) {
   const [hover, setHover] = useState(false);
   // Über ••• verlässt die Maus die Fläche dahinter; ••• bleibt trotzdem sichtbar
   const [hoverMore, setHoverMore] = useState(false);
@@ -164,7 +168,7 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, opened, afterWay,
   // darf keinen Knopf enthalten (2026-12-29, Abgleich mit den Entwürfen). Deshalb liegt die Fläche, die den Eintrag
   // öffnet, als eigener Knopf hinter der Zeile; Zeit und Titel lassen Tippen zu ihr durch, die drei Knöpfe liegen darüber.
   return (
-    <View style={[styles.row, line && styles.rowLine, opened && styles.opened, opened && afterWay && styles.rowAfterWay, down && styles.pressed]}>
+    <View style={[styles.row, line && styles.rowLine, line && dashed && styles.dashedLine, opened && styles.opened, opened && afterWay && styles.rowAfterWay, down && styles.pressed]}>
       <Pressable
         onPress={press}
         onLongPress={openMenu}
@@ -260,7 +264,8 @@ function subOf(row: DayRow): string {
   const settled = !row.inserted && !row.time && !row.past;
   if (settled && row.habit && row.sign === 'habit')
     parts.push(row.habit.left !== undefined ? t('diese Woche noch {n}-mal', { n: row.habit.left }) : row.habit.daily ? t('jeden Tag') : '');
-  if ((settled || row.deadline) && !row.habit && row.source === 'reminder' && !row.place) parts.push(row.deadline ? t('Aufgabe mit Frist') : t('Aufgabe'));
+  // Eingeschoben nennt die Art wie das Habit („Aufgabe · eingeschoben · bis 11:15“, Blatt I)
+  if ((settled || row.deadline || (row.inserted && row.time)) && !row.habit && row.source === 'reminder' && !row.place) parts.push(row.deadline ? t('Aufgabe mit Frist') : t('Aufgabe'));
   if (row.group) parts.push(row.group.name);
   if (row.calendar) parts.push(row.calendar);
   if (row.allDay) parts.push(t('ganztägig'));
@@ -275,6 +280,9 @@ function subOf(row: DayRow): string {
 }
 
 const SIGN = 10;
+
+/** Linie zwischen den Zeilen: Tinte mit 10 % wie im Raster (Blatt G), in Looks ohne Hex-Farbe die Zeilenlinie */
+export const LINE = () => (/^#[0-9a-f]{6}$/i.test(color.text.primary) ? withAlpha(color.text.primary, 0.1) : color.line.row);
 
 /** Zeichen „Vorschlag“ aus der Legende von Blatt F und I: Fragezeichen im Kreis, wie im Raster */
 function SuggestSign() {
@@ -308,9 +316,11 @@ const styles = themed(() =>
     wayLabel: { ...text.caption, flex: 1, marginLeft: space[12] },
     wayHook: { width: 12, height: 8, marginTop: 2, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.secondary },
     wayText: { color: color.text.secondary },
-    section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
+    section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: LINE() },
     sectionLabel: { ...text.body, color: color.text.primary },
-    rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline },
+    // Linien so kräftig wie im Raster und in Blatt F (Tinte mit 10 %)
+    rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: LINE() },
+    dashedLine: { borderStyle: 'dashed', borderTopWidth: 1 },
     pressed: { opacity: 0.6 },
     // „Losfahren“ gehört zum Termin: Ist er geöffnet, liegt die Zeile mit in der hellen Fläche, ohne sich zu überlappen
     wayOpened: { marginBottom: 0 },
