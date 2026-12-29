@@ -27,4 +27,4 @@ psql "$ZIEL" -X -q --single-transaction -v ON_ERROR_STOP=1 -v VERBOSITY=terse \
 psql "$ZIEL" -X -q -v ON_ERROR_STOP=1 -v VERBOSITY=terse -f "$AB/cron.sql" \
   -c 'select cron.alter_job(jobid, active => false) from cron.job' >/dev/null
 rm -rf "$AB"
-echo "Testdatenbank steht: $(psql "$ZIEL" -X -At -c "select count(*) from pg_tables where schemaname = 'public'") Tabellen, $(psql "$ZIEL" -X -At -c 'select count(*) from auth.users') Konten (wie live)."
+echo "Testdatenbank steht: $(psql "$ZIEL" -X -At -c "select count(*) from pg_tables where schemaname = 'public'") Tabellen, $(psql "$ZIEL" -X -At -c 'select count(*) from auth.users') Konten (ohne Zeilen von live)."
