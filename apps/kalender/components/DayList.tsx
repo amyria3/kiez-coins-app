@@ -142,7 +142,7 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, openMenu }: RowPr
   const quiet = row.past || !!row.waiting;
   const ink = quiet ? color.text.secondary : color.text.primary;
   // Verbundene und gemerkte Termine lassen sich hier nur lesen
-  const opens = row.source === 'reminder' || row.source === 'group';
+  const opens = row.source === 'reminder' || row.source === 'group' || row.source === 'event';
   const press = opens ? () => onOpen(row) : openMenu;
   // Haken, „Bin dabei“ und ••• sind eigene Knöpfe. Im Web wird jeder Pressable mit Rolle zu <button>, und ein Knopf
   // darf keinen Knopf enthalten (2026-12-29, Abgleich mit den Entwürfen). Deshalb liegt die Fläche, die den Eintrag

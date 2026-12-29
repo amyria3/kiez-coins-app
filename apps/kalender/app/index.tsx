@@ -12,7 +12,7 @@ import type { BusySlot } from '@kiezcoins/daten/data/groupEntryDates';
 import { hideEvent, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { loadTravelTimes } from '@kiezcoins/daten/data/travelTimes';
-import type { Travel } from '@kiezcoins/daten/data/travel';
+import { travelKey, type Travel } from '@kiezcoins/daten/data/travel';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
 import { onlyShown } from '@kiezcoins/daten/data/calendarSources';
 import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
@@ -74,6 +74,7 @@ function Onboarded({ me }: { me: string }) {
 }
 
 function Day({ me }: { me: string }) {
+  const { session } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const hidden = useHiddenEvents();
@@ -165,8 +166,15 @@ function Day({ me }: { me: string }) {
 
   // Am Desktop öffnet ein Eintrag rechts neben dem Kalender (Blatt G), am Handy als eigene Seite
   const [opened, setOpened] = useState<OpenEntry | null>(null);
-  const open = (row: DayRow) =>
-    desktop ? setOpened({ id: row.id, group: row.source === 'group' }) : router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
+  const open = (row: DayRow) => {
+    // Termin aus Google (Blatt G): am Handy eigene Seite, am Desktop rechts
+    if (row.source === 'event') {
+      const event = data?.events.find((x) => x.id === row.id);
+      if (!event) return;
+      return desktop ? setOpened({ id: row.id, group: false, event, travel: data?.travel.get(travelKey('calendar', row.id)) }) : router.push(`/termin?id=${encodeURIComponent(row.id)}`);
+    }
+    return desktop ? setOpened({ id: row.id, group: row.source === 'group' }) : router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
+  };
   const openReminder = (r: Reminder) => (desktop ? setOpened({ id: r.id, group: false }) : router.push(`/neu?id=${r.id}`));
   // Habit geöffnet (Blatt H): Stats öffnet die Seite des Habits, „Bearbeiten“ dort das Formular
   const openHabit = (r: Reminder) => router.push(`/habit?id=${r.id}`);
@@ -464,6 +472,7 @@ function Day({ me }: { me: string }) {
       </View>
       {desktop && opened ? (
         <EntryAside
+          myEmail={session?.user.email}
           entry={opened}
           onClose={() => setOpened(null)}
           onSaved={() => {

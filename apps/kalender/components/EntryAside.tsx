@@ -1,19 +1,42 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import type { CalendarEvent } from '@kiezcoins/daten/data/calendar';
+import type { Travel } from '@kiezcoins/daten/data/travel';
 import { ReminderForm } from '@kiezcoins/routine/ReminderForm';
 import { Text } from '@kiezcoins/ui/components/T';
 import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, font, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { EventDetail, eventWhen } from './EventDetail';
 
 /** Was rechts offen ist: eigener Eintrag (`id`) oder Eintrag eines gemeinsamen Kalenders (`group`) */
-export type OpenEntry = { id: string; group: boolean };
+export type OpenEntry = { id: string; group: boolean; event?: CalendarEvent; travel?: Travel };
 
 /**
  * Desktop (Blatt G unten, „Tag mit geöffnetem Termin“): Ein Eintrag öffnet sich in einer Spalte rechts neben dem
  * Kalender, oben „Schließen“, darunter dasselbe Formular wie am Handy (`@kiezcoins/routine`). Der Kalender bleibt
  * daneben stehen; Speichern schließt die Spalte und lädt neu.
  */
-export function EntryAside({ entry, onClose, onSaved }: { entry: OpenEntry; onClose: () => void; onSaved: () => void }) {
+export function EntryAside({ entry, onClose, onSaved, myEmail }: { entry: OpenEntry; onClose: () => void; onSaved: () => void; myEmail?: string }) {
+  // Termin aus einem verbundenen Kalender (Blatt G unten): nur ansehen, geändert wird er dort, wo er herkommt
+  if (entry.event)
+    return (
+      <View style={styles.aside}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
+            Schließen
+          </Text>
+          <View>
+            <Text noTranslate style={styles.title} accessibilityRole="header">
+              {entry.event.title}
+            </Text>
+            <Text noTranslate style={styles.when}>
+              {eventWhen(entry.event)}
+            </Text>
+          </View>
+          <EventDetail e={entry.event} travel={entry.travel} myEmail={myEmail} compact />
+        </ScrollView>
+      </View>
+    );
   return (
     <View style={styles.aside}>
       <ReminderForm
@@ -46,5 +69,6 @@ const styles = themed(() =>
     close: { ...text.small, fontFamily: font.medium, color: color.text.primary, alignSelf: 'flex-start', paddingVertical: space[12] },
     title: { ...text.headline, color: color.text.primary },
     save: { flexDirection: 'row', justifyContent: 'flex-end' },
+    when: { ...text.small, color: color.text.secondary, marginTop: space[4] },
   }),
 );
