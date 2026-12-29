@@ -95,13 +95,18 @@ let running: (() => Promise<void>) | null = null;
 
 /** Ton als Float32 in 16 kHz, mono → Text und erkannte Sprache. Läuft ganz auf dem Handy. */
 export async function recognize(audio: Float32Array, _newSentence = false): Promise<Heard> {
-  const c = await warmUp();
+  // Jeder Schritt mit eigenem Text, damit ein Foto des Fensters zeigt, wo es hängt
+  const c = await warmUp().catch((error: unknown) => {
+    throw new ShownError(t('Die App konnte das Sprachmodell nicht laden: {reason}', { reason: error instanceof Error ? error.message : String(error) }));
+  });
   // temperatureInc 0: kein zweiter und dritter Durchgang, wenn Whisper unsicher ist. Der kostet auf älteren
   // iPhones jeweils so viel wie der erste.
   const { stop, promise } = c.transcribeData(audio.buffer as ArrayBuffer, { language: 'auto', maxThreads: 4, temperatureInc: 0 });
   running = stop;
   try {
-    const { result, language } = await promise;
+    const { result, language } = await promise.catch((error: unknown) => {
+      throw new ShownError(t('Beim Aufschreiben ging etwas schief: {reason}', { reason: error instanceof Error ? error.message : String(error) }));
+    });
     return { text: result.trim(), language };
   } finally {
     if (running === stop) running = null;
@@ -118,4 +123,4 @@ export async function stopRecognizing(): Promise<void> {
 /** Whisper auf dem Handy erkennt die Sprache bei jedem Stück selbst, hier gibt es nichts zurückzusetzen */
 export function newConversation(): void {}
 
-export { to16kHz, level } from './speechAudio';
+export { to16kHz, level, louder, withoutNoise } from './speechAudio';

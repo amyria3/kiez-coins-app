@@ -25,6 +25,48 @@ export function to16kHz(chunks: Float32Array[], rate: number): Float32Array {
   return out;
 }
 
+/**
+ * Leise Aufnahmen anheben. expo-audio nimmt auf dem iPhone im Modus „measurement“ auf, ohne automatische Verstärkung;
+ * Sprache kommt dann sehr leise an, und Whisper schreibt bei zu leisem Ton Geräusche wie „*shriek*“. Hebt so an,
+ * dass der lauteste Wert bei 0,9 liegt, höchstens um das 30-Fache, damit Rauschen in der Stille nicht zum Satz wird.
+ */
+export function louder(audio: Float32Array): Float32Array {
+  let peak = 0;
+  for (let i = 0; i < audio.length; i++) peak = Math.max(peak, Math.abs(audio[i]));
+  if (peak === 0 || peak >= 0.9) return audio;
+  const gain = Math.min(30, 0.9 / peak);
+  const out = new Float32Array(audio.length);
+  for (let i = 0; i < audio.length; i++) out[i] = audio[i] * gain;
+  return out;
+}
+
+/** Abwechselnd abgelegte Kanäle [L, R, L, R …] zu einem mitteln */
+export function toMono(data: Float32Array, channels: number): Float32Array {
+  if (channels <= 1) return data;
+  const out = new Float32Array(Math.floor(data.length / channels));
+  for (let i = 0; i < out.length; i++) {
+    let sum = 0;
+    for (let c = 0; c < channels; c++) sum += data[i * channels + c];
+    out[i] = sum / channels;
+  }
+  return out;
+}
+
+/**
+ * Was Whisper bei Geräuschen statt Wörtern schreibt: „*shriek*“, „[Musik]“, „(Applaus)“, „♪“. Das ist kein Satz.
+ * Entfernt solche Stücke; bleibt kein Buchstabe übrig, gilt die Aufnahme als nicht verstanden.
+ */
+export function withoutNoise(text: string): string {
+  const rest = text
+    .replace(/\*[^*]*\*/g, ' ')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[♪♫]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return /\p{L}/u.test(rest) ? rest : '';
+}
+
 /** Lautstärke eines Stücks (RMS), für die Anzeige und um das Ende des Satzes zu erkennen */
 export function level(s: Float32Array): number {
   let sum = 0;

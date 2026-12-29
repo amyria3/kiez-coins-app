@@ -142,4 +142,4 @@ export function newConversation(): void {
   fresh = true;
 }
 
-export { to16kHz, level } from './speechAudio';
+export { to16kHz, level, louder, withoutNoise } from './speechAudio';

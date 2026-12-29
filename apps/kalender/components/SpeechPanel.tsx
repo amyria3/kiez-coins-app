@@ -35,7 +35,7 @@ export type SpeechView =
   | { step: 'working'; said: string }
   | { step: 'confirm'; said: string; question: string; yes: string }
   | { step: 'done'; said: string; result: string }
-  | { step: 'unclear'; said: string; why: string };
+  | { step: 'unclear'; said: string; why: string; details?: string };
 
 /** So viele Striche hat der Pegel, der jüngste rechts */
 export const LEVEL_BARS = 7;
@@ -128,7 +128,7 @@ export function SpeechPanel({
     rows.push(<Reply key="nicht" label="Nicht jetzt" onPress={onClose} />);
   } else if (view.step === 'download') {
     rows.push(
-      <Notice key="laden" message={t('Das Sprachmodell lädt … {percent} %', { percent: Math.round(view.share * 100) })}>
+      <Notice key="laden" message={t('Die App lädt das Sprachmodell … {percent} %', { percent: Math.round(view.share * 100) })}>
         <View style={styles.track}>
           <View style={[styles.fill, { width: `${Math.round(view.share * 100)}%` }]} />
         </View>
@@ -138,7 +138,7 @@ export function SpeechPanel({
   } else {
     // Die App spricht zuerst, darunter das Gesagte, darunter ihre Antwort: Frage und Antwort wie im Chat
     rows.push(
-      <Notice key="zuhoeren" message={view.step === 'listening' ? 'Ich höre zu.' : 'Ich habe zugehört, das Mikrofon ist aus.'} />,
+      <Notice key="zuhoeren" message={view.step === 'listening' ? 'Das Mikrofon ist an.' : 'Das Mikrofon ist aus.'} />,
     );
     if (said || view.step === 'listening') {
       rows.push(
@@ -186,6 +186,8 @@ export function SpeechPanel({
           <Notice message={view.why} />
         </View>,
       );
+      // Messwerte der Aufnahme, klein darunter: ein Foto davon zeigt, ob Ton ankam
+      if (view.details) rows.push(<Text key="werte" style={styles.details}>{view.details}</Text>);
       rows.push(<Reply key="nochmal" label="Nochmal sprechen" onPress={onAgain} first />);
       rows.push(<Reply key="schliessen" label="Konversation schließen" onPress={onClose} />);
     }
@@ -277,8 +279,8 @@ function Arriving({ since }: { since: number }) {
     <Notice
       message={
         seconds < 5
-          ? 'Ich schreibe noch mit …'
-          : t('Ich schreibe noch mit … {seconds} s', { seconds })
+          ? 'Die App schreibt Deinen Satz auf …'
+          : t('Die App schreibt Deinen Satz auf … {seconds} s', { seconds })
       }
     />
   );
@@ -359,6 +361,7 @@ const styles = themed(() =>
     pressed: { opacity: 0.6 },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingBottom: space[12] },
     title: { ...text.small, color: color.text.secondary },
+    details: { ...text.small, color: color.text.secondary, marginTop: space[8] },
     change: { marginTop: CHAT_GAP_CHANGE },
     same: { marginTop: CHAT_GAP_SAME },
     state: { flex: 1, alignItems: 'flex-end', justifyContent: 'center', height: 20 },

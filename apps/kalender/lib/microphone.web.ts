@@ -10,7 +10,7 @@ export type Microphone = { start(): Promise<void>; stop(): void };
 
 export class MicrophoneDenied extends Error {}
 
-export function useMicrophone(onBuffer: (data: Float32Array, rate: number) => void): Microphone {
+export function useMicrophone(onBuffer: (data: Float32Array, rate: number, channels: number) => void): Microphone {
   const handler = useRef(onBuffer);
   handler.current = onBuffer;
   const running = useRef<{ context: AudioContext; media: MediaStream } | null>(null);
@@ -27,7 +27,7 @@ export function useMicrophone(onBuffer: (data: Float32Array, rate: number) => vo
         const base = (Constants.expoConfig?.experiments?.baseUrl ?? '').replace(/\/$/, '');
         await context.audioWorklet.addModule(`${base}/sprechen/microphone.js`);
         const node = new AudioWorkletNode(context, 'kalender-mikrofon');
-        node.port.onmessage = ({ data }) => handler.current(data as Float32Array, context.sampleRate);
+        node.port.onmessage = ({ data }) => handler.current(data as Float32Array, context.sampleRate, 1);
         context.createMediaStreamSource(media).connect(node);
         running.current = { context, media };
       },

@@ -18,7 +18,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { whenText } from '@kiezcoins/daten/data/reminderText';
 import { EXAMPLE, inTurn, localInterpreter, type Candidate, type Intent, type Interpreter } from '../lib/speechIntent';
 import { onDeviceInterpreter } from '../modules/on-device-model';
-import { Cancelled, cancelEnable, enableSpeech, level, newConversation, recognize, speechOn, speechSupported, stopRecognizing, to16kHz, warmUp } from '../lib/speech';
+import { Cancelled, cancelEnable, enableSpeech, level, newConversation, recognize, speechOn, speechSupported, stopRecognizing, to16kHz, louder, warmUp, withoutNoise } from '../lib/speech';
 import { MicrophoneDenied, useMicrophone } from '../lib/microphone';
 import { SPEECH_LEVEL, sentenceDone } from '../lib/speechAudio';
 import { LEVEL_BARS, SpeechPanel, type SpeechView } from './SpeechPanel';
@@ -97,6 +97,8 @@ export function SpeechDock({
   // Whisper erkennt immer nur einen Satz zugleich: jede Erkennung wartet auf die davor
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const live = useRef('');
+  // Was beim Aufnehmen ankam, für die Zeile unter einem Fehlschlag: Damit reicht ein Foto, um zu sehen, woran es lag
+  const sound = useRef({ channels: 1, loudest: 0 });
   // Zählt jeden fertigen Satz; ändert sich die Zahl, ist das Warten darauf abgebrochen
   const rounds = useRef(0);
   const listening = useRef(false);
@@ -108,10 +110,12 @@ export function SpeechDock({
   const shown = useRef<CalendarEvent[]>(events);
   shown.current = events;
 
-  const stream = useMicrophone((s, sampleRate) => {
+  const stream = useMicrophone((s, sampleRate, channels) => {
     chunks.current.push(s);
     rate.current = sampleRate;
+    sound.current.channels = channels;
     const l = level(s);
+    sound.current.loudest = Math.max(sound.current.loudest, l);
     peak.current = Math.max(peak.current, l);
     if (l >= SPEECH_LEVEL) {
       const now = Date.now();
@@ -132,7 +136,7 @@ export function SpeechDock({
     if (intent.kind === 'unclear') return setView({ step: 'unclear', said, why: intent.example ? `${t(intent.why, intent.vars)} ${t(EXAMPLE)}` : t(intent.why, intent.vars) });
     if (intent.kind === 'cancel') {
       pending.current = { said, intent };
-      return setView({ step: 'confirm', said, question: t('„{title}“ absagen? Es steht dann durchgestrichen im Kalender.', { title: intent.title }), yes: 'Ja, absagen' });
+      return setView({ step: 'confirm', said, question: t('„{title}“ absagen? Der Termin steht dann durchgestrichen im Kalender.', { title: intent.title }), yes: 'Ja, absagen' });
     }
     let ok = false;
     let result = '';
@@ -140,7 +144,7 @@ export function SpeechDock({
       const before = known.current.find((r) => r.id === intent.id);
       ok = await moveReminder(intent.id, intent.onDate, intent.atTime, intent.untilTime);
       undo.current = () => restoreReminderWhen(intent.id, before?.onDate ?? null, before?.atTime ?? null, before?.untilTime ?? null);
-      result = t('„{title}“ ist verschoben. Neu: {when}.', { title: intent.title, when: whenText({ onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined }) });
+      result = t('„{title}“ ist verschoben auf {when}.', { title: intent.title, when: whenText({ onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined }) });
     } else if (intent.kind === 'create') {
       const id = await createReminder({ want: intent.title, onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined, required: true });
       ok = !!id;
@@ -196,14 +200,26 @@ export function SpeechDock({
       setView({ step: 'unclear', said: '', why: 'Das Mitschreiben dauert auf diesem Gerät zu lange. Im Kalender ist nichts geändert.' });
     }, ARRIVING_LIMIT_MS);
     try {
-      const audio = to16kHz(chunks.current, rate.current);
+      const audio = louder(to16kHz(chunks.current, rate.current));
       chunks.current = [];
+      const began = Date.now();
       const heard = await inTurn(() => recognize(audio, true));
       clearTimeout(limit);
       // Abgebrochen oder aufgegeben: ein halbes Ergebnis nicht ausführen
       if (rounds.current !== round) return;
-      const said = heard.text.trim();
-      if (!said) return setView({ step: 'unclear', said: '', why: 'Ich habe nichts gehört. Sprich ruhig etwas lauter.' });
+      const said = withoutNoise(heard.text);
+      if (!said) {
+        const details = t('Ton: {seconds} s, {rate} Hz, {channels} Kanal, lautester Pegel {loudest}. Mitschreiben: {took} s, Sprache „{language}“, Text „{raw}“.', {
+          seconds: (audio.length / 16000).toFixed(1),
+          rate: rate.current,
+          channels: sound.current.channels,
+          loudest: sound.current.loudest.toFixed(3),
+          took: ((Date.now() - began) / 1000).toFixed(1),
+          language: heard.language,
+          raw: heard.text.trim().slice(0, 40),
+        });
+        return setView({ step: 'unclear', said: '', why: 'Die App hat keinen Satz verstanden. Sprich ruhig etwas lauter.', details });
+      }
       setView({ step: 'working', said });
       const intent = await interpret(said, candidatesOf(known.current, shown.current), new Date());
       await act(said, intent);
@@ -226,6 +242,7 @@ export function SpeechDock({
       chunks.current = [];
       levels.current = [];
       live.current = '';
+      sound.current = { channels: 1, loudest: 0 };
       times.current = { started: Date.now(), spoke: null, loud: null };
       newConversation();
       await stream.start();
@@ -257,11 +274,11 @@ export function SpeechDock({
     const words = setInterval(() => {
       if (busy || !times.current.spoke) return;
       busy = true;
-      const audio = to16kHz(chunks.current, rate.current);
+      const audio = louder(to16kHz(chunks.current, rate.current));
       inTurn(() => recognize(audio))
         .then((heard) => {
           if (!listening.current) return;
-          live.current = heard.text.trim();
+          live.current = withoutNoise(heard.text);
           setView((v) => (v.step === 'listening' ? { ...v, said: live.current } : v));
         })
         .catch(() => undefined)

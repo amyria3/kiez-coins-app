@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { MAX_MS, SILENCE_MS, level, sentenceDone, to16kHz } from '../apps/kalender/lib/speechAudio';
+import { MAX_MS, SILENCE_MS, level, louder, sentenceDone, to16kHz, toMono, withoutNoise } from '../apps/kalender/lib/speechAudio';
 
 test('16 kHz bleibt, wie es ist, Stücke werden aneinandergehängt', () => {
   const out = to16kHz([new Float32Array([0.1, 0.2]), new Float32Array([0.3])], 16000);
@@ -30,4 +30,26 @@ test('Satzende: erst nach dem ersten Wort und kurzer Stille', () => {
   assert.equal(sentenceDone(t0 + 500, t0 + 2000, t0, t0 + 2000 + SILENCE_MS), true);
   // Höchstdauer
   assert.equal(sentenceDone(null, null, t0, t0 + MAX_MS), true);
+});
+
+test('toMono mittelt abwechselnd abgelegte Kanäle', () => {
+  assert.deepEqual(Array.from(toMono(new Float32Array([0.5, -0.5, 1, 0]), 2)), [0, 0.5]);
+  const mono = new Float32Array([0.1, 0.2]);
+  assert.equal(toMono(mono, 1), mono);
+});
+
+test('withoutNoise: Geräusch-Beschreibungen sind kein Satz', () => {
+  assert.equal(withoutNoise('*shriek*'), '');
+  assert.equal(withoutNoise(' [Musik] '), '');
+  assert.equal(withoutNoise('(Applaus) ♪'), '');
+  assert.equal(withoutNoise('Yoga auf 18 Uhr [Musik]'), 'Yoga auf 18 Uhr');
+  assert.equal(withoutNoise('Zahnarzt absagen'), 'Zahnarzt absagen');
+});
+
+test('louder hebt leise Aufnahmen an, höchstens 30-fach', () => {
+  const quiet = louder(new Float32Array([0.01, -0.02]));
+  assert.ok(Math.abs(quiet[1] + 0.6) < 1e-6);
+  const loud = new Float32Array([0.95]);
+  assert.equal(louder(loud), loud);
+  assert.ok(Math.abs(louder(new Float32Array([0.3]))[0] - 0.9) < 1e-6);
 });
