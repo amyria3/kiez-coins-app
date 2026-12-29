@@ -54,7 +54,8 @@ export const abschnitte = [
     // schwebend handgezeichnete Bubbles mit einzelnen Punkten“). Ein Satz je Blase.
     cluster: [
       {
-        name: ['Dein Tag', 'Your day'],
+        // Maria, 2026-12-29, 22:35 (Pin auf „Dein Tag“)
+        name: ['Exzellent organisiert durch den Tag', 'Excellently organized all day'],
         punkte: [
           ['Termine, Aufgaben und Habits stehen nach Uhrzeit in einer Ansicht, für <strong>einen Tag, drei Tage oder eine Woche</strong>.', 'Events, tasks and habits appear by time in one view, for <strong>one day, three days or a week</strong>.'],
           ['Für Aufgaben ohne Uhrzeit schlägt die App eine <strong>passende Zeit</strong> vor, in der Du frei bist.', 'For tasks without a time, the app suggests a <strong>good time</strong> when you’re free.'],
@@ -84,7 +85,8 @@ export const abschnitte = [
         ],
       },
       {
-        name: ['Andere Kalender', 'Other calendars'],
+        // Maria, 2026-12-29, 22:35: „Alle Kalender an einem Ort (bei uns)“; „bei uns“ gelesen als Erläuterung, nicht als Teil des Namens
+        name: ['Alle Kalender an einem Ort', 'All your calendars in one place'],
         punkte: [
           ['Du kannst in wenigen Sekunden Termine aus <strong>Google Kalender, iCloud und Outlook</strong> importieren.', 'You can import events from <strong>Google Calendar, iCloud and Outlook</strong> in a few seconds.'],
           ['Über einen <strong>Abo-Link</strong> siehst Du Deine Termine aus KiezCoins Calendar auch in Deinem gewohnten Kalender.', 'With a <strong>subscription link</strong>, your KiezCoins Calendar events also show up in the calendar you already use.'],
