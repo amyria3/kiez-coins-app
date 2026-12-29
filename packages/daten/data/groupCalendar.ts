@@ -182,15 +182,14 @@ export async function loadBusy(days = 7): Promise<BusySlot[]> {
 }
 
 /** Gemeinsamer Kalender in „Deine Kalender“ (Blatt F): Gruppe, ihre Leute und mein Schalter „zeigen“ */
-/** `createdIn`: wo die Gruppe gegründet wurde, im Kalender („Kalender teilen“) oder in KiezCoins Network */
-export type SharedCalendar = { id: string; name: string; people: { userId: string; handle: string }[]; shown: boolean; notify: boolean; createdIn: 'calendar' | 'network' };
+export type SharedCalendar = { id: string; name: string; people: { userId: string; handle: string }[]; shown: boolean; notify: boolean };
 
-type SharedRow = { id: string; name: string; created_in?: string | null; group_members: { user_id: string; profiles: { handle: string | null } | null }[] };
+type SharedRow = { id: string; name: string; group_members: { user_id: string; profiles: { handle: string | null } | null }[] };
 
 /** Gruppen mit eingeschaltetem Kalender, in denen ich bin. `[]` bei einem Fehler. */
 export async function loadSharedCalendars(me: string): Promise<SharedCalendar[]> {
   const [{ data, error }, prefs] = await Promise.all([
-    supabase.from('groups').select('id, name, created_in, group_members(user_id, profiles(handle))').eq('calendar_on', true).order('created_at'),
+    supabase.from('groups').select('id, name, group_members(user_id, profiles(handle))').eq('calendar_on', true).order('created_at'),
     loadCalendarPrefs(),
   ]);
   if (error || !data) return [];
@@ -202,7 +201,6 @@ export async function loadSharedCalendars(me: string): Promise<SharedCalendar[]>
       people: g.group_members.map((m) => ({ userId: m.user_id, handle: m.profiles?.handle ?? '' })),
       shown: prefs.get(g.id)?.shown ?? true,
       notify: prefs.get(g.id)?.notify ?? true,
-      createdIn: g.created_in === 'calendar' ? 'calendar' : 'network',
     }));
 }
 
@@ -290,7 +288,7 @@ export async function loadOwnHandle(userId: string): Promise<string | null> {
  * Gibt die id der Gruppe zurück.
  */
 export async function createSharedCalendar(name: string): Promise<string> {
-  const { data, error } = await supabase.rpc('create_group', { p_name: name.trim(), p_created_in: 'calendar' });
+  const { data, error } = await supabase.rpc('create_group', { p_name: name.trim() });
   if (error) throw error;
   const id = data as string;
   await setGroupCalendar(id, true);
