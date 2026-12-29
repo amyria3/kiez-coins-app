@@ -12,7 +12,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Text } from '@kiezcoins/ui/components/T';
-import { color, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
 
 type TickProps = { onTick: (r: Reminder) => void; menuOf: (r: Reminder) => ActionItem[]; desktop: boolean };
@@ -110,10 +110,11 @@ export function HabitStats({ habits, days, data, now, onOpen }: { habits: Remind
       <View style={styles.head}>
         <Text style={[styles.name, styles.grow]}>Letzte 7 Tage</Text>
         <View style={styles.cells}>
-          {days.map((day) => {
+          {days.map((day, i) => {
             const [y, m, d] = day.split('-').map(Number);
+            // Heute (die letzte Spalte) halbfett und dunkel wie im Entwurf
             return (
-              <Text key={day} noTranslate style={styles.dayLetter}>
+              <Text key={day} noTranslate style={[styles.dayLetter, i === days.length - 1 && styles.today]}>
                 {weekdayShort(isoWeekday(new Date(y, m - 1, d)))}
               </Text>
             );
@@ -259,6 +260,7 @@ const styles = themed(() =>
     sub: { ...text.small, color: color.text.secondary },
     cells: { flexDirection: 'row', gap: 4 },
     dayLetter: { ...text.caption, color: color.text.secondary, width: CELL, textAlign: 'center' },
+    today: { fontFamily: font.medium, color: color.text.primary },
     cell: { width: CELL, height: CELL, borderRadius: 3 },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
     // Monat in Zahlen: drei Kacheln wie im Entwurf (Fläche, Rundung 16, Zahl groß, Beschriftung klein)
