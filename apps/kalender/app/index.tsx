@@ -12,10 +12,12 @@ import type { BusySlot } from '@kiezcoins/daten/data/groupEntryDates';
 import { hideEvent, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
+import { onlyShown } from '@kiezcoins/daten/data/calendarSources';
+import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
 import { loadHabitDays, loadMonth } from '@kiezcoins/daten/data/habitDays';
 import { monthDays } from '@kiezcoins/daten/data/monthStats';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
-import { markReminderDone, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
+import { markReminderDone, moveReminder, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
@@ -34,10 +36,11 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, font, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
+import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
 import { HabitList, HabitStats, MonthStats } from '../components/HabitViews';
 import { StackList } from '../components/StackList';
-import { TimeGrid } from '../components/TimeGrid';
+import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
@@ -70,6 +73,8 @@ function Day({ me }: { me: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const hidden = useHiddenEvents();
+  // Ausgeschaltete eigene Arten aus „Deine Kalender“ (Blatt F)
+  const off = useHiddenCalendars();
   const [data, setData] = useState<Data | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [view, setView] = useState<CalendarView>('1');
@@ -133,7 +138,7 @@ function Day({ me }: { me: string }) {
   }, []);
 
   const day = localDate(now);
-  const shown = data ? { list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, busy: data.busy, me, times: data.times } : null;
+  const shown = data ? onlyShown({ list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, busy: data.busy, me, times: data.times }, off) : null;
   const days = daysFrom(localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)), span);
   const list = shown && span === 1 && !themed ? dayRows(days[0], now, shown) : null;
   const grid = shown && span > 1 ? gridOf(days, now, shown) : null;
@@ -166,6 +171,14 @@ function Day({ me }: { me: string }) {
   };
   // Menü an der Zeile (Halten, am Desktop •••): dieselben Handlungen und Rückfragen wie an den Karten in KiezCoins
   const saved = (failed: string) => (ok: boolean) => (ok ? load() : Alert.alert(t('Hat nicht geklappt'), t(failed)));
+  // Am Desktop gezogen (Blatt F): neuer Tag und neue Uhrzeit, ein Ende wandert mit
+  const move = (row: DayRow, to: MoveTarget) => {
+    const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const minutesOf = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
+    const length = row.time && row.endTime ? minutesOf(row.endTime) - minutesOf(row.time) : null;
+    const until = length && length > 0 ? hhmm(Math.min(24 * 60 - 1, to.minute + length)) : null;
+    void moveReminder(row.id, to.day, hhmm(to.minute), until).then(saved('Der Eintrag ist nicht verschoben.'));
+  };
   const menuOf = (row: DayRow): ActionItem[] => {
     const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
     const entry = row.source === 'group' ? data?.group.find((x) => x.id === row.id) : undefined;
@@ -254,104 +267,124 @@ function Day({ me }: { me: string }) {
       .then(load)
       .catch((e) => Alert.alert(t('Hat nicht geklappt'), errorText(e)));
 
+  const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : 'Neuer Termin';
   return (
-    <View style={styles.page}>
-      <ScrollView contentContainerStyle={[styles.content, span > 1 && styles.contentWide, { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + size.control + space[32] }]}>
-        {switcher.open ? (
-          <View style={styles.switch}>
-            <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
+    <View style={[styles.page, desktop && styles.pageDesktop]}>
+      {/* Desktop (Blatt F unten): links Name, Kopf-Aktion und Deine Kalender, rechts der Kalender */}
+      {desktop ? (
+        <ScrollView style={styles.aside} contentContainerStyle={[styles.asideContent, { paddingTop: insets.top + space[32] }]}>
+          <Text noTranslate style={styles.brand}>
+            <Text noTranslate style={styles.brandStrong}>
+              KiezCoins
+            </Text>{' '}
+            Calendar
+          </Text>
+          <View style={styles.asideButton}>
+            <Button label={newLabel} icon="plus" onPress={() => router.push('/neu')} />
           </View>
-        ) : null}
-        <View style={styles.head}>
-          <View style={styles.heading}>
-            {themed ? (
-              <>
-                <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : 'Stats'}</Text>
-                {view === 'stats' ? (
-                  <Text noTranslate style={styles.date}>
-                    {monthLabel(now, month)}
-                  </Text>
-                ) : null}
-              </>
-            ) : span === 1 ? (
-              <>
-                <Text style={styles.title}>{offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}</Text>
-                <Text noTranslate style={styles.date}>
-                  {dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))}
-                </Text>
-              </>
-            ) : (
-              <Text noTranslate style={styles.title}>
-                {rangeLabel(days)}
-              </Text>
-            )}
-          </View>
-          {/* Im Tag nur, wenn eine Mitteilung einen anderen Tag geöffnet hat: der Weg zurück nach heute */}
-          {span === 1 && !themed && offset > 0 ? <IconButton icon="chevron-left" accessibilityLabel={t('Zurück zu heute')} onPress={() => setOffset(0)} /> : null}
-          {view === 'stats' ? (
-            <>
-              <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} onPress={() => setMonth((m) => m - 1)} />
-              <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={month === 0} onPress={() => setMonth((m) => Math.min(0, m + 1))} />
-            </>
+          <CalendarSources me={me} compact onChange={load} />
+        </ScrollView>
+      ) : null}
+      <View style={styles.main}>
+        <ScrollView contentContainerStyle={[styles.content, span > 1 && styles.contentWide, { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + (desktop ? space[32] : size.control + space[32]) }]}>
+          {switcher.open ? (
+            <View style={styles.switch}>
+              <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
+            </View>
           ) : null}
-          {span > 1 ? (
-            <>
-              <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
-              <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
-            </>
-          ) : null}
-          {/* Kopf-Aktion wie im Entwurf (Blatt F): „Neuer Stapel“ rechts neben dem Titel */}
-          {view === 'stapel' ? (
-            <Text style={styles.headAction} accessibilityRole="button" onPress={() => void newStack()}>
-              Neuer Stapel
-            </Text>
-          ) : null}
-          {switcher.open ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
-          {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
-          <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
-        </View>
-        {themed ? (
-          shown && data ? (
-            view === 'stapel' ? (
-              <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
-            ) : view === 'habits' ? (
-              <HabitList list={data.list} now={now} onTick={tick} menuOf={habitMenuOf} desktop={desktop} />
-            ) : (
-              <MonthStats
-                habits={data.list.filter(isHabit)}
-                days={monthDays(now, month)}
-                month={monthData?.month === month ? monthData : null}
-                now={now}
-                onOpen={openHabit}
-                week={month === 0 ? <HabitStats habits={data.list.filter(isHabit)} days={week} data={data.habitDays} now={now} onOpen={openHabit} /> : null}
-              />
-            )
-          ) : null
-        ) : span === 1 ? (
-          <View style={styles.list}>
-            {list && list.rows.length === 0 ? <Text style={styles.empty}>{offset === 0 ? (
-                  <>
-                    {t('Für heute steht nichts im Kalender.')}{' '}
-                    <Text style={styles.emptyLink} accessibilityRole="link" onPress={() => router.push('/konto')}>
-                      Kalender verbinden
+          <View style={styles.head}>
+            <View style={styles.heading}>
+              {themed ? (
+                <>
+                  <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : 'Stats'}</Text>
+                  {view === 'stats' ? (
+                    <Text noTranslate style={styles.date}>
+                      {monthLabel(now, month)}
                     </Text>
-                  </>
-                ) : (
-                  'An diesem Tag steht nichts im Kalender.'
-                )}</Text> : null}
-            {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} /> : null}
+                  ) : null}
+                </>
+              ) : span === 1 ? (
+                <>
+                  <Text style={styles.title}>{offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}</Text>
+                  <Text noTranslate style={styles.date}>
+                    {dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))}
+                  </Text>
+                </>
+              ) : (
+                <Text noTranslate style={styles.title}>
+                  {rangeLabel(days)}
+                </Text>
+              )}
+            </View>
+            {/* Im Tag nur, wenn eine Mitteilung einen anderen Tag geöffnet hat: der Weg zurück nach heute */}
+            {span === 1 && !themed && offset > 0 ? <IconButton icon="chevron-left" accessibilityLabel={t('Zurück zu heute')} onPress={() => setOffset(0)} /> : null}
+            {view === 'stats' ? (
+              <>
+                <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} onPress={() => setMonth((m) => m - 1)} />
+                <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={month === 0} onPress={() => setMonth((m) => Math.min(0, m + 1))} />
+              </>
+            ) : null}
+            {span > 1 ? (
+              <>
+                <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
+                <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
+              </>
+            ) : null}
+            {/* Kopf-Aktion wie im Entwurf (Blatt F): „Neuer Stapel“ rechts neben dem Titel */}
+            {view === 'stapel' ? (
+              <Text style={styles.headAction} accessibilityRole="button" onPress={() => void newStack()}>
+                Neuer Stapel
+              </Text>
+            ) : null}
+            {switcher.open ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
+            {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
+            <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
           </View>
-        ) : grid ? (
-          <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} />
-        ) : null}
-      </ScrollView>
-      {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
-      <StackDialogHost />
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + space[16] }]}>
-        <View style={[styles.bottomInner, desktop && styles.bottomInnerDesktop]}>
-          {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H) */}
-          <Button label={view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : 'Neuer Termin'} icon="plus" onPress={() => router.push('/neu')} />
-        </View>
+          {themed ? (
+            shown && data ? (
+              view === 'stapel' ? (
+                <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
+              ) : view === 'habits' ? (
+                <HabitList list={data.list} now={now} onTick={tick} menuOf={habitMenuOf} desktop={desktop} />
+              ) : (
+                <MonthStats
+                  habits={data.list.filter(isHabit)}
+                  days={monthDays(now, month)}
+                  month={monthData?.month === month ? monthData : null}
+                  now={now}
+                  onOpen={openHabit}
+                  week={month === 0 ? <HabitStats habits={data.list.filter(isHabit)} days={week} data={data.habitDays} now={now} onOpen={openHabit} /> : null}
+                />
+              )
+            ) : null
+          ) : span === 1 ? (
+            <View style={styles.list}>
+              {list && list.rows.length === 0 ? <Text style={styles.empty}>{offset === 0 ? (
+                    <>
+                      {t('Für heute steht nichts im Kalender.')}{' '}
+                      <Text style={styles.emptyLink} accessibilityRole="link" onPress={() => router.push('/konto')}>
+                        Kalender verbinden
+                      </Text>
+                    </>
+                  ) : (
+                    'An diesem Tag steht nichts im Kalender.'
+                  )}</Text> : null}
+              {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} /> : null}
+            </View>
+          ) : grid ? (
+            <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} />
+          ) : null}
+        </ScrollView>
+        {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
+        <StackDialogHost />
+        {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H); am Desktop steht sie in der linken Spalte */}
+        {desktop ? null : (
+          <View style={[styles.bottom, { paddingBottom: insets.bottom + space[16] }]}>
+            <View style={styles.bottomInner}>
+              <Button label={newLabel} icon="plus" onPress={() => router.push('/neu')} />
+            </View>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -379,10 +412,19 @@ function dateLabel(d: Date): string {
 }
 
 const LIST_WIDTH = DESKTOP_DAY_WIDTH + 2 * space[16];
+const ASIDE_WIDTH = 280;
 
 const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1 },
+    pageDesktop: { flexDirection: 'row' },
+    main: { flex: 1, minWidth: 0 },
+    // Linke Spalte am Desktop (Blatt F): fest breit, mit Haarlinie zum Kalender
+    aside: { width: ASIDE_WIDTH, flexGrow: 0, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: color.line.hairline },
+    asideContent: { paddingHorizontal: space[24], paddingBottom: space[32], gap: space[32] },
+    brand: { ...text.body, color: color.text.primary },
+    brandStrong: { fontFamily: font.semiBold },
+    asideButton: { alignItems: 'flex-start' },
     // Tag, Stapel, Habits und Stats so breit wie der Tag in der Routine von KiezCoins (DESKTOP_DAY_WIDTH, Maria
     // 2026-12-21), samt 16 Rand je Seite. Vorher 680: Am Desktop standen Name und Kästchen zu weit auseinander
     // (Maria, 2026-12-29: „unnötig breit“).
@@ -402,7 +444,5 @@ const styles = themed(() =>
     // Absolut gesetzt wirkt `alignSelf` nicht: die Leiste geht über die ganze Breite, der Knopf steht mittig darin
     bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[16], alignItems: 'center' },
     bottomInner: { width: '100%', maxWidth: LIST_WIDTH },
-    // Am Desktop hat der Knopf Knopfbreite und steht mittig, am Handy geht er über die ganze Breite
-    bottomInnerDesktop: { alignItems: 'center' },
   }),
 );

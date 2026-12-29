@@ -28,6 +28,8 @@ export default function Account() {
     <SubScreen title="Dein Konto" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Heute" column={DESKTOP_MENU_WIDTH}>
       <View style={{ gap: space[32] }}>
         <View>
+          {/* Was der Kalender zeigt, eigene und gemeinsame Kalender (Blatt F); am Desktop steht es links neben dem Kalender */}
+          <NavRow label="Deine Kalender" onPress={() => router.push('/deine-kalender')} />
           {/* Tagesbeginn und Feierabend (Blatt M) */}
           <NavRow label="Dein Tag" onPress={() => router.push('/dein-tag')} />
           {/* Kiez oder Mono, hell oder dunkel: dieselbe Auswahl wie in KiezCoins (Maria, 2026-12-29) */}
