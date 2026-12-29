@@ -15,7 +15,8 @@ import {
   undoReminderDone,
   type Reminder,
 } from '@kiezcoins/daten/data/reminders';
-import { dayWord, localInterpreter, type Candidate, type Intent, type Interpreter } from '../lib/speechIntent';
+import { dayWord, inTurn, localInterpreter, type Candidate, type Intent, type Interpreter } from '../lib/speechIntent';
+import { onDeviceInterpreter } from '../modules/on-device-model';
 import { Cancelled, cancelEnable, enableSpeech, level, recognize, speechOn, to16kHz, warmUp } from '../lib/speech';
 import { SPEECH_LEVEL, sentenceDone } from '../lib/speechAudio';
 import { LEVEL_BARS, SpeechPanel, type SpeechView } from './SpeechPanel';
@@ -42,8 +43,11 @@ const LEVEL_STEP_MS = 100;
  * gesagt wurde, verlässt das Handy nicht (Maria Arkadieff, 2026-12-29: „Deine Eingaben werden in der App auf Deinem
  * Telefon verarbeitet und nicht weitergesendet“); gespeichert wird nur die Änderung am Termin, wie bei jedem Termin.
  */
-/** Deutung der Sätze; Claude kommt nur mit Marias Einwilligung und neuem Wortlaut dazu (siehe speechIntent.ts) */
-const interpret: Interpreter = localInterpreter;
+/**
+ * Deutung: erst die festen Sätze, was dort offen bleibt, Apples Modell auf dem Gerät (neuere iPhones, sonst nichts).
+ * Beides bleibt auf dem Handy. Claude kommt nur mit Marias Einwilligung und neuem Wortlaut dazu (siehe speechIntent.ts).
+ */
+const interpret: Interpreter = inTurn(localInterpreter, onDeviceInterpreter);
 
 /** Was der Kalender gerade zeigt, als mögliche Ziele eines Satzes */
 function candidatesOf(entries: Reminder[], events: CalendarEvent[]): Candidate[] {

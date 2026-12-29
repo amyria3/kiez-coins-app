@@ -58,3 +58,32 @@ test('„übermorgen“ gehört nicht in den Titel', () => {
   assert.equal(i.kind, 'create');
   if (i.kind === 'create') assert.deepEqual([i.title, i.onDate], ['Friseur', '2026-12-31']);
 });
+
+test('Antwort des Modells auf dem Gerät durchläuft dieselben Regeln', async () => {
+  const { checkGuess, inTurn, localInterpreter, shortlist } = await import('../apps/kalender/lib/speechIntent');
+  const short = shortlist(list, now);
+  const at = (title: string) => short.findIndex((c) => c.title === title);
+  const move = checkGuess({ kind: 'move', entry: at('Yoga'), title: '', onDate: '', atTime: '19:00' }, short, now);
+  assert.deepEqual(move, { kind: 'move', id: 'yoga', title: 'Yoga', onDate: '2026-12-29', atTime: '19:00', untilTime: '20:00' });
+  assert.equal(checkGuess({ kind: 'cancel', entry: at('Zahnarzt'), title: '', onDate: '', atTime: '' }, short, now).kind, 'cancel');
+  // Google-Termin, Wiederkehrendes verschieben, unbekannte Nummer, kaputte Uhrzeit, Vergangenheit: nichts ändern
+  assert.equal(checkGuess({ kind: 'move', entry: at('Teammeeting'), title: '', onDate: '', atTime: '18:00' }, short, now).kind, 'unclear');
+  assert.equal(checkGuess({ kind: 'move', entry: at('Laufen'), title: '', onDate: '', atTime: '18:00' }, short, now).kind, 'unclear');
+  assert.equal(checkGuess({ kind: 'done', entry: 99, title: '', onDate: '', atTime: '' }, short, now).kind, 'unclear');
+  assert.equal(checkGuess({ kind: 'move', entry: at('Yoga'), title: '', onDate: '', atTime: '25:00' }, short, now).kind, 'unclear');
+  assert.equal(checkGuess({ kind: 'move', entry: at('Yoga'), title: '', onDate: '2026-12-01', atTime: '' }, short, now).kind, 'unclear');
+  assert.equal(checkGuess({ kind: 'löschen', entry: at('Yoga'), title: '', onDate: '', atTime: '' }, short, now).kind, 'unclear');
+
+  // Reihenfolge: feste Sätze zuerst, das Modell nur bei offenem Satz, Fehler ändern nichts
+  let asked = 0;
+  const model = async () => (asked++, { kind: 'done' as const, id: 'lauf', title: 'Laufen' });
+  const both = inTurn(localInterpreter, model);
+  assert.equal((await both('Yoga auf 18 Uhr', list, now)).kind, 'move');
+  assert.equal(asked, 0);
+  assert.equal((await both('Teammeeting auf 18 Uhr', list, now)).kind, 'unclear');
+  assert.equal(asked, 0);
+  assert.equal((await both('Ich war heute schon joggen', list, now)).kind, 'done');
+  assert.equal(asked, 1);
+  const broken = inTurn(localInterpreter, async () => { throw new Error('kaputt'); });
+  assert.equal((await broken('Wie wird das Wetter', list, now)).kind, 'unclear');
+});

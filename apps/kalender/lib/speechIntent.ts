@@ -3,7 +3,7 @@
  * Sätze, auf dem Handy gedeutet, nichts verlässt das Gerät: verschieben, anlegen, absagen, abhaken. Versteht die Deutung
  * einen Satz nicht sicher, sagt sie es und ändert nichts.
  *
- * Später kann Claude freie Sätze deuten (Korrekturen, andere Sprachen). Dafür gibt es `Interpreter`: dieselbe Frage,
+ * Freiere Sätze deutet auf neueren iPhones Apples Modell auf dem Gerät (`checkGuess`, `inTurn`). Später kann Claude freie Sätze deuten (Korrekturen, andere Sprachen). Dafür gibt es `Interpreter`: dieselbe Frage,
  * dieselbe Antwortform. Ob Sätze dafür an Anthropic gehen dürfen, hat Maria noch nicht entschieden; bis dahin gilt nur
  * `interpretLocally`.
  *
@@ -29,7 +29,8 @@ export type Intent =
   | { kind: 'create'; title: string; onDate: string; atTime: string | null; untilTime: string | null }
   | { kind: 'cancel'; id: string; title: string }
   | { kind: 'done'; id: string; title: string }
-  | { kind: 'unclear'; why: string };
+  /** `open`: der Satz selbst war nicht zu deuten; nur dann darf eine zweite Deutung es versuchen (nicht bei „Meinst Du …?“) */
+  | { kind: 'unclear'; why: string; open?: boolean };
 
 export type Interpreter = (said: string, candidates: Candidate[], now: Date) => Promise<Intent>;
 
@@ -166,21 +167,21 @@ function titleOf(s: string): string {
 /** Deutung auf dem Handy, nur feste Sätze */
 export function interpretLocally(said: string, candidates: Candidate[], now: Date): Intent {
   const s = normalize(said);
-  if (!s) return { kind: 'unclear', why: `Ich habe nichts verstanden. ${EXAMPLE}` };
+  if (!s) return { kind: 'unclear', why: `Ich habe nichts verstanden. ${EXAMPLE}`, open: true };
 
   if (CREATE.test(s)) {
     const title = titleOf(s);
-    if (!title) return { kind: 'unclear', why: 'Wie soll der neue Termin heißen? Sag zum Beispiel „Neuer Termin Friseur morgen um 10“.' };
+    if (!title) return { kind: 'unclear', why: 'Wie soll der neue Termin heißen? Sag zum Beispiel „Neuer Termin Friseur morgen um 10“.', open: true };
     const at = timeIn(s);
     const onDate = dayIn(s, now) ?? isoDay(now);
     return { kind: 'create', title, onDate, atTime: at === null ? null : hhmm(at), untilTime: at === null ? null : hhmm(Math.min(24 * 60 - 1, at + 60)) };
   }
 
   const kind = CANCEL.test(s) ? 'cancel' : DONE.test(s) ? 'done' : MOVE.test(s) || timeIn(s) !== null || dayIn(s, now) !== null ? 'move' : null;
-  if (!kind) return { kind: 'unclear', why: `Was soll sich ändern? ${EXAMPLE}` };
+  if (!kind) return { kind: 'unclear', why: `Was soll sich ändern? ${EXAMPLE}`, open: true };
 
   const found = pick(s, candidates, now);
-  if (!found) return { kind: 'unclear', why: `Welchen Termin meinst Du? Ich finde keinen passenden. ${EXAMPLE}` };
+  if (!found) return { kind: 'unclear', why: `Welchen Termin meinst Du? Ich finde keinen passenden. ${EXAMPLE}`, open: true };
   if ('many' in found) {
     const names = [...new Set(found.many.map((c) => `„${c.title}“`))].slice(0, 3).join(' oder ');
     return { kind: 'unclear', why: `Meinst Du ${names}? Sag den Namen bitte genauer.` };
@@ -221,4 +222,87 @@ export function dayWord(onDate: string, now: Date): string {
   const date = new Date(y, m - 1, d);
   const name = WEEKDAYS[date.getDay()];
   return `${name[0].toUpperCase()}${name.slice(1)}, ${d}.${m}.`;
+}
+
+/**
+ * Antwort eines Sprachmodells auf dem Gerät (Apple, ab iOS 26): roh, noch nicht geprüft. `entry` ist die Nummer in der
+ * Liste aus `promptFor`, -1 für keinen Eintrag. Leere Felder heißen „bleibt“.
+ */
+export type Guess = { kind: string; entry: number; title: string; onDate: string; atTime: string };
+
+/** Höchstens so viele Einträge gehen ans Modell (Apples Modell hat ein kleines Fenster) */
+const MODEL_CANDIDATES = 40;
+
+/** Welche Einträge das Modell sieht: zuerst die nächsten Termine, dann Aufgaben und Wiederkehrendes */
+export function shortlist(candidates: Candidate[], now: Date): Candidate[] {
+  const today = isoDay(now);
+  const dated = candidates.filter((c) => c.onDate && c.onDate >= today).sort((a, b) => (a.onDate! + (a.atTime ?? '')).localeCompare(b.onDate! + (b.atTime ?? '')));
+  const rest = candidates.filter((c) => !c.onDate);
+  return [...dated, ...rest].slice(0, MODEL_CANDIDATES);
+}
+
+/** Anweisung und Frage für das Modell auf dem Gerät; die Liste ist `shortlist` in derselben Reihenfolge */
+export function promptFor(said: string, list: Candidate[], now: Date): { instructions: string; prompt: string } {
+  const instructions = [
+    'Du deutest einen gesprochenen Satz für einen Kalender. Antworte nur mit der verlangten Form.',
+    'kind: move = Termin auf anderen Tag oder andere Uhrzeit, create = neuer Termin, cancel = absagen oder löschen, done = erledigt, unclear = alles andere oder wenn Du unsicher bist.',
+    'entry: Nummer des gemeinten Eintrags aus der Liste. Bei create oder unclear -1. Rate nie: passt kein Eintrag sicher, ist es unclear.',
+    'onDate als JJJJ-MM-TT, atTime als HH:MM im 24-Stunden-Format, leer wenn der Satz sie nicht nennt. title nur bei create.',
+  ].join('\n');
+  const rows = list.map((c, i) => `${i}: ${c.title}${c.onDate ? `, ${c.onDate}` : ''}${c.atTime ? ` ${c.atTime}` : ''}${c.untilTime ? `–${c.untilTime}` : ''}`);
+  const prompt = `Heute ist ${WEEKDAYS[now.getDay()]}, ${isoDay(now)}, ${hhmm(now.getHours() * 60 + now.getMinutes())} Uhr.\nEinträge:\n${rows.join('\n') || '(keine)'}\nSatz: ${said}`;
+  return { instructions, prompt };
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * Prüft die Antwort des Modells mit denselben Regeln wie die festen Sätze: nur bekannte Einträge, Google-Termine nur
+ * lesen, Wiederkehrendes nur abhaken, gültiger Tag und Uhrzeit, sonst unklar. Das Absagen fragt danach wie immer nach.
+ */
+export function checkGuess(guess: Guess, list: Candidate[], now: Date): Intent {
+  const unclear: Intent = { kind: 'unclear', why: `Das habe ich nicht sicher verstanden, im Kalender ändert sich nichts. ${EXAMPLE}` };
+  const onDate = guess.onDate?.trim() ?? '';
+  const atTime = guess.atTime?.trim() ?? '';
+  if (onDate && (!DAY.test(onDate) || Number.isNaN(new Date(onDate).getTime()) || onDate < isoDay(now))) return unclear;
+  if (atTime && !TIME.test(atTime)) return unclear;
+
+  if (guess.kind === 'create') {
+    const title = guess.title?.trim().slice(0, 120) ?? '';
+    if (!title) return unclear;
+    const at = atTime ? minutesOf(atTime) : null;
+    return { kind: 'create', title, onDate: onDate || isoDay(now), atTime: at === null ? null : atTime, untilTime: at === null ? null : hhmm(Math.min(24 * 60 - 1, at + 60)) };
+  }
+  if (guess.kind !== 'move' && guess.kind !== 'cancel' && guess.kind !== 'done') return unclear;
+  const c = Number.isInteger(guess.entry) ? list[guess.entry] : undefined;
+  if (!c) return unclear;
+  if (c.readOnly) return { kind: 'unclear', why: `„${c.title}“ kommt aus einem verbundenen Kalender. Den kann ich hier nicht ändern.` };
+  if (guess.kind === 'done') return { kind: 'done', id: c.id, title: c.title };
+  if (c.repeating) return { kind: 'unclear', why: `„${c.title}“ wiederholt sich. Das änderst Du bitte im Eintrag selbst, abhaken geht per Sprache.` };
+  if (guess.kind === 'cancel') return { kind: 'cancel', id: c.id, title: c.title };
+
+  const start = atTime ? minutesOf(atTime) : c.atTime ? minutesOf(c.atTime) : null;
+  if (start === null) return { kind: 'unclear', why: `Um wie viel Uhr soll „${c.title}“ sein? Sag zum Beispiel „${c.title} auf 18 Uhr“.` };
+  const day = onDate || c.onDate || isoDay(now);
+  if (day === c.onDate && hhmm(start) === c.atTime) return unclear;
+  const length = c.atTime && c.untilTime ? minutesOf(c.untilTime) - minutesOf(c.atTime) : null;
+  return { kind: 'move', id: c.id, title: c.title, onDate: day, atTime: hhmm(start), untilTime: length && length > 0 ? hhmm(Math.min(24 * 60 - 1, start + length)) : null };
+}
+
+/**
+ * Erst die festen Sätze; nur was dort unklar bleibt, fragt `second` (das Modell auf dem Gerät). Bleibt es auch dort
+ * unklar oder geht etwas schief, gilt die Antwort der festen Sätze: lieber nichts ändern als falsch.
+ */
+export function inTurn(first: Interpreter, second: Interpreter | null): Interpreter {
+  return async (said, candidates, now) => {
+    const one = await first(said, candidates, now);
+    if (one.kind !== 'unclear' || !one.open || !second) return one;
+    try {
+      const two = await second(said, candidates, now);
+      return two.kind === 'unclear' ? one : two;
+    } catch {
+      return one;
+    }
+  };
 }
