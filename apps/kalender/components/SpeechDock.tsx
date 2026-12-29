@@ -20,6 +20,8 @@ import { EXAMPLE, inTurn, localInterpreter, type Candidate, type Intent, type In
 import { onDeviceInterpreter } from '../modules/on-device-model';
 import { Cancelled, cancelEnable, enableSpeech, level, newConversation, recognize, speechOn, speechSupported, stopRecognizing, to16kHz, louder, warmUp, withoutNoise } from '../lib/speech';
 import { MicrophoneDenied, useMicrophone } from '../lib/microphone';
+import { canPlayBack, forgetRecording, playBack } from '../lib/playback';
+import { runningUpdate } from '../lib/updateTime';
 import { SPEECH_LEVEL, sentenceDone } from '../lib/speechAudio';
 import { LEVEL_BARS, SpeechPanel, type SpeechView } from './SpeechPanel';
 
@@ -99,6 +101,7 @@ export function SpeechDock({
   const live = useRef('');
   // Was beim Aufnehmen ankam, für die Zeile unter einem Fehlschlag: Damit reicht ein Foto, um zu sehen, woran es lag
   const sound = useRef({ channels: 1, loudest: 0 });
+  const heardAudio = useRef<Float32Array | null>(null);
   // Zählt jeden fertigen Satz; ändert sich die Zahl, ist das Warten darauf abgebrochen
   const rounds = useRef(0);
   const listening = useRef(false);
@@ -202,6 +205,8 @@ export function SpeechDock({
     try {
       const audio = louder(to16kHz(chunks.current, rate.current));
       chunks.current = [];
+      // Für „Aufnahme anhören“ nach einem Fehlschlag; bleibt nur im Speicher der App
+      heardAudio.current = audio;
       const began = Date.now();
       const heard = await inTurn(() => recognize(audio, true));
       clearTimeout(limit);
@@ -209,7 +214,7 @@ export function SpeechDock({
       if (rounds.current !== round) return;
       const said = withoutNoise(heard.text);
       if (!said) {
-        const details = t('Ton: {seconds} s, {rate} Hz, {channels} Kanal, lautester Pegel {loudest}. Mitschreiben: {took} s, Sprache „{language}“, Text „{raw}“.', {
+        const details = t('Ton: {seconds} s, {rate} Hz, {channels} Kanal, lautester Pegel {loudest}. Mitschreiben: {took} s, Sprache „{language}“, Text „{raw}“. Update: {update}.', {
           seconds: (audio.length / 16000).toFixed(1),
           rate: rate.current,
           channels: sound.current.channels,
@@ -217,6 +222,7 @@ export function SpeechDock({
           took: ((Date.now() - began) / 1000).toFixed(1),
           language: heard.language,
           raw: heard.text.trim().slice(0, 40),
+          update: runningUpdate(),
         });
         return setView({ step: 'unclear', said: '', why: 'Das System konnte keinen Satz erkennen. Sprich ruhig etwas lauter.', details });
       }
@@ -323,6 +329,9 @@ export function SpeechDock({
     // Ein Satz, der noch mitgeschrieben wird, soll das Fenster nicht wieder öffnen
     rounds.current++;
     stopRecognizing();
+    // Die Aufnahme verschwindet mit dem Fenster
+    heardAudio.current = null;
+    forgetRecording();
     setView({ step: 'rest' });
   };
 
@@ -351,6 +360,7 @@ export function SpeechDock({
       onAgain={listen}
       onFinish={finish}
       onStopWaiting={stopWaiting}
+      onPlayBack={view.step === 'unclear' && canPlayBack && heardAudio.current ? () => heardAudio.current && playBack(heardAudio.current) : undefined}
       onConfirm={confirm}
       onUndo={view.step === 'done' && undo.current ? takeBack : undefined}
       onClose={close}

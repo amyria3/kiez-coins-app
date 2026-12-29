@@ -58,6 +58,7 @@ export function SpeechPanel({
   onAgain,
   onFinish,
   onStopWaiting,
+  onPlayBack,
   onConfirm,
   onUndo,
   onClose,
@@ -74,6 +75,8 @@ export function SpeechPanel({
   onFinish: () => void;
   /** Beim Mitschreiben: nicht länger warten, nichts ändern */
   onStopWaiting: () => void;
+  /** Nach einem Fehlschlag: die Aufnahme so anhören, wie das Sprachmodell sie bekam (nur auf dem Handy) */
+  onPlayBack?: () => void;
   /** Antwort auf die Nachfrage: `true` ändert, `false` lässt alles, wie es ist */
   onConfirm: (yes: boolean) => void;
   /** Fehlt, solange die Änderung nicht zurückgenommen werden kann (Testfassung ändert noch nichts) */
@@ -189,6 +192,7 @@ export function SpeechPanel({
       // Messwerte der Aufnahme, klein darunter: ein Foto davon zeigt, ob Ton ankam
       if (view.details) rows.push(<Text key="werte" style={styles.details}>{view.details}</Text>);
       rows.push(<Reply key="nochmal" label="Nochmal sprechen" onPress={onAgain} first />);
+      if (onPlayBack) rows.push(<Reply key="anhoeren" label="Aufnahme anhören" onPress={onPlayBack} />);
       rows.push(<Reply key="schliessen" label="Konversation schließen" onPress={onClose} />);
     }
   }

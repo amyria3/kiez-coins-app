@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { MAX_MS, SILENCE_MS, level, louder, sentenceDone, to16kHz, toMono, withoutNoise } from '../apps/kalender/lib/speechAudio';
+import { MAX_MS, SILENCE_MS, level, louder, sentenceDone, to16kHz, toMono, wav, withoutNoise } from '../apps/kalender/lib/speechAudio';
 
 test('16 kHz bleibt, wie es ist, Stücke werden aneinandergehängt', () => {
   const out = to16kHz([new Float32Array([0.1, 0.2]), new Float32Array([0.3])], 16000);
@@ -52,4 +52,14 @@ test('louder hebt leise Aufnahmen an, höchstens 30-fach', () => {
   const loud = new Float32Array([0.95]);
   assert.equal(louder(loud), loud);
   assert.ok(Math.abs(louder(new Float32Array([0.3]))[0] - 0.9) < 1e-6);
+});
+
+test('wav: Kopf und 16-Bit-Werte', () => {
+  const bytes = wav(new Float32Array([0, 1, -1]), 16000);
+  assert.equal(bytes.length, 44 + 6);
+  assert.equal(String.fromCharCode(...bytes.slice(0, 4)), 'RIFF');
+  const view = new DataView(bytes.buffer);
+  assert.equal(view.getUint32(24, true), 16000);
+  assert.equal(view.getInt16(46, true), 32767);
+  assert.equal(view.getInt16(48, true), -32767);
 });
