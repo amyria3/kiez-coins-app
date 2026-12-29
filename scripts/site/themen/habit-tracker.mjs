@@ -6,13 +6,15 @@
 // fehlen dem Kalender, darum stehen sie hier nicht. Suchbegriffe laut Ahrefs (2026-12-22): „habit tracker“ DE über
 // 1.000, USA über 10.000; „habit tracker app“ und „habit tracker deutsch“ über 100.
 
+import { kalenderLink } from '../kalender-adresse.mjs';
+
 export const stand = '2026-12-29';
 export const pfad = ['/de/habit-tracker', '/en/habit-tracker'];
 export const kurz = ['Habit Tracker', 'Habit tracker'];
 // Bildschirm aus der Browser-Fassung des Kalenders mit Beispieldaten (2026-12-29), Datei scripts/site/bildschirme/kalender-habits.webp
 export const bild = { datei: 'kalender-habits.webp', alt: ['Ansicht „Habits“ in KiezCoins Calendar: unter „Heute“ ist „Pflanzen gießen“ offen und „Wasser trinken“ geschafft, darunter „Diese Woche noch“ mit „Laufen“ und „Lesen vor dem Schlafen“', 'The “Habits” view in KiezCoins Calendar: under “Today”, one habit is open and one is done, below it two habits still to do this week'] };
 export const kategorie = 'HealthApplication';
-export const app = { href: ['https://app.kiezcoins.de/kalender/', 'https://app.kiezcoins.de/kalender/?sprache=en'] };
+export const app = { href: [kalenderLink(0), kalenderLink(1)] };
 
 export const titel = ['Habit Tracker App, kostenlos und auf Deutsch', 'A free habit tracker app'];
 
@@ -41,7 +43,7 @@ export const abschnitte = [
     h: ['So geht es', 'How it works'],
     nummeriert: true,
     punkte: [
-      ['Öffne <a href="https://app.kiezcoins.de/kalender/">KiezCoins Calendar</a> im Browser und lege ein Konto an.', 'Open <a href="https://app.kiezcoins.de/kalender/?sprache=en">KiezCoins Calendar</a> in your browser and create an account.'],
+      [`Öffne <a href="${kalenderLink(0)}">KiezCoins Calendar</a> im Browser und lege ein Konto an.`, `Open <a href="${kalenderLink(1)}">KiezCoins Calendar</a> in your browser and create an account.`],
       ['Öffne <strong>„Habits“</strong>, tippe auf <strong>„Neues Habit“</strong> und wähle Wochentage oder wie oft pro Woche.', 'Open <strong>“Habits”</strong>, tap <strong>“New habit”</strong> and choose weekdays or how often per week.'],
       ['Tippe auf das Quadrat, wenn die Gewohnheit geklappt hat.', 'Tap the square when the habit is done.'],
     ],

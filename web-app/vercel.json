@@ -308,7 +308,7 @@
   ],
   "headers": [
     {
-      "source": "/((?!vorfuehrung|network/vorfuehrung).*)",
+      "source": "/((?!vorfuehrung|network/vorfuehrung|kalender/vorfuehrung|calendar/vorfuehrung).*)",
       "headers": [
         {
           "key": "X-Content-Type-Options",
@@ -355,6 +355,27 @@
     },
     {
       "source": "/network/vorfuehrung(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-X8pi83qt7/OShyxgZXKsLPDfONaFo2LIBIxp9Cw3XCQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://kiezcoins.de; media-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://4aa01712b6e835bc6e2d25b639cb6410.eu.r2.cloudflarestorage.com; font-src 'self' data:; connect-src 'self' data: blob: https://aqxzxpxrshizlaqyjplw.supabase.co https://4aa01712b6e835bc6e2d25b639cb6410.eu.r2.cloudflarestorage.com wss://aqxzxpxrshizlaqyjplw.supabase.co https://nominatim.openstreetmap.org https://photon.komoot.io; frame-src 'self' https://kiezcoins.de; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://kiezcoins.de https://www.kiezcoins.de"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=(self)"
+        }
+      ]
+    },
+    {
+      "source": "/:app(kalender|calendar)/vorfuehrung(.*)",
       "headers": [
         {
           "key": "X-Content-Type-Options",
