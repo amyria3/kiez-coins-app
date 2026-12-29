@@ -2,9 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { normalizeLink } from '@kiezcoins/ui/lib/places';
 import { supabase } from '../lib/supabase';
+import { breakDaysInWeek, breakOn, type BreakReason } from './breaks';
+import { loadBreaks } from './habitBreaks';
 import { pastDayEntries, type PastEntry, type PastRow } from './pastDay';
 import { weekStart, dayStart, isoWeekday, isOverdue, kindOf, localDate, addDays, routineLabel } from './reminderDates';
-export { pausesLeft, pauseUnits, SKIPS_PER_WEEK, PAUSE_MIN_UNITS, weekStart, isoWeekday, kindOf, isOverdue, isUndated, isOnce, onlyOnStack, dayState, goalOf, plannedGoalOf, canSkip, canPostpone, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
+export { pausedToday, pausesLeft, pauseUnits, SKIPS_PER_WEEK, PAUSE_MIN_UNITS, weekStart, isoWeekday, kindOf, isOverdue, isUndated, isOnce, onlyOnStack, dayState, goalOf, plannedGoalOf, canSkip, canPostpone, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
 export type { ReminderKind } from './reminderDates';
 
 /**
@@ -46,6 +48,10 @@ export type Reminder = {
   /** Ausgesetzte Tage (Pausentage) dieser Woche; der Vorrat ist gemeinsam für alle Habits (`pausesLeft`) */
   skippedThisWeek?: number;
   skippedToday?: boolean;
+  /** Krank, auf Reise oder Besuch heute (`habit_breaks`): gilt für alle Habits, verbraucht keinen Pausentag */
+  breakToday?: BreakReason;
+  /** Tage dieser Woche mit solcher Pause; bei festen Tagen nur die eigenen. Senkt das Wochenziel (`goalOf`). */
+  breakDaysThisWeek?: number;
   /** Auf morgen geschoben (Daria, 2026-11-29): heute ruht sie, morgen ist sie wieder da. Nur „x-mal pro Woche“. */
   postponedToday?: boolean;
   /** Stapel, auf dem sie liegt (Daria, 2026-11-30, Migration 20261130000300) */
@@ -168,9 +174,13 @@ export async function loadReminders(): Promise<Reminder[] | null> {
     : { data: [] as { reminder_id: string; day: string }[] };
   const skippedRows = (skipped ?? []) as { reminder_id: string; day: string }[];
   const postponed = await loadPostponed(rows.filter((r) => !r.on_date && !!r.per_week).map((r) => r.id), today0);
+  // Krank, Reise, Besuch dieser Woche: gelten für alle wiederkehrenden auf einmal (breaks.ts)
+  const breaks = await loadBreaks(localDate(since), localDate(addDays(6, since)));
+  const breakToday = breakOn(breaks, today0);
   return rows.map((r) => {
     const mine = doneRows.filter((d) => d.reminder_id === r.id);
     const mySkips = r.on_date ? [] : skippedRows.filter((d) => d.reminder_id === r.id);
+    const recurring = !r.on_date && (!!r.per_week || !!r.weekdays?.length);
     return {
       id: r.id,
       want: r.want,
@@ -191,6 +201,8 @@ export async function loadReminders(): Promise<Reminder[] | null> {
       doneToday: mine.some((d) => new Date(d.done_at) >= today),
       skippedThisWeek: mySkips.length,
       skippedToday: mySkips.some((d) => d.day === today0),
+      breakToday: recurring ? breakToday : undefined,
+      breakDaysThisWeek: recurring ? breakDaysInWeek(breaks, since, r.per_week ? undefined : (r.weekdays ?? undefined)) || undefined : undefined,
       postponedToday: !r.on_date && !!r.per_week && postponed[r.id] === today0,
       stackId: r.stack_id ?? undefined,
       remindBefore: r.remind_before ?? undefined,
@@ -250,13 +262,16 @@ export async function loadResetDay(): Promise<string | undefined> {
 export async function loadReminderWeek(id: string, now = new Date()): Promise<{ done: Set<string>; skipped: Set<string> }> {
   const from = weekStart(now);
   const to = addDays(7, from);
-  const [doneRes, skipRes] = await Promise.all([
+  const [doneRes, skipRes, breaks] = await Promise.all([
     supabase.from('reminder_done').select('done_at').eq('reminder_id', id).gte('done_at', from.toISOString()).lt('done_at', to.toISOString()),
     supabase.from('reminder_skipped').select('day').eq('reminder_id', id).gte('day', localDate(from)).lt('day', localDate(to)),
+    loadBreaks(localDate(from), localDate(addDays(6, from))),
   ]);
+  // Krank, Reise, Besuch stehen in der Woche wie ein ausgesetzter Tag: Pause, nicht verpasst
+  const breakDays = Array.from({ length: 7 }, (_, i) => localDate(addDays(i, from))).filter((day) => breakOn(breaks, day));
   return {
     done: new Set(((doneRes.data ?? []) as { done_at: string }[]).map((d) => localDate(new Date(d.done_at)))),
-    skipped: new Set(((skipRes.data ?? []) as { day: string }[]).map((d) => d.day)),
+    skipped: new Set([...((skipRes.data ?? []) as { day: string }[]).map((d) => d.day), ...breakDays]),
   };
 }
 
@@ -318,13 +333,15 @@ export async function loadRoutineDays(from: Date, to: Date, now = new Date()): P
   }
   const missed = new Set<string>();
   const today = localDate(now);
+  // Krank, Reise, Besuch: an diesen Tagen ist kein fester Tag verpasst
+  const breaks = await loadBreaks(localDate(dayStart(from)), localDate(end));
   for (const r of rows) {
     if (!r.weekdays?.length) continue;
     const first = localDate(new Date(r.created_at));
     const last = r.archived_at ? localDate(new Date(r.archived_at)) : today;
     for (let d = dayStart(from); d < end; d = addDays(1, d)) {
       const day = localDate(d);
-      if (day < first || day >= last || day >= today || forgiven(day)) continue;
+      if (day < first || day >= last || day >= today || forgiven(day) || breakOn(breaks, day)) continue;
       if (r.weekdays.includes(isoWeekday(d)) && !doneBy.has(`${r.id} ${day}`) && !skippedOn.has(`${r.id} ${day}`)) {
         missed.add(day);
         byDay(missedNames, day, r.want);
@@ -382,12 +399,15 @@ export async function loadPastDay(day: string): Promise<PastEntry[] | null> {
   const [y, m, d] = day.split('-').map(Number);
   const from = new Date(y, m - 1, d);
   const ids = rows.map((r) => r.id);
-  const [doneRes, skipRes] = await Promise.all([
+  const [doneRes, skipRes, breaks] = await Promise.all([
     supabase.from('reminder_done').select('reminder_id, done_at').in('reminder_id', ids).gte('done_at', from.toISOString()).lt('done_at', addDays(1, from).toISOString()),
     supabase.from('reminder_skipped').select('reminder_id, day').in('reminder_id', ids).eq('day', day),
+    loadBreaks(day, day),
   ]);
   if (doneRes.error) return null;
-  return pastDayEntries(day, rows, (doneRes.data ?? []) as { reminder_id: string; done_at: string }[], (skipRes.data ?? []) as { reminder_id: string; day: string }[]);
+  // Krank, Reise, Besuch: feste Tage stehen an dem Tag als Pause, nicht als verpasst
+  const paused = breakOn(breaks, day) ? rows.filter((r) => r.weekdays?.length).map((r) => ({ reminder_id: r.id, day })) : [];
+  return pastDayEntries(day, rows, (doneRes.data ?? []) as { reminder_id: string; done_at: string }[], [...((skipRes.data ?? []) as { reminder_id: string; day: string }[]), ...paused]);
 }
 
 /** Ort, Telefon und Link als Spalten; leer bleibt leer */
