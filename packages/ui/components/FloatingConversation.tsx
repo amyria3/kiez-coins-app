@@ -25,10 +25,16 @@ export type ConversationItem =
 
 const fromUs = (item: ConversationItem) => !('reply' in item);
 
-/** Wie lange eine Blase braucht, um hinter die nächste zu fallen */
-const FOLD_MS = 420;
-/** Abstand, in dem die Blasen nacheinander fallen: die nächste startet, wenn die vorige fast dahinter ist */
-const COLLAPSE_STEP = 300;
+/**
+ * Die Konversation fällt wie eine Treppe in sich zusammen, langsam los und immer schneller (Maria, 2026-12-29: „Sie soll
+ * wirklich runterfallen“, „als Treppe, wie so eine Art Implosion … fängt etwas langsamer an und wird immer schneller“):
+ * Die erste Blase fällt in FOLD_FIRST_MS, jede weitere in FOLD_FASTER der Zeit der vorigen. Die nächste startet, wenn
+ * die vorige drei Viertel ihres Falls hinter sich hat.
+ */
+const FOLD_FIRST_MS = 620;
+const FOLD_FASTER = 0.72;
+const FOLD_OVERLAP = 0.75;
+const foldMs = (k: number) => Math.round(FOLD_FIRST_MS * FOLD_FASTER ** k);
 /** Mit „Bewegung reduzieren“: so lange blendet die ganze Konversation aus */
 const FADE_MS = 320;
 /** Bis die letzte Nachricht der App erschienen ist: Pause nach der eigenen Antwort und Aufleuchten (`Content`) */
@@ -112,7 +118,7 @@ export function FloatingConversation({
     // Die nächste Blase klappt zu, nach der letzten wartet das Bauteil, bis ihr Platz zugegangen ist
     const timer = setTimeout(
       () => (collapsed < total ? setCollapsed(collapsed + 1) : closeRef.current()),
-      collapsed < total ? (collapsed === 0 ? 0 : COLLAPSE_STEP) : FOLD_MS,
+      collapsed === 0 ? 0 : collapsed < total ? foldMs(collapsed - 1) * FOLD_OVERLAP : foldMs(total - 1),
     );
     return () => clearTimeout(timer);
   }, [collapsed, total, reduceMotion, fade]);
@@ -163,7 +169,7 @@ export function FloatingConversation({
     // Wechsel der Seite wie im Chat (SetupSteps), dieselbe Seite direkt darunter
     const gap = !prev ? undefined : fromUs(prev) === fromUs(item) ? styles.same : styles.change;
     nodes.push(
-      <FoldAway key={i} gone={!shown(i)} drop={heights[i + 1]} onHeight={measure(i)}>
+      <FoldAway key={i} gone={!shown(i)} duration={foldMs(i)} drop={heights[i + 1]} onHeight={measure(i)}>
         <View style={gap}>
           {'app' in item ? (
             <Notice message={item.app} avatarSlot={slot} inline={item.inline} />
@@ -182,7 +188,7 @@ export function FloatingConversation({
   const open = last && 'reply' in last && !last.sent;
   if (closable) {
     nodes.push(
-      <FoldAway key="schliessen" gone={!shown(items.length)} onHeight={measure(items.length)}>
+      <FoldAway key="schliessen" gone={!shown(items.length)} duration={foldMs(items.length)} onHeight={measure(items.length)}>
         <View style={open ? styles.same : styles.change}>
           <ChatReply label={t('Konversation schließen')} sent={false} onPress={close} />
         </View>
@@ -193,7 +199,9 @@ export function FloatingConversation({
     nodes.push(
       <View key="sticker" style={[styles.sticker, desktop && (docked ? styles.stickerDock : styles.stickerDesk)]} pointerEvents="box-none">
         {/* Klebt an der ersten Blase und geht mit ihr */}
-        <FoldAway gone={!shown(0)}>{sticker}</FoldAway>
+        <FoldAway gone={!shown(0)} duration={foldMs(0)}>
+          {sticker}
+        </FoldAway>
       </View>,
     );
   }
@@ -244,17 +252,20 @@ export function FloatingConversation({
 }
 
 /**
- * Eine Blase fällt hinter die nächste: Sie rutscht nach unten, bis ihre Unterkante auf der Unterkante der nächsten liegt,
- * wird dabei etwas kleiner und blendet aus. Ihr Platz geht in derselben Zeit zu; sie hängt unten an ihrem Platz, damit sie nicht abgeschnitten wird. Hinter
+ * Eine Blase fällt hinter die nächste: Sie fällt nach unten, bis ihre Unterkante auf der Unterkante der nächsten liegt,
+ * wird dabei etwas kleiner und blendet erst ganz am Ende aus, wenn sie schon dahinter liegt. Ihr Platz geht in derselben Zeit zu; sie hängt unten an ihrem Platz, damit sie nicht abgeschnitten wird. Hinter
  * der nächsten liegt sie, weil später Gezeichnetes oben liegt.
  */
 function FoldAway({
   gone,
+  duration,
   drop,
   onHeight,
   children,
 }: {
   gone: boolean;
+  /** Dauer des Falls, je weiter unten, desto kürzer (`foldMs`) */
+  duration: number;
   /** Höhe der Blase darunter: So weit fällt sie, bis ihre Unterkante auf deren Unterkante liegt. Ohne die eigene Höhe */
   drop?: number;
   onHeight?: (height: number) => void;
@@ -265,14 +276,16 @@ function FoldAway({
   const [mounted, setMounted] = useState(true);
   useEffect(() => {
     if (!gone) return;
-    const run = Animated.timing(value, { toValue: 1, duration: FOLD_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: false });
+    const run = Animated.timing(value, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: false });
     run.start(({ finished }) => finished && setMounted(false));
     return () => run.stop();
-  }, [gone, value]);
+  }, [gone, value, duration]);
   if (!mounted) return null;
   const h = height ?? 0;
+  // Fallen wie mit Schwerkraft: langsam los, dann schneller; der Platz geht im selben Takt zu
+  const fall = value.interpolate({ inputRange: [0, 1], outputRange: [0, 1], easing: Easing.in(Easing.quad) });
   return (
-    <Animated.View style={[styles.fold, gone && height !== null && { height: value.interpolate({ inputRange: [0, 1], outputRange: [h, 0] }) }]}>
+    <Animated.View style={[styles.fold, gone && height !== null && { height: fall.interpolate({ inputRange: [0, 1], outputRange: [h, 0] }) }]}>
       <Animated.View
         onLayout={
           gone
@@ -283,10 +296,11 @@ function FoldAway({
               }
         }
         style={{
-          opacity: value.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.5, 0] }),
+          // Sichtbar, bis sie hinter der nächsten liegt; erst im letzten Fünftel blendet sie aus
+          opacity: value.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0] }),
           transform: [
-            { translateY: value.interpolate({ inputRange: [0, 1], outputRange: [0, drop ?? h] }) },
-            { scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 0.92] }) },
+            { translateY: fall.interpolate({ inputRange: [0, 1], outputRange: [0, drop ?? h] }) },
+            { scale: fall.interpolate({ inputRange: [0, 1], outputRange: [1, 0.94] }) },
           ],
         }}
       >
