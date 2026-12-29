@@ -17,6 +17,7 @@ export function EntryAside({ entry, onClose, onSaved }: { entry: OpenEntry; onCl
   return (
     <View style={styles.aside}>
       <ReminderForm
+        withTravel
         key={`${entry.group ? 'g' : 'r'}:${entry.id}`}
         editId={entry.group ? undefined : entry.id}
         groupEditId={entry.group ? entry.id : undefined}

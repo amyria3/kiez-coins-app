@@ -8,6 +8,7 @@ import { FieldGroup, Notice, QuestionHint } from '@kiezcoins/ui/components/Conte
 import { Chip, ChipGroup, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
 import { ReminderExtrasFields, type Extras } from './ReminderExtras';
+import { TravelFields, useTravel } from './TravelFields';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';
 import { RemindChoice } from './RemindChoice';
 import { DaytimeField, DurationField, NO_PLAN } from './PlanFields';
@@ -43,6 +44,7 @@ export function ReminderForm({
   copyOf,
   day: tag,
   stack: stackParam,
+  withTravel = false,
   onSaved,
   shell,
   autoFocus = true,
@@ -59,6 +61,8 @@ export function ReminderForm({
   day?: string;
   /** „Aufgabe hinzufügen“ auf einem Stapel (Daria, 2026-11-30): dieser Stapel, ohne Datum vorgewählt */
   stack?: string;
+  /** Fahrzeit (Blatt G): nur im Kalender, der sie zeigt; KiezCoins zeigt sie (noch) nicht */
+  withTravel?: boolean;
   onSaved: () => void;
   /** „Ich will …“ beim Öffnen im Fokus. Die Spalte am Desktop setzt ihn selbst, wenn das Formular angekommen ist. */
   autoFocus?: boolean;
@@ -318,6 +322,9 @@ export function ReminderForm({
   const durationShown = !calendarOf;
   // „Sehr wichtig“ gibt es nur für Fristen („bis“), wie der rote Punkt in Blatt F
   const importantShown = !calendarOf && mode === 'once' && !someday && timeKind === 'until';
+  // Fahrzeit (Blatt G): nur an eigenen Terminen mit Uhrzeit, nur für die Person selbst
+  const travelShown = withTravel && !calendarOf && mode === 'once' && !someday && (timeKind === 'at' || timeKind === 'range');
+  const travel = useTravel({ id: editId, place: extras.place, live });
   const ready =
     want.trim().length > 0 &&
     (!!calendarOf || pickReady(pick)) &&
@@ -364,7 +371,11 @@ export function ReminderForm({
       ...(important || hadImportant ? { important: importantShown && important } : {}),
       ...(hadPlan || plan.durationMin !== null || plan.daytimes.length ? { plan: { ...plan, daytimes: daytimeShown ? plan.daytimes : [] } } : {}),
     };
-    return !!(editId ? await replaceReminder(editId, input) : await createReminder(input));
+    if (editId) return !!(await replaceReminder(editId, input));
+    const newId = await createReminder(input);
+    // Fahrzeit nach dem Termin; scheitert sie (z. B. Tabelle fehlt), ist der Termin trotzdem gespeichert
+    if (newId && travelShown && travel.value) await travel.save(newId).catch(() => false);
+    return !!newId;
   };
 
   /** Gemeinsamer Kalender: dieselben Felder ohne „x-mal pro Woche“, Pflicht und Stapel, dazu „Wer ist dabei“ */
@@ -530,6 +541,9 @@ export function ReminderForm({
                 fromLive={live ? autosave('from') : undefined}
                 untilLive={live ? autosave('until') : undefined}
               />
+              {travelShown ? (
+                <TravelFields travel={travel} id={live ? editId : undefined} hasPlace={!!extras.place.trim()} track={(key, work) => void saves.track(key, work)} mark={saves.mark} />
+              ) : null}
               {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
               {importantShown ? <SwitchRow label="Sehr wichtig" description="Im Kalender mit rotem Punkt" value={important} onValueChange={choose('important', setImportant)} /> : null}
               {daytimeShown ? <DaytimeField plan={plan} onChange={choose('daytime', setPlan)} saveState={saves.mark('daytime')} /> : null}

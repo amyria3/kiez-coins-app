@@ -17,6 +17,7 @@ export default function NewEntry() {
   const { id, gruppe, tag, von, stapel, einplanen } = useLocalSearchParams<{ id?: string; gruppe?: string; tag?: string; von?: string; stapel?: string; einplanen?: string }>();
   return (
     <ReminderForm
+      withTravel
       editId={id}
       groupEditId={gruppe}
       copyOf={von}

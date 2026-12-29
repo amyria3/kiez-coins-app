@@ -70,3 +70,11 @@ export async function searchPlaces(query: string, kiez?: string): Promise<string
   }
   return [...new Set(features.map((f) => placeLabel(f.properties)).filter(Boolean))].slice(0, 5);
 }
+
+/** Punkt zu einem Ort als Text (der erste Treffer), z. B. für die geschätzte Fahrzeit; `null` ohne Treffer */
+export async function placePoint(place: string): Promise<Coords | null> {
+  const q = place.trim();
+  if (q.length < 3) return null;
+  const hit = await photon({ q, limit: '1' }).catch(() => []);
+  return hit[0] ? pointOf(hit[0]) : null;
+}
