@@ -9,9 +9,13 @@
 //    Dasselbe Profil trägt den Handkreis des App-Icons (scripts/app-icon-linie/linie.py, kreis_lupe).
 // 2. Die Geraden folgen einem von Hand gesetzten Zug (HANDZUG): langsames Abtreiben mit Knicken, keine Welle, kein Zittern.
 //    Jede Blase beginnt an einer anderen Stelle des Zugs.
-// 3. Die Grundform ist schief: Ecken ungleich rund, Ober- und Unterkante leicht gekippt.
-// 4. Zuletzt die Kantenunruhe hand(): Stücke von 1,4 px, seitliche Sprünge in unregelmäßigen Abständen, dazwischen Abklingen.
-// 5. Der Strich läuft am Ende ein Stück über den Anfang, etwas versetzt, wie ein Stift, der ein Wort einkreist.
+// 3. Die Grundform ist schief: Ecken ungleich rund (±18 %), Ober- und Unterkante leicht gekippt.
+// 4. Zuletzt wenige Ausrutscher wie bei Glocke, Abschicken und Anhang (scripts/icons-kiez/hand-nachziehen.py, Maria 2026-12-23
+//    „ja deutlich besser“): Gauß-Beulen mit σ 1,5–2,8 px, etwa eine je 22 px Linie, bis 0,4 px hoch, die Enden bleiben fest.
+//    Kein hand(): dessen Sprünge gehören auf die Kiez-Bänder (2,8 breit), auf der Feder von 1,5 px werden sie Stufen und Haken
+//    (Maria, 2026-12-29: „die Linien und ihre Schwankungen im Icon-Chat … waren weicher“).
+// 5. Der Strich beginnt an wechselnder Stelle der Ober- oder Unterkante, läuft einmal herum, trifft seinen Anfang und läuft ein
+//    kurzes Stück aus, dabei weicht er zur Seite ab, wie ein Stift, der absetzt.
 // Läuft im Browser und in Node, keine Abhängigkeiten.
 
 export const TINTE = '#0D0E19';
@@ -26,10 +30,11 @@ const LUPE = [0.068, 0.041, 0.012, 0.007, -0.013, -0.031, -0.043, -0.049, -0.058
   -0.029, -0.035, -0.03, -0.025, -0.021, -0.013, 0.003, 0.019, 0.03, 0.063, 0.088, 0.092, 0.104, 0.108, 0.118, 0.118, 0.105, 0.084];
 
 // Von Hand gesetzter Zug für die Geraden, in px bei einer Blase von 50 px Höhe, ein Wert je Schritt (Schritt ≈ ein Viertel der Höhe).
-// Gesetzt wie eine Linie, die jemand ohne Lineal zieht: ein Stück hält die Richtung, driftet weg, knickt zurück, hält wieder.
-const HANDZUG = [0, 0.3, 0.9, 1.4, 1.5, 1.1, 1.0, 0.2, -0.6, -0.9, -0.8, -1.5, -1.7, -1.1, -0.4, 0.1, 0.2, 0.9, 1.8, 2.0,
-  1.6, 1.5, 0.7, -0.2, -0.4, -1.2, -1.9, -1.8, -1.0, -0.9, 0.0, 0.6, 0.7, 1.3, 1.2, 0.5, -0.5, -0.7, -1.4, -1.3,
-  -0.6, 0.2, 0.3, 1.1, 1.7, 1.2, 0.4, 0.3, -0.8, -1.5];
+// Gesetzt wie eine Linie, die jemand ohne Lineal zieht: ein Stück hält (gleiche Werte), driftet weg, knickt zurück, hält wieder.
+// Keine gleichmäßige Welle (zweiter Blick 2026-12-29: der Boden wellte wie ein Sinus, die Icons haben Bauch, dann lange fast gerade).
+const HANDZUG = [0, 0.2, 0.3, 0.3, 1.1, 1.4, 1.3, 1.2, 1.2, 0.4, -0.3, -0.4, -0.5, -1.4, -1.6, -1.5, -0.2, 0.1, 0.1, 0.0,
+  0.9, 1.9, 1.7, 1.6, 1.6, 0.5, -0.6, -0.7, -0.7, -1.8, -1.5, -0.1, 0.2, 0.2, 1.2, 1.3, 0.3, 0.2, -1.1, -1.3,
+  -1.2, 0.3, 0.4, 0.5, 1.6, 1.3, 1.2, -0.4, -1.1, -1.5];
 
 function zufall(saat) {
   let a = (saat >>> 0) || 1;
@@ -42,35 +47,45 @@ function lupe(winkel) {
   return LUPE[(a + n) % n] * (1 - t) + LUPE[b] * t;
 }
 
-/** Kantenunruhe (Icons_zeichnen.md): Stücke von `schritt`, seitlicher Sprung mit Wahrscheinlichkeit `rate` bis ±`weite`, sonst Abklingen. */
-export function hand(pts, rnd, { schritt = 1.4, rate = 0.12, weite = 0.5, abklingen = 0.96 } = {}) {
-  const aus = []; let v = 0;
-  const seg = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p = pts[i], q = pts[i + 1], l = seg(p, q); if (l < 1e-6) continue;
-    const nx = -(q[1] - p[1]) / l, ny = (q[0] - p[0]) / l;
-    for (let s = 0; s < l; s += schritt) {
-      const t = s / l;
-      v = rnd() < rate ? (rnd() * 2 - 1) * weite : v * abklingen;
-      aus.push([p[0] + (q[0] - p[0]) * t + nx * v, p[1] + (q[1] - p[1]) * t + ny * v]);
-    }
+/** Wenige Ausrutscher (wie `wobble` in hand-nachziehen.py): Gauß-Beulen quer zur Linie, etwa eine je `je` px, σ 1,5–2,8 px. */
+export function ausrutscher(pts, rnd, { je = 22, hoehe = 0.4, zu = false } = {}) {
+  const n = pts.length; if (n < 3 || hoehe <= 0) return pts;
+  const d = [0]; for (let i = 1; i < n; i++) d.push(d[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = d[n - 1]; if (L < 6) return pts;
+  const off = new Array(n).fill(0);
+  for (let k = 0; k < Math.round(L / je) + 1; k++) {
+    const s0 = rnd() * L, sig = 1.5 + rnd() * 1.3, h = (0.55 + rnd() * 0.45) * hoehe * (rnd() < 0.5 ? -1 : 1);
+    for (let i = 0; i < n; i++) { let dd = Math.abs(d[i] - s0); if (zu) dd = Math.min(dd, L - dd); if (dd < 4 * sig) off[i] += h * Math.exp(-0.5 * (dd / sig) ** 2); }
   }
-  aus.push(pts[pts.length - 1]);
-  return aus;
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const ende = zu ? 1 : Math.min(1, Math.min(d[i], L - d[i]) / 1.5);   // Enden bleiben
+    const v = off[i] * ende;
+    return [p[0] - (b[1] - a[1]) / l * v, p[1] + (b[0] - a[0]) / l * v];
+  });
 }
 
-/** Catmull-Rom durch die Knoten, als Polygonzug mit Punkten im Abstand ≈ `schritt`. `zu`: geschlossen. */
+/** Catmull-Rom (zentripetal, α 0,5) durch die Knoten, als Polygonzug mit Punkten im Abstand ≈ `schritt`. `zu`: geschlossen.
+ *  Zentripetal, weil ein kurzes Stück zwischen zwei langen (Bogenende neben Bogenanfang) sonst überschwingt und hakt. */
 export function glatt(k, schritt = 1.4, zu = false) {
   const n = k.length, aus = [];
-  const P = i => k[zu ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
+  // offen: Geisterpunkte vor dem ersten und hinter dem letzten Knoten verlängern die Richtung (ein doppelter Endpunkt
+  // ließe die zentripetale Tangente explodieren, das gab einen Haken am Auslauf)
+  const P = i => zu ? k[(i + n) % n] : i < 0 ? [2 * k[0][0] - k[1][0], 2 * k[0][1] - k[1][1]] : i > n - 1 ? [2 * k[n - 1][0] - k[n - 2][0], 2 * k[n - 1][1] - k[n - 2][1]] : k[i];
   const segs = zu ? n : n - 1;
+  const dt = (a, b) => Math.max(1e-3, Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])));
   for (let i = 0; i < segs; i++) {
     const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    const t0 = 0, t1 = t0 + dt(p0, p1), t2 = t1 + dt(p1, p2), t3 = t2 + dt(p2, p3);
     const l = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]); const m = Math.max(2, Math.round(l / schritt));
     for (let j = 0; j < m; j++) {
-      const t = j / m, t2 = t * t, t3 = t2 * t;
-      aus.push([0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
-        0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]);
+      const t = t1 + (t2 - t1) * j / m;
+      const A1 = [0, 1].map(c => (t1 - t) / (t1 - t0) * p0[c] + (t - t0) / (t1 - t0) * p1[c]);
+      const A2 = [0, 1].map(c => (t2 - t) / (t2 - t1) * p1[c] + (t - t1) / (t2 - t1) * p2[c]);
+      const A3 = [0, 1].map(c => (t3 - t) / (t3 - t2) * p2[c] + (t - t2) / (t3 - t2) * p3[c]);
+      const B1 = [0, 1].map(c => (t2 - t) / (t2 - t0) * A1[c] + (t - t0) / (t2 - t0) * A2[c]);
+      const B2 = [0, 1].map(c => (t3 - t) / (t3 - t1) * A2[c] + (t - t1) / (t3 - t1) * A3[c]);
+      aus.push([0, 1].map(c => (t2 - t) / (t2 - t1) * B1[c] + (t - t1) / (t2 - t1) * B2[c]));
     }
   }
   if (!zu) aus.push(k[n - 1]);
@@ -89,9 +104,12 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
   const H = y1 - y0, W = x1 - x0;
   const rMax = Math.min(ecke, H / 2, W / 2);
   const m = Math.min(1.4, Math.max(0.7, H / 44));              // Maß der Hand: bei kleineren Blasen etwas feiner, nie ganz weg
-  const schritt = Math.min(16, Math.max(9, 0.27 * H));          // ein Knoten je gut ein Viertel der Höhe (Wendestellen wie in Marias Icons)
+  const schritt = Math.min(20, Math.max(11, 0.35 * H));         // ein Knoten je gut ein Drittel der Höhe (Wendestellen wie in Marias Icons; enger zitterte die lange Oberkante schneller als jede Icon-Linie)
   // Grundform schief: Ecken ungleich rund (±12 %, Lupenglas), Kanten gekippt (2–3 % der Höhe), je Seite anders
-  const r = [0, 1, 2, 3].map(() => rMax * (1 + (rnd() * 2 - 1) * 0.12));   // 0 oben links, 1 oben rechts, 2 unten rechts, 3 unten links
+  const r = [0, 1, 2, 3].map(() => rMax * (1 + (rnd() * 2 - 1) * 0.18));   // 0 oben links, 1 oben rechts, 2 unten rechts, 3 unten links
+  // Zwei Bögen an einer Seite dürfen zusammen nicht länger sein als die Seite, sonst läuft die Linie zurück und knotet
+  // (zweiter Blick 2026-12-29: Knoten links und rechts auf halber Höhe jeder Pille)
+  for (const [a, b, seite] of [[0, 1, W], [1, 2, H], [2, 3, W], [3, 0, H]]) { const f = seite / (r[a] + r[b]); if (f < 1) { r[a] *= f; r[b] *= f; } }
   const kippOben = (rnd() < 0.5 ? -1 : 1) * (0.02 + rnd() * 0.01) * H, kippUnten = (rnd() < 0.5 ? -1 : 1) * (0.02 + rnd() * 0.01) * H;
   const drehung = rnd() * 2 * Math.PI, staerke = 0.7;
   const zugStart = Math.floor(rnd() * HANDZUG.length);
@@ -103,14 +121,17 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
   const gerade = (a, b, kipp) => {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < schritt * 0.6) return;
     const n = Math.max(1, Math.round(l / schritt)); const nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l;
-    for (let i = 1; i < n; i++) { const t = i / n, v = zug() + kipp * (t - 0.5); K.push([a[0] + (b[0] - a[0]) * t + nx * v, a[1] + (b[1] - a[1]) * t + ny * v]); }
+    for (let i = 1; i < n; i++) {
+      const t = i / n, ein = Math.min(1, t / 0.25, (1 - t) / 0.25);   // Zug läuft am Bogen weich ein und aus (sonst Stufe am Übergang)
+      const v = zug() * ein + kipp * (t - 0.5); K.push([a[0] + (b[0] - a[0]) * t + nx * v, a[1] + (b[1] - a[1]) * t + ny * v]);
+    }
   };
   // Viertelbogen um Mitte c mit Radius r von Winkel a0 bis a1, Radius mit dem Lupenprofil
   const bogen = (c, rr, a0, a1, erster) => {
     const n = Math.max(3, Math.round(rr * Math.PI / 2 / (schritt * 0.7)));
     for (let i = erster ? 0 : 1; i <= n; i++) {
       const t = i / n, a = a0 + (a1 - a0) * t;
-      const dev = lupe(a + drehung) * staerke * (rr / (rr + 6)) * 1.0;
+      const fenster = Math.min(1, t / 0.2, (1 - t) / 0.2); const dev = lupe(a + drehung) * staerke * (rr / (rr + 6)) * fenster * (2 - fenster);   // am Ende tangential
       K.push([c[0] + Math.cos(a) * rr * (1 + dev), c[1] + Math.sin(a) * rr * (1 + dev)]);
     }
   };
@@ -127,26 +148,29 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
   bogen([x0 + r[0], y0 + r[0]], r[0], 2 * Q, 3 * Q, true);
   // doppelte Knoten (Bogenanfang = Geradenende) entfernen
   const F = K.filter((p, i) => i === 0 || Math.hypot(p[0] - K[i - 1][0], p[1] - K[i - 1][1]) > 0.8);
+  if (Math.hypot(F[0][0] - F[F.length - 1][0], F[0][1] - F[F.length - 1][1]) < 0.8) F.pop();   // der letzte Bogen endet auf dem ersten Knoten
 
-  // Strich: beginnt ein Stück in der Oberkante, läuft einmal herum und ein Stück über den Anfang, dabei 1–2 px versetzt
-  const oberLaenge = Math.hypot(obenB[0] - obenA[0], obenB[1] - obenA[1]);
-  const start = Math.min(Math.max(1, Math.round((0.22 + rnd() * 0.16) * oberLaenge / schritt)), Math.max(1, F.length - 3));
-  const ueber = Math.min(Math.max(8, 0.10 * w), 30);
-  const nUeber = Math.max(2, Math.round(ueber / schritt) + 1);
-  const versatz = (rnd() < 0.5 ? -1 : 1) * (1.0 + rnd() * 0.8) * m;
+  // Strich: beginnt irgendwo auf dem Umlauf (nicht immer oben links, sonst liest man zwölf Blasen als Stempel), läuft einmal
+  // herum und ein Stück über den Anfang, dabei 1–2 px quer zur Linie versetzt
+  // Anfang auf der Ober- oder Unterkante, an wechselnder Stelle. Der Strich läuft einmal herum, trifft seinen Anfang und läuft
+  // ein kurzes Stück aus, dabei weicht er zur Seite ab, wie ein Stift, der absetzt (so enden auch Kamera und Anhang). Eine lange
+  // zweite Spur daneben las sich als zweimal gezogen, immer dieselbe Stelle als Stempel (zweiter bis vierter Blick 2026-12-29).
+  const n = F.length;
+  const kanten = F.map((p, i) => i).filter(i => (Math.abs(F[i][1] - y0) < 1.5 || Math.abs(F[i][1] - y1) < 1.5) && F[i][0] > x0 + rMax + schritt * 0.5 && F[i][0] < x1 - rMax - schritt * 0.5);   // auf der Geraden, nicht am Bogenende
+  const start = kanten.length ? kanten[Math.floor(rnd() * kanten.length)] : Math.floor(rnd() * n);
+  const auslauf = 3 + rnd() * 5;                                          // px über den Anfang hinaus
+  const versatz = (rnd() < 0.5 ? -1 : 1) * (0.15 + rnd() * 0.2) * auslauf;  // flaches seitliches Abweichen am Ende (steiler wurde es ein Haken)
   const S = [];
-  for (let i = start; i < F.length; i++) S.push(F[i]);
-  for (let i = 0; i <= start + nUeber && i < F.length; i++) {
-    const p = F[i]; const t = Math.min(1, Math.max(0, (i - start + 1) / (nUeber + 1)));   // Versatz wächst erst nach dem Treffpunkt
-    S.push([p[0], p[1] + versatz * t * (i <= start ? 0.35 : 1)]);
-  }
+  for (let k = start; k <= start + n; k++) S.push(F[k % n]);
+  const a = F[start], b = F[(start + 1) % n]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l;
+  S.push([a[0] + dx * auslauf - dy * versatz, a[1] + dy * auslauf + dx * versatz]);
   return { strich: S, flaeche: F, schritt, rnd };
 }
 
 /** Pfade in px für den Kasten w × h: `d` offener Strich, `dFlaeche` geschlossene Fläche. */
 export function blase(w, h, saat = 1, opt = {}) {
   const { strich, flaeche, rnd } = knoten(w, h, saat, opt);
-  const s = hand(glatt(strich, 1.4, false), rnd);
+  const s = ausrutscher(glatt(strich, 1.4, false), rnd, { hoehe: 0.4 * Math.min(1.4, Math.max(0.7, h / 50)) });
   const f = glatt(flaeche, 1.4, true);
   return { d: pfad(s), dFlaeche: pfad(f, true), w, h };
 }
