@@ -32,7 +32,7 @@ const REGELN = [
     // „Dein Handy braucht dafür noch Deine Erlaubnis.“ Die Erlaubnis braucht die App, nicht das Gerät.
     test: (s) => /\b(Handy|Browser|Gerät|Telefon|iPhone|Datenbank) (braucht|brauchen)\b/.test(s),
     warum:
-      'Dinge handeln nicht: Zweck vorn und den nennen, der etwas braucht. „Um Dich an Termine erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen.“ (Maria Arkadieff, 2026-12-29). Texte.md, Regel 4.',
+      'Dinge handeln nicht: Zweck vorn und den nennen, der etwas braucht. „Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen.“ (Maria Arkadieff, 2026-12-29). Texte.md, Regel 4.',
   },
   {
     id: 'bezug-vorn',

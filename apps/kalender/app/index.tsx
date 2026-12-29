@@ -43,7 +43,7 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { appLook, useLook } from '@kiezcoins/ui/theme/look';
 import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { DESKTOP_DAY_WIDTH, DESKTOP_SIDE_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
-import { COLUMN_AIR, GRID, PAGE_GUTTER_DESK, SIDE_AIR } from '@kiezcoins/ui/components/desktopColumns';
+import { COLUMN_AIR, GRID, PAGE_GUTTER_DESK } from '@kiezcoins/ui/components/desktopColumns';
 import { DESKTOP_RAIL_ITEM, DESKTOP_RAIL_WIDTH } from '@kiezcoins/ui/components/DesktopFrame';
 import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
@@ -656,16 +656,18 @@ function dateLabel(d: Date): string {
 
 const LIST_WIDTH = DESKTOP_DAY_WIDTH + 2 * space[16];
 /**
- * Desktop-Raster aus dem Paket (`desktopColumns.ts`, wie `DesktopFrame` in KiezCoins; Maria, 2026-12-29: „Linke Spalte:
- * rechts und links padding sehr klein … Was ist mit den Layout-Vorlagen, die wir schon haben?“). Zeile 1: 28 Rand bis
- * zur Kopfleiste, darunter 48 bis Zeile 2 (Titel, „Neuer Termin“). Seitenleiste 336 wie in KiezCoins, außen 48 zum
- * Fenster, innen 24 + 16 bis zur Linie (ohne den Hover-Rahmen der Einträge in KiezCoins, die Zeilen hier haben keinen).
+ * Desktop-Raster aus dem Paket (`desktopColumns.ts`, wie `DesktopFrame`; Maria, 2026-12-29: „Linke Spalte: rechts und
+ * links padding sehr klein … Was ist mit den Layout-Vorlagen, die wir schon haben?“). Zeile 1: 28 Rand bis zur
+ * Kopfleiste, darunter 48 bis Zeile 2 (Titel, „Neuer Termin“). Seitenleiste 336 wie in KiezCoins, Luft links und rechts
+ * gespiegelt (Daria, 2026-11-29: „luft ganz links und luft ganz rechts spiegeln“; Maria, 2026-12-29: „die linke Spalte
+ * ist überhaupt nicht zentriert“): 48 zum Fenster wie 48 zur Linie. Vorher rechts 40, weil der Ausgleich für den
+ * Hover-Rahmen der KiezCoins-Einträge nur rechts abgezogen war.
  * Die Mitte hat 24 Luft + 24 Seitenrand bis zu den Linien und 48 bis zum Fensterrand.
  */
 const ROW_ONE = space[24] + space[4];
 const ASIDE_WIDTH = DESKTOP_SIDE_WIDTH;
 export const ASIDE_PAD_LEFT = GRID;
-export const ASIDE_PAD_RIGHT = GRID - PAGE_GUTTER_DESK + SIDE_AIR;
+export const ASIDE_PAD_RIGHT = ASIDE_PAD_LEFT;
 const MAIN_PAD = COLUMN_AIR + PAGE_GUTTER_DESK;
 /** Kopfleiste ohne Kürzen: Pfeile, „Heute“, Switch und Profilkreis (gemessen 29.12.2026) */
 const BAR_WIDTH = 648;

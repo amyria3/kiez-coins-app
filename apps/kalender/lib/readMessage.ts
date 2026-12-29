@@ -31,6 +31,12 @@ export async function readLocally(text: string, now = new Date()): Promise<Found
 }
 
 /** Von Claude ausgewertet: Function `nachricht`, die nichts speichert. Wirft bei Störung oder Grenze. */
+/**
+ * Erst auf `true` stellen, wenn die Function `nachricht` ausgerollt ist und antwortet;
+ * bis dahin zeigt die Seite „Mit Claude probieren“ nicht (Koordinator, 2026-12-29, 22:54).
+ */
+export const CLAUDE_READY = false;
+
 export async function readWithClaude(text: string, now = new Date()): Promise<Found> {
   const { data, error } = await supabase.functions.invoke('nachricht', {
     body: { text: text.slice(0, 6000), heute: localDate(now), wochentag: weekdayLong(isoWeekday(now)) },

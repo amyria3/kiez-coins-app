@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
-import type { Found, FoundEvent } from '@kiezcoins/daten/data/messageEvents';
+import { senderOf, type Found, type FoundEvent } from '@kiezcoins/daten/data/messageEvents';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { whenText } from '@kiezcoins/daten/data/reminderText';
 import { errorText } from '@kiezcoins/daten/lib/errors';
@@ -20,7 +20,7 @@ import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 import { setMessageDraft } from '../lib/messageDraft';
-import { loadClaudeOk, readLocally, readWithClaude, saveClaudeOk, saveFound, undoSaved } from '../lib/readMessage';
+import { CLAUDE_READY, loadClaudeOk, readLocally, readWithClaude, saveClaudeOk, saveFound, undoSaved } from '../lib/readMessage';
 
 /**
  * Termine aus einer Nachricht (Maria Arkadieff, 2026-12-29): aus WhatsApp, Telegram oder einem anderen Messenger
@@ -65,7 +65,7 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   const askClaude = async (): Promise<boolean> =>
     (await loadClaudeOk()) ||
     new Promise((resolve) =>
-      Alert.alert(t('Nachricht an Claude schicken?'), t('Die Nachricht geht zum Auswerten an Anthropic, den Anbieter von Claude. Darin stehen auch Worte anderer Menschen. KiezCoins speichert sie nicht.'), [
+      Alert.alert(t('Nachricht an Claude schicken?'), t('Um die Nachricht auswerten zu können, schickt KiezCoins sie an Anthropic, den Anbieter von Claude. Darin stehen auch Worte anderer Menschen. KiezCoins speichert sie nicht.'), [
         { text: t('Abbrechen'), style: 'cancel', onPress: () => resolve(false) },
         {
           text: t('Schicken'),
@@ -97,6 +97,8 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
       setMessage(text);
       setSaved({});
       setChoice(null);
+      // Nichts gefunden und Claude (noch) nicht da: gleich ins Formular
+      if (!result.events.length && !result.past && (by === 'claude' || !CLAUDE_READY)) return toForm(text);
       setFound({ ...result, by });
       // Ein Termin: gleich speichern
       if (result.events.length === 1) await store(result.events, [0]);
@@ -122,8 +124,13 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
     setSaved((s) => ({ ...s, [i]: null }));
   };
 
-  const selfEnter = () => {
-    setMessageDraft({ want: '', description: message.trim() });
+  /**
+   * Kein Termin gefunden: gleich das Formular, vorbelegt mit einer Erinnerung „{Name}?“ ohne Tag und der Nachricht
+   * als Beschreibung (Maria, 2026-12-29, 23:04). Der Name kommt aus der Kopfzeile, sonst bleibt der Titel leer.
+   */
+  const toForm = (text: string) => {
+    const name = senderOf(text);
+    setMessageDraft({ want: name ? t('{name}?', { name }) : '', description: text.trim(), nothingFound: true });
     router.replace('/neu?aus=nachricht');
   };
 
@@ -139,13 +146,13 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   const events = found.events;
   const many = events.length > 1;
   const savedCount = Object.values(saved).filter(Boolean).length;
-  const askLabel = found.by === 'local' ? 'Mit Claude probieren' : null;
+  const askLabel = CLAUDE_READY && found.by === 'local' ? 'Mit Claude probieren' : null;
 
   return (
     <View style={styles.all}>
       <View style={styles.chat}>
         {events.length === 0 ? (
-          <Notice message={found.past ? t('Der Termin in dieser Nachricht ist schon vorbei.') : found.by === 'claude' ? t('Auch Claude findet in dieser Nachricht keinen Termin mit Tag.') : t('In dieser Nachricht finde ich keinen Termin mit Tag.')} />
+          <Notice message={found.past ? t('Der Termin in dieser Nachricht ist schon vorbei.') : found.by === 'claude' ? t('Auch Claude konnte in diesem Text keinen Termin erkennen.') : t('Das System konnte in diesem Text keinen Termin erkennen.')} />
         ) : many ? (
           <>
             <Notice message={t('{n} Termine aus dieser Nachricht importieren?', { n: events.length })} />
@@ -164,7 +171,7 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
             </View>
           </>
         ) : (
-          <Notice message={saved[0] ? t('Gespeichert in Deinem Kalender.') : saved[0] === null ? t('Zurückgenommen. Der Termin ist nicht mehr in Deinem Kalender.') : t('Der Termin wird gespeichert …')} />
+          <Notice message={saved[0] ? t('Gespeichert in Deinem Kalender.') : saved[0] === null ? t('Der Termin ist nicht mehr in Deinem Kalender.') : t('Der Termin wird gespeichert …')} />
         )}
         {found.past && events.length ? <Notice message={found.past === 1 ? t('Ein Termin ist schon vorbei und fehlt hier.') : t('{n} Termine sind schon vorbei und fehlen hier.', { n: found.past })} /> : null}
       </View>
@@ -192,7 +199,7 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
 
       <View style={styles.reply}>
         {askLabel ? <ChatReply label={askLabel} sent={busy} onPress={() => void read(message, 'claude')} /> : null}
-        {events.length === 0 ? <ChatReply label="Selbst eintragen" sent={false} onPress={selfEnter} /> : null}
+        {events.length === 0 && !found.past ? <ChatReply label="Selbst eintragen" sent={false} onPress={() => toForm(message)} /> : null}
       </View>
 
       {savedCount ? <Button label="Fertig" onPress={onDone} /> : null}

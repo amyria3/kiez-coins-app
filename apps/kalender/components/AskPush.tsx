@@ -57,7 +57,7 @@ export function AskPush({ userId }: { userId: string }) {
   // Erster Absatz Marias Wortlaut (2026-12-29), wörtlich lassen
   const items: ConversationItem[] = [
     {
-      app: t('Um Dich an Termine erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen.\n\nDu kannst sie auch später in den Einstellungen erlauben.'),
+      app: t('Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen.\n\nDu kannst sie auch später in den Einstellungen erlauben.'),
       inline: { words: 'in den Einstellungen', onPress: () => router.push('/konto') },
     },
     { reply: t('Erlauben'), onPress: allow, sent: !!result },
