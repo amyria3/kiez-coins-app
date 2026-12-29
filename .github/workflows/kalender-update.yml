@@ -1,0 +1,44 @@
+# Update für den Kalender (nur iPhone, Kanal production des Projekts kiezcoins-calendar), 2026-12-29: Fänger für
+# Startfehler auf dem Stand von Build 5. Veröffentlicht nur, wenn der Fingerabdruck genau zu Build 5 passt. KiezCoins
+# (anderes EAS-Projekt im Wurzelordner) wird nicht berührt. Wird nach dem Einsatz wieder entfernt.
+name: Kalender Update
+on:
+  push:
+    branches: [claude/project-thread-989xf6]
+    paths: ['.github/workflows/kalender-update.yml']
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_CLI: 27.10.0
+      BUILD_5: 1fb6edc6-58c9-4302-ae68-10e9c1b8a37e
+    defaults:
+      run:
+        working-directory: apps/kalender
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        working-directory: .
+      - name: Projekt und Fingerabdruck prüfen
+        run: |
+          set -eu
+          SLUG=$(node -p "require('./app.json').expo.slug"); PID=$(node -p "require('./app.json').expo.extra.eas.projectId")
+          echo "Projekt: $SLUG ($PID)"
+          [ "$SLUG" = "kiezcoins-calendar" ] || { echo "::error::Falsches Projekt"; exit 1; }
+          npx eas-cli@$EAS_CLI build:view $BUILD_5 --json > build.json
+          node -e "const b=require('./build.json');console.log('Build 5:', b.appBuildVersion, b.runtimeVersion, b.channel, b.platform, b.project?.slug)"
+          WANT=$(node -p "require('./build.json').runtimeVersion")
+          CHANNEL=$(node -p "require('./build.json').channel")
+          HAVE=$(npx expo-updates runtimeversion:resolve --platform ios | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).runtimeVersion))")
+          echo "Fingerabdruck Build 5: $WANT"; echo "Fingerabdruck jetzt:   $HAVE"; echo "Kanal: $CHANNEL"
+          [ "$WANT" = "$HAVE" ] || { echo "::error::Fingerabdruck passt nicht zu Build 5, nichts veröffentlicht"; exit 1; }
+          [ "$CHANNEL" = "production" ] || { echo "::error::Unerwarteter Kanal $CHANNEL"; exit 1; }
+      - name: Update veröffentlichen
+        run: npx eas-cli@$EAS_CLI update --channel production --platform ios --message "Startfehler zeigen statt abstürzen (Build 5)" --non-interactive
