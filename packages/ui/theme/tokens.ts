@@ -853,8 +853,13 @@ const klartext = {
   ink: '#0D0E19',
   /** Nebenschrift: 5,3 : 1 auf dem Grund, 5,9 : 1 auf Weiß */
   inkSoft: '#5C5F70',
-  /** Feine Trennlinie */
-  hairline: '#E2E2EA',
+  /**
+   * Feine Trennlinie: Tinte mit 13 % Deckkraft wie im Entwurf des Kalenders (Blatt F, 2026-12-28), auf dem Grund ein warmes
+   * Mittelgrau. Das bläuliche Hellgrau #E2E2EA stammte vom weißen Grund des ersten Klartext-Schritts und war auf dem warmen
+   * Grund kaum zu sehen (Maria Arkadieff, 2026-12-29: „ist das derselbe Strich wie in den Mockups?“). Festgelegt vom
+   * Koordinator nach Entwurf, nicht von Maria selbst; gilt für den ganzen hellen Kiez-Look.
+   */
+  hairline: 'rgba(13, 14, 25, 0.13)',
   /** Marker unter dem Gewählten (Leiste, Seitenleiste, kurze Liste), Tinte darauf 13,2 : 1 */
   marker: '#F0D266',
   /** Rosa und Lila in der Helligkeit des Markers (OKLCH L 0,85 und 0,82): Tinte darauf 11,6 : 1 und 10,7 : 1 */
@@ -887,7 +892,8 @@ const klartextOverrides = {
   },
   line: {
     hairline: klartext.hairline,
-    raised: klartext.hairline,
+    // Leiser als die Linie, wie in den anderen Looks; Fläche „hat keine Zeit“ im Kalender wie im Entwurf (Blatt F: 6 %)
+    raised: withAlpha(klartext.ink, 0.06),
     row: klartext.hairline,
     section: withAlpha(klartext.ink, 0.28),
   },

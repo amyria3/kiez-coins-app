@@ -34,7 +34,7 @@ export function StackAside({ onHide, children }: { onHide: () => void; children:
 
 const styles = themed(() =>
   StyleSheet.create({
-    aside: { width: STACK_ASIDE_WIDTH, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: color.line.hairline },
+    aside: { width: STACK_ASIDE_WIDTH, borderLeftWidth: 1, borderLeftColor: color.line.hairline },
     content: { paddingHorizontal: space[24], paddingTop: space[24], paddingBottom: space[48], gap: space[16] },
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     title: { ...text.headline, color: color.text.primary },

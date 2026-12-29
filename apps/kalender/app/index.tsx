@@ -651,8 +651,8 @@ const styles = themed(() =>
     deskInnerWide: { maxWidth: 1100 },
     pageDesktop: { flexDirection: 'row' },
     main: { flex: 1, minWidth: 0 },
-    // Linke Spalte am Desktop (Blatt F): fest breit, mit Haarlinie zum Kalender
-    aside: { width: ASIDE_WIDTH, flexGrow: 0, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: color.line.hairline },
+    // Linke Spalte am Desktop (Blatt F): fest breit, Trennlinie 1 Punkt wie im Entwurf (`.side`, border-right 1px)
+    aside: { width: ASIDE_WIDTH, flexGrow: 0, borderRightWidth: 1, borderRightColor: color.line.hairline },
     asideContent: { paddingHorizontal: space[24], paddingBottom: space[32], gap: space[32] },
     brand: { ...text.body, color: color.text.primary },
     brandStrong: { fontFamily: font.semiBold },
