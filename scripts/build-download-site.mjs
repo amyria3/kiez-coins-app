@@ -2175,6 +2175,100 @@ function einrichtungLeiste(e, n) {
 // geht an die Datenbank. Bis sie „bereit“ meldet, steht der Bildschirm aus scripts/site/bildschirme da; ohne JavaScript
 // bleibt es bei ihm. Meldet sie sich nicht, zeigt das Telefon sie trotzdem 6 s nach dem Laden. Die Adresse kommt aus
 // scripts/site/kalender-adresse.mjs (über `vorfuehrung.src` der Themenseite).
+// Themen-Blasen: Drüberfahren, Fokus oder Tippen öffnet die Punkte eines Themas; es bleibt immer eines offen.
+const CLUSTER_SKRIPT = `<script>
+  (function () {
+    document.querySelectorAll('[data-cluster]').forEach(function (cl) {
+      cl.classList.add('is-js');
+      var kerne = [].slice.call(cl.querySelectorAll('.cl-kern'));
+      var feld = function (k) { return document.getElementById(k.getAttribute('aria-controls')); };
+      // Punkte rund um ihre Blase legen: nächster freier Platz, zuerst zur Mitte der Wolke hin, nie über der eigenen Blase
+      // oder einem anderen Punkt, möglichst auch nicht über den anderen Themen, damit man sie weiter erreicht. Reicht die Höhe nicht, wächst die Wolke; die größte Höhe gilt für alle Themen.
+      function legen() {
+        var W = cl.clientWidth, unten = 0;
+        kerne.forEach(function (k) { unten = Math.max(unten, k.offsetTop + k.offsetHeight); });
+        var wolke = unten;
+        kerne.forEach(function (k) {
+          var kx = k.offsetLeft, ky = k.offsetTop, kw = k.offsetWidth, kh = k.offsetHeight, mx = kx + kw / 2, my = ky + kh / 2;
+          var eigen = [[kx, ky, kw, kh]], andere = [];
+          kerne.forEach(function (o) { if (o !== k) andere.push([o.offsetLeft, o.offsetTop, o.offsetWidth, o.offsetHeight]); });
+          var belegt = eigen;
+          var zurMitte = Math.atan2(unten / 2 - my, W / 2 - mx);
+          var winkel = [];
+          for (var g = 0; g < 360; g += 20) winkel.push((g * Math.PI) / 180);
+          winkel.sort(function (a, b) {
+            var da = Math.abs(Math.atan2(Math.sin(a - zurMitte), Math.cos(a - zurMitte)));
+            var db = Math.abs(Math.atan2(Math.sin(b - zurMitte), Math.cos(b - zurMitte)));
+            return da - db;
+          });
+          [].slice.call(feld(k).querySelectorAll('li')).forEach(function (li) {
+            var w = li.offsetWidth, h = li.offsetHeight, gefunden = null;
+            // Erst innerhalb der Wolke suchen, nur wenn dort kein Platz ist, darunter
+            // Lauf 0: in der Wolke, ohne andere Blasen zu verdecken; Lauf 1: auch darunter; Lauf 2: über anderen Blasen
+            for (var lauf = 0; lauf < 3 && !gefunden; lauf++)
+            for (var weiter = 0; weiter < 600 && !gefunden; weiter += 16) {
+              for (var i = 0; i < winkel.length; i++) {
+                var a = winkel[i];
+                var x = mx + Math.cos(a) * (kw / 2 + w / 2 + 14 + weiter) - w / 2;
+                var y = my + Math.sin(a) * (kh / 2 + h / 2 + 10 + weiter) - h / 2;
+                x = Math.max(0, Math.min(W - w, x));
+                if (y < 0 || (lauf === 0 && y + h > wolke + 12)) continue;
+                var frei = (lauf < 2 ? belegt.concat(andere) : belegt).every(function (r) { return x + w + 10 <= r[0] || r[0] + r[2] + 10 <= x || y + h + 10 <= r[1] || r[1] + r[3] + 10 <= y; });
+                if (frei) { gefunden = [x, y]; break; }
+              }
+            }
+            if (!gefunden) gefunden = [0, unten];
+            belegt.push([gefunden[0], gefunden[1], w, h]);
+            unten = Math.max(unten, gefunden[1] + h);
+            li.style.setProperty('--l', gefunden[0] + 'px');
+            li.style.setProperty('--t', gefunden[1] + 'px');
+            li.style.setProperty('--dx', mx - (gefunden[0] + w / 2) + 'px');
+            li.style.setProperty('--dy', my - (gefunden[1] + h / 2) + 'px');
+          });
+        });
+        hoehen.wolke = wolke; hoehen.max = unten;
+        hoehe();
+      }
+      // Mit Maus bleibt die Höhe für alle Themen gleich, damit beim Drüberfahren nichts springt. Ohne Maus (Handy)
+      // wächst die Wolke erst beim Tippen, sonst stünde unter den Blasen eine leere Fläche.
+      var hoehen = { wolke: 0, max: 0 }, maus = matchMedia('(hover: hover)');
+      function hoehe() {
+        var h = hoehen.max;
+        if (!maus.matches) {
+          h = hoehen.wolke;
+          var offen = cl.querySelector('.cl-feld.is-offen');
+          if (offen) [].slice.call(offen.querySelectorAll('li')).forEach(function (li) { h = Math.max(h, li.offsetTop + li.offsetHeight); });
+        }
+        cl.style.setProperty('--hoehe', Math.ceil(h + 16) + 'px');
+      }
+      function oeffne(k) {
+        kerne.forEach(function (b) {
+          var an = b === k;
+          b.setAttribute('aria-expanded', an ? 'true' : 'false');
+          feld(b).classList.toggle('is-offen', an);
+        });
+        cl.classList.toggle('is-auf', !!k);
+        hoehe();
+      }
+      kerne.forEach(function (k) {
+        // Nur echte Maus: Ein Tippen schickt auch mouseenter und mouseleave, das würde sofort wieder schließen
+        k.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') oeffne(k); });
+        k.addEventListener('focus', function () { if (k.matches(':focus-visible')) oeffne(k); });
+        // Tippen öffnet, ein zweites Tippen schließt; der Fokus beim ersten Tippen zählt nicht als Öffnen
+        var warOffen = false;
+        k.addEventListener('pointerdown', function () { warOffen = k.getAttribute('aria-expanded') === 'true'; });
+        k.addEventListener('click', function () { oeffne(warOffen && !maus.matches ? null : k); warOffen = false; });
+      });
+      cl.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') oeffne(null); });
+      cl.addEventListener('focusout', function (e) { if (!cl.contains(e.relatedTarget)) oeffne(null); });
+      cl.addEventListener('keydown', function (e) { if (e.key === 'Escape') oeffne(null); });
+      document.addEventListener('click', function (e) { if (!cl.contains(e.target)) oeffne(null); });
+      legen();
+      if (document.fonts) document.fonts.ready.then(legen);
+      var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(legen, 120); });
+    });
+  })();
+</script>`;
 const VORFUEHRUNG_SKRIPT = `<script>
 (function () {
   var box = document.getElementById('cp-app');
@@ -2218,7 +2312,7 @@ const themaSeite = (key, L) => {
       applicationCategory: th.kategorie,
       operatingSystem: 'iOS, Web',
       description: th.beschreibung[n],
-      featureList: th.abschnitte[0].punkte.map((p) => ohneHtml(verlinkt(p[n]))),
+      featureList: (th.abschnitte[0].cluster ? th.abschnitte[0].cluster.flatMap((c) => c.punkte) : th.abschnitte[0].punkte).map((p) => ohneHtml(verlinkt(p[n]))),
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
       dateModified: th.stand,
     },
@@ -2229,9 +2323,37 @@ const themaSeite = (key, L) => {
     },
   ];
   const vorn = th.mehrReihenfolge ?? [];
+  // Schwebende Themen (Maria, 29.12.2026): je Thema eine gezeichnete Blase; drüberfahren, fokussieren oder tippen zeigt
+  // die einzelnen Punkte als eigene Blasen. Ohne JavaScript stehen alle Punkte unter ihrem Thema.
+  const BLASEN_FREIGEGEBEN = false;
+  const clusterHtml = (s, i) => `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
+    <h2 id="cp-${i}">${esc(s.h[n])}</h2>
+    <div class="cl" data-cluster>
+      <div class="cl-kerne" role="group" aria-label="${esc(s.h[n])}">
+${s.cluster.map((c, k) => `        <button type="button" class="cl-kern" id="cl-${i}-${k}" data-n="${c.punkte.length}" aria-controls="cl-${i}-${k}-punkte" aria-expanded="false">${esc(c.name[n])}</button>`).join('\n')}
+      </div>
+      <div class="cl-felder">
+${s.cluster.map((c, k) => `        <div class="cl-feld" id="cl-${i}-${k}-punkte" aria-labelledby="cl-${i}-${k}">
+          <p class="cl-name">${esc(c.name[n])}</p>
+          <ul class="cl-punkte">
+${c.punkte.map((p) => `            <li>${verlinkt(p[n])}</li>`).join('\n')}
+          </ul>
+        </div>`).join('\n')}
+      </div>
+    </div>
+  </section>
+${CLUSTER_SKRIPT}`;
   // Ein Abschnitt aus th.abschnitte; nachKarte: steht nach dem Aufruf, direkt über dem Fuß
   const abschnittHtml = (s) => {
     const i = th.abschnitte.indexOf(s);
+    // Blasen erst nach Marias Ja (Thread „Themen-Blasen der Kalender-Seite neu entwerfen“); bis dahin je Thema eine Zeile.
+    if (s.cluster && BLASEN_FREIGEGEBEN) return clusterHtml(s, i);
+    if (s.cluster) return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
+    <h2 id="cp-${i}">${esc(s.h[n])}</h2>
+    <ul class="cp-punkte">
+${s.cluster.map((c) => `      <li><strong>${esc(c.name[n])}.</strong> ${c.punkte.map((p) => verlinkt(p[n])).join(' ')}</li>`).join('\n')}
+    </ul>
+  </section>`;
     const liste = s.nummeriert ? 'ol' : 'ul';
     return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
     <h2 id="cp-${i}">${esc(s.h[n])}</h2>
