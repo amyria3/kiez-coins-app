@@ -13,10 +13,11 @@ import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
 import { loadHabitDays } from '@kiezcoins/daten/data/habitDays';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
-import { markReminderDone, postponeReminder, undoPostpone, undoReminderDone } from '@kiezcoins/daten/data/reminders';
+import { markReminderDone, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
+import { habitMenu } from '@kiezcoins/ui/lib/actions';
 import { loadStacks, type Stack } from '@kiezcoins/daten/data/stacks';
 import { stackShelf } from '@kiezcoins/daten/data/stackView';
 import { errorText } from '@kiezcoins/daten/lib/errors';
@@ -172,6 +173,17 @@ function Day({ me }: { me: string }) {
       hide: event ? () => hideEvent(event) : undefined,
     });
   };
+  // Menü am Habit (Blatt H): krank und Pausentag sind beide eine Pause für heute, grau, zählt nicht als verpasst
+  const pause = (r: Reminder) => () => void skipReminderToday(r.id).then(saved('Die Pause ist nicht gespeichert, das Habit ist noch offen.'));
+  const habitMenuOf = (r: Reminder): ActionItem[] =>
+    resolveActions(habitMenu({ doneToday: r.doneToday, pausedToday: !!r.skippedToday }), {
+      done: () => tick(r),
+      undo: () => tick(r),
+      sick: pause(r),
+      pauseDay: pause(r),
+      undoPause: () => void undoReminderSkip(r.id).then(saved('Die Pause ist noch da, das Zurücknehmen ist nicht gespeichert.')),
+      edit: () => openReminder(r),
+    });
   const join = (row: DayRow) =>
     answerGroupEntry(row.id, 'yes')
       .then(load)
@@ -219,7 +231,7 @@ function Day({ me }: { me: string }) {
             view === 'stapel' ? (
               <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} />
             ) : view === 'habits' ? (
-              <HabitList list={data.list} now={now} onOpen={openReminder} onTick={tick} />
+              <HabitList list={data.list} now={now} onTick={tick} menuOf={habitMenuOf} desktop={desktop} />
             ) : (
               <HabitStats habits={data.list.filter(isHabit)} days={week} data={data.habitDays} now={now} onOpen={openReminder} />
             )

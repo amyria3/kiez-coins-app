@@ -42,10 +42,12 @@ describe('Habits und Stats (Blatt H, 2026-12-28)', () => {
       rem({ id: 's', want: 'Spazieren', perWeek: 2, doneThisWeek: 2 }),
       rem({ id: 'd', want: 'Di', weekdays: [2] }),
       rem({ id: 'e', want: 'Einmal', onDate: '2026-12-28' }),
+      rem({ id: 'p', want: 'Pause', weekdays: [1], atTime: '07:00', skippedToday: true }),
     ];
     assert.equal(isHabit(list[5]), false);
     const { today, week } = habitsToTick(list, NOW);
-    assert.deepEqual(today.map((r) => r.id), ['k', 'y']);
+    // Offen nach Uhrzeit, dann geschafft, dann Pause (bleibt stehen, damit sie sich zurücknehmen lässt)
+    assert.deepEqual(today.map((r) => r.id), ['k', 'y', 'p']);
     assert.deepEqual(week.map((r) => r.id), ['j']);
   });
 });
