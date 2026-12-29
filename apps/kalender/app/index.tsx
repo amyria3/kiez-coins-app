@@ -84,6 +84,8 @@ function Day({ me }: { me: string }) {
   // Ausgeschaltete eigene Arten aus „Deine Kalender“ (Blatt F)
   const off = useHiddenCalendars();
   const [data, setData] = useState<Data | null>(null);
+  // Fragt die Krabbe nach Mitteilungen, macht das Sprechen-Fenster in Ruhe Platz (nichts liegt übereinander)
+  const [asking, setAsking] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [view, setView] = useState<CalendarView>('1');
   // Erster Tag im Raster, in Tagen ab heute; zurück nur bis heute, weil die Daten ab heute geladen werden
@@ -475,7 +477,7 @@ function Day({ me }: { me: string }) {
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
         <StackDialogHost />
         {/* Krabbe fragt nach Mitteilungen (Blatt M), nur am Handy */}
-        {desktop ? null : <AskPush userId={me} />}
+        {desktop ? null : <AskPush userId={me} onOpenChange={setAsking} />}
         {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H); am Desktop steht sie in der linken Spalte */}
         {/* Stats hat im Entwurf keinen Knopf (Blatt H); der Grund unter dem Knopf deckt die Liste ab */}
         {desktop || view === 'stats' ? null : (
@@ -486,7 +488,7 @@ function Day({ me }: { me: string }) {
           </View>
         )}
         {/* Sprechen (Testfassung, Maria Arkadieff, 2026-12-29): schwebend über dem Tag, nur in der App auf dem Handy */}
-        {desktop ? null : <SpeechDock bottom={insets.bottom + space[16] + size.control + space[12]} entries={data?.list ?? []} events={data?.events ?? []} onChanged={load} />}
+        {desktop ? null : <SpeechDock bottom={insets.bottom + space[16] + size.control + space[12]} hidden={asking} entries={data?.list ?? []} events={data?.events ?? []} onChanged={load} />}
       </View>
       {desktop && opened ? (
         <EntryAside

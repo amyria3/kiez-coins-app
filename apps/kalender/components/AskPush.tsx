@@ -18,7 +18,7 @@ const askedKey = (userId: string) => `kalender-push-asked:${userId}`;
  * einmal stellt. Nur am Handy: Im Browser teilt der Kalender die Mitteilungen mit KiezCoins (`lib/push.ts`), eine
  * Frage hier löste eine zweite Anmeldung aus. Klappt das Anmelden nicht (kein Netz), bleibt „Erlauben“ stehen.
  */
-export function AskPush({ userId }: { userId: string }) {
+export function AskPush({ userId, onOpenChange }: { userId: string; /** Offen oder zu, damit das Sprechen-Fenster solange Platz macht */ onOpenChange?: (open: boolean) => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -37,6 +37,10 @@ export function AskPush({ userId }: { userId: string }) {
       active = false;
     };
   }, [userId]);
+
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [open, onOpenChange]);
 
   if (!open) return null;
   const close = () => {
