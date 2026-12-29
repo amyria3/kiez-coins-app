@@ -144,9 +144,15 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND, oval = fa
     // die Seiten große Bögen, die tangential anschließen und nach außen bauchen. Hälften ungleich (bis 10 %), Endradien ungleich.
     const a = W / 2, b = H / 2, sx = (rnd() * 2 - 1) * 0.1 * a, sy = (rnd() * 2 - 1) * 0.1 * b;
     const cx = x0 + a + sx, cy = y0 + b + sy;
-    const rEnde = [0.75 * b * (1 + (rnd() * 2 - 1) * 0.1), 0.75 * b * (1 + (rnd() * 2 - 1) * 0.1)];   // rechts, links
-    // Viertel im Uhrzeigersinn ab oben Mitte: [Halbbreite, Halbhöhe, Endradius, Vorzeichen x, Vorzeichen y (Bildschirm), rückwärts]
-    const viertel = [[a - sx, b + sy, rEnde[0], 1, -1, false], [a - sx, b - sy, rEnde[0], 1, 1, true], [a + sx, b - sy, rEnde[1], -1, 1, false], [a + sx, b + sy, rEnde[1], -1, -1, true]];
+    // Endradius: drei Viertel der halben Höhe; bei langen Blasen etwas kleiner (bis 0,65), damit die Seiten sichtbar bauchen und die
+    // Blase nicht als gewackelte Pille liest; noch kleiner (0,58) wurde sie eine Spindel mit spitzen Enden (zweiter und dritter Blick,
+    // 2026-12-29). Ab etwa vierfacher Länge bleibt die Form eine Spindel, so oder so: ein rundes Oval braucht dann mehr Höhe.
+    const lang = Math.min(1, Math.max(0, (W / H - 3) / 4)), rB = (0.75 - 0.10 * lang) * b;
+    const rEnde = [rB * (1 + (rnd() * 2 - 1) * 0.1), rB * (1 + (rnd() * 2 - 1) * 0.1)];   // rechts, links
+    // Viertel im Uhrzeigersinn ab der rechten Spitze: [Halbbreite, Halbhöhe, Endradius, Vorzeichen x, Vorzeichen y (Bildschirm), rückwärts].
+    // Der Umlauf beginnt an einer Spitze, wo der Handzug aus ist: dort trifft sein letzter Wert wieder auf den ersten, ohne Stufe
+    // (oben in der Mitte gab das eine Zacke).
+    const viertel = [[a - sx, b - sy, rEnde[0], 1, 1, true], [a + sx, b - sy, rEnde[1], -1, 1, false], [a + sx, b + sy, rEnde[1], -1, -1, true], [a - sx, b + sy, rEnde[0], 1, -1, false]];
     for (const [A, B, r0, gx, gy, rueck] of viertel) {
       const r = Math.min(r0, 0.9 * Math.min(A, B));
       const R = ((A - r) ** 2 + B * B - r * r) / (2 * (B - r));          // Seitenbogen, tangential an den Endbogen
@@ -157,7 +163,7 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND, oval = fa
       const pts = [];
       const n1 = Math.max(2, Math.round(Math.abs(Q - w1) * R / schritt));
       for (let i = 0; i <= n1; i++) { const t = Q + (w1 - Q) * i / n1; const u = cs[0] + Math.cos(t) * R, v = cs[1] + Math.sin(t) * R; pts.push([u, v, Math.min(1, (A - r - u) / (2 * schritt))]); }
-      const n2 = Math.max(2, Math.round(Math.abs(w2) * r / (schritt * 0.7)));
+      const n2 = Math.max(3, Math.round(Math.abs(w2) * r / (schritt * 0.5)));   // Endbogen dichter besetzt, sonst wird er mit zwei Stücken eckig
       for (let i = 1; i <= n2; i++) { const t = w2 + (0 - w2) * i / n2; pts.push([ce[0] + Math.cos(t) * r, ce[1] + Math.sin(t) * r, 0]); }
       if (rueck) pts.reverse();
       for (const [u, v, flach] of pts) { const q = [cx + gx * u, cy + gy * v]; q.flach = Math.max(0, flach); K.push(q); }
@@ -174,7 +180,7 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND, oval = fa
       const p = K[i], prev = K[(i - 1 + K.length) % K.length], next = K[(i + 1) % K.length];
       const tx = next[0] - prev[0], ty = next[1] - prev[1], tl = Math.hypot(tx, ty) || 1;
       const nx = ty / tl, ny = -tx / tl;                                  // nach außen (Umlauf im Uhrzeigersinn, y nach unten)
-      const v = weich(lupe(2 * Math.PI * sPos / L + drehung) * masz + (p.flach > 0 ? zug() * p.flach * 0.8 : 0));
+      const v = weich(lupe(2 * Math.PI * sPos / L + drehung) * masz + (p.flach > 0 ? zug() * p.flach * 0.5 : 0));   // Zug halb: voll wurden aus den Seitenbögen gerade Schrägen mit Knick (vierter Blick)
       const q = [p[0] + nx * v, p[1] + ny * v]; q.flach = p.flach; K[i] = q;
     }
   } else {
@@ -200,15 +206,21 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND, oval = fa
   // zweite Spur daneben las sich als zweimal gezogen, immer dieselbe Stelle als Stempel (zweiter bis vierter Blick 2026-12-29).
   const n = F.length;
   const kanten = F.map((p, i) => i).filter(i => oval
-    ? F[i].flach >= 0.99   // Oval: auf den Seitenbögen, weg vom Ende
+    ? F[i].flach >= 0.5    // Oval: auf den Seitenbögen, weg vom Ende (nur die Mitte ließ bei kurzen Blasen jede Naht oben oder unten in der Mitte sitzen, dritter Blick)
     : (Math.abs(F[i][1] - y0) < 1.5 || Math.abs(F[i][1] - y1) < 1.5) && F[i][0] > x0 + rMax + schritt * 0.5 && F[i][0] < x1 - rMax - schritt * 0.5);   // auf der Geraden, nicht am Bogenende
   const start = kanten.length ? kanten[Math.floor(rnd() * kanten.length)] : Math.floor(rnd() * n);
-  const auslauf = 3 + rnd() * 5;                                          // px über den Anfang hinaus
-  const versatz = (0.15 + rnd() * 0.2) * auslauf;   // flaches Abweichen am Ende nach innen (steiler wurde es ein Haken; nach außen liefe es aus dem Kasten)
+  // Der Auslauf ist kurz und folgt der Linie, mit kaum Abweichung nach innen: Glocke und Lupe schließen ihre Rundungen ohne
+  // sichtbaren Überlapp; ein längerer, seitlich abweichender Auslauf las sich an jeder Blase als Schwanz oder Knoten
+  // (Blick auf die Ovale, 2026-12-29). Er deckt nur die Naht, an der Anfang und Ende der Ausrutscher aufeinandertreffen.
+  const auslauf = 1.5 + rnd() * 2;                                        // px über den Anfang hinaus
+  const versatz = rnd() * 0.08 * auslauf;                                 // nach innen (nach außen liefe es aus dem Kasten)
   const S = [];
   for (let k = start; k <= start + n; k++) S.push(F[k % n]);
-  const a = F[start], b = F[(start + 1) % n]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l;
-  S.push([a[0] + dx * auslauf - dy * versatz, a[1] + dy * auslauf + dx * versatz]);
+  for (let k = start, s = 0; s < auslauf; k++) {
+    const a = F[k % n], b = F[(k + 1) % n]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l;
+    const t = Math.min(1, (auslauf - s) / l), f = (s + l * t) / auslauf;
+    S.push([a[0] + dx * l * t - dy * versatz * f, a[1] + dy * l * t + dx * versatz * f]); s += l * t;
+  }
   return { strich: S, flaeche: F, schritt, rnd };
 }
 
