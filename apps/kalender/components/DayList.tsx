@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { DayRow, DaySign, DayView } from '@kiezcoins/daten/data/dayRows';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
+import { leaveAt, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
@@ -25,6 +26,7 @@ export function DayList({
   onTick,
   menuOf,
   desktop,
+  travel,
 }: {
   rows: DayRow[];
   nowAt: number | null;
@@ -37,12 +39,18 @@ export function DayList({
   /** Menü an der Zeile: Halten öffnet es, am Desktop auch ••• am Ende der Zeile, sichtbar beim Darüberfahren */
   menuOf?: (row: DayRow) => ActionItem[];
   desktop?: boolean;
+  /** Fahrzeiten je Eintrag (`travelTimes.ts`): „Losfahren“ über dem Termin (Blatt F) */
+  travel?: ReadonlyMap<string, Travel>;
 }) {
   const items: React.ReactNode[] = [];
   rows.forEach((row, i) => {
     if (i === nowAt) items.push(<NowLine key="now" time={now} />);
     if (section && i === section.at) items.push(<SectionHead key="section" label={section.kind === 'tomorrow' ? t('Morgen zu tun') : t('Ab {time}', { time: section.from ?? '' })} />);
-    items.push(<Row key={row.key} row={row} line={i > 0 && i !== nowAt && i !== section?.at} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} />);
+    const way = travel ? travelOf(row, travel) : undefined;
+    const line = i > 0 && i !== nowAt && i !== section?.at;
+    // Die Zeile „Losfahren“ gehört zum Termin darunter: Die Linie steht über ihr, nicht zwischen beiden
+    if (way && row.time) items.push(<TravelLine key={`way:${row.key}`} time={row.time} travel={way} line={line} />);
+    items.push(<Row key={row.key} row={row} line={line && !way} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} />);
   });
   if (nowAt !== null && nowAt >= rows.length) items.push(<NowLine key="now" time={now} />);
   return <View>{items}</View>;
@@ -54,6 +62,26 @@ function SectionHead({ label }: { label: string }) {
     <View style={styles.section} accessibilityRole="header">
       <Text noTranslate style={styles.sectionLabel}>
         {label}
+      </Text>
+    </View>
+  );
+}
+
+/** Wie man hinkommt, für die Zeile „Losfahren“ und den Pfeil im Raster */
+export const travelText = (w: Travel) => `${w.estimated ? t('ca. {count} Min.', { count: w.minutes }) : t('{count} Min.', { count: w.minutes })} ${t(MODE[w.mode])}`;
+const MODE: Record<Travel['mode'], string> = { transit: 'mit Öffentlichen', bike: 'mit dem Rad', car: 'mit dem Auto', walk: 'zu Fuß' };
+
+/** „12:12 Losfahren · 18 Min. mit Öffentlichen“ (Blatt F): leise Zeile direkt über dem Termin */
+function TravelLine({ time, travel, line }: { time: string; travel: Travel; line: boolean }) {
+  return (
+    <View style={[styles.way, line && styles.rowLine]}>
+      <View style={styles.timeCol}>
+        <Text noTranslate style={[styles.time, styles.wayText]}>
+          {leaveAt(time, travel.minutes)}
+        </Text>
+      </View>
+      <Text noTranslate style={[styles.wayLabel, styles.wayText]}>
+        {t('Losfahren')} · {travelText(travel)}
       </Text>
     </View>
   );
@@ -229,6 +257,9 @@ export function Sign({ sign, quiet }: { sign: DaySign | 'aufgabeDone'; quiet: bo
 const styles = themed(() =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
+    way: { flexDirection: 'row', alignItems: 'baseline', paddingTop: space[12], marginBottom: -space[4] },
+    wayLabel: { ...text.caption, flex: 1, marginLeft: 18 + space[12] },
+    wayText: { color: color.text.secondary },
     section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
     sectionLabel: { ...text.body, color: color.text.primary },
     rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline },

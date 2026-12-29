@@ -4,10 +4,12 @@ import { PanResponder, Platform, Pressable, StyleSheet, View, type LayoutChangeE
 import type { DayRow } from '@kiezcoins/daten/data/dayRows';
 import type { Grid, GridDay, GridItem } from '@kiezcoins/daten/data/gridDays';
 import { capitalize, isoWeekday } from '@kiezcoins/daten/data/reminderDates';
+import { travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { travelText } from './DayList';
 import { color, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /** Verschieben am Desktop rastet auf Viertelstunden ein */
@@ -44,6 +46,7 @@ export function TimeGrid({
   wide,
   onOpen,
   onMove,
+  travel,
 }: {
   grid: Grid;
   today: string;
@@ -52,6 +55,8 @@ export function TimeGrid({
   onOpen: (row: DayRow) => void;
   /** Am Desktop: Eintrag auf einen anderen Tag oder eine andere Uhrzeit gezogen */
   onMove?: (row: DayRow, to: MoveTarget) => void;
+  /** Fahrzeiten je Eintrag: gestrichelter Pfeil „18 Min.“ über dem Termin (Blatt F) */
+  travel?: ReadonlyMap<string, Travel>;
 }) {
   // Lage der Tagesspalten, damit Ziehen nach links und rechts den Tag wechselt
   const columns = useRef<Record<string, { x: number; width: number }>>({});
@@ -157,6 +162,12 @@ export function TimeGrid({
                 drag={drag && movable(item.row) ? drag : undefined}
               />
             ))}
+            {compact || !travel
+              ? null
+              : d.items.map((item) => {
+                  const way = travelOf(item.row, travel);
+                  return way ? <Way key={`way:${item.row.key}`} top={top(item.start)} travel={way} /> : null;
+                })}
             {d.deadlines.map(({ row, at }) => (
               <Deadline key={row.key} row={row} top={top(at)} compact={compact} />
             ))}
@@ -171,6 +182,19 @@ export function TimeGrid({
     </View>
   );
 }
+
+/** Gestrichelter Haken mit der Fahrzeit direkt über dem Kasten (Blatt F: „⤷ 18 Min.“) */
+function Way({ top, travel }: { top: number; travel: Travel }) {
+  return (
+    <View pointerEvents="none" style={[styles.way, { top: top - WAY_HEIGHT }]} accessibilityLabel={`${t('Losfahren')} · ${travelText(travel)}`}>
+      <View style={styles.wayHook} />
+      <Text noTranslate numberOfLines={1} style={styles.wayLabel}>
+        {travel.estimated ? t('ca. {count} Min.', { count: travel.minutes }) : t('{count} Min.', { count: travel.minutes })}
+      </Text>
+    </View>
+  );
+}
+const WAY_HEIGHT = 16;
 
 const widthOf = (d: GridDay, wide: boolean) => (d.empty ? { width: wide ? EMPTY_DAY_WIDE : EMPTY_DAY } : { flex: 1, minWidth: 0 });
 
@@ -344,6 +368,9 @@ function Deadline({ row, top, compact }: { row: DayRow; top: number; compact: bo
 
 const styles = themed(() =>
   StyleSheet.create({
+    way: { position: 'absolute', left: 6, right: 2, height: WAY_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: space[4], zIndex: 1 },
+    wayHook: { width: 18, height: 10, marginBottom: 1, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.secondary },
+    wayLabel: { ...text.meta, fontSize: 11, lineHeight: 13, color: color.text.secondary },
     headRow: { flexDirection: 'row' },
     headCell: { paddingBottom: space[8] },
     head: {
