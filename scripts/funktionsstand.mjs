@@ -264,7 +264,7 @@ function release() {
   out.push(fact('App Store Connect, App-ID **$1**', 'eas.json', /"ascAppId": "(\d+)"/));
   out.push(fact('Store-Builds bekommen Updates über den Kanal **$1**', 'eas.json', /"channel": "(production)"/));
   out.push(fact('Die selbst geladene Android-APK nutzt den Kanal **$1**', 'eas.json', /"channel": "(preview)"/));
-  out.push(fact('Web-App unter **$1**', 'src/data/groups.ts', /^export const WEB_APP_URL = '([^']+)'/));
+  out.push(fact('Web-App unter **$1**', 'packages/daten/data/groupInvite.ts', /^export const WEB_APP_URL = '([^']+)'/));
   out.push(fact('Store-Builds laufen **nur von Hand** über den Workflow „Store-Build“', '.github/workflows/store.yml', /Läuft nur von Hand/));
   out.push('', '**Nicht im Code:** ob eine Version bei Apple oder Google gerade geprüft wird oder live ist. Das steht nur in App Store Connect und in der Play Console.');
   const fnDirs = readdirSync(join(ROOT, 'supabase/functions')).filter((d) => existsSync(join(ROOT, 'supabase/functions', d, 'index.ts')));
