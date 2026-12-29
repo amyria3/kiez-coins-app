@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { retryPendingNow, useOfflinePending, useOfflineSynced } from '@kiezcoins/daten/lib/offline';
 import { PendingHint } from '@kiezcoins/ui/components/PendingHint';
-import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,12 +41,13 @@ import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
-import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
+import { DESKTOP_DAY_WIDTH, DESKTOP_SIDE_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
+import { COLUMN_AIR, GRID, PAGE_GUTTER_DESK, SIDE_AIR } from '@kiezcoins/ui/components/desktopColumns';
 import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
 import { AskPush } from '../components/AskPush';
-import { EntryAside, type OpenEntry } from '../components/EntryAside';
-import { StackAside } from '../components/StackAside';
+import { ENTRY_ASIDE_WIDTH, EntryAside, type OpenEntry } from '../components/EntryAside';
+import { STACK_ASIDE_WIDTH, StackAside } from '../components/StackAside';
 import { HabitList, HabitStats, MonthStats } from '../components/HabitViews';
 import { StackList, type TaskDrag } from '../components/StackList';
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
@@ -149,6 +150,9 @@ function Day({ me }: { me: string }) {
   // Blatt F: Nur im Tag blendet die Switch aus, in 3 Tagen, Woche, Stapel, Habits und Stats steht sie ganz über dem Kopf
   const barOpen = switcher.open || view !== '1';
   const { desktop } = useDesktop();
+  const { width: windowWidth } = useWindowDimensions();
+  // Stapel rechts nur, wenn die Kopfleiste daneben ganz Platz hat (wie die rechte Spalte in KiezCoins erst ab einer Breite)
+  const stackRoom = windowWidth >= STACK_FROM;
   const span = view === '7' ? 7 : view === '3' ? 3 : 1;
   const themed = view === 'stapel' || view === 'habits' || view === 'stats' || view === 'feed';
 
@@ -210,6 +214,9 @@ function Day({ me }: { me: string }) {
 
   // Am Desktop öffnet ein Eintrag rechts neben dem Kalender (Blatt G), am Handy als eigene Seite
   const [opened, setOpened] = useState<OpenEntry | null>(null);
+  // Offener Eintrag rechts und zu wenig Platz für Kopfleiste und Seitenleiste: Die Seitenleiste tritt zurück, solange
+  // der Eintrag offen ist (wie die rechte Spalte in KiezCoins erst ab einer Breite erscheint)
+  const sideShown = !opened || windowWidth >= ASIDE_WIDTH + 2 * MAIN_PAD + BAR_WIDTH + ENTRY_ASIDE_WIDTH;
   const open = (row: DayRow) => {
     // Termin aus Google (Blatt G): am Handy eigene Seite, am Desktop rechts
     if (row.source === 'event') {
@@ -407,8 +414,8 @@ function Day({ me }: { me: string }) {
   return (
     <View style={[styles.page, desktop && styles.pageDesktop]}>
       {/* Desktop (Blatt F unten): links Name, Kopf-Aktion und Deine Kalender, rechts der Kalender */}
-      {desktop ? (
-        <ScrollView style={styles.aside} contentContainerStyle={[styles.asideContent, { paddingTop: insets.top + space[24] }]}>
+      {desktop && sideShown ? (
+        <ScrollView style={styles.aside} contentContainerStyle={[styles.asideContent, { paddingTop: insets.top + ROW_ONE }]}>
           {/* Name auf der Mittellinie der Kopfleiste rechts, „Neuer Termin“ auf der Höhe des Titels: eine Oberkante */}
           <View style={[styles.brandRow, barHeight ? { height: barHeight } : null]}>
             <Text noTranslate style={styles.brand}>
@@ -428,12 +435,12 @@ function Day({ me }: { me: string }) {
         <ScrollView
           contentContainerStyle={[
             desktop ? styles.deskContent : [styles.content, span > 1 && styles.contentWide],
-            { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + (desktop || view === 'stats' ? space[32] : size.control + space[48]) },
+            { paddingTop: insets.top + (desktop ? ROW_ONE : space[24]), paddingBottom: insets.bottom + (desktop || view === 'stats' ? space[32] : size.control + space[48]) },
           ]}
         >
           {desktop ? (
             /* Desktop (Blatt F): oben links Blättern und „Heute“, rechts Switch und Dein Konto; darunter der Titel */
-            <View style={styles.deskBar} onLayout={(e) => setBarHeight(Math.round(e.nativeEvent.layout.height) - space[24])}>
+            <View style={styles.deskBar} onLayout={(e) => setBarHeight(Math.round(e.nativeEvent.layout.height) - GRID)}>
               {themed ? (
                 view === 'stats' ? <View style={[styles.arrows, styles.firstArrow]}>{monthArrows}</View> : null
               ) : (
@@ -446,7 +453,7 @@ function Day({ me }: { me: string }) {
                 </>
               )}
               <View style={styles.deskBarGap} />
-              {span > 1 && !themed && !stackShown && !opened ? (
+              {span > 1 && !themed && !stackShown && !opened && stackRoom ? (
                 <Text style={styles.today} accessibilityRole="button" onPress={() => setStackShown(true)}>
                   Stapel daneben
                 </Text>
@@ -588,7 +595,7 @@ function Day({ me }: { me: string }) {
             load();
           }}
         />
-      ) : desktop && span > 1 && !themed && stackShown && data ? (
+      ) : desktop && span > 1 && !themed && stackShown && stackRoom && data ? (
         <StackAside onHide={() => setStackShown(false)} barHeight={barHeight}>
           <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop onDrag={dragTask} />
         </StackAside>
@@ -637,14 +644,28 @@ function dateLabel(d: Date): string {
 }
 
 const LIST_WIDTH = DESKTOP_DAY_WIDTH + 2 * space[16];
-const ASIDE_WIDTH = 280;
+/**
+ * Desktop-Raster aus dem Paket (`desktopColumns.ts`, wie `DesktopFrame` in KiezCoins; Maria, 2026-12-29: „Linke Spalte:
+ * rechts und links padding sehr klein … Was ist mit den Layout-Vorlagen, die wir schon haben?“). Zeile 1: 28 Rand bis
+ * zur Kopfleiste, darunter 48 bis Zeile 2 (Titel, „Neuer Termin“). Seitenleiste 336 wie in KiezCoins, außen 48 zum
+ * Fenster, innen 24 + 16 bis zur Linie (ohne den Hover-Rahmen der Einträge in KiezCoins, die Zeilen hier haben keinen).
+ * Die Mitte hat 24 Luft + 24 Seitenrand bis zu den Linien und 48 bis zum Fensterrand.
+ */
+const ROW_ONE = space[24] + space[4];
+const ASIDE_WIDTH = DESKTOP_SIDE_WIDTH;
+export const ASIDE_PAD_LEFT = GRID;
+export const ASIDE_PAD_RIGHT = GRID - PAGE_GUTTER_DESK + SIDE_AIR;
+const MAIN_PAD = COLUMN_AIR + PAGE_GUTTER_DESK;
+/** Kopfleiste ohne Kürzen: Pfeile, „Heute“, Switch und Profilkreis (gemessen 29.12.2026) */
+const BAR_WIDTH = 648;
+const STACK_FROM = ASIDE_WIDTH + 2 * MAIN_PAD + BAR_WIDTH + STACK_ASIDE_WIDTH;
 
 const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1 },
     // Desktop: Kopfleiste so breit wie das Raster, darunter Liste schmal oder Raster breit, beide an der linken Kante
-    deskContent: { paddingHorizontal: space[40], width: '100%', maxWidth: 1100 + 2 * space[40] },
-    deskBar: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[24] },
+    deskContent: { paddingHorizontal: MAIN_PAD, width: '100%', maxWidth: 1100 + 2 * MAIN_PAD },
+    deskBar: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: GRID },
     deskBarGap: { flex: 1 },
     // Zeichen des ersten Pfeils an der Kante von Titel und Liste, die Tippfläche ragt in den Rand (Blatt F)
     firstArrow: { marginLeft: -space[16] },
@@ -673,12 +694,12 @@ const styles = themed(() =>
     main: { flex: 1, minWidth: 0 },
     // Linke Spalte am Desktop (Blatt F): fest breit, Trennlinie 1 Punkt wie im Entwurf (`.side`, border-right 1px)
     aside: { width: ASIDE_WIDTH, flexGrow: 0, borderRightWidth: 1, borderRightColor: color.line.hairline },
-    asideContent: { paddingHorizontal: space[24], paddingBottom: space[32], gap: space[32] },
+    asideContent: { paddingLeft: ASIDE_PAD_LEFT, paddingRight: ASIDE_PAD_RIGHT, paddingBottom: space[32], gap: space[32] },
     brand: { ...text.body, color: color.text.primary },
     brandStrong: { fontFamily: font.semiBold },
     brandRow: { justifyContent: 'center' },
-    // Abstand zum Namen wie unter der Kopfleiste rechts (24 statt 32): Knopf und Titel beginnen auf einer Höhe
-    asideButton: { alignItems: 'flex-start', marginTop: space[24] - space[32] },
+    // Abstand zum Namen wie unter der Kopfleiste rechts (48, Zeile 2): Knopf und Titel beginnen auf einer Höhe
+    asideButton: { alignItems: 'flex-start', marginTop: GRID - space[32] },
     // Tag, Stapel, Habits und Stats so breit wie der Tag in der Routine von KiezCoins (DESKTOP_DAY_WIDTH, Maria
     // 2026-12-21), samt 16 Rand je Seite. Vorher 680: Am Desktop standen Name und Kästchen zu weit auseinander
     // (Maria, 2026-12-29: „unnötig breit“).
