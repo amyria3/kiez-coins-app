@@ -27,7 +27,7 @@ const OWN: { source: OwnSource; label: string; sign: 'termin' | 'aufgabe' | 'sav
  * linken Spalte (`compact`), am Handy als eigene Seite. Eigene Arten merkt das Gerät, verbundene und gemeinsame
  * Kalender schalten im Konto wie in KiezCoins. `onChange` lädt danach den Kalender neu.
  */
-export function CalendarSources({ me, compact, onChange }: { me: string; compact?: boolean; onChange?: () => void }) {
+export function CalendarSources({ me, compact, rail, onChange }: { me: string; compact?: boolean; rail?: boolean; onChange?: () => void }) {
   const hidden = useHiddenCalendars();
   const [linked, setLinked] = useState<LinkedCalendar[]>([]);
   const [shared, setShared] = useState<SharedCalendar[]>([]);
@@ -50,14 +50,18 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
   // Raster (Maria, 2026-12-29: „kein sauberes Grid“): Zeichen und Profilkreise stehen in einer Spalte so breit wie der
   // breiteste Stapel, damit alle Namen an einer Kante beginnen
   const lead = { width: Math.max(SIGN_COLUMN, ...shared.map((g) => facesWidth(g.people.length, !!compact))) };
+  // Eingefahren (`rail`): Zeilen bleiben, wo sie sind; nur Überschriften, Namen und Schalter treten zurück. Das Zeichen
+  // allein schaltet dann, ausgeschaltete Kalender stehen blass.
+  const gone = rail ? styles.gone : undefined;
   return (
     <View style={compact ? styles.compact : styles.page}>
       <View>
-        <Text style={[styles.heading, compact && styles.headingCompact]}>Nur für Dich</Text>
+        <Text style={[styles.heading, compact && styles.headingCompact, gone]}>Nur für Dich</Text>
         {OWN.map((o) => (
           <Row
             key={o.source}
             compact={compact}
+            rail={rail}
             lead={<Sign sign={o.sign} quiet={false} />}
             leadStyle={lead}
             label={o.label}
@@ -69,17 +73,18 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
           />
         ))}
         {linked.map((c) => (
-          <Row key={c.id} compact={compact} lead={<Sign sign="linked" quiet={false} />} leadStyle={lead} label={c.name} own value={c.shown} onChange={(v) => flipLinked(c, v)} />
+          <Row key={c.id} compact={compact} rail={rail} lead={<Sign sign="linked" quiet={false} />} leadStyle={lead} label={c.name} own value={c.shown} onChange={(v) => flipLinked(c, v)} />
         ))}
       </View>
       <View>
-        <Text style={[styles.heading, compact && styles.headingCompact]}>Gemeinsam</Text>
+        <Text style={[styles.heading, compact && styles.headingCompact, gone]}>Gemeinsam</Text>
         {compact ? null : <Text style={styles.explain}>Ein gemeinsamer Kalender gehört einer Gruppe. Alle darin sehen ihn und tragen ein.</Text>}
         <View style={!compact && shared.length ? styles.sharedList : undefined}>
           {shared.map((g) => (
             <Row
               key={g.id}
               compact={compact}
+              rail={rail}
               lined={!compact}
               lead={<Faces people={g.people} small={compact} />}
               leadStyle={lead}
@@ -98,7 +103,7 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
             <View style={[styles.lead, lead]}>
               <Text style={styles.shareLink}>+</Text>
             </View>
-            <Text style={styles.shareLink}>Kalender teilen</Text>
+            <Text style={[styles.shareLink, gone]}>Kalender teilen</Text>
           </Pressable>
         ) : null}
       </View>
@@ -117,6 +122,7 @@ function Row({
   lined,
   onOpen,
   leadStyle,
+  rail,
 }: {
   lead: ReactNode;
   /** Breite der Spalte für Zeichen und Profilkreise, für alle Zeilen gleich */
@@ -131,7 +137,31 @@ function Row({
   lined?: boolean;
   /** Gemeinsamer Kalender: Name antippen öffnet seine Seite (Blatt E „Familie“), der Schalter bleibt der Schalter */
   onOpen?: () => void;
+  /** Seitenleiste eingefahren: nur das Zeichen steht und schaltet, blass wenn aus */
+  rail?: boolean;
 }) {
+  if (rail)
+    return (
+      <View style={[styles.row, compact && styles.rowCompact]}>
+        <Pressable
+          style={({ pressed }) => [styles.lead, leadStyle, !value && styles.off, pressed && styles.pressed]}
+          onPress={() => onChange(!value)}
+          accessibilityRole="switch"
+          accessibilityLabel={label}
+          accessibilityState={{ checked: value }}
+        >
+          {lead}
+        </Pressable>
+        <View style={[styles.texts, styles.gone]} importantForAccessibility="no-hide-descendants">
+          <Text noTranslate={own} numberOfLines={1} style={compact ? styles.labelCompact : styles.label}>
+            {label}
+          </Text>
+        </View>
+        <View style={styles.gone} importantForAccessibility="no-hide-descendants">
+          <Toggle label={label} value={value} onValueChange={() => {}} small={compact} />
+        </View>
+      </View>
+    );
   return (
     <View style={[styles.row, compact && styles.rowCompact, lined && styles.rowLined]}>
       <Pressable style={({ pressed }) => [styles.open, compact && styles.openCompact, pressed && !!onOpen && styles.pressed]} onPress={onOpen} disabled={!onOpen} accessibilityRole={onOpen ? 'button' : undefined}>
@@ -210,5 +240,7 @@ const styles = themed(() =>
     initial: { fontFamily: font.meta, color: color.text.primary },
     share: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingVertical: space[8] },
     shareLink: { ...text.caption, color: color.text.secondary },
+    gone: { opacity: 0, pointerEvents: 'none' },
+    off: { opacity: 0.3 },
   }),
 );
