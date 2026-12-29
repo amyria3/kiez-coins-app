@@ -9,7 +9,7 @@ import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
-import { LINE, travelText } from './DayList';
+import { LINE, setOffText, travelText } from './DayList';
 import { color, font, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /** Verschieben am Desktop rastet auf Viertelstunden ein */
@@ -236,7 +236,7 @@ export function TimeGrid({
 /** Gestrichelter Haken mit der Fahrzeit direkt über dem Kasten (Blatt F: „⤷ 18 Min.“) */
 function Way({ top, travel }: { top: number; travel: Travel }) {
   return (
-    <View pointerEvents="none" style={[styles.way, { top: top - WAY_HEIGHT }]} accessibilityLabel={`${t('Losfahren')} · ${travelText(travel)}`}>
+    <View pointerEvents="none" style={[styles.way, { top: top - WAY_HEIGHT }]} accessibilityLabel={`${setOffText(travel)} · ${travelText(travel)}`}>
       <View style={styles.wayHook} />
       <Text noTranslate numberOfLines={1} style={styles.wayLabel}>
         {travel.estimated ? t('ca. {count} Min.', { count: travel.minutes }) : t('{count} Min.', { count: travel.minutes })}
