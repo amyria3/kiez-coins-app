@@ -396,8 +396,9 @@ function Box({
           // Vorschlag in der schmalen Spalte: Fragezeichen hinter dem Titel statt im Kreis daneben (Blatt F, Woche)
           <Text noTranslate numberOfLines={narrowLines} style={[styles.titleShort, HYPHENATE, quiet && styles.quiet]}>
             {/* Nur zwei Zeilen Platz: Der Titel bekommt beide, die Uhrzeit steht links am Raster */}
-            {narrowLines >= 3 ? <Text noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}  `}</Text> : null}
-            <Text noTranslate style={row.cancelled && styles.struck}>
+            {/* Zeit in eigener Zeile, der Titel darunter (Blatt F, Woche): sonst trennt er sich in die Zeile der Zeit hinein */}
+            {narrowLines >= 3 ? <Text noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}\n`}</Text> : null}
+            <Text noTranslate style={[HYPHENATE, row.cancelled && styles.struck]}>
               {capitalize(row.title)}
             </Text>
             {row.inserted ? <Text style={styles.suggestInline}>?</Text> : null}
@@ -421,7 +422,7 @@ function Box({
                 <Icon name="questionmark" size={10} color={color.text.secondary} />
               </View>
             ) : null}
-            <Text noTranslate numberOfLines={lines} style={[phone ? [styles.titleCompact, HYPHENATE] : styles.title, quiet && styles.quiet, row.cancelled && styles.struck]}>
+            <Text noTranslate numberOfLines={lines} style={[phone ? styles.titleCompact : styles.title, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
               {capitalize(row.title)}
             </Text>
           </>

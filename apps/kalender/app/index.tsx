@@ -455,7 +455,7 @@ function Day({ me }: { me: string }) {
               <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
             </View>
           ) : null}
-          <View style={desktop ? [styles.deskInner, span > 1 && !themed ? styles.deskInnerWide : null] : undefined}>
+          <View style={desktop ? [styles.deskInner, (span > 1 && !themed) || opened ? styles.deskInnerWide : null] : undefined}>
             <View style={styles.head}>
               <View style={styles.heading}>
                 {themed ? (
@@ -567,6 +567,7 @@ function Day({ me }: { me: string }) {
       </View>
       {desktop && opened ? (
         <EntryAside
+          barHeight={barHeight}
           myEmail={session?.user.email}
           entry={opened}
           groupEntry={opened.view ? data?.group.find((x) => x.id === opened.id) : undefined}
@@ -580,7 +581,7 @@ function Day({ me }: { me: string }) {
           }}
         />
       ) : desktop && span > 1 && !themed && stackShown && data ? (
-        <StackAside onHide={() => setStackShown(false)}>
+        <StackAside onHide={() => setStackShown(false)} barHeight={barHeight}>
           <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop onDrag={dragTask} />
         </StackAside>
       ) : null}
@@ -658,6 +659,7 @@ const styles = themed(() =>
     // Raster (Maria, 2026-12-29: „kein sauberes Grid“; Blatt F Desktop): Titel und Liste stehen an der linken Kante der
     // Kopfleiste, unter den Pfeilen, nicht mittig im freien Raum
     deskInner: { width: '100%', maxWidth: LIST_WIDTH - 2 * space[16], alignSelf: 'flex-start' },
+    // Mit offenem Eintrag rechts füllt die Liste ihre Spalte bis zur rechten Kante der Kopfleiste (Blatt G, Desktop)
     deskInnerWide: { maxWidth: 1100 },
     pageDesktop: { flexDirection: 'row' },
     main: { flex: 1, minWidth: 0 },

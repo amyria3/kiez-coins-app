@@ -13,11 +13,12 @@ export const STACK_ASIDE_WIDTH = 300;
  * Ansicht Stapel, Aufgaben lassen sich von hier in eine Uhrzeit ziehen. „Ausblenden“ gibt dem Raster die volle Breite;
  * ist rechts ein Eintrag offen, steht der statt der Stapel da.
  */
-export function StackAside({ onHide, children }: { onHide: () => void; children: ReactNode }) {
+export function StackAside({ onHide, barHeight, children }: { onHide: () => void; barHeight?: number; children: ReactNode }) {
   return (
     <View style={styles.aside}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.head}>
+        {/* Erste Zeile auf der Mittellinie der Kopfleiste links daneben (Raster, Maria 2026-12-29) */}
+        <View style={[styles.head, barHeight ? { height: barHeight } : null]}>
           <Text style={styles.title} accessibilityRole="header">
             Stapel
           </Text>
