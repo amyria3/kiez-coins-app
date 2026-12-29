@@ -19,6 +19,7 @@ import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
 import { loadHabitDays, loadMonth } from '@kiezcoins/daten/data/habitDays';
 import { monthDays } from '@kiezcoins/daten/data/monthStats';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
+import { endBreakToday, startBreak } from '@kiezcoins/daten/data/habitBreaks';
 import { canSkip, markReminderDone, moveReminder, pausesLeft, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
@@ -256,14 +257,18 @@ function Day({ me }: { me: string }) {
       hide: event ? () => hideEvent(event) : undefined,
     });
   };
-  // Menü am Habit (Blatt H): krank und Pausentag sind beide eine Pause für heute, grau, zählt nicht als verpasst
+  // Menü am Habit (Blatt H): Pausentag gilt für dieses Habit; krank, Reise und Besuch für alle Habits (Maria,
+  // 2026-12-29), grau, zählen nicht als verpasst und verbrauchen keinen Pausentag. Reise und Besuch fragen nach dem Ende.
   const pause = (r: Reminder) => () => void skipReminderToday(r.id).then(saved('Die Pause ist nicht gespeichert, das Habit ist noch offen.'));
   const pauses = pausesLeft(data?.list ?? []);
   const habitMenuOf = (r: Reminder): ActionItem[] =>
-    resolveActions(habitMenu({ doneToday: r.doneToday, pausedToday: !!r.skippedToday, canPause: canSkip(r, pauses) }), {
+    resolveActions(habitMenu({ doneToday: r.doneToday, pausedToday: !!r.skippedToday, onBreak: !!r.breakToday, canPause: canSkip(r, pauses) }), {
       done: () => tick(r),
       undo: () => tick(r),
-      sick: pause(r),
+      sick: () => void startBreak('sick', localDate(), localDate()).then(saved('Krank ist nicht gespeichert, Deine Habits sind noch offen.')),
+      travel: () => router.push('/pause?grund=travel'),
+      plans: () => router.push('/pause?grund=plans'),
+      endBreak: () => void endBreakToday(localDate()).then(saved('Die Pause läuft noch, das Beenden ist nicht gespeichert.')),
       // Ein Vorrat für alle Habits der Woche, „noch 2“ steht grau im Eintrag (Blatt H)
       pauseDay: { onPress: pause(r), detail: t('noch {n}', { n: String(pauses) }) },
       undoPause: () => void undoReminderSkip(r.id).then(saved('Die Pause ist noch da, das Zurücknehmen ist nicht gespeichert.')),
