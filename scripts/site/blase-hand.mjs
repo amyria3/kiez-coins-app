@@ -14,8 +14,8 @@
 //    „ja deutlich besser“): Gauß-Beulen mit σ 1,5–2,8 px, etwa eine je 22 px Linie, bis 0,4 px hoch, die Enden bleiben fest.
 //    Kein hand(): dessen Sprünge gehören auf die Kiez-Bänder (2,8 breit), auf der Feder von 1,5 px werden sie Stufen und Haken
 //    (Maria, 2026-12-29: „die Linien und ihre Schwankungen im Icon-Chat … waren weicher“).
-// 5. Der Strich beginnt an wechselnder Stelle der Ober- oder Unterkante, läuft einmal herum und ein Stück über den Anfang, etwas
-//    versetzt, wie ein Stift, der ein Wort einkreist. Der Versatz wächst weich ab dem Treffpunkt, damit die zweite Spur ohne Knick abzweigt.
+// 5. Der Strich beginnt an wechselnder Stelle der Ober- oder Unterkante, läuft einmal herum, trifft seinen Anfang und läuft ein
+//    kurzes Stück aus, dabei weicht er zur Seite ab, wie ein Stift, der absetzt.
 // Läuft im Browser und in Node, keine Abhängigkeiten.
 
 export const TINTE = '#0D0E19';
@@ -150,27 +150,19 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
 
   // Strich: beginnt irgendwo auf dem Umlauf (nicht immer oben links, sonst liest man zwölf Blasen als Stempel), läuft einmal
   // herum und ein Stück über den Anfang, dabei 1–2 px quer zur Linie versetzt
-  // Anfang auf der Ober- oder Unterkante, an wechselnder Stelle, so weit vor der Ecke, dass der Überlauf auf der Kante bleibt
-  // (im Bogen wurde er ein Keil). Nur gut die Hälfte der Blasen läuft über, die anderen enden neben ihrem Anfang; sonst liest
-  // man die Reihe als Stempel (zweiter und dritter Blick 2026-12-29).
+  // Anfang auf der Ober- oder Unterkante, an wechselnder Stelle. Der Strich läuft einmal herum, trifft seinen Anfang und läuft
+  // ein kurzes Stück aus, dabei weicht er zur Seite ab, wie ein Stift, der absetzt (so enden auch Kamera und Anhang). Eine lange
+  // zweite Spur daneben las sich als zweimal gezogen, immer dieselbe Stelle als Stempel (zweiter bis vierter Blick 2026-12-29).
   const n = F.length;
-  const ueber = Math.min(Math.max(8, (0.06 + rnd() * 0.08) * w), 22);
-  const laeuftUeber = rnd() < 0.55;
-  const nUeber = laeuftUeber ? Math.max(2, Math.round(ueber / schritt) + 1) : 0;
-  const frei = (laeuftUeber ? ueber : 0) + schritt;
-  const kanten = F.map((p, i) => i).filter(i => (Math.abs(F[i][1] - y0) < 1.5 && F[i][0] > x0 + rMax * 0.6 && F[i][0] < x1 - rMax - frei)
-    || (Math.abs(F[i][1] - y1) < 1.5 && F[i][0] > x0 + rMax + frei && F[i][0] < x1 - rMax * 0.6));
+  const kanten = F.map((p, i) => i).filter(i => (Math.abs(F[i][1] - y0) < 1.5 && F[i][0] > x0 + rMax * 0.6 && F[i][0] < x1 - rMax - schritt)
+    || (Math.abs(F[i][1] - y1) < 1.5 && F[i][0] > x0 + rMax + schritt && F[i][0] < x1 - rMax * 0.6));
   const start = kanten.length ? kanten[Math.floor(rnd() * kanten.length)] : Math.floor(rnd() * n);
-  const versatz = (rnd() < 0.5 ? -1 : 1) * (laeuftUeber ? 1.0 + rnd() * 0.8 : 0.3 + rnd() * 0.3) * m;
-  const normale = (i) => { const a = F[(i - 1 + n) % n], b = F[(i + 1) % n]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+  const auslauf = 3 + rnd() * 5;                                    // px über den Anfang hinaus
+  const versatz = (rnd() < 0.5 ? -1 : 1) * (0.6 + rnd() * 0.8) * m;  // seitliches Abweichen am Ende
   const S = [];
-  // einmal um den Ring (k = start … start + n) und nUeber Knoten darüber hinaus; Versatz null bis kurz vor dem Treffpunkt,
-  // dann weich (3u²−2u³) auf voll. Ohne Überlauf endet der Strich auf dem Anfangsknoten, leicht daneben.
-  const anlauf = laeuftUeber ? nUeber : 1;
-  for (let k = start; k <= start + n + nUeber; k++) {
-    const i = k % n, p = F[i]; const u = Math.min(1, Math.max(0, (k - start - n + (laeuftUeber ? 0 : 1)) / anlauf)), t = u * u * (3 - 2 * u); const nn = normale(i);
-    S.push([p[0] + nn[0] * versatz * t, p[1] + nn[1] * versatz * t]);
-  }
+  for (let k = start; k <= start + n; k++) S.push(F[k % n]);
+  const a = F[start], b = F[(start + 1) % n]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l;
+  S.push([a[0] + dx * auslauf - dy * versatz, a[1] + dy * auslauf + dx * versatz]);
   return { strich: S, flaeche: F, schritt, rnd };
 }
 

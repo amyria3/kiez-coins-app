@@ -38,7 +38,7 @@ h1 { font: 500 16px/1.3 'Space Grotesk'; margin: 0 0 28px; }
 <div class="z">Dreifach vergrößert: die abgenommenen Linien (Glocke, Lupe, Abschicken, Anhang) und die Blase „Termine“, oben bisher, unten neu</div>
 <div class="reihe" style="align-items:flex-start;margin-bottom:24px"><span class="zoom icons">${icon('bell')}${icon('search')}${icon('submit')}${icon('attach')}</span><span style="width:40px"></span><span class="zoom" id="zoomalt"></span></div>
 <div class="reihe" style="align-items:flex-start;margin-bottom:24px"><span class="zoom icons">${icon('bell')}${icon('search')}${icon('submit')}${icon('attach')}</span><span style="width:40px"></span><span class="zoom" id="zoom"></span></div>
-<div class="z">Sechsfach: Ansatz des Überlaufs, oben bisher, unten neu, gleiche Saat</div>
+<div class="z">Sechsfach: Ansatz, oben bisher (Überlauf), unten neu (kurzer Auslauf), gleiche Saat</div>
 <div class="reihe" style="align-items:flex-start"><span class="zoom6" id="zoom6alt"></span><span style="width:60px"></span><span class="zoom6" id="zoom6"></span></div>
 <script type="module">
 ${modul.replace(/^export /gm, '')}
