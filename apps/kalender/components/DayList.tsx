@@ -102,23 +102,34 @@ function Row(props: RowProps) {
 
 function RowBody({ row, line, onOpen, onJoin, onTick, desktop, openMenu }: RowProps & { openMenu?: () => void }) {
   const [hover, setHover] = useState(false);
+  // Über ••• verlässt die Maus die Fläche dahinter; ••• bleibt trotzdem sichtbar
+  const [hoverMore, setHoverMore] = useState(false);
+  // Gedrückt wie bisher: die ganze Zeile wird blasser
+  const [down, setDown] = useState(false);
   const quiet = row.past || !!row.waiting;
   const ink = quiet ? color.text.secondary : color.text.primary;
   // Verbundene und gemerkte Termine lassen sich hier nur lesen
   const opens = row.source === 'reminder' || row.source === 'group';
   const press = opens ? () => onOpen(row) : openMenu;
+  // Haken, „Bin dabei“ und ••• sind eigene Knöpfe. Im Web wird jeder Pressable mit Rolle zu <button>, und ein Knopf
+  // darf keinen Knopf enthalten (2026-12-29, Abgleich mit den Entwürfen). Deshalb liegt die Fläche, die den Eintrag
+  // öffnet, als eigener Knopf hinter der Zeile; Zeit und Titel lassen Tippen zu ihr durch, die drei Knöpfe liegen darüber.
   return (
-    <Pressable
-      onPress={press}
-      onLongPress={openMenu}
-      delayLongPress={400}
-      onHoverIn={desktop ? () => setHover(true) : undefined}
-      onHoverOut={desktop ? () => setHover(false) : undefined}
-      disabled={!press}
-      accessibilityRole={press ? 'button' : undefined}
-      style={({ pressed }) => [styles.row, line && styles.rowLine, pressed && styles.pressed]}
-    >
-      <View style={styles.timeCol}>
+    <View style={[styles.row, line && styles.rowLine, down && styles.pressed]}>
+      <Pressable
+        onPress={press}
+        onLongPress={openMenu}
+        delayLongPress={400}
+        onPressIn={() => setDown(true)}
+        onPressOut={() => setDown(false)}
+        onHoverIn={desktop ? () => setHover(true) : undefined}
+        onHoverOut={desktop ? () => setHover(false) : undefined}
+        disabled={!press}
+        accessibilityRole={press ? 'button' : undefined}
+        accessibilityLabel={press ? capitalize(row.title) : undefined}
+        style={StyleSheet.absoluteFill}
+      />
+      <View pointerEvents="none" style={styles.timeCol}>
         {row.until ? (
           <Text style={[styles.time, styles.until]}>bis</Text>
         ) : null}
@@ -140,11 +151,11 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, openMenu }: RowPr
           <Sign sign={row.done && row.sign === 'aufgabe' ? 'aufgabeDone' : row.sign} quiet={quiet && !row.done} />
         </Pressable>
       ) : (
-        <View style={styles.signCol}>
+        <View pointerEvents="none" style={styles.signCol}>
           <Sign sign={row.sign} quiet={quiet} />
         </View>
       )}
-      <View style={styles.body}>
+      <View pointerEvents="none" style={styles.body}>
         <Text noTranslate style={[styles.title, { color: ink }, row.cancelled && styles.struck]}>
           {capitalize(row.title)}
         </Text>
@@ -163,14 +174,16 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, openMenu }: RowPr
         <Pressable
           onPress={openMenu}
           hitSlop={8}
+          onHoverIn={() => setHoverMore(true)}
+          onHoverOut={() => setHoverMore(false)}
           accessibilityRole="button"
           accessibilityLabel={t('Mehr zu diesem Eintrag')}
-          style={({ pressed }) => [styles.more, !hover && styles.moreHidden, pressed && styles.pressed]}
+          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.more, !hover && !hoverMore && !focused && styles.moreHidden, pressed && styles.pressed]}
         >
           <Icon name="more" color={ink} size={size.icon} />
         </Pressable>
       ) : null}
-    </Pressable>
+    </View>
   );
 }
 

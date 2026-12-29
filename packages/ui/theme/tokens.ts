@@ -1208,8 +1208,11 @@ export const color: typeof kiezColor = live(() =>
  */
 export const shapes = live(() => ({
   outlined: !appLook.isDark,
-  /** Linie in Tinte um gezeichnete Formen: nur Klartext hell. Komponenten fragen das hier ab, nicht den Look. */
-  inkOutline: appLook.isKlartext && !appLook.isDark,
+  /**
+   * Linie in Tinte um gezeichnete Formen: nur Klartext hell und handgezeichnet. In Kiez glatt (`keepOwnLook` mit `smooth`, Kalender)
+   * stehen die Formen als Fläche ohne Rand wie in den Entwürfen. Komponenten fragen das hier ab, nicht den Look.
+   */
+  inkOutline: appLook.isKlartext && !appLook.isDark && appLook.handDrawn,
   fill: color.bg.surface,
   /**
    * Ausgeschnittener Ring im Grundton um ein Abzeichen, das auf einem Avatar liegt. Auf hellem Grund eine Lücke, auf
