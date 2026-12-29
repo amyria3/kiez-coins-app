@@ -1497,7 +1497,7 @@ ${qrCodes.map((c) => `  <div class="code"><h1>${c.title}</h1><div class="q" role
 // ---------- Kater: /kater, dem Kater Hallo sagen ----------
 // Darias Kater als SVG (assets/illustrations/kater.svg). Die Gruppen Besen, Brille und Stiefel (IDs aus Affinity) bewegen sich per CSS
 // (einzelne Eigenschaften rotate/translate, damit die Matrizen aus Affinity erhalten bleiben). Die Sprüche stehen in
-// src/data/kater-sprueche.json (gemeinsam mit der App): einer oder beliebig viele, jeweils mit Aktion fegen, brille, stampfen oder winken.
+// packages/sprache/kater-sprueche.json (gemeinsam mit der App): einer oder beliebig viele, jeweils mit Aktion fegen, brille, stampfen oder winken.
 // ---------- Unterseite /spenden: Spendenaktion der Testphase ----------
 const spendenSeite = `<!doctype html>
 <html lang="de">
@@ -1721,7 +1721,7 @@ const katerSvg = existsSync(join(root, 'assets/illustrations/kater.svg'))
       .replace(/<!DOCTYPE[^>]*>\s*/, '')
       .replace('width="100%" height="100%"', 'class="kater-svg" role="img" aria-label="Cat The Käptn mit Sonnenbrille, Schürze und Besen"')
   : '';
-const sprueche = JSON.parse(readFileSync(join(root, 'src/data/kater-sprueche.json'), 'utf8'));
+const sprueche = JSON.parse(readFileSync(join(root, 'packages/sprache/kater-sprueche.json'), 'utf8'));
 const katerSeite = `<!doctype html>
 <html lang="de">
 <head>

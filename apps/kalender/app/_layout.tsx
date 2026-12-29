@@ -17,6 +17,7 @@ import { appLook, keepOwnLook, paintLookPage, useLook } from '@kiezcoins/ui/them
 import { SpaceScreen } from '@kiezcoins/ui/theme/signal';
 import { color, grain, grainSize, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
+import { katerSaying } from '@kiezcoins/sprache/kater';
 import { StartFilm } from '@kiezcoins/ui/components/StartFilm';
 import { loadStartFilmDue } from '@kiezcoins/ui/lib/startFilm';
 import { useSession } from '@kiezcoins/daten/lib/session';
@@ -134,7 +135,7 @@ function Pages({ filmDue }: { filmDue: boolean }) {
         // Jede Seite fängt ihren eigenen Absturz ab, wie in KiezCoins
         unstable_screenErrorBoundary={PageError}
       />
-      {film === 'off' ? null : <StartFilm film={KALENDER_FILM} again={film === 'again'} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
+      {film === 'off' ? null : <StartFilm film={KALENDER_FILM} again={film === 'again'} saying={() => katerSaying('wiederkommen')?.text ?? null} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
     </PageTreeProvider>
   );
 }

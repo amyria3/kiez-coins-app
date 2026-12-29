@@ -62,7 +62,7 @@ import {
 } from './regeln.ts';
 // Marias Spruchdatei, gemeinsam mit App und Webseite: Muster für den Ton im Gespräch (beim Ausrollen mitgebündelt)
 import { grenze, regeln, zuViele } from '../_shared/grenze.ts';
-import spruecheRaw from '../../../src/data/kater-sprueche.json' with { type: 'json' };
+import spruecheRaw from '../../../packages/sprache/kater-sprueche.json' with { type: 'json' };
 
 const GESPRAECH = gespraechSystem(musterAus(spruecheRaw));
 

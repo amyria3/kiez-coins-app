@@ -208,7 +208,7 @@ export function toolResult(answer: unknown): { text: string; isError: boolean } 
 //
 // Maria Arkadieff, 2026-12-22: „Ich will eigentlich, dass man mit ihm sprechen kann“ und „Wir müssen es halt so bauen,
 // dass sich das ausbauen lässt“. Darum ist der Kater hier aus Bausteinen gebaut: Figur (KANON), Muster (die Sprüche
-// aus src/data/kater-sprueche.json, die Maria selbst pflegt) und das Kater-Gedächtnis aus seinen Posts. Jeder
+// aus packages/sprache/kater-sprueche.json, die Maria selbst pflegt) und das Kater-Gedächtnis aus seinen Posts. Jeder
 // Modus (`helfer`, `gespraech`) setzt seine Anleitung daraus zusammen; ein neuer Baustein kommt in `gespraechSystem`.
 // Quelle des Kanons: Marias Dokument „Kater-Kanon“ vom 22.12.2026 (claude.ai/artifact/B741nJDtYwbb4k69KWeUkq).
 

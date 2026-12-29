@@ -7,8 +7,7 @@ import { wasOnboarded } from '../lib/onboarding';
 import { Explanation } from '@kiezcoins/ui/components/Content';
 import { EmailSignIn } from '@kiezcoins/ui/components/EmailSignIn';
 import { LegalLinks } from '@kiezcoins/ui/components/LegalLinks';
-import { PageHead, SubScreen } from '@kiezcoins/ui/components/SubScreen';
-import { t } from '@kiezcoins/sprache/texts';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { MIN_PASSWORD, sendCode, signInOrUpWithPassword, verifyCode } from '@kiezcoins/daten/lib/signIn';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { DESKTOP_FLOW_WIDTH } from '@kiezcoins/ui/theme/layout';
@@ -22,9 +21,9 @@ export default function SignIn() {
   useLook();
   const router = useRouter();
   return (
-    <SubScreen title="Anmelden" navigation="back" onLeadingPress={() => router.replace('/willkommen')} backLabel="Zurück" column={DESKTOP_FLOW_WIDTH}>
-      {/* Schritt 1 von 2 des Onboardings (Blatt M); Zurück führt zum Film mit „Kalender nutzen“ */}
-      <PageHead title={t('Anmelden')} note={t('Schritt 1 von 2')} />
+    // Schritt 1 von 2 des Onboardings (Blatt M), Kopf wie das Anmelden in KiezCoins: nur ‹, Titel einmal mit Schritt darunter.
+    // ‹ führt zum Film mit „Kalender nutzen“, der keinen Namen hat: Pfeil allein (sonst stünde dort „Zurück zum Feed“)
+    <SubScreen title="Anmelden" subtitle="Schritt 1 von 2" navigation="back" onLeadingPress={() => router.replace('/willkommen')} backLabel="" column={DESKTOP_FLOW_WIDTH}>
       <Explanation
         question="Wie melde ich mich an?"
         answer="Gib zuerst Deine E-Mail-Adresse ein. Danach versendet das System einen Code an Dich, und Du legst Dein Passwort fest."

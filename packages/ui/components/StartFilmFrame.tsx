@@ -180,7 +180,7 @@ export const SAYING_SPACE = space[40] + 3 * (text.bodyStrong.lineHeight ?? 21);
 
 /**
  * Spruch des Katers unter dem Standbild, fett, beim zweiten Start des Tages (Maria Arkadieff, 2026-12-28: „Für den
- * zweiten Start und ähnliche Sprüche“, „Liebevoll. Bold.“; Liste „wiederkommen“ in data/kater-sprueche.json)
+ * zweiten Start und ähnliche Sprüche“, „Liebevoll. Bold.“; Liste „wiederkommen“ in packages/sprache/kater-sprueche.json)
  */
 export function StartSaying({ saying, width }: { saying: string; width: number }) {
   return <Text style={[sayingStyles.saying, { maxWidth: width }]}>{saying}</Text>;
