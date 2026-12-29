@@ -1,0 +1,17 @@
+[
+ [
+  "Kater",
+  "übernommen",
+  "Marias Fassung aus Figma (Rahmen 598:337, gelesen 2026-12-29 ~10:55): Kopf mit Ohren und Schultern (ihr neuer Pfad 600:6), Brille, zwei Bügel, zwei Augenbögen, zwei Pupillenstriche, Nase, Nasensteg, Mund, alles unverändert, Figma-Strich 20 px (≈ 0.93 dp bei diesem Kreis)."
+ ],
+ [
+  "Kater",
+  "von Hand",
+  "Kreis an der Stelle und in der Breite und Höhe ihres Kreises (1259 × 1214, breiter als hoch) neu mit dem Radiusprofil des Klartext-Lupenglases (kreis_lupe), 24 Punkte."
+ ],
+ [
+  "Kater",
+  "gerechnet",
+  "Feder 1.50 dp: 1 dp = 21.5 Rahmeneinheiten (Kreis 60 dp samt Strich). Augen: Strich 1×22, kürzer als 1,2 Striche (39): wird bei 1.50 dp ein Punkt Augen: Strich 0×18, kürzer als 1,2 Striche (39): wird bei 1.50 dp ein Punkt Nase und Mund: geschlossene Form 47×20, innen 0.0 Striche Luft: läuft bei 1.50 dp zu Ebenen Kater (Figma, Kopf hinter der Brille mit Lücke) Kreis > Brille > Augen > Nase und Mund > Kopf: Kopf LÄUFT DURCH Kreis (48 Stellen)"
+ ]
+]

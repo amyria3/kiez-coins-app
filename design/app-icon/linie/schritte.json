@@ -1,0 +1,109 @@
+{
+ "schritte": [
+  [
+   "Kater",
+   "gerechnet",
+   "Körperumriss = ihr Pfad 584:410 in Rahmenkoordinaten (Rahmen 1024, Ursprung [-2054, -121]). Ihr Strich (18, innen) liegt innerhalb des Pfads, also ist der Pfad die Außenkante."
+  ],
+  [
+   "Kater",
+   "gerechnet",
+   "Gläser = ihre zwei Teilpfade von 584:2056 (Füllung mit Strich 8 innen), je eine geschlossene Linie an der Außenkante."
+  ],
+  [
+   "Kater",
+   "gerechnet",
+   "Lider: Schnittpunkte ihrer Lidform (584:413, 584:418) mit dem Glasrand; nur der obere Bogen bleibt, der über das Glas schaut. Der Rest ist vom Glas verdeckt."
+  ],
+  [
+   "Kater",
+   "gerechnet",
+   "Pupillen: Mittellinie ihres Schlitzes (584:415, 584:420) von der Spitze bis kurz über den Glasrand."
+  ],
+  [
+   "Kater",
+   "von Hand",
+   "Nase und Mund: aus ihrer Füllform die Mittellinie gelesen: Nasenrücken oben (x 26–130, y 2–22 ihrer Form), Steg x 68–92 → Mittellinie x 80 von y 44 bis 165, Mund als Bogen durch die Mitte der beiden Lappen (y 157–176). Lage ihrer Form im Rahmen: 418/510."
+  ],
+  [
+   "Kater",
+   "von Hand",
+   "Schnitt bei y = 760 (Rahmen): Kopf mit Halsansatz, Linien laufen unten offen aus, kein erfundener Kinn- oder Bodenstrich. Der erste Schnitt bei 905 (Schulteransatz) wirkte wie Rumpf mit Beinen und machte den Kopf klein."
+  ],
+  [
+   "Kater",
+   "gerechnet",
+   "Kopf 696 hoch, 794 breit (Rahmen). Eine Feder überall: 1,5 dp. Startbildschirm (Kopf 37 dp) → Strich 28 (fast genau das Klartext-Verhältnis 1,5 zu 36); Mitteilung (Kopf 20 dp) → 1 dp = 38.7, Strich 58. Vorher geprüft: 1,0, 1,25 und 1,5 dp in der Statusleiste bei Telefon-Dichte, alle lesbar; 1,5 gewählt, weil es dieselbe Feder wie im Startbildschirm ist (Maria 28.12., 23:10)."
+  ],
+  [
+   "Kater",
+   "von Hand",
+   "Brille als ein durchgezogener Strich: linkes Glas rundherum (ihr Pfad), Steg als kurzer Bogen zum rechten Glas, rechtes Glas rundherum. Startpunkt je Glas: innerer Rand auf Höhe des Nasenrückens. Der Steg hängt 18 Einheiten durch (Brille sitzt auf der Nase)."
+  ],
+  [
+   "Kater",
+   "von Hand",
+   "Weg A, Startbildschirm: Kopf, Brille (ein Strich), Mund als kleiner Bogen durch ihre Mundlappen ohne Steg. Lider, Pupillen und Steg in varianten/: die Lidbögen auf dem Glasring ergaben mit feiner Feder zwei übereinanderliegende Ringe (wirkte wie große Augen über Gläsern, bei 48 px vier Kreise), der Pupillenstrich wurde zum Klotz, Steg plus Mund sah aus wie ein Anker. Mitteilung: Kopf und Brille, Feder 1,5 dp."
+  ],
+  [
+   "Kater",
+   "von Hand",
+   "Weg B: 17 Punkte für den Kopf (Ohren etwas größer, rechte Wange voller), je 8 Punkte für die Gläser (links runder, rechts breiter), Steg als ein Zwischenpunkt; alles aus ihrer Form abgelesen, Catmull-Rom-Kurve durch die Punkte. Seit 2026-12-29 laufen die Tangenten am Schluss jeder Glasschleife um (vorher dort ein geklemmter Knoten, bei starker Vergrößerung als Ecke sichtbar); der Steg läuft aus der linken Schleife heraus und in die rechte hinein. Keine Lider, keine Pupillen. Nach dem zweiten Blick: Mund als kleiner Bogen aus Weg A statt W-Zickzack (einzige spitze Form auf dem Blatt), Bügel vom Glasrand bis zur Kopflinie, damit die Brille als Brille liest (links lang, rechts kurz)."
+  ],
+  [
+   "Kater",
+   "gemessen",
+   "Marias rote Gläser (2026-12-29, 10:01) liegen im Mittel 8 Einheiten (0.2 Striche) neben der gezeichneten Glaslinie, höchstens 21; die Gläser bleiben darum, wie sie waren, und laufen durch."
+  ],
+  [
+   "Kater",
+   "von Hand",
+   "Großes Icon (Maria 23:40): gezeichneter Kreis als Rahmen (16 Punkte, der Radius schwankt langsam um den Kreis herum, leicht oval und leicht dreieckig, 60 dp samt Strich), Kopf etwa 0,7 des Durchmessers, Halslinien bis an den Kreis. Nach Marias roten Linien vom 29.12., 10:01 (nach „Nein, nicht die Brille unterbrechen. Das widerspricht der Herangehensweise.“, 10:00): Gläser und Steg ein durchlaufender Strich; vom Auge nur der Bogen über dem Glas, beide Enden auf dem Glasrand (ihre Bogenpunkte aus dem Bild gelesen); Pupille ein kurzer Schlitz über dem Glasrand als schmale Fläche; Nase ein flacher Strich mit kurzen Enden nach unten und ein Steg zum Mund; Mund wie zuvor. Körperlinie mit Ecken („braucht mehr ecken“, 09:33). Rechts liegt das Glas auf der Kopflinie, die dort aussetzt. Strich 32 (1 dp = 21.2). Reihenfolge vorn/hinten steht als EBENEN im Werkzeug und wird geprüft (ebenen_pruefen); die Fassung vom Morgen mit unterbrochener Brille (3395a7d2) fällt in dieser Prüfung durch. Die Fassung ohne Augen bleibt als varianten/kater-B-themen-schaut-nach-unten.svg (Maria: „sehr sweet“, anderer Zweck)."
+  ],
+  [
+   "Kater",
+   "verworfen",
+   "Runde 1 (28.12., 23:30): Feder 2 Einheiten (6,5 % der Kopfhöhe), Gläser und Kalenderpunkte voll, Pupillenstrich, Steg und Mund. Urteil des Koordinators: wirkt neben Glocke, Abschicken, Anhang und Lupe wie eine andere Familie, volle Gläser sind wieder Fläche. Dateien in varianten/runde-1/. Bügel, Glanz, Iris, Herzen bleiben weg (Weg A); Weg B hat Bügel als Linie."
+  ],
+  [
+   "Kalender",
+   "gerechnet",
+   "Körper = ihr Pfad 584:2055 (Strich 14 mittig, also ist der Pfad ihre Mittellinie) in Rahmenkoordinaten (Ursprung [-2054, 1360])."
+  ],
+  [
+   "Kalender",
+   "von Hand",
+   "Laschen: aus dem Umriss herausgenommen (Basis geschlossen) und als je eine Linie durch die Laschenmitte gesetzt, oben an ihrer Laschenspitze, unten 45 in den Körper hinein. Rechte Lasche behält ihre Neigung (oben x 614,8, Basis 628,9)."
+  ],
+  [
+   "Kalender",
+   "gerechnet",
+   "Sieben Punkte: Mittelpunkt und Radius aus ihren Vektoren 584:2043, 584:2044, 584:2045, 584:2051, 584:2047, 584:2048, 586:538; als volle Punkte gesetzt (ihre Punkte sind gefüllt, ein Ring hielte in keiner Größe)."
+  ],
+  [
+   "Kalender",
+   "gerechnet",
+   "Körper 859 breit, mit Laschen 751 hoch. Eine Feder 1,5 dp: Startbildschirm (37 dp hoch) → Strich 30; Mitteilung nach der Breite: 22 dp breit samt Strich → 1 dp = 41.9, Strich 63, Höhe 19.4 dp."
+  ],
+  [
+   "Kalender",
+   "von Hand",
+   "Punkte: ihre sieben Formen (jede anders) als Ring in derselben Feder. In der Mitteilung Tupfer an ihren Mittelpunkten: der kürzeste Strich mit runden Enden, Durchmesser = Feder, obere Reihe 20 nach unten; so bleibt zwischen den Punkten gut 1,5 dp Luft. Keine Füllung mehr, nur Strich (Maria 28.12., 23:10)."
+  ],
+  [
+   "Kalender",
+   "von Hand",
+   "Laschen: im Startbildschirm laufen sie 45 in den Kasten (wie der Klartext-Kalender der App, mehr als ein Strich). In der Mitteilung wäre das nur ein halber Strich und ein Knubbel, darum enden sie dort an der Kastenlinie (Anschluss, Kappe bis zur Mittellinie)."
+  ],
+  [
+   "Kalender",
+   "von Hand",
+   "Weg B: Kasten aus 8 Punkten (Seiten leicht gebogen, Ecken nicht rechtwinklig), zwei Laschenstriche (nach dem zweiten Blick kürzer: knapp über den Rand), sieben Ringe aus je 6 Punkten mit verschiedener Breite und Drehung; Mitteilung: Tupfer (kürzester Strich, runde Enden) in derselben Feder, damit Kalender und Kater gleich schwer wirken; Kalender nach der Breite auf 22 dp gesetzt."
+  ],
+  [
+   "Kalender",
+   "von Hand",
+   "Großes Icon (Maria 23:40): Kasten mit vier verschieden geführten Kanten (nur die obere gewölbt, rechte mit Knick, untere und linke gerade), zwei knapp gerundete und zwei gerade Ecken wie bei ihrem Kasten; Laschen 45 in den Kasten; sieben Ringe wie zuvor; gezeichneter Kreis wie beim Kater (60 dp), Kasten etwa 0,7 des Durchmessers. Strich 35 (1 dp = 23.2). Die Fassung mit gleichmäßigen Dellen bleibt als varianten/kalender-B-themen-gleiche-dellen.svg."
+  ]
+ ]
+}
