@@ -1740,7 +1740,7 @@
   "Auf dem Gerät ist kein Platz mehr.": "لم تعد هناك مساحة على هذا الجهاز.",
   "„{name}“": "«{name}»",
   "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {تعديل واحد ينتظر} other {# تعديلات تنتظر}} الاتصال.",
-  "Ohne Netz. Du siehst den letzten Stand.": "لا يوجد اتصال. أنت ترى آخر حالة محفوظة.",
+  "Gerade kein Netz – Du siehst den letzten gespeicherten Stand!": "لا يوجد اتصال الآن – أنت ترى آخر حالة محفوظة!",
   "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "لم تعد صورة كانت تنتظر الاتصال موجودة على هذا الجهاز. سيظهر المنشور بدونها.",
   "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "لم يقبل الخادم صورة كانت تنتظر الاتصال."
 }
