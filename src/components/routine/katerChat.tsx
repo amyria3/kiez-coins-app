@@ -93,7 +93,9 @@ export function KaterComposer({
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
   const focusColor = useFocusColor();
-  const grow = useGrowingInput();
+  // Höchstens 4 Zeilen: Über der Tastatur bleiben Kater oder Verlauf zu sehen; an ihn schreibt man kurz (Vorschlag
+  // 2026-12-29, Maria entscheidet je Feld)
+  const grow = useGrowingInput(draft, 4);
   const canSend = !!draft.trim() && !waiting;
   const send = (text = draft) => {
     if (!text.trim() || waiting) return;
@@ -124,6 +126,7 @@ export function KaterComposer({
         <TextInput
           style={[composerInput, grow.style]}
           onContentSizeChange={grow.onContentSizeChange}
+          {...grow.webRows}
           value={draft}
           onChangeText={change}
           placeholder={t('Mit Cat The Käptn schreiben')}
@@ -142,7 +145,6 @@ export function KaterComposer({
           returnKeyType="send"
           maxLength={1000}
           multiline
-          numberOfLines={1}
           accessibilityLabel={t('Nachricht an den Kater schreiben')}
         />
         <ComposerSend canSend={canSend} onPress={() => send()} accessibilityLabel={t('Senden')} />
