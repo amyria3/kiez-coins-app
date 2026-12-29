@@ -75,6 +75,9 @@ const METRICS: SegmentMetrics = { pad: space[8], tightPad: space[8], extra: spac
 /** Spalt zwischen zwei Spuren, durch den der Knopf unter dem Papier springt */
 const TRACK_GAP = space[8];
 const BAR_PAD = METRICS.barPad;
+/** Reiter mindestens so breit wie hoch (`segment.minHeight` 40): Beschriftung plus Polsterung und Zuschlag beidseits */
+const SEGMENT_MIN = 40;
+const SOLO_LABEL_MIN = SEGMENT_MIN - 2 * (METRICS.pad + METRICS.extra);
 /** Lila bleibt kurz stehen, während der Knopf noch gleitet, dann geht er zurück zu Papier */
 const GLOW_HOLD = 250;
 const GLOW_FADE = 550;
@@ -147,7 +150,14 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
   const trackBoxes = tracks.map((_, n) => boxes[n]);
   // Aufgerundet und 1 px Luft: Gemessen wird in Pixelbruchteilen, und schon ein Bruchteil zu wenig macht aus „Habits“
   // „Habi…“ (Kalender auf Englisch, 2026-12-29). Alle Rechnungen nehmen dieselbe Breite.
-  const widths = entries.map((e) => (content[e.key] === undefined ? undefined : Math.ceil(content[e.key]) + 1));
+  // Allein auf einer Spur nie schmaler als hoch: Die Spur ist dann ein Kreis um den runden Knopf. Am iPhone meldet
+  // „1“ nur gut 5 pt, Spur und Knopf wurden schmaler als hoch, und der Kreis war links abgeschnitten (Maria,
+  // 2026-12-29, eingeklappte Switch im Kalender).
+  const widths = entries.map((e, i) =>
+    content[e.key] === undefined
+      ? undefined
+      : Math.max(Math.ceil(content[e.key]) + 1, tracks[trackOf[i]].length === 1 ? SOLO_LABEL_MIN : 0),
+  );
   const allMeasured = widths.every((w) => w !== undefined);
   const ready = allMeasured && rowWidth > 0 && trackBoxes.every(Boolean);
   const single = entries.length < 2;
@@ -541,8 +551,8 @@ const styles = themed(() => StyleSheet.create({
   // Ein Eintrag allein: Die Spur ist so breit wie der Eintrag
   trackSolo: { flexBasis: 'auto', flexGrow: 0, flexShrink: 0 },
   // Breite nach Inhalt, damit vier Reiter neben die Kamera passen
-  segment: { flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
-  segmentSolo: { flexGrow: 0 },
+  segment: { flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: SEGMENT_MIN, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  segmentSolo: { flexGrow: 0, minWidth: SEGMENT_MIN },
   segmentSelected: { backgroundColor: color.segmentSelected },
   label: { ...text.bodySm, color: color.text.secondary },
   labelSelected: { ...text.labelSm, color: color.bg.screen },
