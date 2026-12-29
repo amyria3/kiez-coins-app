@@ -38,9 +38,10 @@ export function habitRow(r: Reminder, days: string[], data: HabitDays, now: Date
   });
 }
 
-/** „4 von 6“: an festen Tagen geschafft von geplant (bis gestern, heute nur wenn schon geschafft), bei x-mal pro Woche diese Woche von Ziel */
+/** „4 von 6“: an festen Tagen geschafft von geplant (bis gestern, heute nur wenn schon geschafft), bei x-mal pro Woche geschafft in den gezeigten Tagen von Ziel */
 export function habitCount(r: Reminder, row: HabitCell[]): { done: number; of: number } {
-  if (r.perWeek) return { done: r.doneThisWeek, of: goalOf(r) };
+  // x-mal pro Woche: zählt dieselben Tage wie die Felder daneben (Blatt H: zwei grüne Felder, „2 von 3“)
+  if (r.perWeek) return { done: row.filter((c) => c === 'done').length, of: goalOf(r) };
   // Heute noch offen zählt nicht mit (Blatt H: „4 von 6“ bei offenem Montag); geschafft zählt sofort
   return { done: row.filter((c) => c === 'done').length, of: row.filter((c) => c === 'done' || c === 'missed').length };
 }

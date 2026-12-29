@@ -246,7 +246,7 @@ const cellStyle = (cell: HabitCell) =>
         ? { backgroundColor: color.line.section }
         : cell === 'open'
           ? { borderWidth: 1.5, borderColor: color.text.primary }
-          : { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: color.line.hairline };
+          : { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: color.line.section };
 
 // Wie im Entwurf (Blatt H): Felder 22, Rundung 6, Abstand 6, freie Tage gestrichelt
 const CELL = 22;
