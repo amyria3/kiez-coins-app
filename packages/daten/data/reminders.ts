@@ -794,3 +794,12 @@ export async function saveFits(id: string, fits: { early?: boolean; late?: boole
   const { error } = await supabase.from('reminders').update(row).eq('id', id);
   return !error;
 }
+
+/**
+ * Am Desktop verschoben oder eingeplant (Blatt F: „Am Desktop … drei Linien zum Verschieben“): einmaliger Eintrag an
+ * einen Tag und eine Uhrzeit. Eine Aufgabe ohne Uhrzeit bekommt damit Tag und Uhrzeit, ein Ende bleibt so lang wie vorher.
+ */
+export async function moveReminder(id: string, onDate: string, atTime: string, untilTime: string | null): Promise<boolean> {
+  const { error } = await supabase.from('reminders').update({ on_date: onDate, at_time: atTime, until_time: untilTime }).eq('id', id);
+  return !error;
+}
