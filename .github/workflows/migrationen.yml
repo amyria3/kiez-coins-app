@@ -15,7 +15,7 @@
 # Schritt 1 bis 3, damit eine Migration vor dem Merge an einer Kopie von live geprüft ist.
 # Braucht das Repository-Secret SUPABASE_DB_URL (Session-Pooler-Adresse mit Passwort, derselbe Wert wie im Doku-Repo).
 # Das Repo ist öffentlich und damit die Protokolle: Fehler kommen knapp (ohne Zeileninhalte), Abfragen nach /dev/null.
-# Ablauf und Regel in der Doku: kiez-coins/technik/Migrationen_einspielen.md
+# Ablauf und Regel in der Doku: kiez-coins/cra/migrationen-einspielen.md
 name: Migrationen einspielen
 
 on:
