@@ -4,7 +4,7 @@ import { Alert, AppState, Platform } from 'react-native';
 
 import { t } from '@kiezcoins/sprache/texts';
 import { errorText } from '../errors';
-import { handles, Offline, offlineResponse, routeOf, type OfflineEvent } from './core';
+import { handles, Offline, offlineResponse, routeOf, type Deps, type Files, type OfflineEvent } from './core';
 
 /**
  * Speichern ohne Netz für die App (Maria, 29.12.2026). Die Logik steht in core.ts; hier hängen Gerätespeicher,
@@ -14,7 +14,7 @@ import { handles, Offline, offlineResponse, routeOf, type OfflineEvent } from '.
 const listeners = new Set<(e: OfflineEvent) => void>();
 let tokenSource: () => Promise<{ user: string; token: string } | null> = async () => null;
 
-const offline = new Offline({
+const deps: Deps = {
   // Das echte fetch, erst beim Aufruf gelesen (Tests und Vorführung können es ersetzen)
   fetch: (request) => fetch(request),
   storage: {
@@ -25,13 +25,76 @@ const offline = new Offline({
   },
   token: () => tokenSource(),
   emit: (e) => listeners.forEach((l) => l(e)),
-});
+  files: Platform.OS === 'web' ? webFiles() : undefined,
+};
+const offline = new Offline(deps);
+
+/**
+ * Dateispeicher für Fotos, die ohne Netz warten. Im Browser hier (IndexedDB), in der App setzt ihn das Root-Layout
+ * (expo-file-system), denn nicht jede App dieses Pakets bringt das native Modul mit. Muss vor der ersten Anfrage stehen.
+ */
+export function setOfflineFiles(files: Files) {
+  deps.files = files;
+}
+
+/** Foto, das noch auf dem Gerät auf Netz wartet: Adresse der Datei, sonst `undefined` */
+export const localPhotoUri = (path: string) => offline.localFile(path);
+
+function webFiles(): Files | undefined {
+  if (typeof indexedDB === 'undefined') return undefined;
+  let db: Promise<IDBDatabase> | null = null;
+  const open = () =>
+    (db ??= new Promise((resolve, reject) => {
+      const req = indexedDB.open('kiezcoins-offline', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('files');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    }));
+  const run = <T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<T>) =>
+    open().then(
+      (d) =>
+        new Promise<T>((resolve, reject) => {
+          const req = act(d.transaction('files', mode).objectStore('files'));
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        }),
+    );
+  const urls = new Map<string, string>();
+  const urlOf = (name: string, bytes: Uint8Array) => {
+    let url = urls.get(name);
+    if (!url) {
+      url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/jpeg' }));
+      urls.set(name, url);
+    }
+    return url;
+  };
+  const get = async (name: string) => ((await run('readonly', (s) => s.get(name))) as Uint8Array | undefined) ?? null;
+  return {
+    put: async (name, bytes) => {
+      await run('readwrite', (s) => s.put(bytes, name));
+      return urlOf(name, bytes);
+    },
+    get,
+    uri: async (name) => {
+      const bytes = await get(name);
+      return bytes ? urlOf(name, bytes) : null;
+    },
+    remove: async (name) => {
+      await run('readwrite', (s) => s.delete(name));
+    },
+    removeAll: async (prefix) => {
+      await run('readwrite', (s) => s.delete(IDBKeyRange.bound(prefix, `${prefix}\uffff`)));
+    },
+  };
+}
 
 /** `fetch` für den Supabase-Client */
 export function offlineFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-  // Uploads und alles außerhalb des Spiegels unverändert, ohne neues Request-Objekt (FormData mit Datei-URIs)
-  if (!handles(url)) {
+  // Alles außerhalb des Spiegels unverändert, ohne neues Request-Objekt (FormData mit Datei-URIs). Fotos nur als
+  // Bytes (uploadPhoto in packages/posts), sonst ebenso unverändert.
+  const bytes = init?.body instanceof ArrayBuffer || ArrayBuffer.isView(init?.body);
+  if (!handles(url) || (routeOf(url)?.kind === 'upload' && !bytes)) {
     const method = (init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase();
     if (routeOf(url)?.kind !== 'rest' || (method !== 'GET' && method !== 'HEAD')) return fetch(input, init);
     return readOrOffline(input, init);
@@ -143,12 +206,16 @@ export function useOfflineAlerts() {
     };
     return onOffline((e) => {
       if (e.type === 'rejected') {
-        const gone = (e.error as { code?: string } | null)?.code === 'gone';
+        const code = (e.error as { code?: string } | null)?.code;
         const what = e.label ? t('„{name}“', { name: e.label }) : t('Ein Eintrag');
         batch.push(
-          gone
-            ? t('{what} wurde auf einem anderen Gerät gelöscht oder beendet. Deine Änderung ohne Netz ist darum nicht gespeichert.', { what })
-            : `${t('{what} war ohne Netz eingetragen. Der Server hat es nicht angenommen.', { what })}\n${errorText(e.error)}`,
+          e.item.table === 'storage'
+            ? code === 'file'
+              ? t('Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.')
+              : `${t('Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.')}\n${errorText(e.error)}`
+            : code === 'gone'
+              ? t('{what} wurde auf einem anderen Gerät gelöscht oder beendet. Deine Änderung ohne Netz ist darum nicht gespeichert.', { what })
+              : `${t('{what} war ohne Netz eingetragen. Der Server hat es nicht angenommen.', { what })}\n${errorText(e.error)}`,
         );
         timer ??= setTimeout(show, 600);
       }

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import { Alert } from 'react-native';
 import { inOwnOrder } from '../groupOrder';
 import { attachRoutinePost } from '@kiezcoins/daten/data/reminders';
+import { useOfflineSynced } from '@kiezcoins/daten/lib/offline';
 import { attachShowcasePost, clearShowcasePost, peekShowcasePost } from '../showcase';
 
 import * as remote from '../remote';
@@ -142,6 +143,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [localDispatch]);
   loadRef.current = load;
+
+  // Ohne Netz Eingetragenes ist angekommen (packages/daten/lib/offline): Feed neu, dann kommen auch die Fotos vom Server
+  useOfflineSynced(
+    useCallback(() => {
+      const s = stateRef.current;
+      if (s.mode === 'live' && s.currentUserId) void loadRef.current(s.currentUserId);
+    }, []),
+  );
 
   /**
    * Einen Beitrag im Hintergrund frisch laden (2026-11-30, „Knopf hängt“): Ist eine Änderung gespeichert, zeigt die App

@@ -65,6 +65,8 @@ export const SWIPE_DISTANCE = 64;
 export const EMPTY_KINDS = new Set<FeedItem['kind']>(['groupsEmpty', 'groupNoTasks', 'privateEmpty', 'state']);
 
 export type FeedItem =
+  /** Ohne Netz: leise Zeile über allem (PendingHint) */
+  | { kind: 'pending' }
   | { kind: 'planned' }
   | { kind: 'audience' }
   | { kind: 'groupsEmpty' }

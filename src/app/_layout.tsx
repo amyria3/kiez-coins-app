@@ -1,6 +1,6 @@
 // Vorführmodus zuerst: legt vor allen anderen Modulen fest, ob die App ihren Speicher im Arbeitsspeicher hält
 import { PRESENTATION } from '@kiezcoins/daten/lib/presentation';
-import { useOfflineAlerts } from '@kiezcoins/daten/lib/offline';
+import { setOfflineFiles, useOfflineAlerts } from '@kiezcoins/daten/lib/offline';
 import { DesktopFrame } from '../components/DesktopNav';
 import { useEffect, useRef, useState } from 'react';
 import { Appearance, AppState, Platform, StyleSheet, View } from 'react-native';
@@ -48,8 +48,11 @@ import { HeartBurst } from '../components/HeartBurst';
 import { markIntroDone } from '../lib/intro';
 import { appLook, paintLookPage, useLook } from '@kiezcoins/ui/theme/look';
 import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
+import { offlineFiles } from '../lib/offlineFiles';
 
 SplashScreen.preventAutoHideAsync();
+// Fotos, die ohne Netz warten, liegen in der App im Dokumente-Ordner (im Browser in IndexedDB, offline/index.ts)
+if (Platform.OS !== 'web') setOfflineFiles(offlineFiles);
 
 /** Stand des Starts für die Fehleranzeige in public/index.html */
 function setStartInfo(info: string) {

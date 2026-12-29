@@ -1,5 +1,6 @@
 import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { PRESENTATION, presentationPhotoUrl } from '@kiezcoins/daten/lib/presentation';
+import { localPhotoUri } from '@kiezcoins/daten/lib/offline';
 
 import type { ImageSource } from '../types';
 import { bucketOf, isPrivatePath, isPrivateShowcasePhoto, newPhotoPath, otherPhotoName, PHOTO_BUCKET, PRIVATE_BUCKET } from '../photoPaths';
@@ -28,6 +29,9 @@ const signed = new Map<string, { url: string; until: number }>();
  */
 export function photoUrl(path: string | null | undefined): ImageSource | undefined {
   if (!path) return undefined;
+  // Noch ohne Netz auf dem Gerät (packages/daten/lib/offline): von dort zeigen, bis es hochgeladen ist
+  const local = localPhotoUri(path);
+  if (local) return { uri: local };
   if (!isPrivatePath(path)) return { uri: supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl };
   const hit = signed.get(path);
   return hit && hit.until > Date.now() ? { uri: hit.url } : undefined;
