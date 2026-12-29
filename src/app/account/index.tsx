@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
+import { readyToSignOut } from '@kiezcoins/daten/lib/offline';
 import { Alert, Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -149,6 +150,8 @@ export default function Account() {
   const slide = usePageSlide({ prev: () => router.dismissTo('/chat') });
 
   const toStart = async () => {
+    // Was ohne Netz eingetragen ist und noch wartet, ginge beim Abmelden verloren: erst nachsenden oder fragen
+    if (!(await readyToSignOut(session?.user.id))) return;
     // Weiteres Konto auf dem Gerät: Die App wechselt dorthin (2026-11-30)
     const switched = await signOut();
     router.dismissAll();

@@ -1708,5 +1708,17 @@
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "Le plus souvent, un lien est périmé ou incomplet. Si un bouton de KiezCoins t’a mené ici, l’erreur vient de nous.",
   "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "Le calendrier a les pages « {heute} », « {neu} » et « {konto} ». Le fil, les groupes et les posts sont uniquement dans {kiezcoins}.",
   "Heute": "Aujourd’hui",
-  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "KiezCoins a les espaces « {feed} », « {routine} », « {gruppen} », « {chats} » et « {konto} »."
+  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "KiezCoins a les espaces « {feed} », « {routine} », « {gruppen} », « {chats} » et « {konto} ».",
+  "Ein Eintrag": "Une entrée",
+  "{what} wurde auf einem anderen Gerät gelöscht oder beendet. Deine Änderung ohne Netz ist darum nicht gespeichert.": "{what} a été supprimé ou terminé sur un autre appareil. Ta modification hors ligne n’a donc pas été enregistrée.",
+  "{what} war ohne Netz eingetragen. Der Server hat es nicht angenommen.": "{what} a été ajouté hors ligne. Le serveur ne l’a pas accepté.",
+  "Auf zwei Geräten geändert": "Modifié sur deux appareils",
+  "{what} hast Du hier ohne Netz geändert, und inzwischen auch auf einem anderen Gerät. Welche Fassung soll bleiben?": "Tu as modifié {what} ici hors ligne, et entre-temps aussi sur un autre appareil. Quelle version garder ?",
+  "Die vom anderen Gerät": "Celle de l’autre appareil",
+  "Meine von hier": "La mienne d’ici",
+  "Noch nicht gesendet": "Pas encore envoyé",
+  "{n, plural, one {Ein Eintrag ohne Netz ist} other {# Einträge ohne Netz sind}} noch nicht beim Server angekommen. Beim Abmelden werden sie von diesem Gerät gelöscht.": "{n, plural, one {Une entrée faite hors ligne n’est} other {# entrées faites hors ligne ne sont}} pas encore arrivée(s) sur le serveur. La déconnexion les supprime de cet appareil.",
+  "Angemeldet bleiben": "Rester connecté",
+  "Trotzdem abmelden": "Se déconnecter quand même",
+  "Auf dem Gerät ist kein Platz mehr.": "Il n’y a plus de place sur cet appareil."
 }

@@ -27,6 +27,7 @@ import { PageTreeProvider, type PageTree } from '@kiezcoins/ui/lib/goBack';
 import { KalenderAccount } from '../lib/account';
 import { AppError, PageError } from '../components/ErrorPages';
 import { KALENDER_FILM } from '../lib/startFilm';
+import { useOfflineAlerts } from '@kiezcoins/daten/lib/offline';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -103,6 +104,8 @@ function Pages({ filmDue }: { filmDue: boolean }) {
     if (reloadMark) router.setParams({ _v: undefined });
   }, [reloadMark]);
   useTexts();
+  // Abgelehnt oder auf zwei Geräten geändert, nachdem es ohne Netz eingetragen war (offline/index.ts)
+  useOfflineAlerts();
   const { loading, session } = useSession();
   const [film, setFilm] = useState<'first' | 'again' | 'off'>(filmDue ? 'first' : 'off');
   const [checked, setChecked] = useState(filmDue);

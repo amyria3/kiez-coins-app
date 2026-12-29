@@ -1700,5 +1700,17 @@
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "לרוב הקישור ישן או חלקי. אם כפתור ב־KiezCoins הוביל לכאן, הטעות אצלנו.",
   "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "בלוח השנה יש את הדפים „{heute}”, „{neu}” ו„{konto}”. פיד, קבוצות ופוסטים יש רק ב־{kiezcoins}.",
   "Heute": "היום",
-  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "ב־KiezCoins יש את האזורים „{feed}”, „{routine}”, „{gruppen}”, „{chats}” ו„{konto}”."
+  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "ב־KiezCoins יש את האזורים „{feed}”, „{routine}”, „{gruppen}”, „{chats}” ו„{konto}”.",
+  "Ein Eintrag": "רשומה",
+  "{what} wurde auf einem anderen Gerät gelöscht oder beendet. Deine Änderung ohne Netz ist darum nicht gespeichert.": "{what} נמחק או הסתיים במכשיר אחר, ולכן השינוי שלך בלי רשת לא נשמר.",
+  "{what} war ohne Netz eingetragen. Der Server hat es nicht angenommen.": "{what} נוסף בלי רשת. השרת לא קיבל אותו.",
+  "Auf zwei Geräten geändert": "שונה בשני מכשירים",
+  "{what} hast Du hier ohne Netz geändert, und inzwischen auch auf einem anderen Gerät. Welche Fassung soll bleiben?": "שינית את {what} כאן בלי רשת, ובינתיים גם במכשיר אחר. איזו גרסה להשאיר?",
+  "Die vom anderen Gerät": "זו מהמכשיר האחר",
+  "Meine von hier": "שלי מכאן",
+  "Noch nicht gesendet": "עוד לא נשלח",
+  "{n, plural, one {Ein Eintrag ohne Netz ist} other {# Einträge ohne Netz sind}} noch nicht beim Server angekommen. Beim Abmelden werden sie von diesem Gerät gelöscht.": "{n, plural, one {רשומה אחת בלי רשת עוד לא הגיעה} other {# רשומות בלי רשת עוד לא הגיעו}} לשרת. ההתנתקות מוחקת אותן מהמכשיר הזה.",
+  "Angemeldet bleiben": "להישאר מחובר",
+  "Trotzdem abmelden": "להתנתק בכל זאת",
+  "Auf dem Gerät ist kein Platz mehr.": "אין יותר מקום במכשיר."
 }

@@ -1683,5 +1683,17 @@
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "Чаще всего ссылка устарела или неполная. Если сюда привела кнопка в KiezCoins, ошибка на нашей стороне.",
   "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "В календаре есть страницы «{heute}», «{neu}» и «{konto}». Лента, группы и посты есть только в {kiezcoins}.",
   "Heute": "Сегодня",
-  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "В KiezCoins есть разделы «{feed}», «{routine}», «{gruppen}», «{chats}» и «{konto}»."
+  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "В KiezCoins есть разделы «{feed}», «{routine}», «{gruppen}», «{chats}» и «{konto}».",
+  "Ein Eintrag": "Запись",
+  "{what} wurde auf einem anderen Gerät gelöscht oder beendet. Deine Änderung ohne Netz ist darum nicht gespeichert.": "{what} удалено или завершено на другом устройстве, поэтому твоё изменение без сети не сохранено.",
+  "{what} war ohne Netz eingetragen. Der Server hat es nicht angenommen.": "{what} добавлено без сети. Сервер это не принял.",
+  "Auf zwei Geräten geändert": "Изменено на двух устройствах",
+  "{what} hast Du hier ohne Netz geändert, und inzwischen auch auf einem anderen Gerät. Welche Fassung soll bleiben?": "Ты изменил(а) {what} здесь без сети, а тем временем и на другом устройстве. Какую версию оставить?",
+  "Die vom anderen Gerät": "С другого устройства",
+  "Meine von hier": "Мою отсюда",
+  "Noch nicht gesendet": "Ещё не отправлено",
+  "{n, plural, one {Ein Eintrag ohne Netz ist} other {# Einträge ohne Netz sind}} noch nicht beim Server angekommen. Beim Abmelden werden sie von diesem Gerät gelöscht.": "{n, plural, one {# запись без сети ещё не дошла} few {# записи без сети ещё не дошли} many {# записей без сети ещё не дошли} other {# записи без сети ещё не дошли}} до сервера. При выходе они будут удалены с этого устройства.",
+  "Angemeldet bleiben": "Остаться в системе",
+  "Trotzdem abmelden": "Всё равно выйти",
+  "Auf dem Gerät ist kein Platz mehr.": "На устройстве больше нет места."
 }

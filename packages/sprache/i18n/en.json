@@ -2385,5 +2385,17 @@
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "Usually a link is outdated or incomplete. If a button in KiezCoins led here, the error is on our side.",
   "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "The calendar has the pages “{heute}”, “{neu}” and “{konto}”. Feed, groups and posts are only in {kiezcoins}.",
   "Heute": "Today",
-  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "KiezCoins has the areas “{feed}”, “{routine}”, “{gruppen}”, “{chats}” and “{konto}”."
+  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "KiezCoins has the areas “{feed}”, “{routine}”, “{gruppen}”, “{chats}” and “{konto}”.",
+  "Ein Eintrag": "An entry",
+  "{what} wurde auf einem anderen Gerät gelöscht oder beendet. Deine Änderung ohne Netz ist darum nicht gespeichert.": "{what} was deleted or ended on another device, so your offline change wasn’t saved.",
+  "{what} war ohne Netz eingetragen. Der Server hat es nicht angenommen.": "{what} was added offline. The server didn’t accept it.",
+  "Auf zwei Geräten geändert": "Changed on two devices",
+  "{what} hast Du hier ohne Netz geändert, und inzwischen auch auf einem anderen Gerät. Welche Fassung soll bleiben?": "You changed {what} here while offline, and it was also changed on another device since. Which version should stay?",
+  "Die vom anderen Gerät": "The one from the other device",
+  "Meine von hier": "Mine from here",
+  "Noch nicht gesendet": "Not sent yet",
+  "{n, plural, one {Ein Eintrag ohne Netz ist} other {# Einträge ohne Netz sind}} noch nicht beim Server angekommen. Beim Abmelden werden sie von diesem Gerät gelöscht.": "{n, plural, one {One entry made offline hasn’t} other {# entries made offline haven’t}} reached the server yet. Signing out deletes them from this device.",
+  "Angemeldet bleiben": "Stay signed in",
+  "Trotzdem abmelden": "Sign out anyway",
+  "Auf dem Gerät ist kein Platz mehr.": "There’s no space left on this device."
 }
