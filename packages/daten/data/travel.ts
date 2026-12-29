@@ -31,8 +31,8 @@ export function leaveAt(time: string, minutes: number): string {
 /** Punkt auf der Karte; Zuhause ist auf drei Nachkommastellen gerundet (etwa 100 m, Migration 20261229001000) */
 export type Point = { latitude: number; longitude: number };
 
-/** Verkehrsmittel im Formular, in der Reihenfolge von Blatt G */
-export const TRAVEL_MODES: TravelMode[] = ['bike', 'transit', 'car'];
+/** Verkehrsmittel im Formular, in der Reihenfolge von Blatt G; „Zu Fuß“ dahinter (Maria Arkadieff, 2026-12-29: „oder eben den Fußweg“) */
+export const TRAVEL_MODES: TravelMode[] = ['bike', 'transit', 'car', 'walk'];
 
 /** Luftlinie in Kilometern */
 export function airKm(a: Point, b: Point): number {

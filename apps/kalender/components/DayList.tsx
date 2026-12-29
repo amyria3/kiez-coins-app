@@ -81,6 +81,9 @@ function SectionHead({ label }: { label: string }) {
   );
 }
 
+/** „Losgehen“ zu Fuß, sonst „Losfahren“ */
+export const setOffText = (w: Travel) => (w.mode === 'walk' ? t('Losgehen') : t('Losfahren'));
+
 /** Wie man hinkommt, für die Zeile „Losfahren“ und den Pfeil im Raster */
 export const travelText = (w: Travel) => `${w.estimated ? t('ca. {count} Min.', { count: w.minutes }) : t('{count} Min.', { count: w.minutes })} ${t(MODE[w.mode])}`;
 const MODE: Record<Travel['mode'], string> = { transit: 'mit Öffentlichen', bike: 'mit dem Rad', car: 'mit dem Auto', walk: 'zu Fuß' };
@@ -99,7 +102,7 @@ function TravelLine({ time, travel, line, dashed, opened }: { time: string; trav
         <View style={styles.wayHook} />
       </View>
       <Text noTranslate style={[styles.wayLabel, styles.wayText]}>
-        {t('Losfahren')} · {travelText(travel)}
+        {setOffText(travel)} · {travelText(travel)}
       </Text>
     </View>
   );
