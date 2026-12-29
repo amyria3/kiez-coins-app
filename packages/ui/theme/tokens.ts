@@ -1213,6 +1213,11 @@ export const shapes = live(() => ({
    * stehen die Formen als Fläche ohne Rand wie in den Entwürfen. Komponenten fragen das hier ab, nicht den Look.
    */
   inkOutline: appLook.isKlartext && !appLook.isDark && appLook.handDrawn,
+  /**
+   * Schalter mit Linie in Tinte: hell auch in Kiez glatt (Kalender). In den Entwürfen F, G und M hat der ausgeschaltete
+   * Schalter eine klare Kontur; als Fläche allein stünde er hell auf hellem Grund kaum sichtbar (2026-12-29, Abgleich Blatt M).
+   */
+  switchOutline: appLook.isKlartext && !appLook.isDark,
   fill: color.bg.surface,
   /**
    * Ausgeschnittener Ring im Grundton um ein Abzeichen, das auf einem Avatar liegt. Auf hellem Grund eine Lücke, auf

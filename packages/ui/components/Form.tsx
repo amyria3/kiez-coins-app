@@ -657,7 +657,7 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
       </Svg>
       {/* Klartext: Spur mit gezeichneter Linie in Tinte, aus wäre sie weiß auf Weiß unsichtbar (Daria, 2026-11-29:
           „Switches nicht sichtbar“). Liegt über der Füllung, damit sie auch an bleibt. */}
-      {shapes.inkOutline ? (
+      {shapes.switchOutline ? (
         <Svg width={HAND_W} height={HAND_H} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Path d={HAND_TRACK_LINE} transform={`translate(${stroke.primary / 2} ${stroke.primary / 2})`} fill="none" stroke={color.text.primary} strokeWidth={stroke.primary} />
         </Svg>
@@ -678,7 +678,7 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
           {/* Dunkler Knopf in der Farbe des Hintergrunds (Daria, 2026-11-13) */}
           <Path d={HAND_KNOB} fill={color.bg.screen} />
           {/* Klartext: Knopf mit Linie, damit er auch auf der weißen Spur steht */}
-          {shapes.inkOutline ? (
+          {shapes.switchOutline ? (
             <Path d={HAND_KNOB_LINE} transform={`translate(${stroke.primary / 2} ${stroke.primary / 2})`} fill="none" stroke={color.text.primary} strokeWidth={stroke.primary} />
           ) : null}
         </Svg>
