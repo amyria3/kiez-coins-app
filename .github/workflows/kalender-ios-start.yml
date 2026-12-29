@@ -41,7 +41,11 @@ jobs:
           PY
 
   simulator:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +54,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Neuestes Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
       - name: Prebuild
         working-directory: apps/kalender
         run: npx expo prebuild -p ios --no-install
@@ -94,7 +104,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: start
+          name: start-${{ matrix.os }}
           path: |
             apps/kalender/ios/applog.txt
             apps/kalender/ios/start.png
