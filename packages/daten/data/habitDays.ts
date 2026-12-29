@@ -20,3 +20,28 @@ export async function loadHabitDays(ids: string[], from: string, to: string): Pr
   for (const r of (skipRes.data ?? []) as { reminder_id: string; day: string }[]) add(empty.skipped, r.reminder_id, r.day);
   return empty;
 }
+
+/**
+ * Stats · Monat: Haken und Pausen der Habits im Monat und wie viele Aufgaben darin erledigt wurden. Nur eigene Haken
+ * (`user_id`), denn in gemeinsamen Kalendern sieht man auch die der anderen.
+ */
+export async function loadMonth(me: string, habitIds: string[], days: string[]): Promise<{ habitDays: HabitDays; tasksDone: number; events: number }> {
+  const from = days[0];
+  const to = days[days.length - 1];
+  const [y, m, d] = from.split('-').map(Number);
+  const [y2, m2, d2] = to.split('-').map(Number);
+  // Termine (Uhrzeit ohne „bis“, wie `kindOf`) aus der Tabelle, denn `loadReminders` lässt vergangene Tage weg
+  const [habitDays, tasks, events] = await Promise.all([
+    loadHabitDays(habitIds, from, to),
+    supabase
+      .from('reminder_done')
+      .select('reminder_id')
+      .eq('user_id', me)
+      .gte('done_at', new Date(y, m - 1, d).toISOString())
+      .lt('done_at', new Date(y2, m2 - 1, d2 + 1).toISOString()),
+    supabase.from('reminders').select('id', { count: 'exact', head: true }).eq('user_id', me).gte('on_date', from).lte('on_date', to).not('at_time', 'is', null).is('until_time', null).is('archived_at', null),
+  ]);
+  const habits = new Set(habitIds);
+  const tasksDone = ((tasks.data ?? []) as { reminder_id: string }[]).filter((r) => !habits.has(r.reminder_id)).length;
+  return { habitDays, tasksDone, events: events.count ?? 0 };
+}

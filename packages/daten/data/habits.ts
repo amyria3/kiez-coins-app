@@ -29,7 +29,8 @@ export function habitRow(r: Reminder, days: string[], data: HabitDays, now: Date
   return days.map((day) => {
     if (done.has(day) || (day === today && r.doneToday)) return 'done';
     if (skipped.has(day) || (day === today && r.skippedToday)) return 'pause';
-    if (day < created) return 'free';
+    // Vor dem Anlegen und in der Zukunft ist nichts verpasst (Stats Monat zeigt den ganzen Monat)
+    if (day < created || day > today) return 'free';
     const [y, m, d] = day.split('-').map(Number);
     const planned = r.weekdays?.length ? r.weekdays.includes(isoWeekday(new Date(y, m - 1, d))) : false;
     if (day === today) return planned || (!!r.perWeek && r.doneThisWeek < goalOf(r)) ? 'open' : 'free';

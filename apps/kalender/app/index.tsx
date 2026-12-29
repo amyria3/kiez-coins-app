@@ -16,7 +16,8 @@ import type { Travel } from '@kiezcoins/daten/data/travel';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
 import { onlyShown } from '@kiezcoins/daten/data/calendarSources';
 import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
-import { loadHabitDays } from '@kiezcoins/daten/data/habitDays';
+import { loadHabitDays, loadMonth } from '@kiezcoins/daten/data/habitDays';
+import { monthDays } from '@kiezcoins/daten/data/monthStats';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
 import { markReminderDone, moveReminder, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
@@ -39,7 +40,7 @@ import { color, font, size, space, text, themed } from '@kiezcoins/ui/theme/toke
 import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
-import { HabitList, HabitStats } from '../components/HabitViews';
+import { HabitList, HabitStats, MonthStats } from '../components/HabitViews';
 import { StackList } from '../components/StackList';
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
@@ -93,6 +94,25 @@ function Day({ me }: { me: string }) {
       setOffset(diff);
     }
   }, [tag]);
+  // Stats · Monat (Blatt H): ‹ › blättert durch die Monate, 0 = dieser Monat; geladen wird erst, wenn Stats offen ist
+  const [month, setMonth] = useState(0);
+  const [monthData, setMonthData] = useState<{ month: number; habitDays: HabitDays; tasksDone: number; events: number } | null>(null);
+  useEffect(() => {
+    if (view !== 'stats' || !data) return;
+    let live = true;
+    loadMonth(me, data.list.filter(isHabit).map((r) => r.id), monthDays(new Date(), month))
+      .then((m) => live && setMonthData({ month, ...m }))
+      .catch(() => live && setMonthData({ month, habitDays: NO_DAYS, tasksDone: 0, events: 0 }));
+    return () => {
+      live = false;
+    };
+  }, [view, month, data, me]);
+  const monthArrows = (
+    <>
+      <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} onPress={() => setMonth((m) => m - 1)} />
+      <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={month === 0} onPress={() => setMonth((m) => Math.min(0, m + 1))} />
+    </>
+  );
   const switcher = useViewSwitch();
   const { desktop } = useDesktop();
   const span = view === '7' ? 7 : view === '3' ? 3 : 1;
@@ -141,6 +161,8 @@ function Day({ me }: { me: string }) {
 
   const open = (row: DayRow) => router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
   const openReminder = (r: Reminder) => router.push(`/neu?id=${r.id}`);
+  // Habit geöffnet (Blatt H): Stats öffnet die Seite des Habits, „Bearbeiten“ dort das Formular
+  const openHabit = (r: Reminder) => router.push(`/habit?id=${r.id}`);
   // Antippen = heute geschafft, noch einmal nimmt es zurück (wie der Haken in KiezCoins)
   const tick = (r: Reminder) =>
     (r.doneToday ? undoReminderDone(r.id) : markReminderDone(r.id))
@@ -283,7 +305,9 @@ function Day({ me }: { me: string }) {
           {desktop ? (
             /* Desktop (Blatt F): oben links Blättern und „Heute“, rechts Switch und Dein Konto; darunter der Titel */
             <View style={styles.deskBar}>
-              {themed ? null : (
+              {themed ? (
+                view === 'stats' ? monthArrows : null
+              ) : (
                 <>
                   <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
                   <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => Math.min(14 - span, o + span))} />
@@ -306,7 +330,14 @@ function Day({ me }: { me: string }) {
             <View style={styles.head}>
               <View style={styles.heading}>
                 {themed ? (
-                  <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : 'Stats'}</Text>
+                  <>
+                    <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : 'Stats'}</Text>
+                    {view === 'stats' ? (
+                      <Text noTranslate style={styles.date}>
+                        {monthLabel(now, month)}
+                      </Text>
+                    ) : null}
+                  </>
                 ) : span === 1 ? (
                   <>
                     <Text style={styles.title}>{offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}</Text>
@@ -322,6 +353,7 @@ function Day({ me }: { me: string }) {
               </View>
               {/* Im Tag nur, wenn eine Mitteilung einen anderen Tag geöffnet hat: der Weg zurück nach heute */}
               {span === 1 && !themed && offset > 0 ? <IconButton icon="chevron-left" accessibilityLabel={t('Zurück zu heute')} onPress={() => setOffset(0)} /> : null}
+              {view === 'stats' && !desktop ? monthArrows : null}
               {span > 1 && !desktop ? (
                 <>
                   <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
@@ -349,7 +381,14 @@ function Day({ me }: { me: string }) {
                 ) : view === 'habits' ? (
                   <HabitList list={data.list} now={now} onTick={tick} menuOf={habitMenuOf} desktop={desktop} />
                 ) : (
-                  <HabitStats habits={data.list.filter(isHabit)} days={week} data={data.habitDays} now={now} onOpen={openReminder} />
+                  <MonthStats
+                    habits={data.list.filter(isHabit)}
+                    days={monthDays(now, month)}
+                    month={monthData?.month === month ? monthData : null}
+                    now={now}
+                    onOpen={openHabit}
+                    week={month === 0 ? <HabitStats habits={data.list.filter(isHabit)} days={week} data={data.habitDays} now={now} onOpen={openHabit} /> : null}
+                  />
                 )
               ) : null
             ) : span === 1 ? (
@@ -384,6 +423,12 @@ function Day({ me }: { me: string }) {
       </View>
     </View>
   );
+}
+
+/** „Dezember“, in einem anderen Jahr „Dezember 2025“ */
+function monthLabel(now: Date, offset: number): string {
+  const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  return new Intl.DateTimeFormat(localeTag(), d.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' }).format(d);
 }
 
 /** „28.–30.12.“, über den Monat „28.12.–3.1.“ */
