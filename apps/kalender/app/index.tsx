@@ -11,6 +11,8 @@ import { answerGroupEntry, deleteGroupEntry, loadBusy, loadGroupEntries, setGrou
 import type { BusySlot } from '@kiezcoins/daten/data/groupEntryDates';
 import { hideEvent, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
+import { loadTravelTimes } from '@kiezcoins/daten/data/travelTimes';
+import type { Travel } from '@kiezcoins/daten/data/travel';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
 import { onlyShown } from '@kiezcoins/daten/data/calendarSources';
 import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
@@ -44,7 +46,7 @@ import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
-type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; busy: BusySlot[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes };
+type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; busy: BusySlot[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes; travel: Map<string, Travel> };
 
 const NO_DAYS: HabitDays = { done: new Map(), skipped: new Map() };
 
@@ -107,12 +109,14 @@ function Day({ me }: { me: string }) {
       loadDayTimes().catch(() => DAY_TIMES),
       // Wann andere aus gemeinsamen Kalendern keine Zeit haben (Blatt F), so weit wie die Termine
       loadBusy(14).catch(() => []),
-    ]).then(async ([list, events, saved, group, stacks, times, busy]) => {
+      // Fahrzeit vor Terminen (Blatt F); leer, solange die Tabelle fehlt
+      loadTravelTimes(),
+    ]).then(async ([list, events, saved, group, stacks, times, busy, travel]) => {
       const all = list ?? [];
       // Haken und Pausen der letzten 7 Tage für Stats; ein Fehler lässt die Reihen leer statt die Seite
       const week = lastDays(new Date());
       const habitDays = await loadHabitDays(all.filter(isHabit).map((r) => r.id), week[0], week[week.length - 1]).catch(() => NO_DAYS);
-      setData({ list: all, events, saved, group: group ?? [], busy, stacks: stacks ?? [], habitDays, times });
+      setData({ list: all, events, saved, group: group ?? [], busy, stacks: stacks ?? [], habitDays, times, travel });
     });
   }, [me]);
   // Beim Öffnen und nach dem Anlegen neu laden
@@ -333,10 +337,10 @@ function Day({ me }: { me: string }) {
                   ) : (
                     'An diesem Tag steht nichts im Kalender.'
                   )}</Text> : null}
-              {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} /> : null}
+              {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} /> : null}
             </View>
           ) : grid ? (
-            <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} />
+            <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} />
           ) : null}
         </ScrollView>
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
