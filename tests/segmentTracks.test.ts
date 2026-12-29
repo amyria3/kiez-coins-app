@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { fitSpacing, fullWidth, labelCap, restLayouts, spaceOf, tracksOf } from '../packages/ui/lib/segmentTracks';
+import { fitSpacing, fullWidth, labelCap, restLayouts, spaceOf, trackWidths, tracksOf } from '../packages/ui/lib/segmentTracks';
 
 const M = { pad: 8, tightPad: 4, extra: 8, tightExtra: 4, barPad: 4 };
 
@@ -83,5 +83,28 @@ describe('Umschalter: volle Breite ohne Kürzen', () => {
     const w = fullWidth(feed, 8, M);
     assert.deepEqual(fitSpacing(feed, w, 8, M), { pad: 8, extra: 8 });
     assert.notDeepEqual(fitSpacing(feed, w - 2, 8, M), { pad: 8, extra: 8 });
+  });
+});
+
+describe('Umschalter: Breite der Spuren im Kalender (fitTracks)', () => {
+  const S = { pad: 8, extra: 8 };
+  const K = { pad: 8, tightPad: 8, extra: 8, tightExtra: 8, barPad: 4 };
+  // Gemessen 29.12.: 1 · 3 · 7 | Stapel · Habits · Stats | Feed
+  const row = [[7, 9, 9], [42, 42, 35], [32]];
+  it('„1 · 3 · 7“ und „Feed“ geben nie ab, auch wenn es eng wird (360 Punkte)', () => {
+    const [tage, themen, feed] = trackWidths(row, 328, 8, S, K);
+    assert.equal(tage, 7 + 9 + 9 + 6 * 8 + 8 + 16);
+    assert.equal(feed, 32 + 16 + 8 + 16);
+    assert.equal(tage + themen + feed + 16, 328);
+  });
+  it('bei 393 Punkten passen alle Wörter ganz', () => {
+    const [, themen] = trackWidths(row, 361, 8, S, K);
+    assert.ok(themen >= 42 + 42 + 35 + 6 * 8 + 8);
+  });
+  it('freier Platz geht nur an Spuren mit mehreren Reitern', () => {
+    const [tage, themen, feed] = trackWidths(row, 500, 8, S, K);
+    assert.equal(feed, 72);
+    assert.ok(tage > 97 && themen > 175);
+    assert.equal(Math.round(tage + themen + feed + 16), 500);
   });
 });
