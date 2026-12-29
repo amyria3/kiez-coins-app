@@ -106,6 +106,8 @@ function Day({ me }: { me: string }) {
   const [view, setView] = useState<CalendarView>('1');
   // Erster Tag im Raster, in Tagen ab heute; zurück nur bis heute, weil die Daten ab heute geladen werden
   const [offset, setOffset] = useState(0);
+  // Höhe der Kopfleiste am Desktop: Der Name links steht auf ihrer Mittellinie
+  const [barHeight, setBarHeight] = useState(0);
   // Aus einer Mitteilung (Tagesplan): /?tag=JJJJ-MM-TT öffnet diesen Tag, solange er in den geladenen 14 Tagen liegt
   const { tag, ansicht } = useLocalSearchParams<{ tag?: string; ansicht?: string }>();
   // /feed (und /?ansicht=feed) öffnet den Feed, wie /network/feed in KiezCoins
@@ -401,13 +403,16 @@ function Day({ me }: { me: string }) {
     <View style={[styles.page, desktop && styles.pageDesktop]}>
       {/* Desktop (Blatt F unten): links Name, Kopf-Aktion und Deine Kalender, rechts der Kalender */}
       {desktop ? (
-        <ScrollView style={styles.aside} contentContainerStyle={[styles.asideContent, { paddingTop: insets.top + space[32] }]}>
-          <Text noTranslate style={styles.brand}>
-            <Text noTranslate style={styles.brandStrong}>
-              KiezCoins
-            </Text>{' '}
-            Calendar
-          </Text>
+        <ScrollView style={styles.aside} contentContainerStyle={[styles.asideContent, { paddingTop: insets.top + space[24] }]}>
+          {/* Name auf der Mittellinie der Kopfleiste rechts, „Neuer Termin“ auf der Höhe des Titels: eine Oberkante */}
+          <View style={[styles.brandRow, barHeight ? { height: barHeight } : null]}>
+            <Text noTranslate style={styles.brand}>
+              <Text noTranslate style={styles.brandStrong}>
+                KiezCoins
+              </Text>{' '}
+              Calendar
+            </Text>
+          </View>
           <View style={styles.asideButton}>
             <Button label={newLabel} icon="plus" onPress={create} />
           </View>
@@ -423,12 +428,12 @@ function Day({ me }: { me: string }) {
         >
           {desktop ? (
             /* Desktop (Blatt F): oben links Blättern und „Heute“, rechts Switch und Dein Konto; darunter der Titel */
-            <View style={styles.deskBar}>
+            <View style={styles.deskBar} onLayout={(e) => setBarHeight(Math.round(e.nativeEvent.layout.height) - space[24])}>
               {themed ? (
-                view === 'stats' ? monthArrows : null
+                view === 'stats' ? <View style={[styles.arrows, styles.firstArrow]}>{monthArrows}</View> : null
               ) : (
                 <>
-                  <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
+                  <IconButton style={styles.firstArrow} icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
                   <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => Math.min(14 - span, o + span))} />
                   <Text style={styles.today} accessibilityRole="button" onPress={() => setOffset(0)}>
                     Heute
@@ -480,7 +485,7 @@ function Day({ me }: { me: string }) {
               {view === 'stats' && !desktop ? monthArrows : null}
               {span > 1 && !desktop ? (
                 <>
-                  <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
+                  <IconButton style={styles.firstArrow} icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
                   <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
                 </>
               ) : null}
@@ -628,10 +633,13 @@ const ASIDE_WIDTH = 280;
 const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1 },
-    // Desktop: Kopfleiste so breit wie das Raster, darunter Liste schmal oder Raster breit, je mittig
-    deskContent: { paddingHorizontal: space[40], width: '100%', maxWidth: 1100 + 2 * space[40], alignSelf: 'center' },
+    // Desktop: Kopfleiste so breit wie das Raster, darunter Liste schmal oder Raster breit, beide an der linken Kante
+    deskContent: { paddingHorizontal: space[40], width: '100%', maxWidth: 1100 + 2 * space[40] },
     deskBar: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[24] },
     deskBarGap: { flex: 1 },
+    // Zeichen des ersten Pfeils an der Kante von Titel und Liste, die Tippfläche ragt in den Rand (Blatt F)
+    firstArrow: { marginLeft: -space[16] },
+    arrows: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
     // Gezogene Aufgabe: Kasten wie im Raster, gestrichelt wie ein Vorschlag
     ghost: {
       position: 'absolute',
@@ -647,7 +655,9 @@ const styles = themed(() =>
     },
     ghostTitle: { ...text.small, color: color.text.primary },
     today: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingHorizontal: space[8], paddingVertical: space[12] },
-    deskInner: { width: '100%', maxWidth: LIST_WIDTH - 2 * space[16], alignSelf: 'center' },
+    // Raster (Maria, 2026-12-29: „kein sauberes Grid“; Blatt F Desktop): Titel und Liste stehen an der linken Kante der
+    // Kopfleiste, unter den Pfeilen, nicht mittig im freien Raum
+    deskInner: { width: '100%', maxWidth: LIST_WIDTH - 2 * space[16], alignSelf: 'flex-start' },
     deskInnerWide: { maxWidth: 1100 },
     pageDesktop: { flexDirection: 'row' },
     main: { flex: 1, minWidth: 0 },
@@ -656,7 +666,9 @@ const styles = themed(() =>
     asideContent: { paddingHorizontal: space[24], paddingBottom: space[32], gap: space[32] },
     brand: { ...text.body, color: color.text.primary },
     brandStrong: { fontFamily: font.semiBold },
-    asideButton: { alignItems: 'flex-start' },
+    brandRow: { justifyContent: 'center' },
+    // Abstand zum Namen wie unter der Kopfleiste rechts (24 statt 32): Knopf und Titel beginnen auf einer Höhe
+    asideButton: { alignItems: 'flex-start', marginTop: space[24] - space[32] },
     // Tag, Stapel, Habits und Stats so breit wie der Tag in der Routine von KiezCoins (DESKTOP_DAY_WIDTH, Maria
     // 2026-12-21), samt 16 Rand je Seite. Vorher 680: Am Desktop standen Name und Kästchen zu weit auseinander
     // (Maria, 2026-12-29: „unnötig breit“).
@@ -668,7 +680,7 @@ const styles = themed(() =>
     heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
     title: { ...text.headline, color: color.text.primary },
     date: { ...text.body, color: color.text.secondary },
-    list: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
+    list: { borderTopWidth: 1, borderTopColor: color.line.hairline, borderBottomWidth: 1, borderBottomColor: color.line.hairline },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
     emptyLink: { textDecorationLine: 'underline', color: color.text.primary },
     // Klein und halbfett wie im Entwurf (Blatt F „Neuer Stapel“, Blatt H „Neues Habit“)

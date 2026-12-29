@@ -8,7 +8,7 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { PlaceField } from './PlaceField';
 import { t } from '@kiezcoins/sprache/texts';
 import { callPhone, openInMaps, openLink, shortLinkText } from '@kiezcoins/ui/lib/places';
-import { themed, space, text } from '@kiezcoins/ui/theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 
 export type Extras = { place: string; phone: string; link: string };
 
@@ -22,6 +22,9 @@ export function ReminderExtrasFields({
   field,
   live,
   onPlacePick,
+  moreLinks,
+  onMoreLinks,
+  liveMore,
 }: {
   value: Extras;
   onChange: (next: Extras) => void;
@@ -30,7 +33,15 @@ export function ReminderExtrasFields({
   live?: (key: keyof Extras) => { onBlur?: () => void; saveState?: SaveState };
   /** Ein vorgeschlagener Ort wurde übernommen */
   onPlacePick?: () => void;
+  /**
+   * Weitere Links (Blatt H, Maria 2026-12-28, 16:09: „Links zu Habits, z. B. Spotify, YouTube, beliebig“). Ohne
+   * `onMoreLinks` gibt es nur den einen Link (gemeinsame Kalender).
+   */
+  moreLinks?: string[];
+  onMoreLinks?: (next: string[]) => void;
+  liveMore?: () => { onBlur?: () => void; saveState?: SaveState };
 }) {
+  const more = moreLinks ?? [];
   return (
     <>
       <PlaceField value={value.place} onChange={(place) => onChange({ ...value, place })} {...field} {...live?.('place')} onPick={onPlacePick} />
@@ -59,6 +70,30 @@ export function ReminderExtrasFields({
         autoCorrect={false}
         textContentType="URL"
       />
+      {onMoreLinks
+        ? more.map((link, i) => (
+            <TextField
+              key={i}
+              {...field}
+              {...liveMore?.()}
+              label="Weiterer Link"
+              placeholder="z. B. open.spotify.com/…"
+              value={link}
+              onChangeText={(v) => onMoreLinks(more.map((x, j) => (j === i ? v : x)))}
+              maxLength={500}
+              keyboardType="url"
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="URL"
+            />
+          ))
+        : null}
+      {/* Erst mit einem Link ein weiterer, höchstens 10 wie in der Datenbank */}
+      {onMoreLinks && value.link.trim() && more.every((l) => l.trim()) && more.length < 9 ? (
+        <Text style={styles.addLink} accessibilityRole="button" onPress={() => onMoreLinks([...more, ''])}>
+          + {t('Weiterer Link')}
+        </Text>
+      ) : null}
     </>
   );
 }
@@ -132,4 +167,6 @@ const styles = themed(() => StyleSheet.create({
   underline: { textDecorationLine: 'underline' },
   line: { flexBasis: '100%', flexDirection: 'row' },
   pressed: { opacity: 0.6 },
+  // Wie „+ Kalender teilen“ in der Seitenleiste des Kalenders
+  addLink: { ...text.caption, color: color.text.secondary, paddingVertical: space[8], alignSelf: 'flex-start' },
 }));

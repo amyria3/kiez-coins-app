@@ -259,7 +259,10 @@ function subOf(row: DayRow): string {
   if (row.cancelled) parts.push(t('Abgesagt'));
   if (row.group?.myAnswer === 'no') parts.push(t('Du kannst nicht'));
   if (row.overdue) parts.push(t('Überfällig'));
-  if (row.sign === 'habit' || row.sign === 'habitDone') parts.push(row.sign === 'habitDone' ? `${t('Habit')} · ${t('geschafft')}` : t('Habit'));
+  // Me-Challenge statt „Habit“ (Blatt H: „21:30 Lesen · Me-Challenge · Tag 12 von 30“)
+  const kind = row.habit?.challenge ? t('Me-Challenge') : t('Habit');
+  if (row.sign === 'habit' || row.sign === 'habitDone') parts.push(row.sign === 'habitDone' ? `${kind} · ${t('geschafft')}` : kind);
+  if (row.habit?.challenge) parts.push(t('Tag {day} von {of}', row.habit.challenge));
   // Was abends stehen bleibt oder wartet, sagt, warum: jeden Tag, noch so oft diese Woche, Frist (Blatt M)
   const settled = !row.inserted && !row.time && !row.past;
   if (settled && row.habit && row.sign === 'habit')
@@ -316,10 +319,10 @@ const styles = themed(() =>
     wayLabel: { ...text.caption, flex: 1, marginLeft: space[12] },
     wayHook: { width: 12, height: 8, marginTop: 2, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.secondary },
     wayText: { color: color.text.secondary },
-    section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: LINE() },
+    section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: 1, borderBottomColor: LINE() },
     sectionLabel: { ...text.body, color: color.text.primary },
     // Linien so kräftig wie im Raster und in Blatt F (Tinte mit 10 %)
-    rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: LINE() },
+    rowLine: { borderTopWidth: 1, borderTopColor: LINE() },
     dashedLine: { borderStyle: 'dashed', borderTopWidth: 1 },
     pressed: { opacity: 0.6 },
     // „Losfahren“ gehört zum Termin: Ist er geöffnet, liegt die Zeile mit in der hellen Fläche, ohne sich zu überlappen

@@ -1,7 +1,7 @@
 // Zeilen der Tagesansicht im Kalender (Blatt F, Maria 2026-12-28): ein gewöhnlicher Tag nach Uhrzeit, ohne Stapel.
 // Vergangenes bleibt grau stehen, eine Linie zeigt die Uhrzeit. Ohne Speicher, Netz und Texte, damit es sich ohne App
 // testen lässt (tests/dayRows.test.ts). Die Wörter setzt die Ansicht (apps/kalender).
-import { END_OF_DAY, isOverdue, isUndated, isoWeekday, localDate, pausedToday } from './reminderDates';
+import { challengeDay, END_OF_DAY, isOverdue, isUndated, isoWeekday, localDate, pausedToday } from './reminderDates';
 import type { CalendarEvent } from './calendar';
 import { doneOn, entryKind, isUndatedEntry, occursOn, type GroupAnswer, type GroupEntry } from './groupEntryDates';
 import type { Daytime, Reminder } from './reminders';
@@ -45,7 +45,7 @@ export type DayRow = {
   /** Eingeschoben vor dem Tagesbeginn oder nach dem Feierabend, weil es auch früh oder spät passt (Blatt M) */
   fits?: 'early' | 'late';
   /** Habit: jeden Tag, oder wie oft es diese Woche noch ansteht („diese Woche noch 5-mal“) */
-  habit?: { daily: boolean; left?: number };
+  habit?: { daily: boolean; left?: number; challenge?: { day: number; of: number } };
   /** Abends: für heute angesetzt, bleibt deshalb stehen („Aufgabe mit Frist“) */
   deadline?: boolean;
   /** Geschätzte Dauer in Minuten (die längere bei einer Spanne) und passende Tageszeiten (Blatt I) */
@@ -156,7 +156,7 @@ export function dayRows(
       minutes: r.durationMax ?? r.durationMin,
       important: r.important,
       daytimes: r.daytimes,
-      habit: recurring ? { daily: r.weekdays?.length === 7, left: r.perWeek ? Math.max(0, r.perWeek - r.doneThisWeek) : undefined } : undefined,
+      habit: recurring ? { daily: r.weekdays?.length === 7, left: r.perWeek ? Math.max(0, r.perWeek - r.doneThisWeek) : undefined, challenge: challengeOn(r, y, m, d) } : undefined,
     });
   }
 
@@ -382,4 +382,10 @@ function pastOf(
   if (day > today || !time || until) return false;
   // Ein Termin ist vorbei, wenn er zu Ende ist; ein offenes Habit bleibt stehen, bis es geschafft ist
   return termin && (endTime ?? time) <= nowTime;
+}
+
+/** Me-Challenge an diesem Tag („Tag 12 von 30“, Blatt H); nach dem letzten Tag nichts mehr */
+function challengeOn(r: Reminder, y: number, m: number, d: number) {
+  const c = challengeDay(r, new Date(y, m - 1, d));
+  return c && !c.over ? { day: c.day, of: c.of } : undefined;
 }

@@ -498,13 +498,13 @@ const styles = themed(() =>
       position: 'absolute',
       left: 0,
       right: 0,
-      height: StyleSheet.hairlineWidth,
+      height: 1,
       // Rasterlinien klar sichtbar wie in Blatt F: Tinte mit 10 % auf dem Grund (im Entwurf #D7D5CD auf #EDEBE2)
       backgroundColor: GRID_LINE(),
     },
     column: { position: 'relative' },
     columnLine: {
-      borderLeftWidth: StyleSheet.hairlineWidth,
+      borderLeftWidth: 1,
       borderLeftColor: GRID_LINE(),
     },
     lifted: { zIndex: 5 },
