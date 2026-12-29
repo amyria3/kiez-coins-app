@@ -6,10 +6,10 @@ import { FieldGroup, Notice, QuestionHint } from '@kiezcoins/ui/components/Conte
 import { ChoiceRow, RadioGroup, RadioOption, SwitchRow } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
 import { loadCalendarPrefs, loadShares, setCalendarPrefs, shareMyCalendar, type CalendarPrefs, type ShareLevel } from '@kiezcoins/daten/data/groupCalendar';
-import { errorText } from '../../data/remote';
-import { useStore } from '../../data/store';
+import { errorText } from '@kiezcoins/daten/lib/errors';
+import { useAccount } from '@kiezcoins/daten/lib/account';
+import type { CalendarGroup } from '@kiezcoins/daten/data/groupCalendars';
 import { t } from '@kiezcoins/sprache/texts';
-import type { Group } from '../../data/types';
 import { color, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
@@ -35,7 +35,7 @@ export const SHARE_META: Record<ShareLevel, string> = {
 };
 
 /** Freigaben der Mitglieder (Person → Stufe), neu geladen, wenn die Seite wieder vorn ist */
-export function useCalendarShares(group: Group): Map<string, ShareLevel> {
+export function useCalendarShares(group: Pick<CalendarGroup, 'id' | 'calendarOn'>): Map<string, ShareLevel> {
   const [shares, setShares] = useState<Map<string, ShareLevel>>(new Map());
   const on = group.calendarOn !== false;
   useFocusEffect(
@@ -53,14 +53,18 @@ export function useCalendarShares(group: Group): Map<string, ShareLevel> {
  * an ist (UX-Regeln › Schalter), stellt jedes Mitglied für sich ein, was die Gruppe vom eigenen Kalender sieht, ob die
  * Einträge in der Routine stehen und ob Mitteilungen kommen.
  */
-export function GroupCalendarSection({ group, isFounder, shares, onShared }: {
-  group: Group;
+export function GroupCalendarSection({ group, isFounder, shares, onShared, setCalendar, inCalendar = false }: {
+  group: Pick<CalendarGroup, 'id' | 'name' | 'calendarOn' | 'calendarEditors'>;
   isFounder: boolean;
   shares: Map<string, ShareLevel>;
   /** Eigene Stufe geändert: Die Mitgliederliste zeigt sie gleich */
   onShared: (level: ShareLevel) => void;
+  /** Kalender an oder aus und wer eintragen darf; jede App aktualisiert danach ihren eigenen Stand der Gruppe */
+  setCalendar: (groupId: string, on: boolean, editors?: 'founder' | 'group') => Promise<unknown>;
+  /** In der Kalender-App heißt der Ort der Einträge „Kalender“, in KiezCoins „Routine“ */
+  inCalendar?: boolean;
 }) {
-  const { groupApi, currentUserId } = useStore();
+  const { userId: currentUserId } = useAccount();
   const [error, setError] = useState<string | null>(null);
   const [prefs, setPrefs] = useState<CalendarPrefs>({ shown: true, notify: true });
   useFocusEffect(
@@ -105,19 +109,21 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared }: {
           label="Gemeinsamer Kalender"
           description={
             on
-              ? 'Alle in der Gruppe sehen die gemeinsamen Einträge in ihrer Routine.'
+              ? inCalendar
+                ? 'Alle in der Gruppe sehen die gemeinsamen Einträge in ihrem Kalender.'
+                : 'Alle in der Gruppe sehen die gemeinsamen Einträge in ihrer Routine.'
               : 'Kein gemeinsamer Kalender. Bestehende Einträge bleiben gespeichert und erscheinen wieder, wenn Du ihn einschaltest.'
           }
           value={on}
-          onValueChange={(next) => run(() => groupApi.setCalendar(group.id, next))}
+          onValueChange={(next) => run(() => setCalendar(group.id, next))}
         >
           {on ? (
             <ChoiceRow
               label="Wer darf eintragen?"
               choice={
                 <RadioGroup>
-                  <RadioOption label="Alle in der Gruppe" selected={editors === 'group'} onPress={() => editors !== 'group' && run(() => groupApi.setCalendar(group.id, true, 'group'))} />
-                  <RadioOption label="Nur Du" selected={editors === 'founder'} onPress={() => editors !== 'founder' && run(() => groupApi.setCalendar(group.id, true, 'founder'))} />
+                  <RadioOption label="Alle in der Gruppe" selected={editors === 'group'} onPress={() => editors !== 'group' && run(() => setCalendar(group.id, true, 'group'))} />
+                  <RadioOption label="Nur Du" selected={editors === 'founder'} onPress={() => editors !== 'founder' && run(() => setCalendar(group.id, true, 'founder'))} />
                 </RadioGroup>
               }
             />
@@ -148,7 +154,15 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared }: {
       {on ? (
         <SwitchRow
           label="Im Kalender zeigen"
-          description={prefs.shown ? 'Die Einträge der Gruppe stehen in Deiner Routine.' : 'Die Einträge der Gruppe stehen nicht in Deiner Routine.'}
+          description={
+            inCalendar
+              ? prefs.shown
+                ? 'Die Einträge der Gruppe stehen in Deinem Kalender.'
+                : 'Die Einträge der Gruppe stehen nicht in Deinem Kalender.'
+              : prefs.shown
+                ? 'Die Einträge der Gruppe stehen in Deiner Routine.'
+                : 'Die Einträge der Gruppe stehen nicht in Deiner Routine.'
+          }
           value={prefs.shown}
           onValueChange={(shown) => changePrefs({ ...prefs, shown })}
         >
@@ -166,7 +180,11 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared }: {
         // „FAQ muss den Code spiegeln“: `calendar_busy` liest nur Termine mit Uhrzeit aus der Routine
         <QuestionHint
           question="Welche Termine sehen die anderen?"
-          answer="Nur Termine mit Uhrzeit aus Deiner Routine. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle in der Gruppe."
+          answer={
+            inCalendar
+              ? 'Nur Deine eigenen Termine mit Uhrzeit. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle in der Gruppe.'
+              : 'Nur Termine mit Uhrzeit aus Deiner Routine. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle in der Gruppe.'
+          }
         />
       ) : null}
       {error ? <Notice variant="warning" message={error} onClose={() => setError(null)} /> : null}
