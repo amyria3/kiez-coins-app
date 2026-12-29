@@ -1720,5 +1720,6 @@
   "{n, plural, one {Ein Eintrag ohne Netz ist} other {# Einträge ohne Netz sind}} noch nicht beim Server angekommen. Beim Abmelden werden sie von diesem Gerät gelöscht.": "{n, plural, one {Une entrée faite hors ligne n’est} other {# entrées faites hors ligne ne sont}} pas encore arrivée(s) sur le serveur. La déconnexion les supprime de cet appareil.",
   "Angemeldet bleiben": "Rester connecté",
   "Trotzdem abmelden": "Se déconnecter quand même",
-  "Auf dem Gerät ist kein Platz mehr.": "Il n’y a plus de place sur cet appareil."
+  "Auf dem Gerät ist kein Platz mehr.": "Il n’y a plus de place sur cet appareil.",
+  "„{name}“": "« {name} »"
 }

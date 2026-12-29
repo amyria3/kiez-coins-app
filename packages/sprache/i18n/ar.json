@@ -1737,5 +1737,6 @@
   "{n, plural, one {Ein Eintrag ohne Netz ist} other {# Einträge ohne Netz sind}} noch nicht beim Server angekommen. Beim Abmelden werden sie von diesem Gerät gelöscht.": "{n, plural, one {إدخال واحد دون اتصال لم يصل} other {# إدخالات دون اتصال لم تصل}} إلى الخادم بعد. تسجيل الخروج يحذفها من هذا الجهاز.",
   "Angemeldet bleiben": "البقاء مسجّلًا",
   "Trotzdem abmelden": "تسجيل الخروج رغم ذلك",
-  "Auf dem Gerät ist kein Platz mehr.": "لم تعد هناك مساحة على هذا الجهاز."
+  "Auf dem Gerät ist kein Platz mehr.": "لم تعد هناك مساحة على هذا الجهاز.",
+  "„{name}“": "«{name}»"
 }

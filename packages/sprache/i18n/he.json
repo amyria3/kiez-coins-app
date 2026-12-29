@@ -1712,5 +1712,6 @@
   "{n, plural, one {Ein Eintrag ohne Netz ist} other {# Einträge ohne Netz sind}} noch nicht beim Server angekommen. Beim Abmelden werden sie von diesem Gerät gelöscht.": "{n, plural, one {רשומה אחת בלי רשת עוד לא הגיעה} other {# רשומות בלי רשת עוד לא הגיעו}} לשרת. ההתנתקות מוחקת אותן מהמכשיר הזה.",
   "Angemeldet bleiben": "להישאר מחובר",
   "Trotzdem abmelden": "להתנתק בכל זאת",
-  "Auf dem Gerät ist kein Platz mehr.": "אין יותר מקום במכשיר."
+  "Auf dem Gerät ist kein Platz mehr.": "אין יותר מקום במכשיר.",
+  "„{name}“": "„{name}”"
 }

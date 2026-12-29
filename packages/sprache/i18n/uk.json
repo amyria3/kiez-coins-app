@@ -1713,5 +1713,6 @@
   "{n, plural, one {Ein Eintrag ohne Netz ist} other {# Einträge ohne Netz sind}} noch nicht beim Server angekommen. Beim Abmelden werden sie von diesem Gerät gelöscht.": "{n, plural, one {# запис без мережі ще не дійшов} few {# записи без мережі ще не дійшли} many {# записів без мережі ще не дійшли} other {# запису без мережі ще не дійшли}} до сервера. Під час виходу їх буде видалено з цього пристрою.",
   "Angemeldet bleiben": "Залишитися в системі",
   "Trotzdem abmelden": "Усе одно вийти",
-  "Auf dem Gerät ist kein Platz mehr.": "На пристрої більше немає місця."
+  "Auf dem Gerät ist kein Platz mehr.": "На пристрої більше немає місця.",
+  "„{name}“": "«{name}»"
 }

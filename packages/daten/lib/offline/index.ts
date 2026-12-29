@@ -105,7 +105,7 @@ export function useOfflineAlerts() {
     return onOffline((e) => {
       if (e.type === 'rejected') {
         const gone = (e.error as { code?: string } | null)?.code === 'gone';
-        const what = e.label ? `„${e.label}“` : t('Ein Eintrag');
+        const what = e.label ? t('„{name}“', { name: e.label }) : t('Ein Eintrag');
         batch.push(
           gone
             ? t('{what} wurde auf einem anderen Gerät gelöscht oder beendet. Deine Änderung ohne Netz ist darum nicht gespeichert.', { what })
@@ -114,7 +114,7 @@ export function useOfflineAlerts() {
         timer ??= setTimeout(show, 600);
       }
       if (e.type === 'conflict') {
-        const what = e.label ? `„${e.label}“` : t('Ein Eintrag');
+        const what = e.label ? t('„{name}“', { name: e.label }) : t('Ein Eintrag');
         Alert.alert(
           t('Auf zwei Geräten geändert'),
           t('{what} hast Du hier ohne Netz geändert, und inzwischen auch auf einem anderen Gerät. Welche Fassung soll bleiben?', { what }),
