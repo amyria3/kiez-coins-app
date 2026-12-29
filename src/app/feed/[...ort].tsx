@@ -8,7 +8,7 @@ import { DayHeadExtra } from '../../components/routine/stack';
 import { FloatingPill } from '@kiezcoins/ui/components/FloatingPill';
 import { useCrosspostEnabled } from '../../data/crosspost';
 import { RoutineContent } from '../../components/RoutineContent';
-import { clearRoutinePost } from '@kiezcoins/daten/data/reminders';
+import { capitalize, clearRoutinePost, loadReminders, setRoutinePost } from '@kiezcoins/daten/data/reminders';
 import { clearShowcasePost, peekShowcasePost, SEARCH_MIN, searchShowcases, type ShowcaseHit } from '../../data/showcase';
 import { useFeature } from '../../data/unlock';
 import { SEARCH_FADE_MS, SEARCH_FIELD_CHROME, SearchField } from '@kiezcoins/ui/components/SearchField';
@@ -103,12 +103,14 @@ export default function FeedScreen() {
   // `reiter` und `neu`: nach dem Posten in den passenden Reiter (`neu` ist die Id des Posts, damit es jedes Mal greift)
   // `ort`: der Ort in der Adresse, z. B. `/feed/gruppen/party-party` (lib/places.ts, Daria, 01.12.2026). Er gilt in
   // beide Richtungen: Wechsel von Reiter oder Gruppe schreiben ihn, Zurück, Vor und Neuladen lesen ihn.
-  const { ort, gruppe: groupParam, reiter: tabParam, erstellen: create, neu: isNew } = useLocalSearchParams<{
+  // `habit`: aus dem Kalender „Öffentlich posten“ (Blatt H), das Blatt öffnet sich mit dem Habit als Me-Challenge
+  const { ort, gruppe: groupParam, reiter: tabParam, erstellen: create, neu: isNew, habit: habitParam } = useLocalSearchParams<{
     ort?: string | string[];
     gruppe?: string;
     reiter?: string;
     erstellen?: string;
     neu?: string;
+    habit?: string;
   }>();
   const place = readPlace(ort);
   const placeKey = placeParts(place).join('/');
@@ -579,9 +581,18 @@ export default function FeedScreen() {
   }, [tabParam, router]);
   useEffect(() => {
     if (create !== '1') return;
-    router.setParams({ erstellen: undefined });
+    router.setParams({ erstellen: undefined, habit: undefined });
     leaveRoutineRef.current();
-    createRef.current((tabParam && TAB_OF_PARAM[tabParam]) || tab);
+    const open = () => createRef.current((tabParam && TAB_OF_PARAM[tabParam]) || tab);
+    if (!habitParam) return open();
+    // Wie „Starten (mit Post)“ in der Routine: Titel und Beschreibung des Habits stehen schon im Blatt
+    loadReminders()
+      .then((list) => {
+        const r = list?.find((x) => x.id === habitParam);
+        if (r) setRoutinePost({ label: '', title: capitalize(r.want), text: r.description ?? '' });
+      })
+      .catch(() => undefined)
+      .finally(open);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [create, router]);
   // Nach dem Veröffentlichen zurück im Feed: Blatt zu und leer

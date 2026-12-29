@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -264,6 +264,9 @@ function Day({ me }: { me: string }) {
       sick: pause(r),
       pauseDay: pause(r),
       undoPause: () => void undoReminderSkip(r.id).then(saved('Die Pause ist noch da, das Zurücknehmen ist nicht gespeichert.')),
+      // Brücke, bis der Feed im Kalender ist: Erstellen-Blatt von KiezCoins mit dem Habit. Dieselbe Adresse öffnet am
+      // Handy die KiezCoins-App, wenn sie installiert ist, sonst den Browser.
+      postPublic: () => void Linking.openURL(`https://app.kiezcoins.de/network/feed?erstellen=1&habit=${encodeURIComponent(r.id)}`),
       edit: () => openReminder(r),
     });
   // Stapel (Blatt F) wie in KiezCoins: Karte halten bzw. ••• öffnet dasselbe Menü wie im Tag, dazu Stapel wählen
