@@ -10,7 +10,8 @@
 // An der Wurzel bleiben Dateien, die unter ihrer festen Adresse gebraucht werden (ROOT_FILES): Service Worker mit
 // Scope „/“ (Mitteilungen im Browser, für beide Apps), Manifest und Icons des Home-Bildschirms, Universal Links in
 // .well-known, die Messseite gesicht/ (die Apps laden https://app.kiezcoins.de/gesicht/ in einer WebView) und start.js
-// (index.html lädt /start.js). Dieselbe Liste steht in web-app/vercel.json als Ausnahme der Weiterleitung.
+// (index.html lädt /start.js). Auch die übrigen Dateien aus public/ (animations/, vorfuehrung/) und favicon.ico bleiben
+// unter ihrer alten Adresse erreichbar, ohne Umleitung. Dieselbe Liste steht in web-app/vercel.json als Ausnahme der Weiterleitung.
 import { execSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 
@@ -18,7 +19,7 @@ import { copyFaceFiles } from './gesicht-dateien.mjs';
 
 const out = 'web-app/dist';
 const base = '/network';
-const ROOT_FILES = ['.well-known', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'start.js', 'gesicht'];
+const ROOT_FILES = ['.well-known', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'start.js', 'gesicht', 'animations', 'vorfuehrung'];
 const env = { ...process.env, EXPO_WEB_BASE_URL: base };
 
 rmSync(out, { recursive: true, force: true });
@@ -31,11 +32,11 @@ if (!index.includes(`${base}/_expo/`)) {
   console.error(`${out}${base}/index.html lädt die App nicht aus ${base}/_expo/. EXPO_WEB_BASE_URL kam nicht an.`);
   process.exit(1);
 }
-for (const name of ROOT_FILES) cpSync(`${out}${base}/${name}`, `${out}/${name}`, { recursive: true });
+for (const name of [...ROOT_FILES, 'favicon.ico']) cpSync(`${out}${base}/${name}`, `${out}/${name}`, { recursive: true });
 
 // Jede Datei, die public/ an die Wurzel legt, muss dort bleiben oder bewusst unter /network wandern. Neue Einträge
 // in public/ hier und in web-app/vercel.json einordnen.
-const UNDER_NETWORK = ['index.html', 'animations', 'vorfuehrung'];
+const UNDER_NETWORK = ['index.html'];
 const unknown = readdirSync('public').filter((n) => !ROOT_FILES.includes(n) && !UNDER_NETWORK.includes(n));
 if (unknown.length) {
   console.error(`public/ hat neue Einträge ohne Platz: ${unknown.join(', ')}. In scripts/build-web-app.mjs und web-app/vercel.json einordnen.`);

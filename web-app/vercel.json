@@ -18,262 +18,262 @@
     {
       "source": "/gruppen",
       "destination": "/network/groups",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/gruppen/neu",
       "destination": "/network/groups/new",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/gruppen/beitreten",
       "destination": "/network/groups/join",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/gruppen/:id/aufgabe",
       "destination": "/network/groups/:id/task",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/gruppen/:id",
       "destination": "/network/groups/:id",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/freunde/einladen",
       "destination": "/network/friends/invite",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/reise",
       "destination": "/network/me",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/kater",
       "destination": "/network/cat",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/texte",
       "destination": "/network/texts",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/rechtliches/:doc",
       "destination": "/network/legal/:doc",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/vorher-nachher/:id",
       "destination": "/network/before-after/:id",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/settings/:page",
       "destination": "/network/account/:page",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/account/datenabrufe",
       "destination": "/network/account/data-access",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/account/freunde",
       "destination": "/network/account/friends",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/account/funktionen",
       "destination": "/network/account/features",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/account/geschlecht",
       "destination": "/network/account/gender",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/account/sprache",
       "destination": "/network/account/language",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/account/umfrage/ergebnis",
       "destination": "/network/account/survey/results",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/onboarding/deckname",
       "destination": "/network/onboarding/handle",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/onboarding/funktionen",
       "destination": "/network/onboarding/features",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/onboarding/kodex",
       "destination": "/network/onboarding/code-of-conduct",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/onboarding/ohne-mail",
       "destination": "/network/onboarding/no-email",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/challenge/:id/flag",
       "destination": "/network/challenge/:id/report",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/challenge/:id/flag/success",
       "destination": "/network/challenge/:id/report/success",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/challenge/:id/payment",
       "destination": "/network/challenge/:id/received",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/challenge/:id/payment/success",
       "destination": "/network/challenge/:id/received/success",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/gruppen",
       "destination": "/network/groups",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/gruppen/neu",
       "destination": "/network/groups/new",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/gruppen/beitreten",
       "destination": "/network/groups/join",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/gruppen/:id/aufgabe",
       "destination": "/network/groups/:id/task",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/gruppen/:id",
       "destination": "/network/groups/:id",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/freunde/einladen",
       "destination": "/network/friends/invite",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/reise",
       "destination": "/network/me",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/kater",
       "destination": "/network/cat",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/texte",
       "destination": "/network/texts",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/rechtliches/:doc",
       "destination": "/network/legal/:doc",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/vorher-nachher/:id",
       "destination": "/network/before-after/:id",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/settings/:page",
       "destination": "/network/account/:page",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/account/datenabrufe",
       "destination": "/network/account/data-access",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/account/freunde",
       "destination": "/network/account/friends",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/account/funktionen",
       "destination": "/network/account/features",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/account/geschlecht",
       "destination": "/network/account/gender",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/account/sprache",
       "destination": "/network/account/language",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/account/umfrage/ergebnis",
       "destination": "/network/account/survey/results",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/onboarding/deckname",
       "destination": "/network/onboarding/handle",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/onboarding/funktionen",
       "destination": "/network/onboarding/features",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/onboarding/kodex",
       "destination": "/network/onboarding/code-of-conduct",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/onboarding/ohne-mail",
       "destination": "/network/onboarding/no-email",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/challenge/:id/flag",
       "destination": "/network/challenge/:id/report",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/challenge/:id/flag/success",
       "destination": "/network/challenge/:id/report/success",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/challenge/:id/payment",
       "destination": "/network/challenge/:id/received",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/network/challenge/:id/payment/success",
       "destination": "/network/challenge/:id/received/success",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/",
@@ -291,7 +291,7 @@
       "permanent": false
     },
     {
-      "source": "/:path((?!network(?:/|$)|kalender(?:/|$)|\\.well-known/|sw\\.js$|manifest\\.json$|icon-192\\.png$|icon-512\\.png$|apple-touch-icon\\.png$|start\\.js$|gesicht(?:/|$)).+)",
+      "source": "/:path((?!network(?:/|$)|kalender(?:/|$)|\\.well-known/|sw\\.js$|manifest\\.json$|icon-192\\.png$|icon-512\\.png$|apple-touch-icon\\.png$|start\\.js$|favicon\\.ico$|gesicht(?:/|$)|animations/|vorfuehrung/).+)",
       "destination": "/network/:path",
       "permanent": false
     }
