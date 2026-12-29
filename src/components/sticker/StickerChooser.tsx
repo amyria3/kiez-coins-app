@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { errorText } from '@kiezcoins/daten/lib/errors';
 import {
@@ -25,6 +25,7 @@ import { AddSlot } from '../AddSlot';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation, Notice } from '@kiezcoins/ui/components/Content';
 import { Dialog } from '@kiezcoins/ui/components/Dialog';
+import { FieldScrollView } from '@kiezcoins/ui/components/Nudge';
 import { TextField } from '@kiezcoins/ui/components/Form';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
@@ -157,7 +158,7 @@ export function StickerChooser({ onPick, onClose }: { onPick: (sticker: Sticker)
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Dialog title="Deine Sticker" onDismiss={onClose} avoidKeyboard buttons={<Button label="Schließen" variant="secondary" onPress={onClose} />}>
         {/* Höchstens so hoch, dass Titel, Knopf und 24 Luft rundum im Fenster bleiben */}
-        <ScrollView style={[styles.scroll, { maxHeight: Math.max(240, height - 280) }]} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <FieldScrollView style={[styles.scroll, { maxHeight: Math.max(240, height - 280) }]} contentContainerStyle={styles.content}>
           {ownCount ? null : (
             <Explanation
               question="Was sind eigene Sticker?"
@@ -241,7 +242,7 @@ export function StickerChooser({ onPick, onClose }: { onPick: (sticker: Sticker)
           ) : null}
           {busy ? <Notice message="Wird gespeichert …" /> : null}
           {problem ? <Notice variant="warning" message={problem} /> : null}
-        </ScrollView>
+        </FieldScrollView>
       </Dialog>
     </Modal>
   );

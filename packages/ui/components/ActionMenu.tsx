@@ -187,7 +187,8 @@ const styles = themed(() => StyleSheet.create({
   dots: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   // Eigene Ebene: Sonst liegen Blur und Tönung im Web über den Einträgen
-  menuItem: { position: 'relative', minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: space[16] },
+  // Luft oben und unten, damit ein Eintrag über zwei Zeilen nicht an seine Nachbarn stößt; einzeilige bleiben gleich hoch
+  menuItem: { position: 'relative', minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: space[16], paddingVertical: space[8] },
   divider: { borderBottomWidth: stroke.ultraThin, borderBottomColor: color.line.hairline },
   menuText: { ...text.bodyLarge, color: color.text.primary },
   withDetail: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[16] },

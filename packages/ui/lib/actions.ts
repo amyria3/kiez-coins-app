@@ -65,6 +65,10 @@ export const ACTIONS = {
   done: { label: 'Heute geschafft', role: 'state' },
   undo: { label: 'Haken zurücknehmen', role: 'state' },
   sick: { label: 'Ich bin heute krank', role: 'state' },
+  // Maria, 2026-12-29, 11:00 und 11:05: neben krank auch Reise und Besuch, mit Enddatum, für alle Habits
+  travel: { label: 'Ich bin auf Reise', role: 'state' },
+  plans: { label: 'Ich habe Besuch und andere wichtige Pläne', role: 'state' },
+  endBreak: { label: 'Pause beenden', role: 'state' },
   pauseDay: { label: 'Pausentag nehmen', role: 'state' },
   undoPause: { label: 'Pause zurücknehmen', role: 'state' },
   undoSkip: { label: 'Aussetzen zurücknehmen', role: 'state' },
@@ -192,14 +196,19 @@ export function taskMenu(r: {
  * Öffentlich posten. Eine Pause wird grau und zählt nicht als verpasst; heute lässt sie sich zurücknehmen. Bearbeiten
  * öffnet das Habit (Stift bzw. letzter Eintrag).
  */
-export function habitMenu(r: { doneToday: boolean; pausedToday: boolean; canPause?: boolean }): ActionId[] {
+export function habitMenu(r: { doneToday: boolean; pausedToday: boolean; onBreak?: boolean; canPause?: boolean }): ActionId[] {
+  // `pausedToday`: Pausentag dieses Habits; `onBreak`: krank, Reise oder Besuch für alle Habits
+  const open = !r.doneToday && !r.pausedToday && !r.onBreak;
   return when([
-    !r.doneToday && !r.pausedToday && 'done',
+    open && 'done',
     r.doneToday && 'undo',
-    !r.doneToday && !r.pausedToday && 'sick',
+    open && 'sick',
+    open && 'travel',
+    open && 'plans',
     // Pausentag nur, solange der gemeinsame Vorrat der Woche reicht (Maria, 2026-12-29)
-    !r.doneToday && !r.pausedToday && r.canPause !== false && 'pauseDay',
+    open && r.canPause !== false && 'pauseDay',
     r.pausedToday && 'undoPause',
+    r.onBreak && 'endBreak',
     'postPublic',
     'edit',
   ]);

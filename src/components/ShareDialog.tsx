@@ -13,6 +13,7 @@ import type { User } from '../data/types';
 import { useAccentColor, useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { useGrowingInput } from './Composer';
 import { Avatar } from './AuthorRow';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Dialog } from '@kiezcoins/ui/components/Dialog';
@@ -362,6 +363,9 @@ function MoreChoice({ onPress }: { onPress: () => void }) {
 function NoteField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [focused, setFocused] = useState(false);
   const focusColor = useFocusColor();
+  // Höchstens 3 Zeilen: Der Dialog steht mit Vorschau und Knöpfen über der Tastatur, die Notiz ist ein kurzer Satz
+  // (Vorschlag 2026-12-29, Maria entscheidet je Feld)
+  const grow = useGrowingInput(value, 3, 2 * (appLook.isMono ? stroke.primary : 1));
   return (
     <TextInput
       value={value}
@@ -373,9 +377,10 @@ function NoteField({ value, onChange }: { value: string; onChange: (v: string) =
       onBlur={() => setFocused(false)}
       maxLength={1000}
       multiline
-      numberOfLines={1}
+      {...grow.webRows}
+      onContentSizeChange={grow.onContentSizeChange}
       accessibilityLabel={t('Notiz zum Post')}
-      style={[text.body, styles.note, appLook.isMono && styles.noteMono, focused && { borderColor: focusColor }]}
+      style={[text.body, styles.note, appLook.isMono && styles.noteMono, focused && { borderColor: focusColor }, grow.style]}
     />
   );
 }
@@ -444,7 +449,6 @@ const styles = themed(() => StyleSheet.create({
     paddingHorizontal: space[12],
     paddingVertical: space[8],
     minHeight: 44,
-    maxHeight: 120,
   },
   noteMono: { backgroundColor: color.bg.screen, ...groundStyle, borderColor: color.text.primary, borderWidth: stroke.primary },
   divider: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginTop: space[8] },

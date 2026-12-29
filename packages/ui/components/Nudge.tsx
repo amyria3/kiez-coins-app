@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { AccessibilityInfo, Alert, Dimensions, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Alert, Dimensions, Platform, ScrollView, StyleSheet, TextInput, View, type ScrollViewProps } from 'react-native';
 import { Text } from './T';
 
 import { revealDelta, revealInBrowser, visibleSpan } from '../lib/reveal.mjs';
@@ -24,6 +24,8 @@ type ScrollTarget = {
   holdView: (view: View | null, change: () => unknown) => void;
   /** iPhone und Android: aktives Feld und nächstes Feld nach der Regel in data/reveal.mjs ins Bild holen */
   revealField: (field: View, next: View | null) => void;
+  /** Die Scrollfläche selbst: Nur sie darf ein Feld ins Bild holen, das in ihr liegt */
+  node: () => View | null;
 };
 
 /**
@@ -124,7 +126,11 @@ export function useNudgeScroll(scrollRef: RefObject<ScrollView | null>) {
   const onScroll = useCallback((y: number) => {
     offset.current = y;
   }, []);
-  return useMemo(() => ({ scrollToView, holdView, revealField, onScroll }), [scrollToView, holdView, revealField, onScroll]);
+  const node = useCallback(() => {
+    const scroll = scrollRef.current as (ScrollView & { getNativeScrollRef?: () => unknown }) | null;
+    return ((scroll?.getNativeScrollRef?.() ?? scroll) as View | null) ?? null;
+  }, [scrollRef]);
+  return useMemo(() => ({ scrollToView, holdView, revealField, onScroll, node }), [scrollToView, holdView, revealField, onScroll, node]);
 }
 
 /**
@@ -278,13 +284,67 @@ export function useRevealOnOpen(key: string | boolean | null | undefined, delay 
 export function revealFocused() {
   const input = Platform.OS === 'web' ? focusedEditable() : TextInput.State.currentlyFocusedInput();
   if (!input) return;
-  const target = topTarget();
-  (target?.fields.locate(input) ?? Promise.resolve(null)).then((found) => {
+  // Browser: revealInBrowser sucht die Scrollfläche um das Feld selbst. iPhone und Android: die angemeldete Scrollfläche,
+  // in der das Feld liegt, nicht einfach die jüngste. Unter dem Kater-Gespräch blieb der Feed angemeldet; gescrollt wurde
+  // dann er, und die Eingabe blieb unter der Tastatur (Daria, 2026-12-29, Bildschirmfoto). Liegt das Feld in keiner
+  // angemeldeten Fläche, scrollt nichts: Eine fremde Seite zu verschieben hilft nie.
+  const pick = Platform.OS === 'web' ? Promise.resolve(topTarget()) : containingTarget(input as unknown as View);
+  pick.then((target) => {
+    if (!target) return;
+    return target.fields.locate(input).then((found) => {
     const field = (found?.field.view.current ?? input) as unknown as View;
     const next = found?.below?.view.current ?? null;
     if (Platform.OS === 'web') revealInBrowser(field as unknown as HTMLElement, next as unknown as HTMLElement | null, keyboardMetrics.safeTop);
-    else target?.scroll.revealField(field, next);
+    else target.scroll.revealField(field, next);
+    });
   });
+}
+
+/** Liegt `view` in `ancestor`? `measureLayout` meldet einen Fehler, wenn `ancestor` kein Vorfahre ist (Fabric). */
+const isInside = (view: View, ancestor: View) =>
+  new Promise<boolean>((resolve) => {
+    try {
+      view.measureLayout(ancestor, () => resolve(true), () => resolve(false));
+    } catch {
+      resolve(false);
+    }
+  });
+
+/** Jüngste angemeldete Scrollfläche, in der das Feld liegt */
+async function containingTarget(field: View) {
+  for (let i = scrollTargets.length - 1; i >= 0; i--) {
+    const entry = scrollTargets[i];
+    const node = entry.scroll.node();
+    if (node && (await isInside(field, node))) return entry;
+  }
+  return undefined;
+}
+
+/**
+ * Scrollfläche mit Eingabefeldern außerhalb von SubScreen und HeroScreen (Kater-Gespräch, Umfrage, Tour, Dialoge): meldet
+ * sich an, damit `revealFocused` das aktive Feld in ihr über die Tastatur holen kann (UX_UI_Regeln: Das aktive Feld ist
+ * immer zu sehen, Daria 2026-11-15). Eine ScrollView mit Feld darin ist immer diese, nie eine nackte `ScrollView`.
+ */
+export function FieldScrollView({ ref, onScroll, children, ...props }: ScrollViewProps & { ref?: RefObject<ScrollView | null> }) {
+  const own = useRef<ScrollView>(null);
+  const scrollRef = ref ?? own;
+  const nudge = useNudgeScroll(scrollRef);
+  return (
+    <NudgeScrollProvider value={nudge}>
+      <ScrollView
+        ref={scrollRef}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={32}
+        {...props}
+        onScroll={(e) => {
+          nudge.onScroll(e.nativeEvent.contentOffset.y);
+          onScroll?.(e);
+        }}
+      >
+        {children}
+      </ScrollView>
+    </NudgeScrollProvider>
+  );
 }
 
 
