@@ -10,7 +10,7 @@ import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Mitteilungen } from '../components/Mitteilungen';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
-import { useLook } from '@kiezcoins/ui/theme/look';
+import { appLook, lookName, useLook } from '@kiezcoins/ui/theme/look';
 import { space } from '@kiezcoins/ui/theme/tokens';
 
 /**
@@ -27,8 +27,12 @@ export default function Account() {
   return (
     <SubScreen title="Dein Konto" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Heute" column={DESKTOP_MENU_WIDTH}>
       <View style={{ gap: space[32] }}>
-        {/* Tagesbeginn und Feierabend (Blatt M) */}
-        <NavRow label="Dein Tag" onPress={() => router.push('/dein-tag')} />
+        <View>
+          {/* Tagesbeginn und Feierabend (Blatt M) */}
+          <NavRow label="Dein Tag" onPress={() => router.push('/dein-tag')} />
+          {/* Kiez oder Mono, hell oder dunkel: dieselbe Auswahl wie in KiezCoins (Maria, 2026-12-29) */}
+          <NavRow label="Look" value={lookName(appLook.look)} onPress={() => router.push('/look')} />
+        </View>
         <FieldGroup heading label="Kalender">
           <CalendarSettings />
         </FieldGroup>

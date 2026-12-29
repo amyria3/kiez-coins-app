@@ -28,7 +28,7 @@ import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
-import { useDesktop } from '@kiezcoins/ui/theme/layout';
+import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { DayList } from '../components/DayList';
 import { HabitList, HabitStats } from '../components/HabitViews';
 import { StackList } from '../components/StackList';
@@ -267,13 +267,18 @@ function dateLabel(d: Date): string {
   return `${weekday} ${date}`;
 }
 
+const LIST_WIDTH = DESKTOP_DAY_WIDTH + 2 * space[16];
+
 const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1 },
-    content: { paddingHorizontal: space[16], width: '100%', maxWidth: 680, alignSelf: 'center' },
+    // Tag, Stapel, Habits und Stats so breit wie der Tag in der Routine von KiezCoins (DESKTOP_DAY_WIDTH, Maria
+    // 2026-12-21), samt 16 Rand je Seite. Vorher 680: Am Desktop standen Name und Kästchen zu weit auseinander
+    // (Maria, 2026-12-29: „unnötig breit“).
+    content: { paddingHorizontal: space[16], width: '100%', maxWidth: LIST_WIDTH, alignSelf: 'center' },
     // Raster am Desktop breiter, die Liste bleibt lesbar schmal
     contentWide: { maxWidth: 1100 },
-    switch: { paddingBottom: space[16], maxWidth: 680 },
+    switch: { paddingBottom: space[16], maxWidth: LIST_WIDTH },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[16] },
     heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
     title: { ...text.headline, color: color.text.primary },
@@ -283,7 +288,7 @@ const styles = themed(() =>
     emptyLink: { textDecorationLine: 'underline', color: color.text.primary },
     // Absolut gesetzt wirkt `alignSelf` nicht: die Leiste geht über die ganze Breite, der Knopf steht mittig darin
     bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[16], alignItems: 'center' },
-    bottomInner: { width: '100%', maxWidth: 680 },
+    bottomInner: { width: '100%', maxWidth: LIST_WIDTH },
     // Am Desktop hat der Knopf Knopfbreite und steht mittig, am Handy geht er über die ganze Breite
     bottomInnerDesktop: { alignItems: 'center' },
   }),

@@ -56,3 +56,13 @@ describe('Raster für 3 Tage (Blatt F, 2026-12-28)', () => {
     assert.equal(gridOf(daysFrom('2026-12-29', 3), NOW, { list, events }).nowAt, null);
   });
 });
+
+describe('Eingeschobenes neben einer Frist (Prüfung 2026-12-29)', () => {
+  it('unter der Linie einer Frist wird nichts eingeschoben', () => {
+    const many = Array.from({ length: 12 }, (_, i) => rem({ id: `t${i}`, want: `Aufgabe ${i}` }));
+    const late = new Date(2026, 11, 28, 16, 50);
+    const grid = gridOf(['2026-12-28'], late, { list: [rem({ id: 'steuer', want: 'Steuer abgeben', onDate: '2026-12-28', untilTime: '18:00' }), ...many], events: [] });
+    const [mo] = grid.days;
+    for (const i of mo.items) assert.ok(i.end <= 18 * 60 || i.start >= 18 * 60 + 30, `${i.row.id} ${i.start}`);
+  });
+});
