@@ -126,11 +126,11 @@ function coins() {
   out.push('**Coins in We-Challenges:**', '');
   out.push(fact('Währung **Euro**, Anzeige „15 €“ bzw. „15,00 €“', 'packages/posts/data/format.ts', /\$\{amount\.toLocaleString\(localeTag\(\)\)\} €/));
   out.push(fact('**Keine echte Zahlung in der App**: Coins sind ein Betrag in Euro', 'packages/posts/data/types.ts', /Coins in Euro, ohne echte Zahlung in der App/));
-  out.push(fact('Höchstens **$1 Personen** je Challenge mit Coins', 'src/data/coins.ts', /^export const COINS_MAX_PEOPLE = (\d+)/));
-  out.push(fact('Pro Platz mindestens **$1 €**', 'src/data/coins.ts', /^export const COINS_MIN_PER_PERSON = (\d+)/));
-  out.push(fact('Pro Platz höchstens **$1 €**', 'src/data/coins.ts', /^export const COINS_MAX_PER_PERSON = (\d+)/));
-  out.push(fact('Mehrere Personen **teilen den Betrag**, übrige Cent an die Ersten', 'src/data/coins.ts', /^export function splitCents/));
-  out.push(fact('Coins gibt es **nicht in Gruppen**, dort Edensteine', 'src/data/coins.ts', /in jeder We-Challenge im Kiez \(nicht in Gruppen\)/));
+  out.push(fact('Höchstens **$1 Personen** je Challenge mit Coins', 'packages/posts/data/coins.ts', /^export const COINS_MAX_PEOPLE = (\d+)/));
+  out.push(fact('Pro Platz mindestens **$1 €**', 'packages/posts/data/coins.ts', /^export const COINS_MIN_PER_PERSON = (\d+)/));
+  out.push(fact('Pro Platz höchstens **$1 €**', 'packages/posts/data/coins.ts', /^export const COINS_MAX_PER_PERSON = (\d+)/));
+  out.push(fact('Mehrere Personen **teilen den Betrag**, übrige Cent an die Ersten', 'packages/posts/data/coins.ts', /^export function splitCents/));
+  out.push(fact('Coins gibt es **nicht in Gruppen**, dort Edensteine', 'packages/posts/data/coins.ts', /in jeder We-Challenge im Kiez \(nicht in Gruppen\)/));
   out.push('', '**Auszahlung (Zahlungsdaten freigeben):**', '');
   const method = find('packages/posts/data/types.ts', /^export type PayoutMethod = (.+);/);
   if (method) out.push(`- Wege: **${[...method.m[1].matchAll(/'(\w+)'/g)].map((m) => (m[1] === 'iban' ? 'IBAN' : m[1] === 'paypal' ? 'PayPal' : m[1])).join(', ')}** (${ref('packages/posts/data/types.ts', method.line)})`);

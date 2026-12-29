@@ -17,8 +17,8 @@ import { rpc, uploadPhoto } from './write';
 
 /** Höchstdauer des Timers. Danach postet der Server den Entwurf, auch ohne Nachher-Foto. */
 export const BEFORE_AFTER_MAX_MS = 48 * 60 * 60 * 1000;
-/** Höchstlänge je Erklärung (ohne #vorher/#nachher) */
-export const BEFORE_AFTER_TEXT_MAX = 240;
+/** Höchstlänge je Erklärung (ohne #vorher/#nachher), liegt beim Feld im Paket */
+export { BEFORE_AFTER_TEXT_MAX } from '@kiezcoins/posts/components/compose/TagTextField';
 
 export type NewBeforeAfter = {
   /** leer: öffentlich im Kiez */

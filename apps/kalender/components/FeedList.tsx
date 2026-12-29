@@ -5,12 +5,13 @@ import { useAccount } from '@kiezcoins/daten/lib/account';
 import { ChallengePost } from '@kiezcoins/posts/components/ChallengePost';
 import { loadLiveData } from '@kiezcoins/posts/data/remote/load';
 import { setLike } from '@kiezcoins/posts/data/remote/likes';
-import { solveRiddle } from '@kiezcoins/posts/data/remote/riddles';
 import { isPostOnly, type Challenge, type Group, type User } from '@kiezcoins/posts/data/types';
-import { PostEnvProvider, type PostEnv } from '@kiezcoins/posts/env';
+import { PostEnvProvider } from '@kiezcoins/posts/env';
 import { Text } from '@kiezcoins/ui/components/T';
 import { FEED_INSET, FEED_POST_MAX_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+
+import { kalenderPostEnv } from '../lib/postEnv';
 
 /** Ein Post öffnet sich in KiezCoins, bis der Kalender eine eigene Post-Ansicht hat (gleiche Brücke wie „Öffentlich posten“) */
 export const openInKiezCoins = (path: string) => void Linking.openURL(`https://app.kiezcoins.de/network${path}`);
@@ -22,12 +23,6 @@ type Feed = {
   blockedIds: string[];
 };
 
-// Was der Kalender (noch) nicht hat, fällt weg wie ein Menüeintrag ohne Funktion: kein Abzeichen am Profilbild, keine
-// Vorschläge aus der Freundesliste, Teilen nur in KiezCoins
-const noBadge = () => null;
-const noFriends = () => null;
-const cannotShare = () => () => false;
-const noShare = () => async () => {};
 
 /**
  * Feed im Kalender (Blatt H, Maria 2026-12-28: „Feed ist etwas, wo ich poste“): nur Deine eigenen Posts, Fotos und
@@ -51,22 +46,7 @@ export function FeedList({ me }: { me: string }) {
   }, [me]);
   useEffect(load, [load]);
 
-  const env = useMemo<PostEnv>(
-    () => ({
-      mode: 'live',
-      currentUserId: me,
-      profile: { kiez },
-      users: feed?.users ?? [],
-      groups: feed?.groups ?? [],
-      blockedIds: feed?.blockedIds ?? [],
-      solveRiddle,
-      useAvatarBadge: noBadge,
-      useFriends: noFriends,
-      useCanShare: cannotShare,
-      useShareChallenge: noShare,
-    }),
-    [me, kiez, feed],
-  );
+  const env = useMemo(() => kalenderPostEnv(me, kiez, feed), [me, kiez, feed]);
 
   // Herz sofort umschalten, gespeichert wird danach; schlägt es fehl, zeigt das Neuladen den echten Stand
   const like = (c: Challenge) => {
