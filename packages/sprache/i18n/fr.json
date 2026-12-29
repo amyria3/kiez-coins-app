@@ -1725,5 +1725,6 @@
   "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {Une modification attend} other {# modifications attendent}} le réseau.",
   "Gerade kein Netz – Du siehst den letzten gespeicherten Stand!": "Pas de réseau pour le moment – tu vois le dernier état enregistré !",
   "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "Une photo en attente de réseau n’est plus sur cet appareil. La publication apparaîtra sans elle.",
-  "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "Le serveur n’a pas accepté une photo en attente de réseau."
+  "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "Le serveur n’a pas accepté une photo en attente de réseau.",
+  "Wartet auf Netz": "En attente de réseau"
 }

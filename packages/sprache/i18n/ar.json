@@ -1742,5 +1742,6 @@
   "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {تعديل واحد ينتظر} other {# تعديلات تنتظر}} الاتصال.",
   "Gerade kein Netz – Du siehst den letzten gespeicherten Stand!": "لا يوجد اتصال الآن – أنت ترى آخر حالة محفوظة!",
   "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "لم تعد صورة كانت تنتظر الاتصال موجودة على هذا الجهاز. سيظهر المنشور بدونها.",
-  "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "لم يقبل الخادم صورة كانت تنتظر الاتصال."
+  "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "لم يقبل الخادم صورة كانت تنتظر الاتصال.",
+  "Wartet auf Netz": "بانتظار الشبكة"
 }

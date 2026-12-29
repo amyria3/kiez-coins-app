@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { useAccount } from '@kiezcoins/daten/lib/account';
+import { keepForOffline, keptForOffline, offlineReady, useOfflineSynced } from '@kiezcoins/daten/lib/offline';
 import { ChallengePost } from '@kiezcoins/posts/components/ChallengePost';
+import { withLocalPhotos } from '@kiezcoins/posts/data/localPhotos';
 import { loadLiveData } from '@kiezcoins/posts/data/remote/load';
 import { setLike } from '@kiezcoins/posts/data/remote/likes';
 import { isPostOnly, type Challenge, type Group, type User } from '@kiezcoins/posts/data/types';
@@ -15,6 +17,15 @@ import { kalenderPostEnv } from '../lib/postEnv';
 
 /** Ein Post öffnet sich in KiezCoins, bis der Kalender eine eigene Post-Ansicht hat (gleiche Brücke wie „Öffentlich posten“) */
 export const openInKiezCoins = (path: string) => void Linking.openURL(`https://app.kiezcoins.de/network${path}`);
+
+const FEED_KEY = 'kalender-feed';
+
+/** Einen eben angelegten Post in den aufgehobenen Stand legen, damit er ohne Netz im Feed steht */
+export async function keepNewPost(me: string, post: Challenge) {
+  const kept = await keptForOffline<Feed>(me, FEED_KEY);
+  const base = kept ?? { posts: [], users: [], groups: [], blockedIds: [] };
+  await keepForOffline(me, FEED_KEY, { ...base, posts: [post, ...base.posts.filter((p) => p.id !== post.id)] });
+}
 
 type Feed = {
   posts: Challenge[];
@@ -32,18 +43,27 @@ export function FeedList({ me }: { me: string }) {
   const { kiez } = useAccount();
   const [feed, setFeed] = useState<Feed | null | undefined>(undefined);
 
+  // Ohne Netz der zuletzt geladene Stand samt eigener wartender Posts (Maria, 29.12.2026: ohne Verbindung speichern)
   const load = useCallback(() => {
     loadLiveData(me, { mine: true }).then(
-      (d) =>
-        setFeed({
+      (d) => {
+        const next = {
           posts: d.challenges.filter((c) => c.authorId === me && isPostOnly(c.type) && c.status !== 'draft'),
           users: d.users,
           groups: d.groups,
           blockedIds: d.blockedIds,
-        }),
-      () => setFeed(null),
+        };
+        setFeed(next);
+        void keepForOffline(me, FEED_KEY, next);
+      },
+      async () => {
+        const kept = await keptForOffline<Feed>(me, FEED_KEY);
+        await offlineReady(me);
+        setFeed(kept ? { ...kept, posts: withLocalPhotos(kept.posts) } : null);
+      },
     );
   }, [me]);
+  useOfflineSynced(load);
   useEffect(load, [load]);
 
   const env = useMemo(() => kalenderPostEnv(me, kiez, feed), [me, kiez, feed]);

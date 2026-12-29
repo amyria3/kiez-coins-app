@@ -4,9 +4,14 @@ import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { ASIDE_PAD, GRID } from '@kiezcoins/ui/components/desktopColumns';
+import { DESKTOP_SIDE_WIDTH } from '@kiezcoins/ui/theme/layout';
 
-/** Breite der Stapel-Spalte neben 3 Tagen und Woche: schmaler als ein geöffneter Eintrag, das Raster braucht den Platz */
-export const STACK_ASIDE_WIDTH = 300;
+/**
+ * Breite der Stapel-Spalte neben 3 Tagen und Woche: so breit wie die Seitenleiste links (Außenleisten gleich breit,
+ * Daria 2026-11-29), schmaler als ein geöffneter Eintrag, das Raster braucht den Platz
+ */
+export const STACK_ASIDE_WIDTH = DESKTOP_SIDE_WIDTH;
 
 /**
  * Stapel rechts neben 3 Tagen und Woche (Desktop, Fahrplan „Einplanen per Ziehen“): dieselbe Stapel-Liste wie in der
@@ -36,7 +41,8 @@ export function StackAside({ onHide, barHeight, children }: { onHide: () => void
 const styles = themed(() =>
   StyleSheet.create({
     aside: { width: STACK_ASIDE_WIDTH, borderLeftWidth: 1, borderLeftColor: color.line.hairline },
-    content: { paddingHorizontal: space[24], paddingTop: space[24], paddingBottom: space[48], gap: space[16] },
+    // Rechte Spalte wie in KiezCoins (`desktopColumns.ts`): 24 + 16 Luft an der Linie, 48 zum Fenster, Zeile 1 bei 28
+    content: { paddingLeft: ASIDE_PAD, paddingRight: GRID, paddingTop: space[24] + space[4], paddingBottom: space[48], gap: space[16] },
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     title: { ...text.headline, color: color.text.primary },
     hide: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingVertical: space[12] },

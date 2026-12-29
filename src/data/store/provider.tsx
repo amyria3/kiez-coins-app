@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import { Alert } from 'react-native';
 import { inOwnOrder } from '../groupOrder';
 import { attachRoutinePost } from '@kiezcoins/daten/data/reminders';
-import { useOfflineSynced } from '@kiezcoins/daten/lib/offline';
+import { offlineReady, useOfflineSynced } from '@kiezcoins/daten/lib/offline';
 import { attachShowcasePost, clearShowcasePost, peekShowcasePost } from '../showcase';
 
 import * as remote from '../remote';
@@ -143,6 +143,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [localDispatch]);
   loadRef.current = load;
+
+  // Wartende Fotos zeigen, sobald der Gerätespeicher gelesen ist (localPhotos.ts)
+  useEffect(() => {
+    if (state.mode !== 'live' || !state.currentUserId) return;
+    let live = true;
+    void offlineReady(state.currentUserId).then(() => live && localDispatch({ type: 'localPhotos' }));
+    return () => {
+      live = false;
+    };
+  }, [state.mode, state.currentUserId, localDispatch]);
+
+  // Eigene Änderungen gleich in den Startspeicher (data/startCache.ts): Ohne Netz zeigt die App nach einem Neustart
+  // sonst den Stand von vor dem Herz oder Kommentar, obwohl beides schon wartet (Probe 29.12.2026)
+  useEffect(() => {
+    const { mode, currentUserId, feedState } = state;
+    if (mode !== 'live' || !currentUserId || (feedState !== 'filled' && feedState !== 'offline')) return;
+    const timer = setTimeout(() => {
+      void saveCachedFeed(currentUserId, {
+        users: state.users,
+        challenges: state.challenges,
+        canOfferBounties: state.canOfferBounties,
+        groups: state.groups,
+        blockedIds: state.blockedIds,
+      });
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [state]);
 
   // Ohne Netz Eingetragenes ist angekommen (packages/daten/lib/offline): Feed neu, dann kommen auch die Fotos vom Server
   useOfflineSynced(
