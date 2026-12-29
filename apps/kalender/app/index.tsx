@@ -51,6 +51,7 @@ import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
 import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/suggestStore';
 import { shownSuggestions } from '../lib/shownSuggestions';
+import { setFormSuggestSource } from '../lib/formSuggest';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
 type Data = {
@@ -180,11 +181,13 @@ function Day({ me }: { me: string }) {
   const shown = data ? onlyShown({ list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, busy: data.busy, me, times: data.times }, off) : null;
   const days = daysFrom(localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)), span);
   const dayPlan = data ? planOf(data) : undefined;
+  // Für den Vorschlag bei „Feste Uhrzeit“ im Formular (Blatt I)
+  setFormSuggestSource(shown && data && dayPlan ? { shown, times: data.times, plan: dayPlan } : null);
   const list = shown && span === 1 && !themed ? dayRows(days[0], now, { ...shown, plan: dayPlan }) : null;
   // Für „Warum diese Zeit?“: die Vorschläge, wie sie gerade im Tag stehen
   shownSuggestions.clear();
   for (const r of list?.rows ?? []) if (r.suggestion) shownSuggestions.set(r.key, r);
-  const grid = shown && span > 1 ? gridOf(days, now, shown) : null;
+  const grid = shown && span > 1 ? gridOf(days, now, shown, dayPlan) : null;
   const week = lastDays(now);
   const choose = (v: CalendarView) => {
     setView(v);

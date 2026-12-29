@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import type { CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import type { Travel } from '@kiezcoins/daten/data/travel';
 import { ReminderForm } from '@kiezcoins/routine/ReminderForm';
+import { suggestForForm } from '../lib/formSuggest';
 import { Text } from '@kiezcoins/ui/components/T';
 import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, font, space, text, themed } from '@kiezcoins/ui/theme/tokens';
@@ -41,6 +42,7 @@ export function EntryAside({ entry, onClose, onSaved, myEmail }: { entry: OpenEn
     <View style={styles.aside}>
       <ReminderForm
         withTravel
+        suggestTime={suggestForForm}
         key={`${entry.group ? 'g' : 'r'}:${entry.id}`}
         editId={entry.group ? undefined : entry.id}
         groupEditId={entry.group ? entry.id : undefined}
