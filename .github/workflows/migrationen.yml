@@ -7,9 +7,10 @@
 # 2. scripts/migrationen/einordnen.py ordnet die offenen ein: rein ergänzend, oder löschend/umbauend.
 # 3. Testdatenbank: frische lokale Supabase mit Rollen, Schema und Zeilen von live. Dort laufen die offenen
 #    Migrationen und ihre Tests (supabase/tests/<name>.sql). Scheitert etwas, kommt nichts live.
-# 4. Live, alle offenen in einer Transaktion samt Eintrag ins Buch. Löscht oder baut eine um, wartet der Schritt in
-#    der Umgebung „datenbank-freigabe“, bis Maria in GitHub auf „Approve and deploy“ drückt. Das ist die technische
-#    Sperre; Claude gibt dort nie selbst frei.
+# 4. Live, alle offenen in einer Transaktion samt Eintrag ins Buch, nur von main. Löscht oder baut eine um, spielt
+#    der Workflow gar nichts live ein und wird rot (technische Sperre, Koordinator 2026-12-29). Solche Dateien spielt
+#    Maria nach ihrem Ja selbst im SQL-Editor ein, mit dem Text aus `PLAN_NUR=1 scripts/migrationen/einspielen.sh - <datei>`
+#    (Migration und Eintrag ins Buch in einer Transaktion); danach läuft der Workflow wieder durch.
 #
 # Läuft bei jedem Push nach main, der supabase/migrations ändert, und von Hand (Run workflow). In Pull Requests nur
 # Schritt 1 bis 3, damit eine Migration vor dem Merge an einer Kopie von live geprüft ist.
@@ -87,7 +88,7 @@ jobs:
           case $code in
             0) echo "umbau=false" >> "$GITHUB_OUTPUT" ;;
             3) echo "umbau=true" >> "$GITHUB_OUTPUT"
-               echo "::warning::Mindestens eine Migration löscht oder baut um. Live erst nach Marias Freigabe (Umgebung datenbank-freigabe)." ;;
+               echo "::warning::Mindestens eine Migration löscht oder baut um. Der Workflow spielt nichts live ein; nach Marias Ja spielt sie die Datei selbst ein." ;;
             *) exit 1 ;;
           esac
           { echo '### Offene Migrationen'; echo '```'; cat einordnung.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -127,11 +128,6 @@ jobs:
       (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.nur_pruefen))
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Löschendes oder Umbauendes wartet hier auf Marias Freigabe in GitHub
-    environment: ${{ needs.pruefen.outputs.umbau == 'true' && 'datenbank-freigabe' || 'datenbank' }}
-    permissions:
-      contents: read
-      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Live einspielen
@@ -139,20 +135,15 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           DURCH: "GitHub ${{ github.workflow }} #${{ github.run_number }} ${{ github.sha }}"
           OFFEN: ${{ needs.pruefen.outputs.offen }}
-          UMBAU: ${{ needs.pruefen.outputs.umbau }}
-          GH_TOKEN: ${{ github.token }}
         run: |
-          # Noch einmal einordnen: Was hier ankommt, muss zur Umgebung passen
-          set +e; (cd supabase/migrations && python3 ../../scripts/migrationen/einordnen.py $OFFEN) >/dev/null; code=$?; set -e
-          if [ "$code" = 3 ] && [ "$UMBAU" != true ]; then echo "::error::Löschend/umbauend, aber ohne Freigabe-Umgebung"; exit 1; fi
-          [ "$code" = 0 ] || [ "$code" = 3 ] || exit 1
-          # Zweite Sperre: Fehlt der Umgebung die Freigabe-Regel (etwa weil GitHub sie ohne Regel neu angelegt hat),
-          # liefe der Schritt sonst ungefragt. Darum muss eine Freigabe dieses Laufs vorliegen.
+          # Die Sperre: Löscht oder baut eine der offenen Dateien um, kommt nichts live, auch nicht die übrigen
+          # (eine spätere könnte auf ihr aufbauen). Hier noch einmal geprüft, unabhängig vom Ergebnis oben.
+          set +e; (cd supabase/migrations && python3 ../../scripts/migrationen/einordnen.py $OFFEN); code=$?; set -e
           if [ "$code" = 3 ]; then
-            ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
-              --jq '[.[] | select(.state == "approved" and .user.login == "amyria3") | select(any(.environments[]; .name == "datenbank-freigabe"))] | length')
-            [ "$ok" -ge 1 ] || { echo "::error::Keine Freigabe für datenbank-freigabe in diesem Lauf. Nichts eingespielt."; exit 1; }
-            echo "Freigegeben von: $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" --jq '[.[] | select(.state == "approved") | .user.login] | join(", ")')"
+            echo "::error::Löscht oder baut um. Nichts live eingespielt. Erst Marias Ja, dann spielt sie die Datei selbst ein (PLAN_NUR=1 scripts/migrationen/einspielen.sh)."
+            echo "Nichts live eingespielt: mindestens eine Migration löscht oder baut um." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
+          [ "$code" = 0 ] || exit 1
           scripts/migrationen/einspielen.sh "$SUPABASE_DB_URL" $OFFEN
           echo "Live eingespielt: $OFFEN" >> "$GITHUB_STEP_SUMMARY"
