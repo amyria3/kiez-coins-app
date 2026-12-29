@@ -91,7 +91,7 @@ jobs:
             *) exit 1 ;;
           esac
           { echo '### Offene Migrationen'; echo '```'; cat einordnung.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: supabase/setup-cli@b60b5899c73b63a2d2d651b1e90db8d4c9392f51 # v1
+      - uses: supabase/setup-cli@v1
         if: steps.offen.outputs.offen != ''
         with:
           # Fest, denn „latest“ fragt die GitHub-API und scheitert an deren Grenze (2026-12-23)
