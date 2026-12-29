@@ -55,7 +55,12 @@ export async function sendCode(email: string, createUser: boolean): Promise<stri
   // Im Browser führt der Link in der Mail zurück auf die Seite, auf der der Code angefordert wurde, etwa
   // app.kiezcoins.de/schaufenster, und nicht auf die Startseite (Prüfung Anmeldeweg für Geschäfte, 26.12.2026).
   // Steht die Adresse nicht in den erlaubten Weiterleitungen von Supabase, nimmt Supabase wie bisher die Startseite.
-  const emailRedirectTo = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.href.split('#')[0] : undefined;
+  // Die Netzwerk-App liegt seit 29.12.2026 unter /network; der Link nennt die Adresse ohne /network, wie sie in den
+  // erlaubten Weiterleitungen steht. web-app/vercel.json leitet sie samt Parametern nach /network weiter.
+  const emailRedirectTo =
+    Platform.OS === 'web' && typeof window !== 'undefined'
+      ? window.location.href.split('#')[0].replace(/^(https?:\/\/[^/]+)\/network(?=[/?]|$)/, '$1')
+      : undefined;
   const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: createUser, emailRedirectTo } });
   return error ? authErrorText(error) : null;
 }

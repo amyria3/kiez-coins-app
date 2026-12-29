@@ -2375,5 +2375,15 @@
   "Noch kein Stapel. Beim Anlegen einer Aufgabe kannst Du einen anfangen.": "No stack yet. You can start one when you create a task.",
   "Jetzt": "Now",
   "Ansichten zeigen": "Show views",
-  "KiezCoins Calendar": "KiezCoins Calendar"
+  "KiezCoins Calendar": "KiezCoins Calendar",
+  "Seite nicht gefunden": "Page not found",
+  "Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.": "There is no page in the calendar at the address “{adresse}”.",
+  "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf im Kalender hierher, liegt der Fehler bei uns.": "Usually a link is outdated or incomplete. If a button in the calendar led here, the error is on our side.",
+  "Zu Heute": "To Today",
+  "KiezCoins öffnen": "Open KiezCoins",
+  "Unter der Adresse „{adresse}“ gibt es in KiezCoins keine Seite.": "There is no page in KiezCoins at the address “{adresse}”.",
+  "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "Usually a link is outdated or incomplete. If a button in KiezCoins led here, the error is on our side.",
+  "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "The calendar has the pages “{heute}”, “{neu}” and “{konto}”. Feed, groups and posts are only in {kiezcoins}.",
+  "Heute": "Today",
+  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "KiezCoins has the areas “{feed}”, “{routine}”, “{gruppen}”, “{chats}” and “{konto}”."
 }

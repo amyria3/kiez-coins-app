@@ -1,12 +1,30 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { PanResponder, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import type { DayRow } from '@kiezcoins/daten/data/dayRows';
 import type { Grid, GridDay, GridItem } from '@kiezcoins/daten/data/gridDays';
 import { capitalize, isoWeekday } from '@kiezcoins/daten/data/reminderDates';
+import { travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { Text } from '@kiezcoins/ui/components/T';
-import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { travelText } from './DayList';
+import { color, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+
+/** Verschieben am Desktop rastet auf Viertelstunden ein */
+const SNAP = 15;
+/** Ab so vielen Pixeln ist es Ziehen, kein Antippen */
+const DRAG_SLOP = 4;
+
+/** Verschiebbar: eigene einmalige Einträge mit Uhrzeit und eingeplante Vorschläge, keine Habits, Fristen, Fremdes */
+export const movable = (row: DayRow) =>
+  row.source === 'reminder' && !row.past && !row.until && row.sign !== 'habit' && row.sign !== 'habitDone' && (!!row.time || !!row.inserted);
+
+export type MoveTarget = { day: string; minute: number };
+
+/** Minuten seit Mitternacht als „HH:MM“ */
+const clockOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 /** Höhe einer Stunde */
 const HOUR = 48;
@@ -21,11 +39,45 @@ const EMPTY_DAY_WIDE = 56;
  * in der Zeichensprache der Liste: Termin mit Rand, verbundener Kalender gestrichelt, Eingeschobenes gestrichelt grau,
  * gemerkt in der Farbe der Schaufenster-Karten, Vorbei grau. Fristen sind eine Linie mit „bis …“.
  */
-export function TimeGrid({ grid, today, compact, wide, onOpen }: { grid: Grid; today: string; compact: boolean; wide: boolean; onOpen: (row: DayRow) => void }) {
+export function TimeGrid({
+  grid,
+  today,
+  compact,
+  wide,
+  onOpen,
+  onMove,
+  travel,
+}: {
+  grid: Grid;
+  today: string;
+  compact: boolean;
+  wide: boolean;
+  onOpen: (row: DayRow) => void;
+  /** Am Desktop: Eintrag auf einen anderen Tag oder eine andere Uhrzeit gezogen */
+  onMove?: (row: DayRow, to: MoveTarget) => void;
+  /** Fahrzeiten je Eintrag: gestrichelter Pfeil „18 Min.“ über dem Termin (Blatt F) */
+  travel?: ReadonlyMap<string, Travel>;
+}) {
+  // Lage der Tagesspalten, damit Ziehen nach links und rechts den Tag wechselt
+  const columns = useRef<Record<string, { x: number; width: number }>>({});
+  const dayAt = (fromDay: string, dx: number) => {
+    const from = columns.current[fromDay];
+    if (!from) return fromDay;
+    const x = from.x + from.width / 2 + dx;
+    return (
+      grid.days.find((d) => {
+        const c = columns.current[d.day];
+        return c && x >= c.x && x < c.x + c.width;
+      })?.day ?? fromDay
+    );
+  };
+  // Die Spalte mit dem gezogenen Eintrag liegt oben, sonst verschwände er hinter den Spalten rechts daneben
+  const [lifted, setLifted] = useState<string | null>(null);
+  const drag = Platform.OS === 'web' && wide && !compact && onMove ? { dayAt, onMove, lift: setLifted } : undefined;
   const hours = Array.from({ length: grid.lastHour - grid.firstHour + 1 }, (_, i) => grid.firstHour + i);
   const height = (grid.lastHour - grid.firstHour) * HOUR;
   const top = (minute: number) => ((minute - grid.firstHour * 60) / 60) * HOUR;
-  const hasAllDay = grid.days.some((d) => d.allDay.length);
+  const hasAllDay = grid.days.some((d) => d.allDay.length || d.more);
   return (
     <View>
       <View style={styles.headRow}>
@@ -46,6 +98,11 @@ export function TimeGrid({ grid, today, compact, wide, onOpen }: { grid: Grid; t
                   {capitalize(row.title)}
                 </Text>
               ))}
+              {d.more ? (
+                <Text noTranslate numberOfLines={1} style={styles.more}>
+                  {t('+{count} ohne Uhrzeit', { count: String(d.more) })}
+                </Text>
+              ) : null}
             </View>
           ))}
         </View>
@@ -65,10 +122,52 @@ export function TimeGrid({ grid, today, compact, wide, onOpen }: { grid: Grid; t
           ))}
         </View>
         {grid.days.map((d, n) => (
-          <View key={d.day} style={[styles.column, widthOf(d, wide), n > 0 && styles.columnLine]}>
-            {d.items.map((item) => (
-              <Box key={item.row.key} item={item} top={top(item.start)} height={((item.end - item.start) / 60) * HOUR} compact={compact} onOpen={onOpen} />
+          <View
+            key={d.day}
+            style={[styles.column, widthOf(d, wide), n > 0 && styles.columnLine, lifted === d.day && styles.lifted]}
+            onLayout={(e: LayoutChangeEvent) => {
+              columns.current[d.day] = {
+                x: e.nativeEvent.layout.x,
+                width: e.nativeEvent.layout.width,
+              };
+            }}
+          >
+            {/* Andere haben keine Zeit (Blatt F): blasse Fläche hinter den Einträgen, Name oben in der Fläche */}
+            {d.busy.map((b) => (
+              <View
+                key={`${b.name}:${b.start}`}
+                pointerEvents="none"
+                style={[
+                  styles.busy,
+                  {
+                    top: top(b.start) + 1,
+                    height: Math.max(((b.end - b.start) / 60) * HOUR - 2, 20),
+                  },
+                ]}
+              >
+                <Text noTranslate numberOfLines={1} style={styles.busyLabel}>
+                  {compact ? b.name : b.title ? t('{name}: {title}', { name: b.name, title: b.title }) : t('{name} hat keine Zeit', { name: b.name })}
+                </Text>
+              </View>
             ))}
+            {d.items.map((item) => (
+              <Box
+                key={item.row.key}
+                item={item}
+                day={d.day}
+                top={top(item.start)}
+                height={((item.end - item.start) / 60) * HOUR}
+                compact={compact}
+                onOpen={onOpen}
+                drag={drag && movable(item.row) ? drag : undefined}
+              />
+            ))}
+            {compact || !travel
+              ? null
+              : d.items.map((item) => {
+                  const way = travelOf(item.row, travel);
+                  return way ? <Way key={`way:${item.row.key}`} top={top(item.start)} travel={way} /> : null;
+                })}
             {d.deadlines.map(({ row, at }) => (
               <Deadline key={row.key} row={row} top={top(at)} compact={compact} />
             ))}
@@ -83,6 +182,26 @@ export function TimeGrid({ grid, today, compact, wide, onOpen }: { grid: Grid; t
     </View>
   );
 }
+
+/** Gestrichelter Haken mit der Fahrzeit direkt über dem Kasten (Blatt F: „⤷ 18 Min.“) */
+function Way({ top, travel }: { top: number; travel: Travel }) {
+  return (
+    <View pointerEvents="none" style={[styles.way, { top: top - WAY_HEIGHT }]} accessibilityLabel={`${t('Losfahren')} · ${travelText(travel)}`}>
+      <View style={styles.wayHook} />
+      <Text noTranslate numberOfLines={1} style={styles.wayLabel}>
+        {travel.estimated ? t('ca. {count} Min.', { count: travel.minutes }) : t('{count} Min.', { count: travel.minutes })}
+      </Text>
+    </View>
+  );
+}
+const WAY_HEIGHT = 16;
+
+/**
+ * Woche am Handy: Spalten um 40 Punkte breit. Titel trennen dort nach Silben wie im Entwurf („Blut-abnahme“,
+ * „Kunden-gespräch“, Blatt F), schon ab 6 Zeichen. Sonst brach der Browser Namen ohne Strich mitten im Wort
+ * („Jogg|en“), weil eingetragene Titel als Namen gelten und nie getrennt werden (T.tsx).
+ */
+const HYPHENATE = Platform.OS === 'web' ? ({ hyphens: 'auto', hyphenateLimitChars: '6 3 3', WebkitHyphenateLimitBefore: 3, WebkitHyphenateLimitAfter: 3 } as object) : null;
 
 const widthOf = (d: GridDay, wide: boolean) => (d.empty ? { width: wide ? EMPTY_DAY_WIDE : EMPTY_DAY } : { flex: 1, minWidth: 0 });
 
@@ -104,54 +223,136 @@ function DayHead({ day, today, compact, empty }: { day: string; today: boolean; 
   );
 }
 
-function Box({ item, top, height, compact, onOpen }: { item: GridItem; top: number; height: number; compact: boolean; onOpen: (row: DayRow) => void }) {
+function Box({
+  item,
+  day,
+  top,
+  height,
+  compact,
+  onOpen,
+  drag,
+}: {
+  item: GridItem;
+  day: string;
+  top: number;
+  height: number;
+  compact: boolean;
+  onOpen: (row: DayRow) => void;
+  drag?: {
+    dayAt: (fromDay: string, dx: number) => string;
+    onMove: (row: DayRow, to: MoveTarget) => void;
+    lift: (day: string | null) => void;
+  };
+}) {
   const { row } = item;
+  const [hover, setHover] = useState(false);
+  const [shift, setShift] = useState<{ dx: number; dy: number; minutes: number } | null>(null);
+  const snapped = (dy: number) => Math.round(((dy / HOUR) * 60) / SNAP) * SNAP;
+  const pan = useMemo(
+    () =>
+      drag
+        ? PanResponder.create({
+            onMoveShouldSetPanResponderCapture: (_e, g) => Math.hypot(g.dx, g.dy) > DRAG_SLOP,
+            onPanResponderTerminationRequest: () => false,
+            onPanResponderGrant: () => drag.lift(day),
+            onPanResponderMove: (_e, g) => setShift({ dx: g.dx, dy: (snapped(g.dy) / 60) * HOUR, minutes: snapped(g.dy) }),
+            onPanResponderRelease: (_e, g) => {
+              setShift(null);
+              drag.lift(null);
+              const minute = Math.max(0, Math.min(24 * 60 - SNAP, item.start + snapped(g.dy)));
+              const to = { day: drag.dayAt(day, g.dx), minute };
+              if (to.day !== day || minute !== item.start) drag.onMove(row, to);
+            },
+            onPanResponderTerminate: () => {
+              setShift(null);
+              drag.lift(null);
+            },
+          })
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [drag, day, item.start, row.key],
+  );
   const opens = row.source === 'reminder' || row.source === 'group';
   const quiet = row.past;
   const dashed = row.sign === 'linked' || row.inserted;
-  const meta = [row.inserted ? t('eingeschoben') : row.time, row.group?.name ?? (row.source === 'saved' ? row.calendar : undefined)].filter(Boolean).join(' · ');
+  const hhmm = `${String(Math.floor(item.start / 60)).padStart(2, '0')}:${String(item.start % 60).padStart(2, '0')}`;
+  // Beim Ziehen zeigt der Eintrag die neue Uhrzeit
+  const shown = shift ? clockOf(Math.max(0, item.start + shift.minutes)) : null;
+  const meta = [shown ?? (row.inserted ? hhmm : row.time), row.group?.name ?? (row.source === 'saved' ? row.calendar : undefined)].filter(Boolean).join(' · ');
   const width = `${100 / item.lanes}%` as const;
   const short = height < 44;
   const lines = Math.max(1, Math.floor((height - 8) / (compact ? 15 : 19)) - (compact ? 0 : 1));
   return (
-    <Pressable
-      onPress={opens ? () => onOpen(row) : undefined}
-      disabled={!opens}
-      accessibilityRole={opens ? 'button' : undefined}
-      accessibilityLabel={[row.time, row.title, row.cancelled ? t('Abgesagt') : null].filter(Boolean).join(', ')}
-      style={({ pressed }) => [
-        styles.box,
-        { top: top + 1, height: Math.max(height - 2, 20), left: `${(100 / item.lanes) * item.lane}%`, width },
-        compact && styles.boxCompact,
-        short && !compact && styles.boxShort,
-        dashed && styles.dashed,
-        row.inserted && styles.inserted,
-        row.source === 'saved' && styles.saved,
-        quiet && styles.boxQuiet,
-        pressed && styles.pressed,
+    // Außen Lage und Ziehen, innen Antippen: Pressable übernimmt sonst die Berührung, und Ziehen käme nie an
+    <View
+      {...(pan?.panHandlers ?? {})}
+      style={[
+        styles.place,
+        {
+          top: top + 1,
+          height: Math.max(height - 2, 20),
+          left: `${(100 / item.lanes) * item.lane}%`,
+          width,
+        },
+        shift && [styles.dragging, { transform: [{ translateX: shift.dx }, { translateY: shift.dy }] }],
       ]}
     >
-      {compact ? (
-        <Text noTranslate numberOfLines={lines} style={[styles.titleCompact, quiet && styles.quiet, row.cancelled && styles.struck]}>
-          {capitalize(row.title)}
-        </Text>
-      ) : short ? (
-        // Zu niedrig für zwei Zeilen: Zeit und Titel in einer
-        <Text noTranslate numberOfLines={1} style={[styles.title, quiet && styles.quiet]}>
-          <Text noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}  `}</Text>
-          <Text noTranslate style={row.cancelled && styles.struck}>{capitalize(row.title)}</Text>
-        </Text>
-      ) : (
-        <>
-          <Text noTranslate numberOfLines={1} style={[styles.meta, quiet && styles.quiet]}>
-            {meta}
-          </Text>
-          <Text noTranslate numberOfLines={lines} style={[styles.title, quiet && styles.quiet, row.cancelled && styles.struck]}>
+      <Pressable
+        onHoverIn={drag ? () => setHover(true) : undefined}
+        onHoverOut={drag ? () => setHover(false) : undefined}
+        onPress={opens ? () => onOpen(row) : undefined}
+        disabled={!opens}
+        accessibilityRole={opens ? 'button' : undefined}
+        accessibilityLabel={[row.time, row.title, row.cancelled ? t('Abgesagt') : null].filter(Boolean).join(', ')}
+        style={({ pressed }) => [
+          styles.box,
+          compact && styles.boxCompact,
+          short && !compact && styles.boxShort,
+          dashed && styles.dashed,
+          row.inserted && styles.inserted,
+          row.source === 'saved' && styles.saved,
+          quiet && styles.boxQuiet,
+          pressed && !shift && styles.pressed,
+          drag && styles.grab,
+          shift && styles.grabbing,
+        ]}
+      >
+        {/* Drei Linien beim Darüberfahren: Das lässt sich verschieben (Blatt F, Maria 2026-12-28) */}
+        {drag && (hover || shift) && !row.inserted ? (
+          <View pointerEvents="none" style={styles.grip}>
+            <Icon name="burger" size={14} color={color.text.secondary} />
+          </View>
+        ) : null}
+        {compact ? (
+          <Text noTranslate numberOfLines={lines} style={[styles.titleCompact, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
             {capitalize(row.title)}
           </Text>
-        </>
-      )}
-    </Pressable>
+        ) : short ? (
+          // Zu niedrig für zwei Zeilen: Zeit und Titel in einer
+          <Text noTranslate numberOfLines={1} style={[styles.titleShort, quiet && styles.quiet]}>
+            <Text noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}  `}</Text>
+            <Text noTranslate style={row.cancelled && styles.struck}>
+              {capitalize(row.title)}
+            </Text>
+          </Text>
+        ) : (
+          <>
+            <Text noTranslate numberOfLines={1} style={[styles.meta, quiet && styles.quiet, row.inserted && styles.metaSuggested]}>
+              {meta}
+            </Text>
+            {row.inserted ? (
+              // Zeichen „Vorschlag“ aus der Legende von Blatt F: Fragezeichen im Kreis
+              <View style={styles.suggestMark}>
+                <Icon name="questionmark" size={10} color={color.text.secondary} />
+              </View>
+            ) : null}
+            <Text noTranslate numberOfLines={lines} style={[styles.title, quiet && styles.quiet, row.cancelled && styles.struck]}>
+              {capitalize(row.title)}
+            </Text>
+          </>
+        )}
+      </Pressable>
+    </View>
   );
 }
 
@@ -162,7 +363,8 @@ function Deadline({ row, top, compact }: { row: DayRow; top: number; compact: bo
     <View pointerEvents="none" style={[styles.deadline, { top: top - 1 }]}>
       <View style={[styles.deadlineLine, { backgroundColor: ink }]} />
       <View style={styles.deadlineLabel}>
-        <View style={[styles.ring, { borderColor: ink }]} />
+        {/* Sehr wichtige Frist: roter Punkt statt ○ (Blatt F, Maria 2026-12-28: „einfach roten Punkt“) */}
+        <View style={row.important && !row.past ? styles.importantDot : [styles.ring, { borderColor: ink }]} />
         <Text noTranslate numberOfLines={1} style={[styles.small, { color: ink }]}>
           {compact ? t('bis {time}', { time: row.time ?? '' }) : `${t('bis {time}', { time: row.time ?? '' })} ${capitalize(row.title)}`}
         </Text>
@@ -173,26 +375,66 @@ function Deadline({ row, top, compact }: { row: DayRow; top: number; compact: bo
 
 const styles = themed(() =>
   StyleSheet.create({
+    way: { position: 'absolute', left: 6, right: 2, height: WAY_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: space[4], zIndex: 1 },
+    wayHook: { width: 18, height: 10, marginBottom: 1, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.secondary },
+    wayLabel: { ...text.meta, fontSize: 11, lineHeight: 13, color: color.text.secondary },
     headRow: { flexDirection: 'row' },
     headCell: { paddingBottom: space[8] },
-    head: { flexDirection: 'row', alignItems: 'baseline', gap: space[4], paddingHorizontal: space[4] },
-    headCompact: { flexDirection: 'column', alignItems: 'center', gap: 0, paddingHorizontal: 0 },
+    head: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: space[4],
+      paddingHorizontal: space[4],
+    },
+    headCompact: {
+      flexDirection: 'column',
+      alignItems: 'center',
+      gap: 0,
+      paddingHorizontal: 0,
+    },
     weekday: { ...text.small, color: color.text.secondary },
     date: { ...text.bodyStrong, color: color.text.primary },
     dateEmpty: { ...text.small, color: color.text.secondary },
     // Heute wie mit Textmarker (Entwürfe A–F: Gelb nur für „heute“), Farbe der Markierung in jedem Look lesbar
-    todayMark: { backgroundColor: color.selection.fill, borderRadius: 4, paddingHorizontal: space[4] },
+    todayMark: {
+      backgroundColor: color.selection.fill,
+      borderRadius: 4,
+      paddingHorizontal: space[4],
+    },
     dateToday: { color: color.selection.text },
     allDayCell: { paddingHorizontal: 2, paddingBottom: space[4], gap: 2 },
-    allDay: { ...text.caption, color: color.text.primary, backgroundColor: color.bg.surface, borderRadius: 4, paddingHorizontal: space[4], overflow: 'hidden' },
+    allDay: {
+      ...text.caption,
+      color: color.text.primary,
+      backgroundColor: color.bg.surface,
+      borderRadius: 4,
+      paddingHorizontal: space[4],
+      overflow: 'hidden',
+    },
     body: { flexDirection: 'row' },
-    hour: { ...text.meta, color: color.text.secondary, position: 'absolute', left: 0 },
-    lines: { position: 'absolute', top: 0, right: 0, bottom: 0 },
-    hourLine: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: color.line.hairline },
-    column: { position: 'relative' },
-    columnLine: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: color.line.hairline },
-    box: {
+    hour: {
+      ...text.meta,
+      color: color.text.secondary,
       position: 'absolute',
+      left: 0,
+    },
+    lines: { position: 'absolute', top: 0, right: 0, bottom: 0 },
+    hourLine: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: color.line.hairline,
+    },
+    column: { position: 'relative' },
+    columnLine: {
+      borderLeftWidth: StyleSheet.hairlineWidth,
+      borderLeftColor: color.line.hairline,
+    },
+    lifted: { zIndex: 5 },
+    place: { position: 'absolute', paddingHorizontal: 2 },
+    box: {
+      flex: 1,
       paddingHorizontal: space[8],
       paddingVertical: space[4],
       borderWidth: 1.5,
@@ -200,25 +442,67 @@ const styles = themed(() =>
       borderRadius: 6,
       backgroundColor: color.bg.surface,
       overflow: 'hidden',
-      marginHorizontal: 2,
     },
-    boxShort: { paddingVertical: 1, justifyContent: 'center' },
+    // Halbe Stunde ist 24 hoch: ohne Innenrand oben und unten und mit der Zeilenhöhe von `small` (17) passt eine Zeile
+    // samt Unterlängen hinein. Vorher schnitt der Rahmen g, j und p ab (Maria, 2026-12-29).
+    boxShort: { paddingVertical: 0, justifyContent: 'center' },
     boxCompact: { paddingHorizontal: 3, paddingVertical: 2, borderRadius: 4 },
     dashed: { borderStyle: 'dashed' },
     inserted: { borderColor: color.text.secondary },
     saved: { backgroundColor: color.routine.showcase },
     boxQuiet: { borderColor: color.text.secondary },
     pressed: { opacity: 0.6 },
-    meta: { ...text.meta, color: color.text.primary },
+    grab: { cursor: 'grab' } as object,
+    dragging: { zIndex: 5, opacity: 0.9 },
+    grabbing: { cursor: 'grabbing' } as object,
+    grip: { position: 'absolute', top: 5, right: 6 },
+    meta: { ...text.meta, color: color.text.primary, flexShrink: 1 },
+    metaSuggested: { paddingRight: 22, color: color.text.secondary },
+    suggestMark: {
+      position: 'absolute',
+      top: 5,
+      right: 5,
+      width: 18,
+      height: 18,
+      borderRadius: 9,
+      borderWidth: 1.5,
+      borderColor: color.text.secondary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    more: {
+      ...text.caption,
+      color: color.text.secondary,
+      paddingHorizontal: space[4],
+    },
     title: { ...text.body, color: color.text.primary },
+    titleShort: { ...text.small, color: color.text.primary },
     titleCompact: { ...text.caption, color: color.text.primary },
     quiet: { color: color.text.secondary },
     struck: { textDecorationLine: 'line-through' },
     small: { ...text.small },
+    busy: {
+      position: 'absolute',
+      left: 2,
+      right: 2,
+      borderRadius: 6,
+      backgroundColor: color.line.raised,
+      paddingHorizontal: space[8],
+      paddingTop: space[4],
+    },
+    busyLabel: { ...text.small, color: color.text.secondary },
     deadline: { position: 'absolute', left: 0, right: 0, zIndex: 1 },
     deadlineLine: { height: 2 },
-    deadlineLabel: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingTop: 2, paddingLeft: 2, width: 400 },
+    deadlineLabel: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space[4],
+      paddingTop: 2,
+      paddingLeft: 2,
+      width: 400,
+    },
     ring: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5 },
+    importantDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.red },
     now: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: color.text.primary, zIndex: 2 },
     nowDot: { position: 'absolute', left: -4, top: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: color.text.primary },
   }),

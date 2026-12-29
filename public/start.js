@@ -4,7 +4,8 @@
 // Volle Breite für die Digitale Visitenkarte für Gäste, bevor die App lädt (Daria, 2026-11-28). Danach hält
 // useWideWeb in packages/ui/theme/layout.ts die Klasse; html.kc-breit #root in index.html hebt die 480 px auf.
 // Personenkarte /k/<schlüssel> und die gefundene Karte /karte/<kurzname> ebenso (02.12.2026).
-if (/^\/s\/[^/]+\/visitenkarte\/?$|^\/k\/[0-9a-f]{16}\/?$|^\/karte\/[a-z0-9-]{2,60}\/?$/.test(location.pathname)) document.documentElement.classList.add('kc-breit');
+// Die App liegt seit 29.12.2026 unter /network (web-app/vercel.json); gezählt wird der Pfad dahinter.
+if (/^\/s\/[^/]+\/visitenkarte\/?$|^\/k\/[0-9a-f]{16}\/?$|^\/karte\/[a-z0-9-]{2,60}\/?$/.test(location.pathname.replace(/^\/network(?=\/|$)/, ''))) document.documentElement.classList.add('kc-breit');
 // Neu geladen nach einem Deploy (01.12.2026, src/components/ErrorScreen.tsx): Den Merker `_v` aus der Adresse nehmen,
 // bevor die App sie liest, damit niemand die Adresse so teilt.
 (function () {
@@ -139,7 +140,7 @@ if (!window.requestIdleCallback) {
 // Digitale Visitenkarte (app.kiezcoins.de/s/<kurzname>/visitenkarte, Daria, 2026-11-23): Die Daten kommen schon,
 // während die App startet. src/data/showcase.ts (loadPublicShowcase) nimmt sie, statt erneut zu fragen.
 (function () {
-  var m = location.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{2,39})\/visitenkarte\/?$/);
+  var m = location.pathname.replace(/^\/network(?=\/|$)/, '').match(/^\/s\/([a-z0-9][a-z0-9-]{2,39})\/visitenkarte\/?$/);
   if (!m || !window.fetch) return;
   var key = 'sb_publishable_WqrL7Y7Wm0l9cq4tHQpjAQ_iooAaNe0';
   window.__kiezCard = {

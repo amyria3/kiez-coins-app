@@ -1698,5 +1698,15 @@
   "Noch kein Stapel. Beim Anlegen einer Aufgabe kannst Du einen anfangen.": "Pas encore de pile. Tu peux en commencer une en créant une tâche.",
   "Jetzt": "Maintenant",
   "Ansichten zeigen": "Afficher les vues",
-  "KiezCoins Calendar": "KiezCoins Calendar"
+  "KiezCoins Calendar": "KiezCoins Calendar",
+  "Seite nicht gefunden": "Page introuvable",
+  "Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.": "Il n’y a aucune page du calendrier à l’adresse « {adresse} ».",
+  "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf im Kalender hierher, liegt der Fehler bei uns.": "Le plus souvent, un lien est périmé ou incomplet. Si un bouton du calendrier t’a mené ici, l’erreur vient de nous.",
+  "Zu Heute": "Vers Aujourd’hui",
+  "KiezCoins öffnen": "Ouvrir KiezCoins",
+  "Unter der Adresse „{adresse}“ gibt es in KiezCoins keine Seite.": "Il n’y a aucune page de KiezCoins à l’adresse « {adresse} ».",
+  "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "Le plus souvent, un lien est périmé ou incomplet. Si un bouton de KiezCoins t’a mené ici, l’erreur vient de nous.",
+  "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "Le calendrier a les pages « {heute} », « {neu} » et « {konto} ». Le fil, les groupes et les posts sont uniquement dans {kiezcoins}.",
+  "Heute": "Aujourd’hui",
+  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "KiezCoins a les espaces « {feed} », « {routine} », « {gruppen} », « {chats} » et « {konto} »."
 }

@@ -5,14 +5,15 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { LiveSave, useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { FieldGroup, Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
-import { Chip, ChipGroup, TextField } from '@kiezcoins/ui/components/Form';
+import { Chip, ChipGroup, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
 import { ReminderExtrasFields, type Extras } from './ReminderExtras';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';
 import { RemindChoice } from './RemindChoice';
+import { DaytimeField, DurationField, NO_PLAN } from './PlanFields';
 import { useAccount } from '@kiezcoins/daten/lib/account';
 import { WEEKDAYS, weekdayShort } from '@kiezcoins/daten/data/weekdays';
-import { addDays, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '@kiezcoins/daten/data/reminders';
+import { addDays, type ReminderPlan, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '@kiezcoins/daten/data/reminders';
 import { loadStacks, type Stack } from '@kiezcoins/daten/data/stacks';
 import { useDayAgendaText } from './dayAgendaText';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
@@ -99,6 +100,12 @@ export function ReminderForm({
   // Lieblingstag, freiwillig (Daria, 2026-11-16)
   const [preferredDay, setPreferredDay] = useState<number | undefined>();
   const [days, setDays] = useState<number[]>([]);
+  // Geschätzte Dauer und passende Tageszeit (Blatt I, Maria 2026-12-29). `hadPlan`: stand vorher etwas, wird auch Leeren gespeichert
+  const [plan, setPlan] = useState<ReminderPlan>(NO_PLAN);
+  const [hadPlan, setHadPlan] = useState(false);
+  // Sehr wichtige Frist: roter Punkt im Kalender (Blatt F, Maria 2026-12-28: „einfach roten Punkt“)
+  const [important, setImportant] = useState(false);
+  const [hadImportant, setHadImportant] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // Live speichern beim Bearbeiten: erst, wenn die Erinnerung geladen ist
@@ -272,6 +279,12 @@ export function ReminderForm({
         setPerWeek(r.perWeek ?? 1);
         setPreferredDay(r.preferredDay);
       }
+      setImportant(!!r.important);
+      setHadImportant(!!r.important);
+      if (r.durationMin || r.daytimes?.length) {
+        setPlan({ durationMin: r.durationMin ?? null, durationMax: r.durationMax ?? null, daytimes: r.daytimes ?? [] });
+        setHadPlan(true);
+      }
       if (editId) setLoaded(true);
     });
     return () => {
@@ -300,6 +313,11 @@ export function ReminderForm({
   const clockUntil = timeKind === 'until' && (mode === 'once' ? !!untilParts?.time : true);
   const remindShown =
     push && !someday && mode !== 'week' && (timeKind === 'at' || timeKind === 'range' || clockUntil);
+  // Tageszeit nur ohne feste Uhrzeit: Mit „um“ oder „von … bis“ steht die Zeit schon fest
+  const daytimeShown = !calendarOf && (mode === 'week' || someday || timeKind === 'none' || timeKind === 'until');
+  const durationShown = !calendarOf;
+  // „Sehr wichtig“ gibt es nur für Fristen („bis“), wie der rote Punkt in Blatt F
+  const importantShown = !calendarOf && mode === 'once' && !someday && timeKind === 'until';
   const ready =
     want.trim().length > 0 &&
     (!!calendarOf || pickReady(pick)) &&
@@ -340,6 +358,11 @@ export function ReminderForm({
       preferredDay: mode === 'week' ? preferredDay : undefined,
       weekdays: mode === 'days' ? days : undefined,
       ...(remindShown ? { remindBefore: remind } : {}),
+      // Ohne Angabe bleiben die Spalten unberührt: So speichert das Formular auch vor der Migration 20261229000600
+      // Nur bei einer Frist; ohne Frist wird ein vorher gesetzter Schalter zurückgenommen. War er nie an und ist er aus,
+      // bleibt die Spalte unberührt (so speichert das Formular auch vor der Migration 20261229000700)
+      ...(important || hadImportant ? { important: importantShown && important } : {}),
+      ...(hadPlan || plan.durationMin !== null || plan.daytimes.length ? { plan: { ...plan, daytimes: daytimeShown ? plan.daytimes : [] } } : {}),
     };
     return !!(editId ? await replaceReminder(editId, input) : await createReminder(input));
   };
@@ -372,7 +395,7 @@ export function ReminderForm({
   };
 
   // Zuletzt gespeicherter Stand: Ist er unverändert, schreibt Live-Speichern nichts
-  const snapshot = JSON.stringify([want.trim(), description, extras, mode, day, date, timeKind, from, until, required, remind, perWeek, preferredDay, days, pick, people]);
+  const snapshot = JSON.stringify([want.trim(), description, extras, mode, day, date, timeKind, from, until, required, remind, perWeek, preferredDay, days, pick, people, plan, important]);
   const savedSnapshot = useRef<string | null>(null);
   useEffect(() => {
     if (live && savedSnapshot.current === null) savedSnapshot.current = snapshot;
@@ -508,6 +531,9 @@ export function ReminderForm({
                 untilLive={live ? autosave('until') : undefined}
               />
               {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
+              {importantShown ? <SwitchRow label="Sehr wichtig" description="Im Kalender mit rotem Punkt" value={important} onValueChange={choose('important', setImportant)} /> : null}
+              {daytimeShown ? <DaytimeField plan={plan} onChange={choose('daytime', setPlan)} saveState={saves.mark('daytime')} /> : null}
+              {durationShown ? <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} /> : null}
               {calendarOf ? null : (
                 <FieldGroup label="Wie verbindlich?" saveState={saves.mark('required')}>
                   <ChipGroup>
@@ -518,6 +544,12 @@ export function ReminderForm({
               )}
             </>
           )}
+          {someday && durationShown ? (
+            <>
+              <DaytimeField plan={plan} onChange={choose('daytime', setPlan)} saveState={saves.mark('daytime')} />
+              <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} />
+            </>
+          ) : null}
           {/* Stapel (Daria, 2026-11-30): nur einmalige, freiwillig */}
           {stacks && !calendarOf ? (
             <FieldGroup label="Stapel (optional)" saveState={saves.mark('stack')}>
@@ -550,6 +582,8 @@ export function ReminderForm({
               ))}
             </ChipGroup>
           </FieldGroup>
+          {daytimeShown ? <DaytimeField plan={plan} onChange={choose('daytime', setPlan)} saveState={saves.mark('daytime')} /> : null}
+          {durationShown ? <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} /> : null}
         </>
       ) : (
         <>
@@ -577,6 +611,8 @@ export function ReminderForm({
             />
           </FieldGroup>
           {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
+          {daytimeShown ? <DaytimeField plan={plan} onChange={choose('daytime', setPlan)} saveState={saves.mark('daytime')} /> : null}
+          {durationShown ? <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} /> : null}
         </>
       )}
       {/* Wer ist dabei (Maria, 2026-12-28): Mitglieder zum Antippen. Wer eingetragen wird, bekommt eine Mitteilung und

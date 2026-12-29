@@ -58,7 +58,20 @@ export type Reminder = {
   /** Darf auch vor dem Tagesbeginn oder nach dem Feierabend eingeschoben werden (Blatt M, Migration 20261229000500) */
   fitsEarly?: boolean;
   fitsLate?: boolean;
+  /** Geschätzte Dauer in Minuten, fest oder als Spanne bis `durationMax` (Blatt I, Migration 20261229000600) */
+  durationMin?: number;
+  durationMax?: number;
+  /** Passt am besten: keine, eine oder mehrere Tageszeiten (Blatt I, Migration 20261229000600) */
+  daytimes?: Daytime[];
+  /** Sehr wichtige Frist: roter Punkt (Blatt F, Migration 20261229000700) */
+  important?: boolean;
 };
+
+export type Daytime = 'morning' | 'midday' | 'evening';
+export const DAYTIMES: Daytime[] = ['morning', 'midday', 'evening'];
+
+/** Dauer und Tageszeit; leer ist „keine Angabe“ */
+export type ReminderPlan = { durationMin: number | null; durationMax: number | null; daytimes: Daytime[] };
 
 export type ReminderInput = {
   want: string;
@@ -79,6 +92,10 @@ export type ReminderInput = {
   stackId?: string | null;
   /** Minuten vor der Uhrzeit; `null` ist der Standard, fehlt das Feld, bleibt die Spalte unberührt */
   remindBefore?: number | null;
+  /** Dauer und Tageszeit; fehlt das Feld, bleiben die Spalten unberührt (so laufen Konten vor der Migration weiter) */
+  plan?: ReminderPlan;
+  /** Sehr wichtig; fehlt das Feld, bleibt die Spalte unberührt (so laufen Konten vor der Migration weiter) */
+  important?: boolean;
 };
 
 type Row = {
@@ -101,6 +118,10 @@ type Row = {
   remind_before?: number | null;
   fits_early?: boolean | null;
   fits_late?: boolean | null;
+  duration_min?: number | null;
+  duration_max?: number | null;
+  daytimes?: string[] | null;
+  important?: boolean | null;
 };
 
 /** Lädt die eigenen Erinnerungen. `null`, wenn etwas schiefgeht. */
@@ -175,6 +196,10 @@ export async function loadReminders(): Promise<Reminder[] | null> {
       remindBefore: r.remind_before ?? undefined,
       fitsEarly: r.fits_early || undefined,
       fitsLate: r.fits_late || undefined,
+      durationMin: r.duration_min ?? undefined,
+      durationMax: r.duration_min && r.duration_max ? r.duration_max : undefined,
+      important: r.important || undefined,
+      daytimes: r.daytimes?.length ? (r.daytimes.filter((d) => (DAYTIMES as string[]).includes(d)) as Daytime[]) : undefined,
     };
   });
 }
@@ -374,13 +399,23 @@ const extrasOf = (input: Pick<ReminderInput, 'place' | 'phone' | 'link'>) => ({
 
 export async function createReminder(input: ReminderInput): Promise<boolean> {
   const base = { want: input.want.trim(), description: input.description?.trim() || null };
-  const { error } = await supabase.from('reminders').insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input) });
+  const { error } = await supabase.from('reminders').insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input), ...(input.important === undefined ? {} : { important: input.important }) });
   return !error;
 }
 
 /** Spalte `remind_before` nur, wenn das Formular das Feld gezeigt hat */
 const remindOf = (input: Pick<ReminderInput, 'remindBefore'>) =>
   input.remindBefore === undefined ? {} : { remind_before: input.remindBefore };
+
+/** Spalten für Dauer und Tageszeit nur, wenn das Formular etwas angibt oder vorher etwas stand */
+const planOf = ({ plan }: Pick<ReminderInput, 'plan'>) =>
+  plan === undefined
+    ? {}
+    : {
+        duration_min: plan.durationMin,
+        duration_max: plan.durationMin !== null && plan.durationMax !== null && plan.durationMax > plan.durationMin ? plan.durationMax : null,
+        daytimes: plan.daytimes.length ? DAYTIMES.filter((d) => plan.daytimes.includes(d)) : null,
+      };
 
 /** Spalte `stack_id` nur, wenn das Formular Stapel kennt; sonst bleibt der Stapel, wie er ist */
 const stackOf = (input: Pick<ReminderInput, 'stackId'>) => (input.stackId === undefined ? {} : { stack_id: input.stackId });
@@ -418,7 +453,7 @@ export async function replaceReminder(id: string, input: ReminderInput): Promise
   const empty = { per_week: null, preferred_day: null, weekdays: null, on_date: null, at_time: null, until_time: null };
   const { error } = await supabase
     .from('reminders')
-    .update({ ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input) })
+    .update({ ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input), ...(input.important === undefined ? {} : { important: input.important }) })
     .eq('id', id);
   return !error;
 }
@@ -763,5 +798,14 @@ export async function saveFits(id: string, fits: { early?: boolean; late?: boole
   if (fits.early !== undefined) row.fits_early = fits.early;
   if (fits.late !== undefined) row.fits_late = fits.late;
   const { error } = await supabase.from('reminders').update(row).eq('id', id);
+  return !error;
+}
+
+/**
+ * Am Desktop verschoben oder eingeplant (Blatt F: „Am Desktop … drei Linien zum Verschieben“): einmaliger Eintrag an
+ * einen Tag und eine Uhrzeit. Eine Aufgabe ohne Uhrzeit bekommt damit Tag und Uhrzeit, ein Ende bleibt so lang wie vorher.
+ */
+export async function moveReminder(id: string, onDate: string, atTime: string, untilTime: string | null): Promise<boolean> {
+  const { error } = await supabase.from('reminders').update({ on_date: onDate, at_time: atTime, until_time: untilTime }).eq('id', id);
   return !error;
 }

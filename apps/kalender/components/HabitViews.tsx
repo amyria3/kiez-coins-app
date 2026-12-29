@@ -1,33 +1,40 @@
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { HabitCell, HabitDays } from '@kiezcoins/daten/data/habits';
 import { habitCount, habitRow, habitsToTick } from '@kiezcoins/daten/data/habits';
+import { monthBar, monthShare } from '@kiezcoins/daten/data/monthStats';
 import { capitalize, isoWeekday } from '@kiezcoins/daten/data/reminderDates';
 import type { Reminder } from '@kiezcoins/daten/data/reminders';
 import { goalText } from '@kiezcoins/daten/data/reminderText';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
+import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Text } from '@kiezcoins/ui/components/T';
-import { color, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
 
+type TickProps = { onTick: (r: Reminder) => void; onOpen: (r: Reminder) => void; menuOf: (r: Reminder) => ActionItem[]; desktop: boolean };
+
 /**
- * Habits zum Abhaken (Blatt H): „Heute“ und „Diese Woche noch“, das Quadrat antippen heißt geschafft, noch einmal
- * nimmt es zurück. Gedrückt halten (krank, Pausentag, öffentlich posten) kommt später.
+ * Habits zum Abhaken (Blatt H): „Heute“ und „Diese Woche noch“. Das Quadrat antippen heißt geschafft, noch einmal nimmt
+ * es zurück; die Zeile antippen öffnet das Habit (wie im Tag: Zeichen hakt ab, Titel öffnet). Gedrückt halten (am Desktop auch ••• beim Darüberfahren) öffnet das Menü: Heute geschafft, Ich bin heute
+ * krank, Pausentag nehmen, Bearbeiten. Ein Habit mit Pause steht blass da und zählt nicht als verpasst.
  */
-export function HabitList({ list, now, onOpen, onTick }: { list: Reminder[]; now: Date; onOpen: (r: Reminder) => void; onTick: (r: Reminder) => void }) {
+export function HabitList({ list, now, ...props }: { list: Reminder[]; now: Date } & TickProps) {
   const { today, week } = habitsToTick(list, now);
   if (!today.length && !week.length) return <Text style={styles.empty}>Heute steht kein Habit an.</Text>;
   return (
     <View style={styles.all}>
-      {today.length ? <Section title="Heute" items={today} onOpen={onOpen} onTick={onTick} /> : null}
-      {week.length ? <Section title="Diese Woche noch" items={week} onOpen={onOpen} onTick={onTick} /> : null}
+      {today.length ? <Section title="Heute" items={today} {...props} /> : null}
+      {week.length ? <Section title="Diese Woche noch" items={week} {...props} /> : null}
     </View>
   );
 }
 
-function Section({ title, items, onOpen, onTick }: { title: string; items: Reminder[]; onOpen: (r: Reminder) => void; onTick: (r: Reminder) => void }) {
-  const open = items.filter((r) => !r.doneToday).length;
+function Section({ title, items, ...props }: { title: string; items: Reminder[] } & TickProps) {
+  const open = items.filter((r) => !r.doneToday && !r.skippedToday).length;
   return (
     <View>
       <View style={styles.head}>
@@ -36,28 +43,67 @@ function Section({ title, items, onOpen, onTick }: { title: string; items: Remin
       </View>
       <View style={styles.rows}>
         {items.map((r, i) => (
-          <View key={r.id} style={[styles.row, i > 0 && styles.rowLine]}>
-            <Pressable
-              onPress={() => onTick(r)}
-              hitSlop={12}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: r.doneToday }}
-              accessibilityLabel={t(r.doneToday ? 'Geschafft, tippen nimmt es zurück' : 'Heute geschafft')}
-              style={styles.signCol}
-            >
-              <Sign sign={r.doneToday ? 'habitDone' : 'habit'} quiet={false} />
-            </Pressable>
-            <Pressable onPress={() => onOpen(r)} accessibilityRole="button" style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
-              <Text noTranslate style={[styles.title, r.doneToday && styles.quiet]}>
-                {capitalize(r.want)}
-              </Text>
-              <Text noTranslate style={styles.sub}>
-                {r.doneToday ? `${goalText(r)} · ${t('geschafft')}` : goalText(r)}
-              </Text>
-            </Pressable>
-          </View>
+          <ManageButton key={r.id} items={props.menuOf(r)} label="Mehr zu diesem Habit" trigger={(openMenu) => <HabitRow r={r} line={i > 0} openMenu={openMenu} {...props} />} />
         ))}
       </View>
+    </View>
+  );
+}
+
+/** Wie die Zeile im Tag (DayList): die Fläche zum Antippen liegt als eigener Knopf hinter der Zeile, ••• darüber */
+function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder; line: boolean; openMenu: () => void } & TickProps) {
+  const [hover, setHover] = useState(false);
+  const [hoverMore, setHoverMore] = useState(false);
+  const [down, setDown] = useState(false);
+  const paused = !!r.skippedToday;
+  const quiet = r.doneToday || paused;
+  const sub = paused ? `${goalText(r)} · ${t('heute Pause')}` : r.doneToday ? `${goalText(r)} · ${t('geschafft')}` : goalText(r);
+  return (
+    <View style={[styles.row, line && styles.rowLine, down && styles.pressed]}>
+      <Pressable
+        onPress={() => onOpen(r)}
+        onLongPress={openMenu}
+        delayLongPress={400}
+        onPressIn={() => setDown(true)}
+        onPressOut={() => setDown(false)}
+        onHoverIn={desktop ? () => setHover(true) : undefined}
+        onHoverOut={desktop ? () => setHover(false) : undefined}
+        accessibilityRole="button"
+        accessibilityLabel={capitalize(r.want)}
+        style={StyleSheet.absoluteFill}
+      />
+      <Pressable
+        // Mit Pause heute öffnet das Quadrat das Menü: dort steht „Pause zurücknehmen“
+        onPress={paused ? openMenu : () => onTick(r)}
+        hitSlop={12}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: r.doneToday }}
+        accessibilityLabel={t(r.doneToday ? '{name}: geschafft, tippen nimmt es zurück' : '{name}: heute geschafft', { name: capitalize(r.want) })}
+        style={styles.signCol}
+      >
+        <Sign sign={r.doneToday ? 'habitDone' : 'habit'} quiet={paused} />
+      </Pressable>
+      <View pointerEvents="none" style={styles.body}>
+        <Text noTranslate style={[styles.title, quiet && styles.quiet]}>
+          {capitalize(r.want)}
+        </Text>
+        <Text noTranslate style={styles.sub}>
+          {sub}
+        </Text>
+      </View>
+      {desktop ? (
+        <Pressable
+          onPress={openMenu}
+          hitSlop={8}
+          onHoverIn={() => setHoverMore(true)}
+          onHoverOut={() => setHoverMore(false)}
+          accessibilityRole="button"
+          accessibilityLabel={t('Mehr zu diesem Habit')}
+          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.more, !hover && !hoverMore && !focused && styles.moreHidden, pressed && styles.pressed]}
+        >
+          <Icon name="more" color={color.text.primary} size={size.icon} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -70,10 +116,11 @@ export function HabitStats({ habits, days, data, now, onOpen }: { habits: Remind
       <View style={styles.head}>
         <Text style={[styles.name, styles.grow]}>Letzte 7 Tage</Text>
         <View style={styles.cells}>
-          {days.map((day) => {
+          {days.map((day, i) => {
             const [y, m, d] = day.split('-').map(Number);
+            // Heute (die letzte Spalte) halbfett und dunkel wie im Entwurf
             return (
-              <Text key={day} noTranslate style={styles.dayLetter}>
+              <Text key={day} noTranslate style={[styles.dayLetter, i === days.length - 1 && styles.today]}>
                 {weekdayShort(isoWeekday(new Date(y, m - 1, d)))}
               </Text>
             );
@@ -91,18 +138,101 @@ export function HabitStats({ habits, days, data, now, onOpen }: { habits: Remind
                   {capitalize(r.want)}
                 </Text>
                 <Text noTranslate numberOfLines={1} style={styles.sub}>
-                  {`${goalText(r)} · ${t('{done} von {goal}', { done, goal: of })}`}
+                  {`${ruleText(r)} · ${t('{done} von {goal}', { done, goal: of })}`}
                 </Text>
               </View>
-              <View style={styles.cells} accessibilityLabel={t('{done} von {goal}', { done, goal: of })}>
-                {row.map((cell, n) => (
-                  <View key={days[n]} style={[styles.cell, cellStyle(cell)]} />
-                ))}
-              </View>
+              <HabitWeek row={row} days={days} label={t('{done} von {goal}', { done, goal: of })} />
             </Pressable>
           );
         })}
       </View>
+    </View>
+  );
+}
+
+/**
+ * Stats · Monat in Zahlen (Blatt H): oben drei Zahlen, im laufenden Monat dann die letzten 7 Tage, unten je Habit ein
+ * Balken über den Monat, Grün geschafft, Rot verpasst, Grau Pause. Antippen öffnet das Habit, abgehakt wird hier nicht.
+ */
+export function MonthStats({
+  habits,
+  days,
+  month,
+  now,
+  onOpen,
+  week,
+}: {
+  habits: Reminder[];
+  days: string[];
+  month: { habitDays: HabitDays; tasksDone: number; events: number } | null;
+  now: Date;
+  onOpen: (r: Reminder) => void;
+  week: ReactNode;
+}) {
+  const bars = month ? habits.map((r) => ({ r, bar: monthBar(r, days, month.habitDays, now) })).filter(({ bar }) => bar.of > 0) : [];
+  const share = monthShare(bars.map((b) => b.bar));
+  return (
+    <View style={styles.all}>
+      <View style={styles.tiles}>
+        {[
+          { n: month ? (share === null ? '–' : `${share} %`) : ' ', label: t('Habits geschafft') },
+          { n: month ? String(month.tasksDone) : ' ', label: t('Aufgaben erledigt') },
+          { n: month ? String(month.events) : ' ', label: t('Termine') },
+        ].map(({ n, label }) => (
+          <View key={label} style={styles.tile}>
+            <Text noTranslate style={styles.tileNumber}>
+              {n}
+            </Text>
+            <Text noTranslate style={styles.sub}>
+              {label}
+            </Text>
+          </View>
+        ))}
+      </View>
+      {week}
+      {month && !bars.length && !week ? <Text style={styles.empty}>In diesem Monat gab es noch kein Habit.</Text> : null}
+      {bars.length ? (
+        <View>
+          <View style={styles.head}>
+            <Text style={styles.name}>Habits</Text>
+          </View>
+          <View style={styles.rows}>
+            {bars.map(({ r, bar }, i) => (
+              <Pressable key={r.id} onPress={() => onOpen(r)} accessibilityRole="button" style={({ pressed }) => [styles.barRow, i > 0 && styles.rowLine, pressed && styles.pressed]}>
+                <View style={styles.barHead}>
+                  <Text noTranslate numberOfLines={1} style={[styles.barName, styles.grow]}>
+                    {capitalize(r.want)}
+                  </Text>
+                  <Text noTranslate style={styles.count}>
+                    {t('{done} von {goal}', { done: bar.done, goal: bar.of })}
+                  </Text>
+                </View>
+                <View style={styles.track}>
+                  <View style={{ flex: bar.done, backgroundColor: palette.green }} />
+                  <View style={{ flex: bar.missed, backgroundColor: palette.red }} />
+                  <View style={{ flex: bar.pause, backgroundColor: color.line.section }} />
+                  <View style={{ flex: Math.max(0, bar.of - bar.done - bar.missed - bar.pause) }} />
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** In Stats ohne Uhrzeit wie im Entwurf („jeden Tag · 4 von 6“), damit die Zeile neben den Feldern Platz hat */
+const ruleText = (r: Reminder) =>
+  r.perWeek ? goalText(r) : r.weekdays?.length === 7 ? t('Jeden Tag') : (r.weekdays ?? []).map(weekdayShort).join(', ');
+
+/** Die Reihe der letzten Tage: Stats und das geöffnete Habit (Blatt H) zeigen dieselben Felder */
+export function HabitWeek({ row, days, label }: { row: HabitCell[]; days: string[]; label: string }) {
+  return (
+    <View style={styles.cells} accessibilityLabel={label}>
+      {row.map((cell, n) => (
+        <View key={days[n]} style={[styles.cell, cellStyle(cell)]} />
+      ))}
     </View>
   );
 }
@@ -116,9 +246,10 @@ const cellStyle = (cell: HabitCell) =>
         ? { backgroundColor: color.line.section }
         : cell === 'open'
           ? { borderWidth: 1.5, borderColor: color.text.primary }
-          : { backgroundColor: color.bg.surface };
+          : { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: color.line.section };
 
-const CELL = 20;
+// Wie im Entwurf (Blatt H): Felder 22, Rundung 6, Abstand 6, freie Tage gestrichelt
+const CELL = 22;
 
 const styles = themed(() =>
   StyleSheet.create({
@@ -138,9 +269,21 @@ const styles = themed(() =>
     title: { ...text.bodyLarge, color: color.text.primary },
     quiet: { color: color.text.secondary },
     sub: { ...text.small, color: color.text.secondary },
-    cells: { flexDirection: 'row', gap: 4 },
+    cells: { flexDirection: 'row', gap: 6 },
     dayLetter: { ...text.caption, color: color.text.secondary, width: CELL, textAlign: 'center' },
-    cell: { width: CELL, height: CELL, borderRadius: 3 },
+    today: { fontFamily: font.medium, color: color.text.primary },
+    cell: { width: CELL, height: CELL, borderRadius: 6 },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
+    // Monat in Zahlen: drei Kacheln wie im Entwurf (Fläche, Rundung 16, Zahl groß, Beschriftung klein)
+    tiles: { flexDirection: 'row', gap: space[12] },
+    tile: { flex: 1, minWidth: 0, backgroundColor: color.bg.surface, borderRadius: radius.xl, paddingVertical: 14, paddingHorizontal: space[16] },
+    tileNumber: { ...text.headline, color: color.text.primary },
+    barRow: { paddingVertical: space[12] },
+    barHead: { flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
+    barName: { ...text.body, color: color.text.primary },
+    track: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', marginTop: space[8], backgroundColor: withAlpha(color.text.primary, 0.07) },
+    // Wie ••• in der Zeile des Tags (DayList)
+    more: { width: 34, height: text.bodyLarge.lineHeight, marginLeft: space[8], alignItems: 'center', justifyContent: 'center' },
+    moreHidden: { opacity: 0 },
   }),
 );

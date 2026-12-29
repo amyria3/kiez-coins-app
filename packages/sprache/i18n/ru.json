@@ -1673,5 +1673,15 @@
   "Noch kein Stapel. Beim Anlegen einer Aufgabe kannst Du einen anfangen.": "Стопок пока нет. Её можно начать при создании задачи.",
   "Jetzt": "Сейчас",
   "Ansichten zeigen": "Показать виды",
-  "KiezCoins Calendar": "KiezCoins Calendar"
+  "KiezCoins Calendar": "KiezCoins Calendar",
+  "Seite nicht gefunden": "Страница не найдена",
+  "Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.": "По адресу «{adresse}» в календаре нет страницы.",
+  "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf im Kalender hierher, liegt der Fehler bei uns.": "Чаще всего ссылка устарела или неполная. Если сюда привела кнопка в календаре, ошибка на нашей стороне.",
+  "Zu Heute": "К «Сегодня»",
+  "KiezCoins öffnen": "Открыть KiezCoins",
+  "Unter der Adresse „{adresse}“ gibt es in KiezCoins keine Seite.": "По адресу «{adresse}» в KiezCoins нет страницы.",
+  "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "Чаще всего ссылка устарела или неполная. Если сюда привела кнопка в KiezCoins, ошибка на нашей стороне.",
+  "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "В календаре есть страницы «{heute}», «{neu}» и «{konto}». Лента, группы и посты есть только в {kiezcoins}.",
+  "Heute": "Сегодня",
+  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "В KiezCoins есть разделы «{feed}», «{routine}», «{gruppen}», «{chats}» и «{konto}»."
 }

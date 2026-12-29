@@ -1,7 +1,8 @@
 // Zuerst: Merker `_v` aus der Adresse, Ersatz für Safari (lib/webStart.ts)
 import '../lib/webStart';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { Appearance, Platform } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { SplashScreen, Stack, router, useGlobalSearchParams } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -12,20 +13,31 @@ import { WebAlertHost } from '@kiezcoins/ui/components/WebAlert';
 import { WebSafeArea } from '@kiezcoins/ui/components/WebSafeArea';
 import { KeyboardProvider } from '@kiezcoins/ui/components/Keyboard';
 import { useAppFonts } from '@kiezcoins/ui/theme/fonts';
-import { appLook, paintLookPage, preferShade, useLook } from '@kiezcoins/ui/theme/look';
+import { appLook, keepOwnLook, paintLookPage, useLook } from '@kiezcoins/ui/theme/look';
 import { SpaceScreen } from '@kiezcoins/ui/theme/signal';
 import { color, grain, grainSize, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
 import { StartFilm } from '@kiezcoins/ui/components/StartFilm';
 import { loadStartFilmDue } from '@kiezcoins/ui/lib/startFilm';
 import { useSession } from '@kiezcoins/daten/lib/session';
+import { PageTreeProvider, type PageTree } from '@kiezcoins/ui/lib/goBack';
 import { KalenderAccount } from '../lib/account';
 import { AppError, PageError } from '../components/ErrorPages';
 import { KALENDER_FILM } from '../lib/startFilm';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
-// Hell wie die Entwürfe (Blatt F), solange niemand ein Erscheinungsbild gewählt hat
-preferShade('hell');
+
+/**
+ * Wohin „Zurück“ ohne Verlauf führt (nach Neuladen oder direktem Link): flache Seiten unter „Heute“ (`/`), „Look“ und
+ * „Dein Tag“ unter „Dein Konto“. Ohne diese Angabe galt der Aufbau von KiezCoins mit `/feed` als Start (Daria,
+ * 2026-12-29: „Unmatched Route“ unter /kalender/feed).
+ */
+const PAGES: PageTree = { home: '/', parents: { '/look': '/konto', '/dein-tag': '/konto', '/deine-kalender': '/konto' } };
+// Eigene Look-Wahl, unabhängig von KiezCoins: Kiez hell wie die Entwürfe (Blatt F), bis man im Kalender selbst wählt.
+// Sonst übernahm der Kalender im Browser die Wahl aus KiezCoins, etwa Mono (Maria, 2026-12-29: „im Kalender sehe ich
+// bisher nicht den Kiezlook“). `smooth`: Kiez ohne Handzeichnung wie in den Entwürfen (Blätter F, G, H, M); KiezCoins
+// bleibt handgezeichnet.
+keepOwnLook('kalender', { look: 'kiez', shade: 'hell', smooth: true });
 translateAlerts();
 
 /**
@@ -100,17 +112,30 @@ function Pages({ filmDue }: { filmDue: boolean }) {
       grain: grain(),
       grainSize: grainSize(),
     });
+    // iPhone: Uhrzeit und Batterie folgen dem Look, nicht dem System, wie KiezCoins (src/app/_layout.tsx). Ohne das stand
+    // die Statusleiste weiß auf dem hellen Grund (Maria, 2026-12-29, TestFlight: „falsche Farbe der Statusleiste“).
+    // „Wie das Gerät“ gibt das Fenster wieder frei, sonst läse look.ts den eigenen Wert zurück.
+    if (Platform.OS === 'ios') Appearance.setColorScheme(appLook.shade === 'system' ? 'unspecified' : appLook.scheme);
   }, [lookChanges]);
+  const statusStyle = appLook.scheme === 'dark' ? 'light' : 'dark';
   return (
-    <>
+    <PageTreeProvider value={PAGES}>
+      {/* iPhone: Jede Seite setzt die Statusleiste selbst (`statusBarStyle` unten, braucht
+          UIViewControllerBasedStatusBarAppearance in app.json). Seit iOS 26 greift der app-weite Weg von
+          `expo-status-bar` dort nicht mehr. */}
+      {Platform.OS === 'ios' ? null : <StatusBar style={statusStyle} />}
       <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: color.bg.screen, ...groundStyle },
+          statusBarStyle: Platform.OS === 'ios' ? statusStyle : undefined,
+        }}
         screenLayout={({ children }) => <SpaceScreen space="me">{children}</SpaceScreen>}
         // Jede Seite fängt ihren eigenen Absturz ab, wie in KiezCoins
         unstable_screenErrorBoundary={PageError}
       />
       {film === 'off' ? null : <StartFilm film={KALENDER_FILM} again={film === 'again'} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
-    </>
+    </PageTreeProvider>
   );
 }
 

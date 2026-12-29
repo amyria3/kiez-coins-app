@@ -16,6 +16,11 @@ export function rowMenu(row: DayRow, of: { reminder?: Reminder; canEditGroup?: b
   // Gemeinsamer Kalender: bearbeiten und löschen nur, wer dort eintragen darf (`canEditCalendar`)
   if (row.source === 'group') return groupEntryMenu({ canEdit: !!of.canEditGroup, done: !!row.done });
   if (row.source !== 'reminder' || !r) return [];
+  return reminderMenu(r, now);
+}
+
+/** Menü einer eigenen Erinnerung, im Tag wie im Stapel: wie die Karten in KiezCoins */
+export function reminderMenu(r: Reminder, now = new Date()): ActionId[] {
   if (kindOf(r) === 'termin') return appointmentMenu({ stacked: !!r.stackId, doneToday: r.doneToday });
   const resting = r.doneToday || !!r.skippedToday || !!r.postponedToday;
   return taskMenu({

@@ -1,8 +1,10 @@
+import { webBase } from '@kiezcoins/ui/lib/webBase';
 import { Platform } from 'react-native';
 
 /**
  * Vorführmodus der Web-App (Maria Arkadieff, 26.12.2026: Mockups auf kiezcoins.de/betriebe zeigen „die echte App im
- * Telefon“, keine Fotos). Die Webseite bettet app.kiezcoins.de/vorfuehrung?ziel=<pfad> ein. Dann:
+ * Telefon“, keine Fotos). Die Webseite bettet app.kiezcoins.de/vorfuehrung?ziel=<pfad> ein (seit 29.12.2026 weitergeleitet
+ * nach app.kiezcoins.de/network/vorfuehrung, darum zählt der Pfad ohne webBase). Dann:
  * - antwortet die App aus `public/vorfuehrung/cafe.json` (Beispielcafé „Café Kiezliebe“, aufgenommen mit
  *   `scripts/vorfuehrung-aufnehmen.mjs`) und schickt keine einzige Anfrage an Supabase. Was man ändert, gilt nur bis
  *   zum Neuladen;
@@ -12,7 +14,7 @@ import { Platform } from 'react-native';
  * Der Modus steht beim Laden fest und gilt bis zum Neuladen der Seite.
  */
 export const PRESENTATION =
-  Platform.OS === 'web' && typeof window !== 'undefined' && window.location.pathname.startsWith('/vorfuehrung');
+  Platform.OS === 'web' && typeof window !== 'undefined' && window.location.pathname.slice(webBase().length).startsWith('/vorfuehrung');
 
 /** Konto des Beispielcafés (nur in der Datei, angemeldet wird niemand) */
 const DEMO_USER = 'ded0524c-df2f-4947-a9df-e7cc8cc93abd';
@@ -74,7 +76,7 @@ function demoSession() {
 
 let recorded: Promise<Recorded[]> | null = null;
 function loadRecorded(): Promise<Recorded[]> {
-  recorded ??= fetch('/vorfuehrung/cafe.json')
+  recorded ??= fetch(`${webBase()}/vorfuehrung/cafe.json`)
     .then((r) => r.json())
     .then((d: { antworten: Recorded[] }) => d.antworten)
     .catch(() => []);
@@ -182,4 +184,4 @@ export class NoSocket {
 }
 
 /** Private Fotos des Beispiels liegen neben der Datei (public/vorfuehrung/bilder) */
-export const presentationPhotoUrl = (path: string) => `/vorfuehrung/bilder/${path.split('/').pop()}`;
+export const presentationPhotoUrl = (path: string) => `${webBase()}/vorfuehrung/bilder/${path.split('/').pop()}`;

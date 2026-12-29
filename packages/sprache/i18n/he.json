@@ -1690,5 +1690,15 @@
   "Noch kein Stapel. Beim Anlegen einer Aufgabe kannst Du einen anfangen.": "עדיין אין ערימה. אפשר להתחיל אחת כשיוצרים משימה.",
   "Jetzt": "עכשיו",
   "Ansichten zeigen": "הצגת תצוגות",
-  "KiezCoins Calendar": "KiezCoins Calendar"
+  "KiezCoins Calendar": "KiezCoins Calendar",
+  "Seite nicht gefunden": "הדף לא נמצא",
+  "Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.": "אין דף בלוח השנה בכתובת „{adresse}”.",
+  "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf im Kalender hierher, liegt der Fehler bei uns.": "לרוב הקישור ישן או חלקי. אם כפתור בלוח השנה הוביל לכאן, הטעות אצלנו.",
+  "Zu Heute": "להיום",
+  "KiezCoins öffnen": "לפתוח את KiezCoins",
+  "Unter der Adresse „{adresse}“ gibt es in KiezCoins keine Seite.": "אין דף ב־KiezCoins בכתובת „{adresse}”.",
+  "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "לרוב הקישור ישן או חלקי. אם כפתור ב־KiezCoins הוביל לכאן, הטעות אצלנו.",
+  "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "בלוח השנה יש את הדפים „{heute}”, „{neu}” ו„{konto}”. פיד, קבוצות ופוסטים יש רק ב־{kiezcoins}.",
+  "Heute": "היום",
+  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "ב־KiezCoins יש את האזורים „{feed}”, „{routine}”, „{gruppen}”, „{chats}” ו„{konto}”."
 }

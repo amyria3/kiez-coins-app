@@ -58,7 +58,11 @@ export const ACTIONS = {
   restore: { label: 'Wiederherstellen', role: 'state' },
   putOnStack: { label: 'Auf einen Stapel legen', role: 'state' },
   changeStack: { label: 'Stapel wechseln', role: 'state' },
+  done: { label: 'Heute geschafft', role: 'state' },
   undo: { label: 'Haken zurücknehmen', role: 'state' },
+  sick: { label: 'Ich bin heute krank', role: 'state' },
+  pauseDay: { label: 'Pausentag nehmen', role: 'state' },
+  undoPause: { label: 'Pause zurücknehmen', role: 'state' },
   undoSkip: { label: 'Aussetzen zurücknehmen', role: 'state' },
   undoPostpone: { label: 'Zurück auf heute', role: 'state' },
   later: { label: 'Später', role: 'state' },
@@ -167,6 +171,22 @@ export function taskMenu(r: {
     !finished && 'abort',
     r.resting && 'delete',
     'erase',
+  ]);
+}
+
+/**
+ * Menü eines Habits beim Abhaken (Blatt H, Maria 2026-12-28): Heute geschafft, Ich bin heute krank, Pausentag nehmen,
+ * Öffentlich posten. Eine Pause wird grau und zählt nicht als verpasst; heute lässt sie sich zurücknehmen. Bearbeiten
+ * öffnet das Habit (Stift bzw. letzter Eintrag).
+ */
+export function habitMenu(r: { doneToday: boolean; pausedToday: boolean }): ActionId[] {
+  return when([
+    !r.doneToday && !r.pausedToday && 'done',
+    r.doneToday && 'undo',
+    !r.doneToday && !r.pausedToday && 'sick',
+    !r.doneToday && !r.pausedToday && 'pauseDay',
+    r.pausedToday && 'undoPause',
+    'edit',
   ]);
 }
 

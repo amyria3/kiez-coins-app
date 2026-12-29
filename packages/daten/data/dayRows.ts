@@ -4,7 +4,7 @@
 import { END_OF_DAY, isOverdue, isUndated, isoWeekday, localDate } from './reminderDates';
 import type { CalendarEvent } from './calendar';
 import { doneOn, entryKind, isUndatedEntry, occursOn, type GroupAnswer, type GroupEntry } from './groupEntryDates';
-import type { Reminder } from './reminders';
+import type { Daytime, Reminder } from './reminders';
 import type { SavedShowcaseEvent } from './savedEvents';
 
 /**
@@ -46,6 +46,11 @@ export type DayRow = {
   habit?: { daily: boolean; left?: number };
   /** Abends: für heute angesetzt, bleibt deshalb stehen („Aufgabe mit Frist“) */
   deadline?: boolean;
+  /** Geschätzte Dauer in Minuten (die längere bei einer Spanne) und passende Tageszeiten (Blatt I) */
+  minutes?: number;
+  daytimes?: Daytime[];
+  /** Sehr wichtige Frist: roter Punkt statt ○ (Blatt F) */
+  important?: boolean;
   /** Wartet unter „Ab 08:00“ oder „Morgen zu tun“: blass, aber abhakbar */
   waiting?: boolean;
 };
@@ -121,6 +126,9 @@ export function dayRows(
       past: pastOf(day, today, nowTime, { done, time, until, endTime, termin: !recurring && !!r.atTime }),
       done: done || undefined,
       place: r.place,
+      minutes: r.durationMax ?? r.durationMin,
+      important: r.important,
+      daytimes: r.daytimes,
       habit: recurring ? { daily: r.weekdays?.length === 7, left: r.perWeek ? Math.max(0, r.perWeek - r.doneThisWeek) : undefined } : undefined,
     });
   }

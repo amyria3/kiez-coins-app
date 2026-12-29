@@ -13,16 +13,18 @@ export default function NewEntry() {
   useLook();
   const router = useRouter();
   const goBack = useGoBack();
-  const { id, gruppe, tag, von } = useLocalSearchParams<{ id?: string; gruppe?: string; tag?: string; von?: string }>();
+  // `stapel`: aus dem Menü eines Stapels, die neue Aufgabe liegt gleich darauf
+  const { id, gruppe, tag, von, stapel } = useLocalSearchParams<{ id?: string; gruppe?: string; tag?: string; von?: string; stapel?: string }>();
   return (
     <ReminderForm
       editId={id}
       groupEditId={gruppe}
       copyOf={von}
       day={tag}
+      stack={stapel}
       onSaved={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       shell={({ fields, save, copyOfWant }) => (
-        <SubScreen title={gruppe ? 'Eintrag bearbeiten' : id ? 'Termin bearbeiten' : copyOfWant ? t('Kopie von „{want}“', { want: capitalize(copyOfWant) }) : 'Neuer Termin'} navigation="close" onLeadingPress={goBack} actions={save} column={DESKTOP_CONTENT_WIDTH}>
+        <SubScreen title={gruppe ? 'Eintrag bearbeiten' : id ? 'Termin bearbeiten' : copyOfWant ? t('Kopie von „{want}“', { want: capitalize(copyOfWant) }) : stapel ? 'Neue Aufgabe' : 'Neuer Termin'} navigation="close" onLeadingPress={goBack} actions={save} column={DESKTOP_CONTENT_WIDTH}>
           {fields}
         </SubScreen>
       )}

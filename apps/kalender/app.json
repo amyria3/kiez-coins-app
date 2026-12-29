@@ -13,6 +13,7 @@
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "UIViewControllerBasedStatusBarAppearance": true,
         "CFBundleDevelopmentRegion": "de",
         "CFBundleLocalizations": [
           "de",

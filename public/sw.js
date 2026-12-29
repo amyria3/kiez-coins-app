@@ -61,7 +61,7 @@ self.addEventListener('push', (event) => {
   const shown = self.clients
     .matchAll({ type: 'window' })
     .then((list) =>
-      list.some((c) => c.visibilityState === 'visible' && /^\/chat(?:[/?#]|$)/i.test(new URL(c.url).pathname)),
+      list.some((c) => c.visibilityState === 'visible' && /^(?:\/network)?\/chat(?:[/?#]|$)/i.test(new URL(c.url).pathname)),
     )
     .catch(() => false)
     .then((chatOpen) => {
@@ -97,7 +97,10 @@ self.addEventListener('notificationclick', (event) => {
     event.waitUntil(self.clients.openWindow('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place)));
     return;
   }
-  const url = new URL(path, self.location.origin).href;
+  // Die Function push nennt Pfade der Netzwerk-App ohne /network (/chat/…, /routine?…). Die App liegt seit 29.12.2026
+  // unter /network (web-app/vercel.json); direkt dorthin statt über die Weiterleitung, damit das offene Fenster bleibt.
+  const inApp = /^\/(?!network(?:[/?#]|$)|kalender(?:[/?#]|$))/.test(path) ? '/network' + path : path;
+  const url = new URL(inApp, self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const client of list) {
