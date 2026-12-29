@@ -2254,10 +2254,10 @@ const CLUSTER_SKRIPT = `<script>
       var feld = function (k) { return document.getElementById(k.getAttribute('aria-controls')); };
       var offen = null, breit = false;
       // Breit: Themen als Wolke in der linken Hälfte (Lage als Anteil der Fläche, gesetzt wie eine Zeichnung), Punkte
-      // rechts gestaffelt untereinander, auf Höhe ihres Themas. Die Bühne ist so hoch wie das längste Thema, damit beim
+      // gestaffelt direkt neben ihrem Thema. Die Bühne ist so hoch wie das längste Thema, damit beim
       // Wechseln nichts springt.
       var lage = [[0.17, 0.1], [0.66, 0.2], [0.36, 0.46], [0.8, 0.66], [0.3, 0.88]];
-      var versatz = [0, 34, 12];
+      var versatz = [0, 22, 8];
       function legen() {
         breit = cl.clientWidth >= 760;
         cl.classList.toggle('is-breit', breit);
@@ -2270,23 +2270,28 @@ const CLUSTER_SKRIPT = `<script>
             k.style.setProperty('--x', x + 'px'); k.style.setProperty('--y', y + 'px');
             k._mx = x + w / 2; k._my = y + h / 2;
           });
-          // Punkte rechts neben der Wolke, möglichst auf Höhe ihres Themas, damit sie sichtlich aus ihm kommen
-          var rechts = 0; kerne.forEach(function (k) { rechts = Math.max(rechts, k.offsetLeft + k.offsetWidth); });
-          var X = rechts + 72, PW = Math.min(440, W - X - versatz[1]), hoch = TH, staffel = [];
+          // Punkte direkt neben ihrem Thema, auf seiner Höhe: so nah, wie es geht, ohne ein anderes Thema zu verdecken
+          var hoch = TH, staffel = [];
           kerne.forEach(function (k) {
             var f = feld(k), lis = [].slice.call(f.querySelectorAll('li'));
             var war = f.classList.contains('is-offen'); f.classList.add('is-offen');
-            lis.forEach(function (li) { li.style.setProperty('--w', PW + 'px'); enge(li); });
-            var summe = 0; lis.forEach(function (li) { summe += li.offsetHeight; }); summe += (lis.length - 1) * 20;
+            lis.forEach(function (li) { li.style.setProperty('--w', '440px'); enge(li); });
+            var summe = 0; lis.forEach(function (li) { summe += li.offsetHeight; }); summe += (lis.length - 1) * 16;
             hoch = Math.max(hoch, summe);
             staffel.push([k, lis, summe, war]);
           });
           staffel.forEach(function (st) {
-            var k = st[0], y = Math.max(0, Math.min(hoch - st[2], k._my - st[2] / 2));
+            var k = st[0], y0 = Math.max(0, Math.min(hoch - st[2], k._my - st[2] / 2)), X = 0;
+            kerne.forEach(function (o) {
+              var oy = o.offsetTop, oh = o.offsetHeight;
+              if (o === k || (oy < y0 + st[2] + 8 && oy + oh > y0 - 8)) X = Math.max(X, o.offsetLeft + o.offsetWidth + 18);
+            });
+            var PW = Math.min(440, W - X - versatz[1]), y = y0;
             st[1].forEach(function (li, j) {
+              li.style.setProperty('--w', PW + 'px'); enge(li);
               li.style.setProperty('--x', X + versatz[j % 3] + 'px'); li.style.setProperty('--y', y + 'px');
               li._dx = k._mx - (X + versatz[j % 3] + li.offsetWidth / 2); li._dy = k._my - (y + li.offsetHeight / 2);
-              y += li.offsetHeight + 20;
+              y += li.offsetHeight + 16;
             });
             if (!st[3]) feld(k).classList.remove('is-offen');
           });
