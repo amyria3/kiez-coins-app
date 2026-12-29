@@ -73,6 +73,25 @@ for cnt, fx, fy in teile:
             for gidx in list(gaps) + [len(xs_) - 1]: segs.append([round(xs_[st]), round(xs_[gidx])]); st = gidx + 1
             zeilen.append([y, segs])
         out['teile']['nase_mund_zeilen'] = zeilen
+        # Daraus ihre drei Striche (Befund des Koordinators 2026-12-29, 10:15: das Zeilenprofil als Linie gezeichnet war ein Zickzack
+        # und bewies nichts): Nasenstrich = breite Zeilen oben, kurze Enden nach unten = schmale Randstücke darunter; Steg = schmale
+        # Stücke in der Mitte zwischen Nase und Mund; Mund = äußere Stücke der unteren Zeilen, Tiefpunkt in der letzten Zeile.
+        breit = [(y, sg) for y, segs in zeilen for sg in segs if sg[1] - sg[0] >= 60]
+        bar = [(y, sg) for y, sg in breit if y < breit[0][0] + 20]
+        by = sum(y for y, _ in bar) / len(bar) + 4; bx0 = min(sg[0] for _, sg in bar); bx1 = max(sg[1] for _, sg in bar)
+        mitte = (bx0 + bx1) / 2
+        enden = [y for y, segs in zeilen if by < y < by + 60 for sg in segs if sg[1] - sg[0] < 20 and (abs(sg[0] - bx0) < 14 or abs(sg[1] - bx1) < 14)]
+        tick = max(enden) + 4 if enden else by + 24
+        out['teile']['nase_balken'] = [[bx0 + 5, tick], [bx0 + 5, by], [round(mitte), by], [bx1 - 5, by], [bx1 - 5, tick]]
+        steg = [(y, sg) for y, segs in zeilen for sg in segs if sg[1] - sg[0] < 20 and abs((sg[0] + sg[1]) / 2 - mitte) < 14 and y > by + 10]
+        mund_zeilen = [(y, segs) for y, segs in zeilen if y > max(yy for yy, _ in steg) - 30 and any(sg[0] < mitte - 40 or sg[1] > mitte + 40 for sg in segs)]
+        out['teile']['nase_steg'] = [[round(mitte), round(by)], [round(mitte), mund_zeilen[-1][0] + 4]]
+        # je Zeile der linke und rechte Rand des Mundes, um die halbe Stiftbreite (5) nach innen = Mittellinie des Strichs
+        links = [(segs[0][0] + 5, y + 4) for y, segs in mund_zeilen if segs[0][0] < mitte - 20]
+        rechts = [(segs[-1][1] - 5, y + 4) for y, segs in mund_zeilen if segs[-1][1] > mitte + 20]
+        unten = [(y, sg) for y, segs in mund_zeilen for sg in segs if sg[1] - sg[0] >= 60]
+        boden = [[round(mitte), unten[-1][0] + 4]] if unten else []
+        out['teile']['mund'] = [[round(x), round(y)] for x, y in links] + boden + [[round(x), round(y)] for x, y in rechts[::-1]]
     else: out['teile'].setdefault('sonst', []).append([round(fx.min()), round(fx.max()), round(fy.min()), round(fy.max()), int(cnt)])
 json.dump(out, open(dst, 'w'), indent=1)
 print(json.dumps({k: (v if not isinstance(v, list) or len(v) < 20 else '%d Zeilen' % len(v)) for k, v in out['teile'].items()}, indent=0)[:1500])

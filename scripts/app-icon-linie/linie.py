@@ -568,15 +568,30 @@ def main():
     _gl_pts = [p for sub in parse(glas_K) for _, _, p in flatten(sub, 32)]
     abw = [min(math.hypot(p[0]-q[0], p[1]-q[1]) for q in _gl_pts) for p in ROT['glas_links'] + ROT['glas_rechts']]
     S.append(('Kater', 'gemessen', 'Marias rote Gläser (2026-12-29, 10:01) liegen im Mittel %.0f Einheiten (%.1f Striche) neben der gezeichneten Glaslinie, höchstens %.0f; die Gläser bleiben darum, wie sie waren, und laufen durch.' % (sum(abw)/len(abw), sum(abw)/len(abw)/ (FEDER_DP * (2*620)/(KREIS_DP-FEDER_DP)), max(abw))))
-    # Augen: ihr Bogen, die Enden auf den Glasrand gesetzt (Anschluss: Kappe bis zur Mittellinie des Glases)
-    augeL_M = [tuple(p) for p in ROT['auge_links']]; augeR_M = [tuple(p) for p in ROT['auge_rechts']]
-    # Pupillen: ihr Schlitz als schmale Fläche (24 breit wie ihr Figma-Schlitz 584:415), oben unter dem Lidbogen, unten einen halben
-    # Strich vor der Glaslinie (Verdecktes endet mit Lücke); eine Linie in der Feder wäre dafür zu breit (ihr roter Schlitz ist 10 breit).
-    def schlitz(x, oben, unten): return smooth_closed([(x, oben), (x+12, (oben+unten)/2), (x, unten), (x-12, (oben+unten)/2)])
-    # Nase: flacher Strich mit kurzen Enden nach unten (Ecken an beiden Enden des Strichs), Steg bis zum Mund
-    nasenbalken = [(443, 648), (442, 622), (492, 617), (541, 622), (541, 650)]
-    nasensteg = [(492, 620), (492, 745)]
-    mund_wK = smooth_d([(x, y + 44) for x, y in p['mouth']])
+    # Augen (Befund des Koordinators 2026-12-29, 10:15, am Vergleich groß neben ihrem Original): ihr Bogen ist eine hohe, runde
+    # Kuppel über jedem Glas, die Seiten laufen fast senkrecht auf den Glasrand; beide Augen gleich hoch. Die gelesenen Punkte
+    # geben Breite und Lage (links x 243–438, rechts 556–738), die Kuppel wird aus ihnen von Hand gesetzt. Scheitel höher als
+    # gelesen (326 statt 358/373), damit die Pupille als kurzer Strich frei im Auge steht (der Koordinator: lieber den Bogen
+    # höher als die Pupille kleiner).
+    def glasrand(x): return min(q[1] for sub in parse(glas_K) for _, _, q in flatten(sub, 32) if abs(q[0] - x) < 12)
+    def kuppel(x0, x1, scheitel, kipp=0.0):
+        w = (x1 - x0) / 2; cx = (x0 + x1) / 2; r0, r1 = glasrand(x0 + 4), glasrand(x1 - 4); h = (r0 + r1) / 2 - scheitel
+        # rund über den Scheitel (keine flache Decke mit Ecken, Befund 10:15), Seiten fast senkrecht auf den Glasrand
+        return [(x0 + 4, r0), (x0 + 2, r0 - 0.42 * h), (x0 + 0.14 * w, scheitel + 0.40 * h), (cx - 0.52 * w, scheitel + 0.12 * h),
+                (cx + kipp, scheitel), (cx + 0.52 * w, scheitel + 0.11 * h), (x1 - 0.14 * w, scheitel + 0.38 * h), (x1 - 3, r1 - 0.44 * h), (x1 - 4, r1)]
+    augeL_M = kuppel(ROT['auge_links'][0][0], ROT['auge_links'][-1][0], 326, -6)
+    augeR_M = kuppel(ROT['auge_rechts'][0][0], ROT['auge_rechts'][-1][0], 326, 5)
+    # Pupille: ein kurzer senkrechter Strich in der Feder, frei im Auge (ihr roter Schlitz steht frei zwischen Bogen und Glas),
+    # mittig zwischen Innenkante des Bogens und Oberkante des Glases; keine Fläche mehr.
+    def pupille(x, scheitel, laenge=22):
+        oben = scheitel + 0.5 * stK; unten = glasrand(x) - 0.5 * stK; m = (oben + unten) / 2
+        return poly_d([(x, m - laenge / 2), (x, m + laenge / 2)]), (oben, unten)
+    # Nase und Mund aus ihren drei Strichen (rot-lesen.py): flacher Strich mit kurzen, geraden Enden nach unten (Ecken),
+    # gerader Steg, Mund ein einziger flacher Bogen, tiefster Punkt in der Mitte unter dem Steg, Enden leicht nach oben.
+    nasenbalken = [tuple(q) for q in ROT['nase_balken']]
+    nasensteg = [tuple(q) for q in ROT['nase_steg']]
+    _m = ROT['mund']; mundM = [tuple(q) for q in [_m[0], _m[2], _m[4], _m[6], _m[-5], _m[-3], _m[-1]]]
+    mund_wK = smooth_d(mundM)
     buegelK = [[(224, 540), (184, 505), (134, 468)]]   # nur der linke Bügel: rechts liegt das Glas auf der Kopflinie (ihre Komposition), die Kopflinie setzt dort aus, ein Bügel hätte kein Ziel
     # Körperlinie mit Ecken (Maria 09:33: „braucht mehr ecken“): Schultern, Halsansatz links, Wangenknochen rechts und die
     # Ohrspitzen knicken; dazwischen bleibt die Linie weich. Links und rechts verschieden.
@@ -593,22 +608,24 @@ def main():
         buegel = [smooth_d(anschluss(bg, kd + [glas_K], stK)) for bg in buegelK]
         # Lidbogen: ihre Punkte, an beiden Enden bis auf die Glaslinie verlängert (der rote Bogen endet auf dem Glasrand, die
         # gelesenen Endpunkte liegen durch die Strichdicke ihres Stifts etwas darüber), dann Anschluss: Kappe bis zur Mittellinie
-        augen = [smooth_d(anschluss(bis_zur_linie(a, glas_K, stK), [glas_K], stK, nah=1.2)) for a in (augeL_M, augeR_M)]
-        # Pupille: unten einen Dreiviertelstrich über der Glaslinie an dieser Stelle (sichtbar ein Viertelstrich Luft; ihr roter
-        # Schlitz berührt den Rand, Verdecktes endet aber mit Lücke), 32 hoch
-        def glasrand(x): return min(q[1] for sub in parse(glas_K) for _, _, q in flatten(sub, 32) if abs(q[0] - x) < 12)
-        pupillen = [schlitz(ROT[k]['x'], glasrand(ROT[k]['x']) - 0.75 * stK - 32, glasrand(ROT[k]['x']) - 0.75 * stK) for k in ('pupille_links', 'pupille_rechts')]
-        balken = smooth_d(nasenbalken)   # Enden weich nach unten gebogen, wie ihr roter Strich
+        augen = [smooth_d(anschluss(a, [glas_K], stK, nah=1.2)) for a in (augeL_M, augeR_M)]
+        pupillen = []
+        for k, a in (('pupille_links', augeL_M), ('pupille_rechts', augeR_M)):
+            d_, (oben, unten) = pupille(ROT[k]['x'], a[4][1])
+            luft = (unten - oben - 22 - stK) / 2   # Luft über und unter dem Strich samt Kappen
+            if luft < 0.3 * stK: raise SystemExit('Pupille %s: nur %.2f Strich Luft, Bogen höher setzen' % (k, luft / stK))
+            pupillen.append(d_)
+        balken = smooth_d_ecken(nasenbalken, (1, 3))   # Ecken: die Enden gehen gerade nach unten, nicht eingerollt
         steg = poly_d(anschluss(nasensteg, [balken, mund_wK], stK, nah=1.2))
         # Reihenfolge von vorn nach hinten, aus ihrer Zeichnung: Kreis ist der Rahmen; Brille vor allem; Augen hinter der Brille;
         # Nase und Mund frei; Kopf hinter der Brille. Die Prüfung unten schlägt an, wenn ein vorderes Ding unterbrochen ist oder
         # ein hinteres durch ein vorderes läuft. Wer die Reihenfolge ändert, ändert sie hier, nicht in der Prüfung.
         ebenen = [('Kreis', [ringK], 1, False), ('Brille', [glas_K] + buegel, 1 + len(buegel), True),
-                  ('Augen', augen, None, False), ('Nase und Mund', [balken, steg, mund_wK], None, False), ('Kopf', kd, None, False)]
-        return ebenen, pupillen
+                  ('Augen', augen + pupillen, None, False), ('Nase und Mund', [balken, steg, mund_wK], None, False), ('Kopf', kd, None, False)]
+        return ebenen, []
     def flach(ebenen): return [d for _, ds, _, _ in ebenen for d in ds]
     ebenenK, pupillenK = teile_k()
-    if not ebenen_pruefen('Kater groß', ebenenK, stK, flaechen=[('Pupillen', pupillenK, 'Brille')]): raise SystemExit('Kater: Ebenenprüfung rot, nichts geschrieben')
+    if not ebenen_pruefen('Kater groß', ebenenK, stK): raise SystemExit('Kater: Ebenenprüfung rot, nichts geschrieben')
     # Selbsttest der Prüfung am Blatt vom Morgen (3395a7d2): dort waren die Augen Ovale vor den Gläsern und der Glasring setzte im
     # Auge aus. Mit der richtigen Reihenfolge (Brille vorn) muss die Prüfung das melden, sonst taugt sie nichts.
     _augeL_alt = [(248, 444), (268, 390), (336, 374), (404, 390), (424, 444), (402, 498), (336, 514), (270, 496)]
@@ -624,10 +641,9 @@ def main():
     # Abgleich zum Ansehen: ihre roten Linien über der neuen Fassung (Rot halb durchsichtig), in out/pruefung/
     rot_d = [smooth_closed([tuple(q) for q in ROT[k]]) for k in ('glas_links', 'glas_rechts')] + [smooth_d([tuple(q) for q in ROT[k]]) for k in ('auge_links', 'auge_rechts')]
     rot_d += [poly_d([(ROT[k]['x'], ROT[k]['oben']), (ROT[k]['x'], ROT[k]['unten'])]) for k in ('pupille_links', 'pupille_rechts')]
-    rot_d += [poly_d([((a+b_)/2, y) for y, segs in ROT['nase_mund_zeilen'] for a, b_ in segs if b_ - a < 16])]   # Steg und schmale Stücke als Punkte
-    rot_d += [poly_d([(a, y) for y, segs in ROT['nase_mund_zeilen'] for a, b_ in segs if b_ - a >= 16] + [(b_, y) for y, segs in ROT['nase_mund_zeilen'] for a, b_ in segs if b_ - a >= 16])]
+    rot_d += [poly_d([tuple(q) for q in ROT['nase_balken']]), poly_d([tuple(q) for q in ROT['nase_steg']]), smooth_d([tuple(q) for q in ROT['mund']])]
     os.makedirs('%s/pruefung' % OUT, exist_ok=True)
-    s_ = svg(flach(ebenenK), boxB, stK, u=uK, flaechen=pupillenK)
+    s_ = svg(flach(ebenenK), boxB, stK, u=uK)
     s_ = s_.replace('</svg>', '<g fill="none" stroke="#E0553A" stroke-opacity="0.75" stroke-width="%.1f" stroke-linecap="round">%s</g></svg>' % (stK * 0.3, ''.join('<path d="%s"/>' % d for d in rot_d)))
     open('%s/pruefung/kater-B-themen-rot.svg' % OUT, 'w').write(s_)
     def buegel_an(st): return [smooth_d(anschluss(b, [smooth_d(kopfB), brilleB_d], st)) for b in buegelB]
