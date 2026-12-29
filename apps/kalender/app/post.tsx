@@ -26,6 +26,7 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 import { PrivateSignalProvider } from '@kiezcoins/ui/theme/signal';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
+import { keepNewPost } from '../components/FeedList';
 import { kalenderPostEnv } from '../lib/postEnv';
 
 type Kind = 'photo' | 'text';
@@ -80,7 +81,7 @@ function Form({ me }: { me: string }) {
     if (missing) return setShowErrors(true);
     setBusy(true);
     try {
-      await createChallenge(me, {
+      const created = await createChallenge(me, {
         type: 'photo',
         title: title.trim(),
         text: kind === 'photo' ? body.trim() : '',
@@ -93,6 +94,7 @@ function Form({ me }: { me: string }) {
         private: isPrivate,
         localOnly: audience === 'kiez',
       });
+      await keepNewPost(me, created);
       router.replace('/?ansicht=feed');
     } catch (e) {
       Alert.alert(t('Nicht veröffentlicht'), errorText(e));

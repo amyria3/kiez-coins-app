@@ -125,6 +125,27 @@ export function setOfflineSession(source: typeof tokenSource) {
 
 /** Was in der Warteschlange dieser Person liegt */
 export const offlinePending = (user: string) => offline.pending(user);
+/** Wenn der Stand dieser Person vom Gerät gelesen ist (auch wartende Fotos, `localPhotoUri`) */
+export const offlineReady = (user: string) => offline.pending(user).then(() => undefined);
+/**
+ * Einen Stand für ohne Netz aufheben, z. B. den letzten Feed (Kalender). Liegt bei den übrigen Daten dieser Person
+ * und wird beim Abmelden mit ihnen gelöscht (`clearOffline`).
+ */
+export async function keepForOffline(user: string, name: string, value: unknown) {
+  try {
+    await AsyncStorage.setItem(`offline:${user}:k:${name}`, JSON.stringify(value));
+  } catch {
+    // Speicher voll: dann ohne Netz eben ohne diesen Stand
+  }
+}
+export async function keptForOffline<T>(user: string, name: string): Promise<T | null> {
+  try {
+    const raw = await AsyncStorage.getItem(`offline:${user}:k:${name}`);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
 /** Jetzt nachsenden, z. B. vor dem Abmelden */
 export const sendPendingNow = (user: string) => offline.flush(user);
 /** Spiegel und Warteschlange dieser Person vom Gerät löschen */
