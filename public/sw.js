@@ -99,7 +99,7 @@ self.addEventListener('notificationclick', (event) => {
   }
   // Die Function push nennt Pfade der Netzwerk-App ohne /network (/chat/…, /routine?…). Die App liegt seit 29.12.2026
   // unter /network (web-app/vercel.json); direkt dorthin statt über die Weiterleitung, damit das offene Fenster bleibt.
-  const inApp = /^\/(?!network(?:[/?#]|$)|kalender(?:[/?#]|$))/.test(path) ? '/network' + path : path;
+  const inApp = /^\/(?!network(?:[/?#]|$)|calendar(?:[/?#]|$)|kalender(?:[/?#]|$))/.test(path) ? '/network' + path : path;
   const url = new URL(inApp, self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {

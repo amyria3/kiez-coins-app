@@ -1,5 +1,7 @@
 // Zuerst: Merker `_v` aus der Adresse, Ersatz für Safari (lib/webStart.ts)
 import '../lib/webStart';
+// Vor allen Modulen, die den Speicher des Browsers lesen: Vorführung auf kiezcoins.de (presentationKalender.ts)
+import { PRESENTATION } from '@kiezcoins/daten/lib/presentation';
 import { useEffect, useState } from 'react';
 import { Appearance, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -65,7 +67,13 @@ export default function Layout() {
   }, []);
   const ready = timedOut || ((fontsLoaded || !!fontError) && languageReady && filmDue !== undefined);
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
+    if (!ready) return;
+    SplashScreen.hideAsync().catch(() => {});
+    // Vorführung: der Webseite sagen, dass das Telefon die App zeigen kann (scripts/build-download-site.mjs, Themenseiten)
+    if (PRESENTATION && window.parent !== window) {
+      const timer = setTimeout(() => window.parent.postMessage({ kc: 'bereit' }, '*'), 400);
+      return () => clearTimeout(timer);
+    }
   }, [ready]);
   if (!ready) return null;
   return (

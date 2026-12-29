@@ -1,54 +1,78 @@
-// Seite /de/kalender-app und /en/calendar-app (Maria Arkadieff, 22.12.2026). Suchbegriffe laut Ahrefs, Deutschland:
-// „kalender app“ und „kalender app kostenlos“ je über 1.000 im Monat. „gemeinsamer kalender“ und „familienkalender“
-// sind ebenso gefragt, passen aber nicht: KiezCoins liest Kalender nur und hat keinen Kalender, den mehrere Personen
-// gemeinsam bearbeiten (Notiz organizer, packages/daten/data/calendar.ts). Darum verspricht die Seite das nicht.
+// Seite /de/kalender-app und /en/calendar-app (Maria Arkadieff, 22.12.2026; seit 29.12.2026 für KiezCoins Calendar mit
+// der echten App im Telefon, Maria: „Die Seite updaten … aktuelle App mit einer begrenzten lokalen DB“). Suchbegriffe laut
+// Ahrefs, Deutschland: „kalender app“ und „kalender app kostenlos“ je über 1.000 im Monat.
+// Es steht nur drauf, was die Browser-Fassung des Kalenders in main kann (Stand 29.12.2026, nach #1381):
+// Tag, 3 Tage und Woche (apps/kalender/components/ViewSwitch.tsx), Stapel, Habits, Stats, Feed mit eigenen Posts,
+// Termine und Aufgaben mit Ort und geschätzter Fahrzeit (packages/routine/TravelFields.tsx), passende Zeit für Aufgaben
+// ohne Uhrzeit (Blatt I, packages/daten/data/suggestTimes.ts), Kalender teilen (apps/kalender/app/teilen.tsx, gruppe.tsx,
+// eintrag.tsx), verbundene Kalender und Abo-Link (packages/routine/CalendarSettings.tsx). Kalender des Geräts lesen nur
+// die Apps fürs Handy; die gibt es noch nicht, darum steht es hier nicht.
 
-export const stand = '2026-12-22';
+import { kalenderLink } from '../kalender-adresse.mjs';
+
+export const stand = '2026-12-29';
 export const pfad = ['/de/kalender-app', '/en/calendar-app'];
 export const kurz = ['Kalender', 'Calendar'];
-// Bildschirm aus der App (Web-App mit Beispieldaten, 22.12.2026), Datei scripts/site/bildschirme/kalender.webp
-export const bild = { datei: 'kalender.webp', alt: ['Monatsansicht Dezember in KiezCoins mit Punkten an Tagen mit Terminen', 'December month view in KiezCoins with dots on days with events'] };
+// Bildschirm aus der Vorführung des Kalenders (Beispieldaten, 2026-12-29), Datei scripts/site/bildschirme/kalender-tag.webp.
+// Er steht da, bis die echte App im Telefon geladen ist, und ohne JavaScript.
+export const bild = {
+  datei: 'kalender-tag.webp',
+  alt: [
+    'Tagesansicht „Heute“ in KiezCoins Calendar: Termine, Aufgaben und Habits nach Uhrzeit, darüber die Wahl zwischen 1, 3 und 7 Tagen, Stapel, Habits, Stats und Feed',
+    'The “Today” view in KiezCoins Calendar: events, tasks and habits by time, with the choice of 1, 3 or 7 days, stacks, habits, stats and feed above',
+  ],
+};
+// Echte App im Telefon: Vorführung mit kleiner Datenbank im Arbeitsspeicher (packages/daten/lib/presentationKalender.ts)
+export const vorfuehrung = {
+  src: [kalenderLink(0, '/vorfuehrung'), kalenderLink(1, '/vorfuehrung')],
+  titel: ['KiezCoins Calendar mit Beispieldaten', 'KiezCoins Calendar with sample data'],
+  hinweis: [
+    'Die echte App mit Beispieldaten zum Ausprobieren. Was Du einträgst, verschwindet beim Neuladen.',
+    'The real app with sample data to try out. Anything you add is gone when you reload.',
+  ],
+};
 export const kategorie = 'ProductivityApplication';
+export const app = { href: [kalenderLink(0), kalenderLink(1)] };
 
 export const titel = ['Kalender und To-dos in einer App', 'Your calendar and to-dos in one app'];
 
 export const beschreibung = [
-  'Kostenlose Kalender-App: Google Kalender und jeden iCal-Kalender verbinden und Termine, Aufgaben und Gewohnheiten in einer Tagesansicht sehen. Ohne Werbung.',
-  'Free calendar app: connect Google Calendar or any iCal calendar and see events, tasks and habits in one day view. No ads.',
+  'Kostenlose Kalender-App: Termine, Aufgaben und Gewohnheiten in einer Tagesansicht, Google Kalender und jeden iCal-Kalender verbinden, Kalender mit Familie oder Freunden teilen. Ohne Werbung.',
+  'Free calendar app: events, tasks and habits in one day view, connect Google Calendar or any iCal calendar, share a calendar with family or friends. No ads.',
 ];
 
 export const vorspann = [
-  'KiezCoins ist eine kostenlose <strong>Kalender-App</strong>, die Deine Termine aus <strong>Google Kalender</strong> und jedem anderen iCal-Kalender neben Deine Aufgaben und Gewohnheiten legt. Ein Blick zeigt, was heute ansteht. Ohne Werbung, auf dem iPhone und im Browser.',
-  'KiezCoins is a free <strong>calendar app</strong> that puts your events from <strong>Google Calendar</strong> and any other iCal calendar next to your tasks and habits. One look shows what’s on today. No ads, on iPhone and in the browser.',
+  '<strong>KiezCoins Calendar</strong> ist eine kostenlose <strong>Kalender-App</strong>. Deine Termine, Aufgaben und Gewohnheiten stehen in einem Tag, daneben die Termine aus <strong>Google Kalender</strong> und jedem anderen iCal-Kalender. Ohne Werbung, im Browser.',
+  '<strong>KiezCoins Calendar</strong> is a free <strong>calendar app</strong>. Your events, tasks and habits sit in one day, next to events from <strong>Google Calendar</strong> and any other iCal calendar. No ads, in your browser.',
 ];
 
 export const abschnitte = [
   {
-    // src/components/CalendarSettings.tsx (SOURCES google/icloud/outlook, subscribeUrl), packages/daten/data/calendar.ts: calendarUrl (webcal → https), deviceCalendars (iOS, Android), feedLinks (Abo-Link)
     h: ['Was sie kann', 'What it does'],
     punkte: [
-      ['<strong>Kalender verbinden</strong> über ihre iCal-Adresse: Google Kalender, iCloud, Outlook und andere.', '<strong>Connect calendars</strong> via their iCal address: Google Calendar, iCloud, Outlook and others.'],
-      ['Auf dem Handy auch die <strong>Kalender des Geräts</strong>.', 'On your phone, the <strong>device’s calendars</strong> too.'],
-      ['<strong>Tagesansicht und Monat</strong>: Termine, Aufgaben und Gewohnheiten zusammen, nach Uhrzeit sortiert.', '<strong>Day and month view</strong>: events, tasks and habits together, sorted by time.'],
-      ['<strong>Termine aus Schaufenstern</strong> im Kiez merken, etwa Lesungen oder Märkte. Sie landen im selben Kalender.', '<strong>Save events from showcases</strong> in your neighbourhood, like readings or markets. They land in the same calendar.'],
-      ['Alles zurück in Apple, Google oder Outlook per <strong>Abo-Link</strong>.', 'Everything back into Apple, Google or Outlook via a <strong>subscription link</strong>.'],
+      ['<strong>Tag, 3 Tage oder Woche</strong>: Termine, Aufgaben und Gewohnheiten zusammen, nach Uhrzeit sortiert.', '<strong>Day, 3 days or week</strong>: events, tasks and habits together, sorted by time.'],
+      ['Aufgaben ohne Uhrzeit bekommen eine <strong>passende Zeit</strong> vorgeschlagen, dort, wo Du frei hast.', 'Tasks without a time get a <strong>suggested time</strong> where you’re free.'],
+      ['Aufgaben ohne Datum liegen auf <strong>Stapeln</strong>, etwa „Haushalt“ oder „Arbeit“.', 'Tasks without a date sit on <strong>stacks</strong>, like “Home” or “Work”.'],
+      ['<strong>Habits</strong> an festen Wochentagen oder x-mal pro Woche, abhaken mit einem Tippen. <strong>„Stats“</strong> zeigt, wie es läuft.', '<strong>Habits</strong> on fixed weekdays or x times a week, ticked off with one tap. <strong>“Stats”</strong> shows how it’s going.'],
+      ['Mit Ort schätzt die App die <strong>Fahrzeit</strong> von zu Hause, mit dem Rad, mit Bus und Bahn oder mit dem Auto.', 'With a place, the app estimates the <strong>travel time</strong> from home by bike, public transport or car.'],
+      ['<strong>Kalender teilen</strong> mit Familie, Freunden oder einer Gruppe. Bei gemeinsamen Terminen sagst Du „Bin dabei“ oder „Kann nicht“.', '<strong>Share a calendar</strong> with family, friends or a group. For shared events you answer “I’m in” or “Can’t make it”.'],
+      ['<strong>Kalender verbinden</strong> über ihre iCal-Adresse: Google Kalender, iCloud, Outlook und andere. Alles zurück in Deinen Kalender per <strong>Abo-Link</strong>.', '<strong>Connect calendars</strong> via their iCal address: Google Calendar, iCloud, Outlook and others. Everything back into your calendar via a <strong>subscription link</strong>.'],
     ],
   },
   {
     h: ['So geht es', 'How it works'],
     nummeriert: true,
     punkte: [
-      ['Lade die App oder öffne <a href="https://app.kiezcoins.de">app.kiezcoins.de</a> und lege ein Konto an.', 'Get the app or open <a href="https://app.kiezcoins.de">app.kiezcoins.de</a> and create an account.'],
-      ['Verbinde unter <strong>Dein Konto › Funktionen › Kalender</strong> Google, iCloud oder Outlook. Die App zeigt Dir, wo Du die iCal-Adresse findest.', 'Under <strong>Your account › Features › Calendar</strong>, connect Google, iCloud or Outlook. The app shows you where to find the iCal address.'],
-      ['Deine Termine erscheinen neben Deinen Aufgaben.', 'Your events appear next to your tasks.'],
+      [`Öffne <a href="${kalenderLink(0)}">KiezCoins Calendar</a> im Browser und lege ein Konto an. Wer KiezCoins nutzt, meldet sich mit demselben Konto an.`, `Open <a href="${kalenderLink(1)}">KiezCoins Calendar</a> in your browser and create an account. If you use KiezCoins, sign in with the same account.`],
+      ['Verbinde Google, iCloud oder Outlook. Die App zeigt Dir, wo Du die iCal-Adresse findest.', 'Connect Google, iCloud or Outlook. The app shows you where to find the iCal address.'],
+      ['Tippe auf <strong>„Neuer Termin“</strong>. Deine Termine erscheinen neben Deinen Aufgaben.', 'Tap <strong>“New event”</strong>. Your events appear next to your tasks.'],
     ],
   },
   {
-    // Notiz organizer: Import nur lesend, keine Einladungen/Zusagen
     h: ['Was sie nicht kann', 'What it can’t do'],
     punkte: [
-      ['Verbundene Kalender liest KiezCoins nur. Ändern und Einladen machst Du weiter in Deinem Kalender.', 'KiezCoins only reads connected calendars. You still edit events and send invitations in your own calendar.'],
-      ['Einen Kalender, den mehrere Personen gemeinsam bearbeiten, gibt es noch nicht.', 'There’s no calendar yet that several people edit together.'],
+      ['Verbundene Kalender liest KiezCoins Calendar nur. Ändern und Einladen machst Du weiter in Deinem Kalender.', 'KiezCoins Calendar only reads connected calendars. You still edit events and send invitations in your own calendar.'],
+      ['Vorerst läuft sie im Browser, auch auf dem Handy.', 'For now it runs in your browser, on your phone too.'],
     ],
   },
 ];
@@ -59,14 +83,19 @@ export const fragen = [
     a: ['Ja, ohne Werbung und ohne Tracking. Deine Daten liegen auf Servern in der EU.', 'Yes, with no ads and no tracking. Your data is stored on servers in the EU.'],
   },
   {
-    q: ['Kann ich auch Aufgaben eintragen?', 'Can I add tasks too?'],
+    q: ['Kann ich auch Aufgaben und Gewohnheiten eintragen?', 'Can I add tasks and habits too?'],
     a: ['Ja, dafür ist sie gemacht. Mehr bei der <a href="{to-do-liste}">To-do-Liste</a> und beim <a href="{habit-tracker}">Habit Tracker</a>.', 'Yes, that’s what it’s for. More on the <a href="{to-do-liste}">to-do list</a> and <a href="{habit-tracker}">habit tracker</a> pages.'],
   },
   {
-    q: ['Was ist KiezCoins sonst?', 'What else is KiezCoins?'],
+    q: ['Was ist KiezCoins?', 'What is KiezCoins?'],
     a: [
-      'Ein pro-soziales Netzwerk für Deinen Kiez, mit Posts, Terminen, Gruppen und kleinen Challenges. Mehr in den <a href="/de/faq">Fragen und Antworten</a>.',
-      'A prosocial network for your neighbourhood, with posts, events, groups and small challenges. More in the <a href="/en/faq">questions and answers</a>.',
+      'Ein pro-soziales Netzwerk für Deinen Kiez, mit Posts, Terminen, Gruppen und kleinen Challenges. KiezCoins Calendar nutzt dasselbe Konto. Mehr in den <a href="/de/faq">Fragen und Antworten</a>.',
+      'A prosocial network for your neighbourhood, with posts, events, groups and small challenges. KiezCoins Calendar uses the same account. More in the <a href="/en/faq">questions and answers</a>.',
     ],
   },
 ];
+
+export const karte = {
+  titel: ['Kalender ausprobieren', 'Try the calendar'],
+  text: ['KiezCoins Calendar läuft im Browser, ohne Installation.', 'KiezCoins Calendar runs in your browser, no install needed.'],
+};

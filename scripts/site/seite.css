@@ -1126,6 +1126,15 @@ html:has(.cp-kopf) { --bg: #FAF4D8; }
 .cp-screen { height: auto; padding-top: 44px; }
 .cp-screen .p-status { background: var(--bg); }
 .cp-screen img { display: block; width: 100%; height: auto; }
+/* Echte App im Telefon (Kalender-Seite, 29.12.2026): Maße wie das Telefon auf /betriebe (.b-app), die App bekommt ein
+   390 breites Handy und wird auf die 300 des Bildschirms verkleinert. Bis sie bereit ist, steht der Bildschirm als Bild da. */
+.cp-live { height: 664px; }
+.cp-live .cp-screen { height: 644px; }
+.cp-app { position: absolute; inset: 44px 0 0; overflow: hidden; opacity: 0; transition: opacity 300ms; }
+.cp-app iframe { display: block; width: 390px; height: calc(100% / 0.7692); border: 0; transform: scale(0.7692); transform-origin: 0 0; }
+.cp-live.is-bereit .cp-app { opacity: 1; }
+.cp-hinweis { color: var(--muted); font: 400 12px/1.5 var(--mono); margin: 16px auto 0; max-width: 300px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .cp-app { transition: none; } }
 /* Themenseiten: App Store und Browser unter dem ersten Absatz, wie die Knöpfe im Kopf der Startseite (22.12.2026) */
 .cp-wege { flex-wrap: wrap; margin: 24px 0 20px; }
 .cp-punkte { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line-grund); counter-reset: cp; }

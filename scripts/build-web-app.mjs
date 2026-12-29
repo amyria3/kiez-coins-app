@@ -3,8 +3,8 @@
 // Kein npm-Skript dafür: Die Skripte in package.json zählen zum Fingerprint von expo-updates.
 //
 // Adressen gespiegelt (Daria, 29.12.2026: „Die App Network sollte genauso nach dem Slash kommen … wir spiegeln die
-// Logik“): Die Netzwerk-App liegt unter app.kiezcoins.de/network/, der Kalender unter app.kiezcoins.de/kalender/.
-// Jede alte Adresse ohne /network leitet web-app/vercel.json samt Pfad und Parametern dorthin weiter.
+// Logik“): Die Netzwerk-App liegt unter app.kiezcoins.de/network/, der Kalender unter app.kiezcoins.de/calendar/
+// (Maria Arkadieff, 29.12.2026: „calender with c no?“, wie der Name KiezCoins Calendar). Jede alte Adresse ohne /network leitet web-app/vercel.json samt Pfad und Parametern dorthin weiter.
 // Den Pfad setzt EXPO_WEB_BASE_URL nur für diesen Export (app.config.js), so bleibt der Fingerabdruck der Apps gleich.
 //
 // An der Wurzel bleiben Dateien, die unter ihrer festen Adresse gebraucht werden (ROOT_FILES): Service Worker mit
@@ -60,10 +60,10 @@ if (missing.length) {
   process.exit(1);
 }
 
-// Kalender (apps/kalender) unter app.kiezcoins.de/kalender/. Gleicher Ursprung wie die Netzwerk-App: Wer dort angemeldet
-// ist, ist es im Kalender auch (gleiche Sitzung im Browser).
-const kalenderEnv = { ...process.env };
-delete kalenderEnv.EXPO_WEB_BASE_URL;
-execSync(`npx expo export -p web --output-dir ../../${out}/kalender`, { stdio: 'inherit', env: kalenderEnv, cwd: 'apps/kalender' });
-if (!existsSync(`${out}/kalender/index.html`)) process.exit(1);
-console.log(`Web-App für app.kiezcoins.de gebaut: ${out}${base}/ (Netzwerk), ${out}/kalender/ (Kalender), Wurzel: ${ROOT_FILES.join(', ')}`);
+// Kalender (apps/kalender) unter app.kiezcoins.de/calendar/. Gleicher Ursprung wie die Netzwerk-App: Wer dort angemeldet
+// ist, ist es im Kalender auch (gleiche Sitzung im Browser). Alte Adressen unter /kalender leitet web-app/vercel.json
+// dauerhaft weiter. Den Pfad setzt EXPO_WEB_BASE_URL (apps/kalender/app.config.js), app.json bleibt beim Fingerabdruck.
+const calendarEnv = { ...process.env, EXPO_WEB_BASE_URL: '/calendar' };
+execSync(`npx expo export -p web --output-dir ../../${out}/calendar`, { stdio: 'inherit', env: calendarEnv, cwd: 'apps/kalender' });
+if (!existsSync(`${out}/calendar/index.html`)) process.exit(1);
+console.log(`Web-App für app.kiezcoins.de gebaut: ${out}${base}/ (Netzwerk), ${out}/calendar/ (Kalender), Wurzel: ${ROOT_FILES.join(', ')}`);
