@@ -1718,10 +1718,12 @@
   "KiezCoins Calendar": "KiezCoins Calendar",
   "Seite nicht gefunden": "الصفحة غير موجودة",
   "Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.": "لا توجد صفحة في التقويم على العنوان «{adresse}».",
-  "Der Kalender hat die Seiten „Heute“, „Neuer Termin“ und „Dein Konto“. Feed, Gruppen und Posts gibt es nur in KiezCoins.": "يحتوي التقويم على الصفحات «اليوم» و«موعد جديد» و«حسابك». الرئيسية والمجموعات والمنشورات موجودة في KiezCoins فقط.",
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf im Kalender hierher, liegt der Fehler bei uns.": "غالبًا ما يكون الرابط قديمًا أو ناقصًا. إذا أوصلك زر في التقويم إلى هنا، فالخطأ من جهتنا.",
   "Zu Heute": "إلى اليوم",
   "KiezCoins öffnen": "فتح KiezCoins",
   "Unter der Adresse „{adresse}“ gibt es in KiezCoins keine Seite.": "لا توجد صفحة في KiezCoins على العنوان «{adresse}».",
-  "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "غالبًا ما يكون الرابط قديمًا أو ناقصًا. إذا أوصلك زر في KiezCoins إلى هنا، فالخطأ من جهتنا."
+  "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "غالبًا ما يكون الرابط قديمًا أو ناقصًا. إذا أوصلك زر في KiezCoins إلى هنا، فالخطأ من جهتنا.",
+  "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "يحتوي التقويم على الصفحات «{heute}» و«{neu}» و«{konto}». الرئيسية والمجموعات والمنشورات موجودة في {kiezcoins} فقط.",
+  "Heute": "اليوم",
+  "KiezCoins hat die Bereiche „{feed}“, „{routine}“, „{gruppen}“, „{chats}“ und „{konto}“.": "يحتوي KiezCoins على الأقسام «{feed}» و«{routine}» و«{gruppen}» و«{chats}» و«{konto}»."
 }

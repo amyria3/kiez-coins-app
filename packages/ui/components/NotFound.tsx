@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 
@@ -12,13 +13,30 @@ import { color, space, text, themed } from '../theme/tokens';
 type Props = {
   /** Erster Satz mit `{adresse}`, z. B. „Unter „{adresse}“ gibt es im Kalender keine Seite.“ (schon übersetzt) */
   answer: (address: string) => string;
-  /** Was die App stattdessen hat und woher eine falsche Adresse kommt (schon übersetzt) */
-  reasons: string[];
+  /** Was die App stattdessen hat und woher eine falsche Adresse kommt (schon übersetzt, Stellen zum Antippen mit `linked`) */
+  reasons: (string | ReactNode)[];
   /** Startseite der App, Knopf und Ziel ohne Verlauf */
   home: { path: string; label: string; backLabel: string };
   /** Zweiter Weg, z. B. KiezCoins aus dem Kalender öffnen */
   secondary?: { label: string; onPress: () => void };
 };
+
+/**
+ * Satz mit Stellen zum Antippen (Maria, 2026-12-28: Nennt ein Text eine Stelle der App, führt er dorthin, „mit Link
+ * though (immer!)“). Der übersetzte Satz trägt Platzhalter wie `{heute}`; jeder wird zum Link mit seiner Beschriftung.
+ */
+export function linked(sentence: string, links: Record<string, { label: string; onPress: () => void }>): ReactNode {
+  const parts = sentence.split(/\{(\w+)\}/);
+  return parts.map((part, i) => {
+    const link = i % 2 === 1 ? links[part] : undefined;
+    if (!link) return <Fragment key={i}>{i % 2 === 1 ? `{${part}}` : part}</Fragment>;
+    return (
+      <Text key={i} style={styles.link} accessibilityRole="link" onPress={link.onPress} translated>
+        {link.label}
+      </Text>
+    );
+  });
+}
 
 /** Adresse, wie sie im Browser steht (mit `/kalender`), in der App der Pfad im Router */
 function useAddress(): string {
@@ -57,8 +75,8 @@ export function NotFound({ answer, reasons, home, secondary }: Props) {
         <Text style={styles.lead} translated>
           {answer(address)}
         </Text>
-        {reasons.map((reason) => (
-          <Text key={reason} style={styles.lead} translated>
+        {reasons.map((reason, i) => (
+          <Text key={i} style={styles.lead} translated>
             {reason}
           </Text>
         ))}
@@ -72,5 +90,6 @@ const styles = themed(() =>
     block: { gap: space[12] },
     lead: { ...text.body, color: color.text.primary },
     actions: { gap: space[12] },
+    link: { textDecorationLine: 'underline' },
   }),
 );
