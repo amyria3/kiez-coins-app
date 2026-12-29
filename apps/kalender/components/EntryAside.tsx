@@ -39,6 +39,7 @@ export function EntryAside({
   onEdit,
   onChanged,
   myEmail,
+  barHeight,
 }: {
   entry: OpenEntry;
   groupEntry?: GroupEntry;
@@ -48,14 +49,17 @@ export function EntryAside({
   onEdit?: () => void;
   onChanged?: () => void;
   myEmail?: string;
+  /** Höhe der Kopfleiste links daneben: „Schließen“ steht auf ihrer Mittellinie */
+  barHeight?: number;
 }) {
+  const bar = barHeight ? { height: barHeight } : null;
   // Eintrag eines gemeinsamen Kalenders (Blatt E, Desktop): „Schließen“ links, „Bearbeiten“ rechts, unten die Antwort
   if (entry.view && groupEntry) {
     const day = entry.day ?? localDate();
     return (
       <View style={styles.aside}>
         <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.head}>
+          <View style={[styles.head, bar]}>
             <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
               Schließen
             </Text>
@@ -84,9 +88,11 @@ export function EntryAside({
     return (
       <View style={styles.aside}>
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
-            Schließen
-          </Text>
+          <View style={[styles.head, bar]}>
+            <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
+              Schließen
+            </Text>
+          </View>
           <View>
             <Text noTranslate style={styles.title} accessibilityRole="header">
               {entry.event.title}
@@ -111,9 +117,11 @@ export function EntryAside({
         onSaved={onSaved}
         shell={({ fields, save }) => (
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
-              Schließen
-            </Text>
+            <View style={[styles.head, bar]}>
+              <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
+                Schließen
+              </Text>
+            </View>
             <Text style={styles.title} accessibilityRole="header">
               {entry.group ? 'Eintrag bearbeiten' : 'Termin bearbeiten'}
             </Text>
@@ -130,10 +138,11 @@ const styles = themed(() =>
   StyleSheet.create({
     aside: { width: DESKTOP_MENU_WIDTH, borderLeftWidth: 1, borderLeftColor: color.line.hairline },
     content: { paddingHorizontal: space[24], paddingTop: space[24], paddingBottom: space[48], gap: space[16] },
-    close: { ...text.small, fontFamily: font.medium, color: color.text.primary, alignSelf: 'flex-start', paddingVertical: space[12] },
+    close: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingVertical: space[12] },
     title: { ...text.headline, color: color.text.primary },
     save: { flexDirection: 'row', justifyContent: 'flex-end' },
-    head: { flexDirection: 'row', justifyContent: 'space-between' },
+    // Erste Zeile auf der Mittellinie der Kopfleiste links daneben (Raster, Maria 2026-12-29)
+    head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     answer: { flexDirection: 'row', gap: space[8] },
     when: { ...text.small, color: color.text.secondary, marginTop: space[4] },
   }),
