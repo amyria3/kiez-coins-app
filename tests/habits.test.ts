@@ -24,11 +24,11 @@ describe('Habits und Stats (Blatt H, 2026-12-28)', () => {
     assert.deepEqual(row, ['done', 'done', 'missed', 'pause', 'missed', 'missed', 'done']);
     assert.deepEqual(habitCount(klavier, row), { done: 3, of: 6 });
   });
-  it('x-mal pro Woche: leere Tage sind frei, Zahl der Woche', () => {
+  it('x-mal pro Woche: leere Tage sind frei, Zahl zählt die gezeigten Felder', () => {
     const joggen = rem({ id: 'j', want: 'Joggen', perWeek: 3, doneThisWeek: 0 });
     const row = habitRow(joggen, days, { done: new Map([['j', new Set(['2026-12-23'])]]), skipped: new Map() }, NOW);
     assert.deepEqual(row, ['free', 'done', 'free', 'free', 'free', 'free', 'open']);
-    assert.deepEqual(habitCount(joggen, row), { done: 0, of: 3 });
+    assert.deepEqual(habitCount(joggen, row), { done: 1, of: 3 });
   });
   it('vor dem Anlegen frei', () => {
     const neu = rem({ id: 'n', want: 'Neu', weekdays: [2], createdAt: '2026-12-24T08:00:00Z' });
