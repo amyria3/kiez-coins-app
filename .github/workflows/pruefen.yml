@@ -4,7 +4,7 @@
 # Beides fiel erst nach dem Merge auf. Hier läuft vorher, was Vercel und EAS später tun:
 # - Typen, Lint (nur Fehler brechen ab), Tests der reinen Logik
 # - Website kiezcoins.de (scripts/build-download-site.mjs, wie Vercel)
-# - Web-App app.kiezcoins.de: Netzwerk unter /network/, Kalender unter /kalender/ (scripts/build-web-app.mjs, wie Vercel)
+# - Web-App app.kiezcoins.de: Netzwerk unter /network/, Kalender unter /calendar/ (scripts/build-web-app.mjs, wie Vercel)
 # - Fingerabdruck gegen die Store-Version (scripts/store-fingerabdruck.json): rot heißt, Updates kämen nicht mehr an
 # Das Repo ist öffentlich, die Minuten kosten nichts. Ein neuer Push in denselben PR bricht den alten Lauf ab.
 
