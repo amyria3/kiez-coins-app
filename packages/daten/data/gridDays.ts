@@ -1,6 +1,6 @@
 // Raster für 3 Tage und Woche (Blatt F, Maria 2026-12-28): Stunden untereinander, je Tag eine Spalte. Die Einträge
 // kommen aus `dayRows`, damit alle Ansichten dasselbe zeigen. Ohne Speicher, Netz und Texte (tests/gridDays.test.ts).
-import { dayRows, type DayRow } from './dayRows';
+import { dayRows, type DayPlan, type DayRow, type DayTimes } from './dayRows';
 import type { CalendarEvent } from './calendar';
 import type { BusySlot, GroupEntry } from './groupEntryDates';
 import { localDate } from './reminderDates';
@@ -65,29 +65,35 @@ export function daysFrom(from: string, count: number): string[] {
 export function gridOf(
   days: string[],
   now: Date,
-  data: { list: Reminder[]; events: CalendarEvent[]; saved?: SavedShowcaseEvent[]; group?: GroupEntry[]; busy?: BusySlot[]; me?: string | null },
+  data: { list: Reminder[]; events: CalendarEvent[]; saved?: SavedShowcaseEvent[]; group?: GroupEntry[]; busy?: BusySlot[]; me?: string | null; times?: DayTimes },
+  /** Passende Zeiten (Blatt I): heute dieselben Vorschläge wie im Tag, Eingeschobenes als normaler Eintrag */
+  plan?: DayPlan,
 ): Grid {
   const today = localDate(now);
   const nowMinute = now.getHours() * 60 + now.getMinutes();
   let firstHour = FIRST_HOUR;
   let lastHour = LAST_HOUR;
   const columns = days.map((day): GridDay => {
-    const { rows } = dayRows(day, now, data);
+    const planned = plan && day === today;
+    const { rows } = dayRows(day, now, { ...data, plan: planned ? plan : undefined });
     const allDay = rows.filter((r) => r.allDay);
     const deadlines = rows.filter((r) => r.until && r.time).map((row) => ({ row, at: minutesOf(row.time as string) }));
     const boxes: { row: DayRow; start: number; end: number }[] = rows
       .filter((r) => r.time && !r.until && !r.allDay)
       .map((row) => {
         const start = minutesOf(row.time as string);
-        const end = row.endTime ? Math.max(minutesOf(row.endTime), start + 15) : start + DEFAULT_MINUTES;
-        return { row, start, end };
+        const end = row.suggestion ? start + row.suggestion.length : row.endTime ? Math.max(minutesOf(row.endTime), start + 15) : start + DEFAULT_MINUTES;
+        // Im Raster heißt `inserted` gestrichelt mit „?“: der Vorschlag. Eingeschoben steht wie ein Eintrag (Blatt I).
+        return { row: planned ? { ...row, inserted: row.suggestion ? true : undefined } : row, start, end };
       });
     // Ohne Uhrzeit (auch Überfälliges): in die erste freie halbe Stunde, heute erst nach jetzt
     const untimed = rows.filter((r) => !r.time && !r.allDay);
+    // Heute mit passenden Zeiten hat der Tag schon entschieden: Was dort keinen Vorschlag hat, bekommt hier auch keinen
+    const toPlace = planned ? untimed.filter((r) => !r.unplanned) : untimed;
     // Die Beschriftung einer Frist („bis 18:00 Steuer abgeben“) steht unter ihrer Linie und braucht eine halbe Stunde:
     // Dort wird nichts eingeschoben, sonst lagen Frist und Aufgabe übereinander (Prüfung 2026-12-29)
     const labels = deadlines.map((d) => ({ start: d.at, end: d.at + INSERTED_MINUTES }));
-    for (const row of untimed.slice(0, SUGGEST_MAX)) {
+    for (const row of toPlace.slice(0, SUGGEST_MAX)) {
       const from = Math.max(INSERT_FROM, day === today ? Math.ceil(nowMinute / 15) * 15 : 0);
       // So lang wie geschätzt (Blatt I), sonst eine Stunde; zuerst in einer passenden Tageszeit, sonst irgendwo
       const length = row.minutes ?? SUGGEST_MINUTES;
@@ -98,7 +104,7 @@ export function gridOf(
       const start = preferred ?? freeSlot(taken, from, length) ?? Math.min(from, INSERT_UNTIL - length);
       boxes.push({ row: { ...row, inserted: !row.past || undefined }, start, end: start + length });
     }
-    const more = Math.max(0, untimed.length - SUGGEST_MAX);
+    const more = Math.max(0, untimed.length - Math.min(toPlace.length, SUGGEST_MAX));
     const busy = (data.busy ?? [])
       .filter((b) => b.day === day)
       .map((b) => ({ name: b.name, title: b.title, start: minutesOf(b.starts), end: Math.max(minutesOf(b.ends), minutesOf(b.starts) + 15) }));

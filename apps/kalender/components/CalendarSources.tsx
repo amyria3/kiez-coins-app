@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 
 import { loadLinkedCalendars, setLinkedCalendarShown, type LinkedCalendar } from '@kiezcoins/daten/data/calendar';
 import type { OwnSource } from '@kiezcoins/daten/data/calendarSources';
@@ -13,9 +13,8 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, radius, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
 
-/** Gemeinsame Kalender legt KiezCoins an (Gruppe mit Kalender), dasselbe Konto; im Kalender selbst gibt es das noch nicht */
-const SHARE_URL = 'https://app.kiezcoins.de/gruppen/neu';
-export const shareCalendar = () => void Linking.openURL(SHARE_URL);
+/** „Kalender teilen“ legt im Kalender selbst einen gemeinsamen Kalender an (Seite `teilen`, Blatt E) */
+export const shareCalendar = () => router.push('/teilen');
 
 const OWN: { source: OwnSource; label: string; sign: 'termin' | 'aufgabe' | 'saved' }[] = [
   { source: 'termine', label: 'Meine Termine', sign: 'termin' },
@@ -48,6 +47,9 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
     void setCalendarPrefs(g.id, { shown, notify: g.notify }).then((ok) => (ok ? onChange?.() : load()));
   };
 
+  // Raster (Maria, 2026-12-29: „kein sauberes Grid“): Zeichen und Profilkreise stehen in einer Spalte so breit wie der
+  // breiteste Stapel, damit alle Namen an einer Kante beginnen
+  const lead = { width: Math.max(SIGN_COLUMN, ...shared.map((g) => facesWidth(g.people.length, !!compact))) };
   return (
     <View style={compact ? styles.compact : styles.page}>
       <View>
@@ -57,6 +59,7 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
             key={o.source}
             compact={compact}
             lead={<Sign sign={o.sign} quiet={false} />}
+            leadStyle={lead}
             label={o.label}
             value={!hidden.has(o.source)}
             onChange={(v) => {
@@ -66,7 +69,7 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
           />
         ))}
         {linked.map((c) => (
-          <Row key={c.id} compact={compact} lead={<Sign sign="linked" quiet={false} />} label={c.name} own value={c.shown} onChange={(v) => flipLinked(c, v)} />
+          <Row key={c.id} compact={compact} lead={<Sign sign="linked" quiet={false} />} leadStyle={lead} label={c.name} own value={c.shown} onChange={(v) => flipLinked(c, v)} />
         ))}
       </View>
       <View>
@@ -79,18 +82,24 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
               compact={compact}
               lined={!compact}
               lead={<Faces people={g.people} small={compact} />}
+              leadStyle={lead}
               label={g.name}
               own
               note={compact ? undefined : g.people.length === 1 ? t('1 Person') : t('{count} Personen', { count: g.people.length })}
               value={g.shown}
               onChange={(v) => flipShared(g, v)}
+              onOpen={() => router.push(`/gruppe?id=${g.id}`)}
             />
           ))}
         </View>
         {compact ? (
-          <Text style={styles.shareLink} accessibilityRole="button" onPress={shareCalendar}>
-            + {t('Kalender teilen')}
-          </Text>
+          // „+“ in der Spalte der Zeichen, der Text an der Kante der Namen (Blatt F, Desktop)
+          <Pressable style={({ pressed }) => [styles.share, pressed && styles.pressed]} accessibilityRole="button" onPress={shareCalendar}>
+            <View style={[styles.lead, lead]}>
+              <Text style={styles.shareLink}>+</Text>
+            </View>
+            <Text style={styles.shareLink}>Kalender teilen</Text>
+          </Pressable>
         ) : null}
       </View>
     </View>
@@ -106,8 +115,12 @@ function Row({
   onChange,
   compact,
   lined,
+  onOpen,
+  leadStyle,
 }: {
   lead: ReactNode;
+  /** Breite der Spalte für Zeichen und Profilkreise, für alle Zeilen gleich */
+  leadStyle?: { width: number };
   label: string;
   note?: string;
   /** Name, den jemand selbst vergeben hat: nicht übersetzen */
@@ -116,24 +129,37 @@ function Row({
   onChange: (v: boolean) => void;
   compact?: boolean;
   lined?: boolean;
+  /** Gemeinsamer Kalender: Name antippen öffnet seine Seite (Blatt E „Familie“), der Schalter bleibt der Schalter */
+  onOpen?: () => void;
 }) {
   return (
     <View style={[styles.row, compact && styles.rowCompact, lined && styles.rowLined]}>
-      <View style={styles.lead}>{lead}</View>
-      <View style={styles.texts}>
-        <Text noTranslate={own} numberOfLines={1} style={compact ? styles.labelCompact : styles.label}>
-          {label}
-        </Text>
-        {note ? <Text style={styles.note}>{note}</Text> : null}
-      </View>
+      <Pressable style={({ pressed }) => [styles.open, compact && styles.openCompact, pressed && !!onOpen && styles.pressed]} onPress={onOpen} disabled={!onOpen} accessibilityRole={onOpen ? 'button' : undefined}>
+        <View style={[styles.lead, leadStyle]}>{lead}</View>
+        <View style={styles.texts}>
+          <Text noTranslate={own} numberOfLines={1} style={compact ? styles.labelCompact : styles.label}>
+            {label}
+          </Text>
+          {note ? <Text style={styles.note}>{note}</Text> : null}
+        </View>
+      </Pressable>
       <Toggle label={label} value={value} onValueChange={onChange} small={compact} />
     </View>
   );
 }
 
+const SIGN_COLUMN = 14;
+const faceSize = (small: boolean) => (small ? 18 : 24);
+/** Breite eines Stapels aus `count` Profilkreisen (höchstens vier, überlappend) */
+const facesWidth = (count: number, small: boolean) => {
+  const d = faceSize(small);
+  const n = Math.min(4, Math.max(1, count));
+  return d + (n - 1) * (d - Math.round(d * 0.3));
+};
+
 /** Initialen der Leute einer Gruppe, überlappend wie im Entwurf; höchstens vier */
 export function Faces({ people, small }: { people: SharedCalendar['people']; small?: boolean }) {
-  const d = small ? 18 : 24;
+  const d = faceSize(!!small);
   return (
     <View style={styles.faces}>
       {people.slice(0, 4).map((p, i) => (
@@ -161,10 +187,14 @@ const styles = themed(() =>
     explain: { ...text.body, color: color.text.primary, marginBottom: space[8] },
     row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[8] },
     rowCompact: { paddingVertical: space[4], gap: space[8] },
-    sharedList: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
-    rowLined: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, paddingVertical: space[12] },
-    lead: { minWidth: 14, alignItems: 'flex-start' },
+    sharedList: { borderBottomWidth: 1, borderBottomColor: color.line.hairline },
+    rowLined: { borderTopWidth: 1, borderTopColor: color.line.hairline, paddingVertical: space[12] },
+    lead: { minWidth: SIGN_COLUMN, alignItems: 'flex-start' },
     texts: { flex: 1, minWidth: 0 },
+    // Lead und Name als eine Fläche zum Antippen, in denselben Abständen wie die Zeile
+    open: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space[12] },
+    openCompact: { gap: space[8] },
+    pressed: { opacity: 0.6 },
     label: { ...text.body, color: color.text.primary },
     labelCompact: { ...text.caption, color: color.text.primary },
     note: { ...text.caption, color: color.text.secondary },
@@ -178,6 +208,7 @@ const styles = themed(() =>
       justifyContent: 'center',
     },
     initial: { fontFamily: font.meta, color: color.text.primary },
-    shareLink: { ...text.caption, color: color.text.secondary, paddingVertical: space[8] },
+    share: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingVertical: space[8] },
+    shareLink: { ...text.caption, color: color.text.secondary },
   }),
 );

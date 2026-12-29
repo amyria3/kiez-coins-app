@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { t } from '@kiezcoins/sprache/texts';
 import { ReminderForm } from '@kiezcoins/routine/ReminderForm';
+import { suggestForForm } from '../lib/formSuggest';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
@@ -18,6 +19,7 @@ export default function NewEntry() {
   return (
     <ReminderForm
       withTravel
+      suggestTime={suggestForForm}
       editId={id}
       groupEditId={gruppe}
       copyOf={von}

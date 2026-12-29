@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it, test } from 'node:test';
 
-import { addDays, canPostpone, canSkip, pausesLeft, dayState, outOfReachOf, capitalize, dueAt, dueToday, goalOf, isOverdue, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../packages/daten/data/reminderDates';
+import { addDays, canPostpone, canSkip, challengeDay, pausesLeft, dayState, outOfReachOf, capitalize, dueAt, dueToday, goalOf, isOverdue, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../packages/daten/data/reminderDates';
 import type { Reminder } from '../packages/daten/data/reminders';
 import { titleFit } from '../src/components/routine/constants';
 
@@ -225,5 +225,17 @@ describe('Titelgröße nach Platz (Maria, 2026-12-22)', () => {
     assert.equal(titleFit('Wohngeld-Unterlagen kopieren und zur Beratung mitnehmen, dazu Kontoauszüge der letzten drei Monate', 342), 'base');
     assert.notEqual(titleFit('Steuererklärungsunterlagen', 300), 'large');
     assert.equal(titleFit('Joggen', 0), 'base');
+  });
+});
+
+describe('Me-Challenge mit Dauer', () => {
+  it('zählt den Tag ab dem ersten Tag', () => {
+    assert.deepEqual(challengeDay({ challengeDays: 30, challengeFrom: '2026-11-07' }, NOW), { day: 12, of: 30, over: false });
+    assert.deepEqual(challengeDay({ challengeDays: 30, challengeFrom: '2026-11-18' }, NOW), { day: 1, of: 30, over: false });
+  });
+  it('ohne Dauer oder vor dem Start nichts, danach vorbei', () => {
+    assert.equal(challengeDay({}, NOW), null);
+    assert.equal(challengeDay({ challengeDays: 30, challengeFrom: '2026-11-19' }, NOW), null);
+    assert.deepEqual(challengeDay({ challengeDays: 7, challengeFrom: '2026-11-01' }, NOW), { day: 7, of: 7, over: true });
   });
 });

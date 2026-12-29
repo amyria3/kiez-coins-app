@@ -1,6 +1,7 @@
 import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { localDate, addDays } from '@kiezcoins/daten/data/reminderDates';
 import { mergeBusy, type BusySlot, type GroupAnswer, type GroupEntry, type ShareLevel } from './groupEntryDates';
+import type { CalendarGroup } from './groupCalendars';
 export * from './groupEntryDates';
 
 /**
@@ -201,4 +202,95 @@ export async function loadSharedCalendars(me: string): Promise<SharedCalendar[]>
       shown: prefs.get(g.id)?.shown ?? true,
       notify: prefs.get(g.id)?.notify ?? true,
     }));
+}
+
+type GroupRow = SharedRow & { founder_id: string; calendar_editors: CalendarGroup['calendarEditors'] | null };
+
+/**
+ * Gemeinsame Kalender für das Formular im Kalender (Blatt E „Neuer Termin · Kalender und Wer“): Gruppen mit
+ * eingeschaltetem Kalender, in denen ich bin, mit Mitgliedern, dazu ihre Namen für „Wer ist dabei“. KiezCoins hat das
+ * schon im Speicher. Leer bei einem Fehler: Dann bietet das Formular nur eigene Termine an.
+ */
+export async function loadCalendarGroups(me: string): Promise<{ groups: CalendarGroup[]; users: { id: string; name: string }[] }> {
+  const { data, error } = await supabase
+    .from('groups')
+    .select('id, name, founder_id, calendar_editors, group_members(user_id, profiles(handle))')
+    .eq('calendar_on', true)
+    .order('created_at');
+  if (error || !data) return { groups: [], users: [] };
+  const mine = (data as unknown as GroupRow[]).filter((g) => g.group_members.some((m) => m.user_id === me));
+  const users = new Map<string, string>();
+  for (const g of mine) for (const m of g.group_members) users.set(m.user_id, m.profiles?.handle ?? '');
+  return {
+    groups: mine.map((g) => ({
+      id: g.id,
+      name: g.name,
+      founderId: g.founder_id,
+      calendarOn: true,
+      calendarEditors: g.calendar_editors ?? 'group',
+      members: g.group_members.map((m) => ({ userId: m.user_id })),
+    })),
+    users: [...users].map(([id, name]) => ({ id, name })),
+  };
+}
+
+/** Gruppe eines gemeinsamen Kalenders mit allem, was ihre Seite im Kalender zeigt (Blatt E „Familie“) */
+export type CalendarGroupPage = CalendarGroup & {
+  inviteCode: string;
+  members: { userId: string; name: string; founder: boolean }[];
+};
+
+type PageRow = {
+  id: string;
+  name: string;
+  founder_id: string;
+  calendar_on: boolean | null;
+  calendar_editors: CalendarGroup['calendarEditors'] | null;
+  invite_code: string;
+  group_members: { user_id: string; role: string; profiles: { handle: string | null } | null }[];
+};
+
+/** Eine Gruppe, in der ich bin; `null`, wenn es sie nicht (mehr) gibt oder ich nicht dabei bin */
+export async function loadCalendarGroupPage(id: string, me: string): Promise<CalendarGroupPage | null> {
+  const { data, error } = await supabase
+    .from('groups')
+    .select('id, name, founder_id, calendar_on, calendar_editors, invite_code, group_members(user_id, role, profiles(handle))')
+    .eq('id', id)
+    .maybeSingle();
+  const g = data as unknown as PageRow | null;
+  if (error || !g || !g.group_members.some((m) => m.user_id === me)) return null;
+  return {
+    id: g.id,
+    name: g.name,
+    founderId: g.founder_id,
+    calendarOn: g.calendar_on ?? undefined,
+    calendarEditors: g.calendar_editors ?? 'group',
+    inviteCode: g.invite_code,
+    members: g.group_members.map((m) => ({ userId: m.user_id, name: m.profiles?.handle ?? '', founder: m.role === 'founder' || m.user_id === g.founder_id })),
+  };
+}
+
+/** Gemeinsamer Kalender an oder aus, wer eintragen darf (nur die Gründer:in; Migration 20261228000200) */
+export async function setGroupCalendar(groupId: string, on: boolean, editors?: 'founder' | 'group'): Promise<void> {
+  const { error } = await supabase.rpc('set_group_calendar', { p_group: groupId, p_on: on, p_editors: editors ?? null });
+  if (error) throw error;
+}
+
+/** Eigener Deckname aus `profiles`, null ohne (Konten mit E-Mail aus dem Kalender haben anfangs keinen) */
+export async function loadOwnHandle(userId: string): Promise<string | null> {
+  const { data } = await supabase.from('profiles').select('handle').eq('id', userId).maybeSingle();
+  return (data as { handle: string | null } | null)?.handle?.trim() || null;
+}
+
+/**
+ * „Kalender teilen“ im Kalender (Blatt E): eine Gruppe gründen wie in KiezCoins (`create_group`, verlangt einen
+ * Decknamen) und ihren Kalender gleich einschalten; eintragen dürfen alle, wie der Standard der Datenbank.
+ * Gibt die id der Gruppe zurück.
+ */
+export async function createSharedCalendar(name: string): Promise<string> {
+  const { data, error } = await supabase.rpc('create_group', { p_name: name.trim() });
+  if (error) throw error;
+  const id = data as string;
+  await setGroupCalendar(id, true);
+  return id;
 }

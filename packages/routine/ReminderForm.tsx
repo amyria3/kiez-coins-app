@@ -9,12 +9,13 @@ import { Chip, ChipGroup, SwitchRow, TextField } from '@kiezcoins/ui/components/
 import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
 import { ReminderExtrasFields, type Extras } from './ReminderExtras';
 import { TravelFields, useTravel } from './TravelFields';
+import { NoteField } from './NoteField';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';
 import { RemindChoice } from './RemindChoice';
 import { DaytimeField, DurationField, NO_PLAN } from './PlanFields';
 import { useAccount } from '@kiezcoins/daten/lib/account';
 import { WEEKDAYS, weekdayShort } from '@kiezcoins/daten/data/weekdays';
-import { addDays, type ReminderPlan, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '@kiezcoins/daten/data/reminders';
+import { addDays, type Daytime, type ReminderPlan, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '@kiezcoins/daten/data/reminders';
 import { loadStacks, type Stack } from '@kiezcoins/daten/data/stacks';
 import { useDayAgendaText } from './dayAgendaText';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
@@ -28,6 +29,9 @@ import { editableCalendars } from '@kiezcoins/daten/data/groupCalendars';
 /** Zuletzt gewählter Kalender beim Anlegen (Plan „Kalender gemeinsam nutzen“: „Vorbelegt ist der zuletzt gewählte“) */
 const LAST_CALENDAR = 'kalender.zuletzt';
 
+/** Übliche Längen einer Me-Challenge; eine geladene andere Dauer bleibt, bis man eine Wahl tippt */
+const CHALLENGE_DAYS = [7, 14, 21, 30];
+
 /**
  * Formular für neue und bestehende Erinnerungen. Mit `editId` lädt es die Erinnerung und speichert sie über
  * `replaceReminder`; alle Felder wie beim Anlegen, auch die Art (Daria, 2026-11-16).
@@ -38,6 +42,10 @@ const LAST_CALENDAR = 'kalender.zuletzt';
  * der gespeicherte Stand; die Meldung am Feld sagt, was fehlt. Wer die Seite verlässt, dem speichert sie den Rest.
  * Anlegen behält den Knopf „Speichern“.
  */
+/** Vorschlag für „Feste Uhrzeit“: `habit`, wenn er aus Deinen Haken kommt, sonst aus einer freien Zeit */
+export type SuggestedTime = { time: string; habit: boolean };
+export type SuggestTime = (q: { day: string; id?: string; minutes?: number; daytimes: Daytime[] }) => SuggestedTime | null;
+
 export function ReminderForm({
   editId,
   groupEditId,
@@ -45,6 +53,7 @@ export function ReminderForm({
   day: tag,
   stack: stackParam,
   withTravel = false,
+  suggestTime,
   onSaved,
   shell,
   autoFocus = true,
@@ -63,6 +72,11 @@ export function ReminderForm({
   stack?: string;
   /** Fahrzeit (Blatt G): nur im Kalender, der sie zeigt; KiezCoins zeigt sie (noch) nicht */
   withTravel?: boolean;
+  /**
+   * Kalender (Blatt I): Uhrzeit mit den drei Wahlen „Im Laufe des Tages / Feste Uhrzeit / Bis … Uhr“. Bei „Feste
+   * Uhrzeit“ schlägt der Kalender eine Uhrzeit vor, aus Deinen Haken und den freien Zeiten des Tages.
+   */
+  suggestTime?: SuggestTime;
   onSaved: () => void;
   /** „Ich will …“ beim Öffnen im Fokus. Die Spalte am Desktop setzt ihn selbst, wenn das Formular angekommen ist. */
   autoFocus?: boolean;
@@ -90,6 +104,8 @@ export function ReminderForm({
   // Termin an einem Tag: Pflicht oder optional (Daria, 2026-11-10)
   const [required, setRequired] = useState(true);
   const [until, setUntil] = useState('');
+  // Vorgeschlagene Uhrzeit (Blatt I): Der Hinweis steht, bis Du sie änderst
+  const [suggested, setSuggested] = useState<SuggestedTime | null>(null);
   // Mitteilung vorher (Maria, 2026-12-21): `null` folgt dem Standard der Art (1 Stunde vor „um“, 3 Stunden vor „bis“)
   const [remind, setRemind] = useState<number | null>(null);
   const { push, groups: allGroups, userId: currentUserId, users } = useAccount();
@@ -110,6 +126,11 @@ export function ReminderForm({
   // Sehr wichtige Frist: roter Punkt im Kalender (Blatt F, Maria 2026-12-28: „einfach roten Punkt“)
   const [important, setImportant] = useState(false);
   const [hadImportant, setHadImportant] = useState(false);
+  // Weitere Links und Me-Challenge mit Dauer (Blatt H)
+  const [moreLinks, setMoreLinks] = useState<string[]>([]);
+  const [challengeDays, setChallengeDays] = useState<number | null>(null);
+  const [challengeFrom, setChallengeFrom] = useState<string | null>(null);
+  const [hadChallenge, setHadChallenge] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // Live speichern beim Bearbeiten: erst, wenn die Erinnerung geladen ist
@@ -285,6 +306,11 @@ export function ReminderForm({
       }
       setImportant(!!r.important);
       setHadImportant(!!r.important);
+      setMoreLinks(r.links?.slice(1) ?? []);
+      setChallengeDays(r.challengeDays ?? null);
+      // Kopie beginnt neu am Tag des Anlegens
+      setChallengeFrom(editId ? (r.challengeFrom ?? null) : null);
+      setHadChallenge(!!r.challengeDays);
       if (r.durationMin || r.daytimes?.length) {
         setPlan({ durationMin: r.durationMin ?? null, durationMax: r.durationMax ?? null, daytimes: r.daytimes ?? [] });
         setHadPlan(true);
@@ -369,6 +395,9 @@ export function ReminderForm({
       // Nur bei einer Frist; ohne Frist wird ein vorher gesetzter Schalter zurückgenommen. War er nie an und ist er aus,
       // bleibt die Spalte unberührt (so speichert das Formular auch vor der Migration 20261229000700)
       ...(important || hadImportant ? { important: importantShown && important } : {}),
+      // Dauer nur bei Habits; gesetzt oder vorher gesetzt, sonst bleiben die Spalten unberührt
+      ...(challengeDays || hadChallenge ? { challenge: mode !== 'once' && challengeDays ? { days: challengeDays, from: challengeFrom ?? localDate() } : null } : {}),
+      links: [extras.link, ...moreLinks],
       ...(hadPlan || plan.durationMin !== null || plan.daytimes.length ? { plan: { ...plan, daytimes: daytimeShown ? plan.daytimes : [] } } : {}),
     };
     if (editId) return !!(await replaceReminder(editId, input));
@@ -406,7 +435,7 @@ export function ReminderForm({
   };
 
   // Zuletzt gespeicherter Stand: Ist er unverändert, schreibt Live-Speichern nichts
-  const snapshot = JSON.stringify([want.trim(), description, extras, mode, day, date, timeKind, from, until, required, remind, perWeek, preferredDay, days, pick, people, plan, important]);
+  const snapshot = JSON.stringify([want.trim(), description, extras, mode, day, date, timeKind, from, until, required, remind, perWeek, preferredDay, days, pick, people, plan, important, moreLinks, challengeDays]);
   const savedSnapshot = useRef<string | null>(null);
   useEffect(() => {
     if (live && savedSnapshot.current === null) savedSnapshot.current = snapshot;
@@ -444,6 +473,19 @@ export function ReminderForm({
     setDays((all) => (all.includes(d) ? all.filter((x) => x !== d) : [...all, d]));
     requestSave('days');
   };
+  // „Feste Uhrzeit“ (Blatt I): Ist noch keine Uhrzeit eingetragen, schlägt der Kalender eine vor. Nur einmalig mit Tag:
+  // An festen Tagen ist jeder Tag anders belegt.
+  const chooseTimeKind = (k: TimeKind) => {
+    if (k === 'at' && !from.trim() && suggestTime && onDate) {
+      const s = suggestTime({ day: onDate, id: editId, minutes: plan.durationMax ?? plan.durationMin ?? undefined, daytimes: plan.daytimes });
+      if (s) {
+        setFrom(s.time);
+        setSuggested(s);
+        requestSave('from');
+      }
+    }
+    choose('time', setTimeKind)(k);
+  };
   const chooseMode = choose('mode', setMode);
   const chooseDay = choose('day', setDay);
   // Stapel: Ein neuer Name speichert erst beim Verlassen seines Felds (StackChoice), eine Wahl sofort
@@ -476,7 +518,16 @@ export function ReminderForm({
         left={(field) => (
           <>
             <TextField label="Ich will …" placeholder="joggen gehen" value={want} onChangeText={setWant} maxLength={60} required autoFocus={autoFocus && !editId} nudge={wantField} {...field} {...autosave('want', field)} />
-            <ReminderExtrasFields value={extras} onChange={setExtras} field={field} live={live ? (key) => autosave(key, field) : undefined} onPlacePick={() => requestSave('place')} />
+            <ReminderExtrasFields
+              value={extras}
+              onChange={setExtras}
+              field={field}
+              live={live ? (key) => autosave(key, field) : undefined}
+              onPlacePick={() => requestSave('place')}
+              moreLinks={moreLinks}
+              onMoreLinks={calendarOf ? undefined : setMoreLinks}
+              liveMore={live ? () => autosave('links', field) : undefined}
+            />
           </>
         )}
         right={(field) => <TextField label="Beschreibung" value={description} onChangeText={setDescription} maxLength={500} multiline fill {...field} {...autosave('description', field)} />}
@@ -528,19 +579,39 @@ export function ReminderForm({
           {/* Irgendwann: ohne Uhrzeit und ohne Verbindlichkeit, es gibt keinen Zeitpunkt, an dem sie fällig wäre */}
           {someday ? null : (
             <>
-              <TimeChoice
-                kind={timeKind}
-                onKind={choose('time', setTimeKind)}
-                from={from}
-                onFrom={setFrom}
-                until={until}
-                onUntil={setUntil}
-                fromNudge={fromField}
-                untilNudge={untilField}
-                withDate
-                fromLive={live ? autosave('from') : undefined}
-                untilLive={live ? autosave('until') : undefined}
-              />
+              {suggestTime ? (
+                <FieldGroup label="Uhrzeit" saveState={saves.mark('time')}>
+                  <TimeChoice
+                    kind={timeKind}
+                    onKind={chooseTimeKind}
+                    from={from}
+                    onFrom={setFrom}
+                    until={until}
+                    onUntil={setUntil}
+                    fromNudge={fromField}
+                    untilNudge={untilField}
+                    withDate
+                    fromLive={live ? autosave('from') : undefined}
+                    untilLive={live ? autosave('until') : undefined}
+                    dayWording
+                    fromHint={suggested && suggested.time === from ? (suggested.habit ? t('Vorgeschlagen: Um diese Zeit hakst Du sie meist ab.') : t('Vorgeschlagen: Da hast Du frei.')) : undefined}
+                  />
+                </FieldGroup>
+              ) : (
+                <TimeChoice
+                  kind={timeKind}
+                  onKind={choose('time', setTimeKind)}
+                  from={from}
+                  onFrom={setFrom}
+                  until={until}
+                  onUntil={setUntil}
+                  fromNudge={fromField}
+                  untilNudge={untilField}
+                  withDate
+                  fromLive={live ? autosave('from') : undefined}
+                  untilLive={live ? autosave('until') : undefined}
+                />
+              )}
               {travelShown ? (
                 <TravelFields travel={travel} id={live ? editId : undefined} hasPlace={!!extras.place.trim()} track={(key, work) => void saves.track(key, work)} mark={saves.mark} />
               ) : null}
@@ -622,6 +693,7 @@ export function ReminderForm({
               untilNudge={untilField}
               fromLive={live ? autosave('from') : undefined}
               untilLive={live ? autosave('until') : undefined}
+              dayWording={!!suggestTime}
             />
           </FieldGroup>
           {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
@@ -629,6 +701,18 @@ export function ReminderForm({
           {durationShown ? <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} /> : null}
         </>
       )}
+      {/* Me-Challenge (Blatt H): ein Habit mit Dauer, im Kalender steht „Tag 12 von 30“. Nochmal tippen gibt es nicht,
+          „Ohne Ende“ nimmt die Dauer weg. */}
+      {!calendarOf && mode !== 'once' ? (
+        <FieldGroup label="Als Me-Challenge (optional)" saveState={saves.mark('challenge')}>
+          <ChipGroup>
+            <Chip label="Ohne Ende" selected={!challengeDays} onPress={() => choose('challenge', setChallengeDays)(null)} />
+            {CHALLENGE_DAYS.map((n) => (
+              <Chip key={n} label={t('{n} Tage', { n })} selected={challengeDays === n} onPress={() => choose('challenge', setChallengeDays)(n)} />
+            ))}
+          </ChipGroup>
+        </FieldGroup>
+      ) : null}
       {/* Wer ist dabei (Maria, 2026-12-28): Mitglieder zum Antippen. Wer eingetragen wird, bekommt eine Mitteilung und
           antwortet mit „Bin dabei“ oder „Kann nicht“. Ohne Auswahl betrifft der Eintrag alle. */}
       {groupOf ? (
@@ -640,6 +724,9 @@ export function ReminderForm({
           </ChipGroup>
         </FieldGroup>
       ) : null}
+      {/* Eigene Notiz am Eintrag eines gemeinsamen Kalenders (Blatt G „Nur für Dich“): Die Beschreibung sehen alle in
+          der Gruppe, die Notiz nur Du. Nur im Kalender und nur beim Bearbeiten, wenn es den Eintrag schon gibt. */}
+      {withTravel && groupEditId && live ? <NoteField kind="group" id={groupEditId} label="Notiz (nur für Dich)" /> : null}
       {missing ? <Notice variant="warning" message="Diese Erinnerung gibt es nicht mehr." /> : null}
       {/* Wer sieht es? „FAQ muss den Code spiegeln“: Im gemeinsamen Kalender sehen es alle in der Gruppe */}
       {groupOf ? (

@@ -101,3 +101,36 @@ describe('Andere haben keine Zeit (Blatt F)', () => {
     assert.equal(grid.days[0].busy.length, 0);
   });
 });
+
+describe('Raster mit passenden Zeiten (Blatt I, 2026-12-29)', () => {
+  const base = { on: true } as const;
+  it('heute derselbe Vorschlag wie im Tag, gestrichelt, so lang wie geschätzt', () => {
+    const grid = gridOf(daysFrom('2026-12-28', 3), NOW, { list, events }, base);
+    const milch = grid.days[0].items.find((i) => i.row.id === 'milch')!;
+    assert.equal(milch.row.inserted, true);
+    assert.deepEqual([milch.start, milch.end], [10 * 60 + 45, 11 * 60 + 15]);
+  });
+  it('eingeschoben steht wie ein Eintrag, nicht gestrichelt', () => {
+    const grid = gridOf(daysFrom('2026-12-28', 1), NOW, { list, events }, { ...base, placed: { 'r:milch': '14:00' } });
+    const milch = grid.days[0].items.find((i) => i.row.id === 'milch')!;
+    assert.equal(milch.row.inserted, undefined);
+    assert.equal(milch.start, 14 * 60);
+  });
+  it('„Heute nicht“: kein Kasten, zählt unter „ohne Uhrzeit“', () => {
+    const grid = gridOf(daysFrom('2026-12-28', 1), NOW, { list, events }, { ...base, skip: new Set(['r:milch']) });
+    assert.equal(grid.days[0].items.some((i) => i.row.id === 'milch'), false);
+    assert.equal(grid.days[0].more, 1);
+  });
+});
+
+describe('Vorschläge im Raster: lange Überfälliges zuletzt (Maria Arkadieff, 2026-12-29)', () => {
+  it('was heute offen ist, bekommt den früheren Platz, seit Tagen Überfälliges einen späteren', () => {
+    const now = new Date(2026, 11, 29, 9, 0);
+    const day = gridOf(['2026-12-29'], now, {
+      list: [rem({ id: 'web', want: 'Simons Webseite', onDate: '2026-12-24' }), rem({ id: 'milch', want: 'Milch kaufen' })],
+      events: [],
+    }).days[0];
+    const start = (id: string) => day.items.find((i) => i.row.id === id)?.start ?? -1;
+    assert.ok(start('milch') >= 0 && start('web') > start('milch'));
+  });
+});

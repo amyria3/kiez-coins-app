@@ -1,5 +1,7 @@
 // Zuerst: Merker `_v` aus der Adresse, Ersatz für Safari (lib/webStart.ts)
 import '../lib/webStart';
+// Vor allen Modulen, die den Speicher des Browsers lesen: Vorführung auf kiezcoins.de (presentationKalender.ts)
+import { PRESENTATION } from '@kiezcoins/daten/lib/presentation';
 import { useEffect, useState } from 'react';
 import { Appearance, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -33,7 +35,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
  * „Dein Tag“ unter „Dein Konto“. Ohne diese Angabe galt der Aufbau von KiezCoins mit `/feed` als Start (Daria,
  * 2026-12-29: „Unmatched Route“ unter /kalender/feed).
  */
-const PAGES: PageTree = { home: '/', parents: { '/look': '/konto', '/dein-tag': '/konto', '/deine-kalender': '/konto', '/termin': '/', '/ohne-mail': '/anmelden' } };
+const PAGES: PageTree = { home: '/', parents: { '/look': '/konto', '/dein-tag': '/konto', '/deine-kalender': '/konto', '/termin': '/', '/eintrag': '/', '/gruppe': '/deine-kalender', '/teilen': '/deine-kalender', '/ohne-mail': '/anmelden', '/warum': '/', '/passende-zeiten': '/konto' } };
 // Eigene Look-Wahl, unabhängig von KiezCoins: Kiez hell wie die Entwürfe (Blatt F), bis man im Kalender selbst wählt.
 // Sonst übernahm der Kalender im Browser die Wahl aus KiezCoins, etwa Mono (Maria, 2026-12-29: „im Kalender sehe ich
 // bisher nicht den Kiezlook“). `smooth`: Kiez ohne Handzeichnung wie in den Entwürfen (Blätter F, G, H, M); KiezCoins
@@ -65,7 +67,13 @@ export default function Layout() {
   }, []);
   const ready = timedOut || ((fontsLoaded || !!fontError) && languageReady && filmDue !== undefined);
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
+    if (!ready) return;
+    SplashScreen.hideAsync().catch(() => {});
+    // Vorführung: der Webseite sagen, dass das Telefon die App zeigen kann (scripts/build-download-site.mjs, Themenseiten)
+    if (PRESENTATION && window.parent !== window) {
+      const timer = setTimeout(() => window.parent.postMessage({ kc: 'bereit' }, '*'), 400);
+      return () => clearTimeout(timer);
+    }
   }, [ready]);
   if (!ready) return null;
   return (
@@ -109,6 +117,7 @@ function Pages({ filmDue }: { filmDue: boolean }) {
       ink: color.text.primary,
       hover: hoverTone(),
       selection: color.selection,
+      scrollbar: color.accent.primary,
       scheme: appLook.scheme,
       grain: grain(),
       grainSize: grainSize(),

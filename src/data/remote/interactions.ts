@@ -131,14 +131,8 @@ export async function deleteComment(commentId: string, imagePath?: string) {
   if (!data?.length) throw new ShownError(t('Der Kommentar ließ sich nicht löschen.'));
 }
 
-export async function setLike(challengeId: string, userId: string, liked: boolean) {
-  if (liked) {
-    const res = await supabase.from('likes').insert({ challenge_id: challengeId });
-    // Schon geliked (z. B. auf einem anderen Gerät): Ziel erreicht
-    if ((res.error as { code?: string } | null)?.code === '23505') return;
-    check(res);
-  } else check(await supabase.from('likes').delete().eq('challenge_id', challengeId).eq('user_id', userId));
-}
+// Post liken liegt im Paket (Feed im Kalender, 2026-12-29)
+export { setLike } from '@kiezcoins/posts/data/remote/likes';
 
 /** Kommentar liken oder Like zurücknehmen (Migration 20261109000100) */
 export async function setCommentLike(commentId: string, userId: string, liked: boolean) {

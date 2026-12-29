@@ -5,7 +5,7 @@ import Svg, { Defs, G, Mask, Path, Rect } from 'react-native-svg';
 import { Text, withKarlaSpacing } from './T';
 import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from './handSwitch';
 import { isRtl, t } from '@kiezcoins/sprache/texts';
-import { fitSpacing, fullWidth, labelCap, restLayouts, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
+import { fitSpacing, fullWidth, labelCap, restLayouts, trackWidths, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
 import { DESKTOP_SWITCH_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { useAccentColor, usePrivateSignal } from '@kiezcoins/ui/theme/signal';
 import { themed, color, motion, radius, space, stroke, text, shapes } from '@kiezcoins/ui/theme/tokens';
@@ -58,7 +58,7 @@ export type SegmentsProps<K extends string> = {
   /** Meldet, wie breit der Umschalter ohne Kürzen ist (`fullWidth`), sobald alle Beschriftungen gemessen sind */
   onFullWidth?: (width: number) => void;
   /**
-   * Spuren teilen die Zeile nach der Breite ihrer Beschriftungen statt nach der Zahl der Reiter. Für Spuren mit sehr
+   * Spuren teilen die Zeile nach ihrer vollen Breite statt nach der Zahl der Reiter (`trackWidths`). Für Spuren mit sehr
    * ungleich langen Wörtern, etwa „1 · 3 · 7“ neben „Stapel · Habits · Stats“ im Kalender. Ohne bleibt es wie bisher.
    */
   fitTracks?: boolean;
@@ -145,7 +145,9 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
   const [boxes, setBoxes] = useState<Record<number, Box>>({});
   const [content, setContent] = useState<Record<string, number>>({});
   const trackBoxes = tracks.map((_, n) => boxes[n]);
-  const widths = entries.map((e) => content[e.key]);
+  // Aufgerundet und 1 px Luft: Gemessen wird in Pixelbruchteilen, und schon ein Bruchteil zu wenig macht aus „Habits“
+  // „Habi…“ (Kalender auf Englisch, 2026-12-29). Alle Rechnungen nehmen dieselbe Breite.
+  const widths = entries.map((e) => (content[e.key] === undefined ? undefined : Math.ceil(content[e.key]) + 1));
   const allMeasured = widths.every((w) => w !== undefined);
   const ready = allMeasured && rowWidth > 0 && trackBoxes.every(Boolean);
   const single = entries.length < 2;
@@ -156,6 +158,16 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
       ? fitSpacing(tracks.map((members) => members.map((i) => widths[i]!)), rowWidth, TRACK_GAP, METRICS)
       : { pad: METRICS.pad, extra: METRICS.extra };
   const extra = spacing.extra;
+  const fitWidths =
+    fitTracks && allMeasured && rowWidth > 0
+      ? trackWidths(
+          tracks.map((members) => members.map((i) => widths[i]!)),
+          rowWidth,
+          TRACK_GAP,
+          spacing,
+          METRICS,
+        )
+      : undefined;
   const metrics: SegmentMetrics = { ...METRICS, extra };
   const full = allMeasured ? fullWidth(tracks.map((members) => members.map((i) => widths[i]!)), TRACK_GAP, METRICS) : 0;
   useEffect(() => {
@@ -277,7 +289,14 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
         return (
           <View
             key={n}
-            style={[styles.track, L.solo ? styles.trackSolo : { flexGrow: fitTracks && allMeasured ? members.reduce((a, i) => a + widths[i]! + 2 * METRICS.pad, 0) : members.length }]}
+            style={[
+              styles.track,
+              L.solo
+                ? styles.trackSolo
+                : fitWidths
+                  ? { flexBasis: fitWidths[n], flexGrow: 0, flexShrink: 0 }
+                  : { flexGrow: members.length },
+            ]}
             onLayout={(e) => {
               const { x, width: w, height: h } = e.nativeEvent.layout;
               const box = { x, width: w, height: h };
@@ -293,15 +312,22 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
                 pointerEvents="none"
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
-                onLayout={(e) => {
-                  const cw = e.nativeEvent.layout.width;
-                  const key = entries[i].key;
-                  setContent((c) => (c[key] === cw ? c : { ...c, [key]: cw }));
-                }}
               >
-                <Text numberOfLines={1} style={[styles.label, styles.labelSelected]}>
-                  {entries[i].label}
-                </Text>
+                {/* Gemessen wird die Schrift in einer breiten Zeile, nicht die Hülle: Die war nur so breit wie die Spur, und
+                    wurde die Spur schmaler, schrumpfte auch die Messung (2026-12-29) */}
+                <View style={styles.measureRow}>
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.label, styles.labelSelected]}
+                    onLayout={(e) => {
+                      const cw = e.nativeEvent.layout.width;
+                      const key = entries[i].key;
+                      setContent((c) => (c[key] === cw ? c : { ...c, [key]: cw }));
+                    }}
+                  >
+                    {entries[i].label}
+                  </Text>
+                </View>
               </View>
             ))}
             {members.map((i) => {
@@ -506,6 +532,7 @@ const styles = themed(() => StyleSheet.create({
   shrink: { flexShrink: 1 },
   // Der gewählte Reiter wird nie gekürzt (Daria, 2026-11-10)
   noShrink: { flexShrink: 0 },
-  measure: { position: 'absolute', left: 0, top: 0, opacity: 0, flexDirection: 'row' },
+  measure: { position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'hidden', opacity: 0 },
+  measureRow: { width: 4000, flexDirection: 'row', alignItems: 'flex-start' },
   planned: { opacity: 0.6 },
 }));

@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { upcomingCalendarEvents, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
-import { DAY_TIMES, dayRows, type DayRow, type DayTimes } from '@kiezcoins/daten/data/dayRows';
+import { DAY_TIMES, dayRows, type DayPlan, type DayRow, type DayTimes } from '@kiezcoins/daten/data/dayRows';
 import { loadDayTimes } from '@kiezcoins/daten/data/dayTimes';
 import { daysFrom, gridOf } from '@kiezcoins/daten/data/gridDays';
 import { answerGroupEntry, deleteGroupEntry, loadBusy, loadGroupEntries, setGroupEntryDone, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
 import type { BusySlot } from '@kiezcoins/daten/data/groupEntryDates';
 import { hideEvent, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
-import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
+import { isoWeekday, isUndated, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { loadTravelTimes } from '@kiezcoins/daten/data/travelTimes';
-import { travelKey, type Travel } from '@kiezcoins/daten/data/travel';
+import { travelKey, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
 import { onlyShown } from '@kiezcoins/daten/data/calendarSources';
 import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
@@ -20,11 +21,11 @@ import { loadHabitDays, loadMonth } from '@kiezcoins/daten/data/habitDays';
 import { monthDays } from '@kiezcoins/daten/data/monthStats';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
 import { endBreakToday, startBreak } from '@kiezcoins/daten/data/habitBreaks';
-import { canSkip, markReminderDone, moveReminder, pausesLeft, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
+import { canSkip, loadDoneTimes, loadSuggestTimes, markReminderDone, moveReminder, pausesLeft, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
-import { STACK_MENU, habitMenu } from '@kiezcoins/ui/lib/actions';
+import { STACK_MENU, SUGGESTION_MENU, habitMenu } from '@kiezcoins/ui/lib/actions';
 import { askStack, askStackName, StackDialogHost } from '@kiezcoins/routine/StackDialog';
 import { stackIdOf } from '@kiezcoins/routine/StackChoice';
 import { createStack, deleteStack, loadStacks, moveToStack, renameStack, type Stack } from '@kiezcoins/daten/data/stacks';
@@ -50,9 +51,27 @@ import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
 import { SPEECH_DOCK_ROOM, SpeechDock } from '../components/SpeechDock';
+import { FeedList } from '../components/FeedList';
+import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/suggestStore';
+import { shownSuggestions } from '../lib/shownSuggestions';
+import { setFormSuggestSource } from '../lib/formSuggest';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
-type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; busy: BusySlot[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes; travel: Map<string, Travel> };
+type Data = {
+  list: Reminder[];
+  events: CalendarEvent[];
+  saved: SavedShowcaseEvent[];
+  group: GroupEntry[];
+  busy: BusySlot[];
+  stacks: Stack[];
+  habitDays: HabitDays;
+  times: DayTimes;
+  travel: Map<string, Travel>;
+  /** Passende Zeiten (Blatt I): was das Gerät merkt und die Haken der letzten 90 Tage */
+  suggest: SuggestStore;
+  suggestOn: boolean;
+  doneTimes: Map<string, string[]>;
+};
 
 const NO_DAYS: HabitDays = { done: new Map(), skipped: new Map() };
 
@@ -90,8 +109,14 @@ function Day({ me }: { me: string }) {
   const [view, setView] = useState<CalendarView>('1');
   // Erster Tag im Raster, in Tagen ab heute; zurück nur bis heute, weil die Daten ab heute geladen werden
   const [offset, setOffset] = useState(0);
+  // Höhe der Kopfleiste am Desktop: Der Name links steht auf ihrer Mittellinie
+  const [barHeight, setBarHeight] = useState(0);
   // Aus einer Mitteilung (Tagesplan): /?tag=JJJJ-MM-TT öffnet diesen Tag, solange er in den geladenen 14 Tagen liegt
-  const { tag } = useLocalSearchParams<{ tag?: string }>();
+  const { tag, ansicht } = useLocalSearchParams<{ tag?: string; ansicht?: string }>();
+  // /feed (und /?ansicht=feed) öffnet den Feed, wie /network/feed in KiezCoins
+  useEffect(() => {
+    if (ansicht === 'feed') setView('feed');
+  }, [ansicht]);
   useEffect(() => {
     if (!tag || !/^\d{4}-\d{2}-\d{2}$/.test(tag)) return;
     const [ty, tm, td] = tag.split('-').map(Number);
@@ -126,7 +151,7 @@ function Day({ me }: { me: string }) {
   const barOpen = switcher.open || view !== '1';
   const { desktop } = useDesktop();
   const span = view === '7' ? 7 : view === '3' ? 3 : 1;
-  const themed = view === 'stapel' || view === 'habits' || view === 'stats';
+  const themed = view === 'stapel' || view === 'habits' || view === 'stats' || view === 'feed';
 
   const load = useCallback(() => {
     // Abgesagte Termine mit, wie in KiezCoins: Sie stehen durchgestrichen statt zu verschwinden
@@ -141,12 +166,18 @@ function Day({ me }: { me: string }) {
       loadBusy(14).catch(() => []),
       // Fahrzeit vor Terminen (Blatt F); leer, solange die Tabelle fehlt
       loadTravelTimes(),
-    ]).then(async ([list, events, saved, group, stacks, times, busy, travel]) => {
+      loadSuggestStore(),
+      loadSuggestTimes(me),
+    ]).then(async ([list, events, saved, group, stacks, times, busy, travel, suggest, suggestOn]) => {
       const all = list ?? [];
       // Haken und Pausen der letzten 7 Tage für Stats; ein Fehler lässt die Reihen leer statt die Seite
       const week = lastDays(new Date());
-      const habitDays = await loadHabitDays(all.filter(isHabit).map((r) => r.id), week[0], week[week.length - 1]).catch(() => NO_DAYS);
-      setData({ list: all, events, saved, group: group ?? [], busy, stacks: stacks ?? [], habitDays, times, travel });
+      const [habitDays, doneTimes] = await Promise.all([
+        loadHabitDays(all.filter(isHabit).map((r) => r.id), week[0], week[week.length - 1]).catch(() => NO_DAYS),
+        // Wann Du Aufgaben ohne Uhrzeit sonst erledigst (Blatt I); ohne Haken schlägt der Kalender nur Lücken vor
+        suggestOn ? loadDoneTimes(all.filter((r) => !r.atTime).map((r) => r.id)).catch(() => new Map<string, string[]>()) : new Map<string, string[]>(),
+      ]);
+      setData({ list: all, events, saved, group: group ?? [], busy, stacks: stacks ?? [], habitDays, times, travel, suggest, suggestOn, doneTimes });
     });
   }, [me]);
   // Beim Öffnen und nach dem Anlegen neu laden
@@ -160,8 +191,14 @@ function Day({ me }: { me: string }) {
   const day = localDate(now);
   const shown = data ? onlyShown({ list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, busy: data.busy, me, times: data.times }, off) : null;
   const days = daysFrom(localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)), span);
-  const list = shown && span === 1 && !themed ? dayRows(days[0], now, shown) : null;
-  const grid = shown && span > 1 ? gridOf(days, now, shown) : null;
+  const dayPlan = data ? planOf(data) : undefined;
+  // Für den Vorschlag bei „Feste Uhrzeit“ im Formular (Blatt I)
+  setFormSuggestSource(shown && data && dayPlan ? { shown, times: data.times, plan: dayPlan } : null);
+  const list = shown && span === 1 && !themed ? dayRows(days[0], now, { ...shown, plan: dayPlan }) : null;
+  // Für „Warum diese Zeit?“: die Vorschläge, wie sie gerade im Tag stehen
+  shownSuggestions.clear();
+  for (const r of list?.rows ?? []) if (r.suggestion) shownSuggestions.set(r.key, r);
+  const grid = shown && span > 1 ? gridOf(days, now, shown, dayPlan) : null;
   const week = lastDays(now);
   const choose = (v: CalendarView) => {
     setView(v);
@@ -178,8 +215,13 @@ function Day({ me }: { me: string }) {
       if (!event) return;
       return desktop ? setOpened({ id: row.id, group: false, event, travel: data?.travel.get(travelKey('calendar', row.id)) }) : router.push(`/termin?id=${encodeURIComponent(row.id)}`);
     }
-    return desktop ? setOpened({ id: row.id, group: row.source === 'group' }) : router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
+    // Eintrag eines gemeinsamen Kalenders (Blatt E): erst ansehen und antworten, „Bearbeiten“ öffnet das Formular
+    if (row.source === 'group') return desktop ? setOpened({ id: row.id, group: true, view: true, day: days[0] }) : router.push(`/eintrag?id=${row.id}&tag=${days[0]}`);
+    return desktop ? setOpened({ id: row.id, group: false }) : router.push(`/neu?id=${row.id}`);
   };
+  // „Bearbeiten“ im Menü: gleich das Formular, auch bei gemeinsamen Einträgen
+  const edit = (row: DayRow) =>
+    row.source === 'group' ? (desktop ? setOpened({ id: row.id, group: true }) : router.push(`/neu?gruppe=${row.id}`)) : open(row);
   const openReminder = (r: Reminder) => (desktop ? setOpened({ id: r.id, group: false }) : router.push(`/neu?id=${r.id}`));
   // Habit geöffnet (Blatt H): Stats öffnet die Seite des Habits, „Bearbeiten“ dort das Formular
   const openHabit = (r: Reminder) => router.push(`/habit?id=${r.id}`);
@@ -232,7 +274,33 @@ function Day({ me }: { me: string }) {
     landing.current = null;
     if (phase === 'end' && at) plan(r, at);
   };
+  // Passende Zeiten (Blatt I): einschieben, andere Zeit, heute nicht, warum. Gemerkt wird auf dem Gerät, nur für heute.
+  const remember = (change: (s: SuggestStore) => SuggestStore) => () =>
+    void changeSuggestStore(change).then((next) => (next ? load() : Alert.alert(t('Hat nicht geklappt'), t('Das Gerät konnte es nicht speichern. Der Vorschlag steht noch da.'))));
+  const suggestionMenuOf = (row: DayRow): ActionItem[] => {
+    const time = row.time ?? '';
+    return resolveActions(
+      SUGGESTION_MENU,
+      {
+        insertAt: remember((s) => ({ ...s, placed: { ...s.placed, [row.key]: time } })),
+        // Aufgabe ohne Tag: „Aufgabe einplanen“ wie am Stapel; Habits und anderes öffnen ihr Formular
+        otherTime: () => {
+          const r = data?.list.find((x) => x.id === row.id);
+          return r && isUndated(r) && !desktop ? router.push(`/neu?id=${row.id}&einplanen=1`) : open(row);
+        },
+        notToday: remember((s) => ({ ...s, notToday: [...new Set([...s.notToday, row.key])] })),
+        whyTime: () => router.push(`/warum?key=${encodeURIComponent(row.key)}`),
+      },
+      { time },
+    );
+  };
   const menuOf = (row: DayRow): ActionItem[] => {
+    if (row.suggestion) return suggestionMenuOf(row);
+    // Eingeschoben: wieder zurück unter „Ohne Uhrzeit“ bzw. zum Vorschlag
+    const unplace = data?.suggest.placed[row.key] ? resolveActions(['uninsert'], { uninsert: remember((s) => ({ ...s, placed: Object.fromEntries(Object.entries(s.placed).filter(([k]) => k !== row.key)) })) }) : [];
+    return [...unplace, ...menuOfEntry(row)];
+  };
+  const menuOfEntry = (row: DayRow): ActionItem[] => {
     const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
     const entry = row.source === 'group' ? data?.group.find((x) => x.id === row.id) : undefined;
     const event = row.source === 'event' ? data?.events.find((x) => x.id === row.id) : undefined;
@@ -240,7 +308,7 @@ function Day({ me }: { me: string }) {
     const ids = rowMenu(row, { reminder: r, canEditGroup: !!entry && entry.createdBy === me });
     const end = (how: 'cancelled' | 'given_up' | 'deleted') => () => r && confirmEnd(r, how, saved('Das ist nicht gespeichert, der Eintrag ist noch da.'));
     return resolveActions(ids, {
-      edit: () => open(row),
+      edit: () => edit(row),
       copy: r ? () => router.push(`/neu?von=${r.id}`) : undefined,
       undo: row.done ? () => tickRow(row) : undefined,
       // Zurück auf heute ohne Meldung wie in KiezCoins: Das Neuladen zeigt den echten Stand
@@ -331,20 +399,25 @@ function Day({ me }: { me: string }) {
       .then(load)
       .catch((e) => Alert.alert(t('Hat nicht geklappt'), errorText(e)));
 
-  const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : 'Neuer Termin';
+  const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : view === 'feed' ? 'Neuer Post' : 'Neuer Termin';
+  // Im Feed legt der Knopf einen Post an (Blatt H, Seite „Neuer Post“), sonst einen Termin, eine Aufgabe oder ein Habit
+  const create = () => router.push(view === 'feed' ? '/post' : '/neu');
   return (
     <View style={[styles.page, desktop && styles.pageDesktop]}>
       {/* Desktop (Blatt F unten): links Name, Kopf-Aktion und Deine Kalender, rechts der Kalender */}
       {desktop ? (
-        <ScrollView style={styles.aside} contentContainerStyle={[styles.asideContent, { paddingTop: insets.top + space[32] }]}>
-          <Text noTranslate style={styles.brand}>
-            <Text noTranslate style={styles.brandStrong}>
-              KiezCoins
-            </Text>{' '}
-            Calendar
-          </Text>
+        <ScrollView style={styles.aside} contentContainerStyle={[styles.asideContent, { paddingTop: insets.top + space[24] }]}>
+          {/* Name auf der Mittellinie der Kopfleiste rechts, „Neuer Termin“ auf der Höhe des Titels: eine Oberkante */}
+          <View style={[styles.brandRow, barHeight ? { height: barHeight } : null]}>
+            <Text noTranslate style={styles.brand}>
+              <Text noTranslate style={styles.brandStrong}>
+                KiezCoins
+              </Text>{' '}
+              Calendar
+            </Text>
+          </View>
           <View style={styles.asideButton}>
-            <Button label={newLabel} icon="plus" onPress={() => router.push('/neu')} />
+            <Button label={newLabel} icon="plus" onPress={create} />
           </View>
           <CalendarSources me={me} compact onChange={load} />
         </ScrollView>
@@ -358,12 +431,12 @@ function Day({ me }: { me: string }) {
         >
           {desktop ? (
             /* Desktop (Blatt F): oben links Blättern und „Heute“, rechts Switch und Dein Konto; darunter der Titel */
-            <View style={styles.deskBar}>
+            <View style={styles.deskBar} onLayout={(e) => setBarHeight(Math.round(e.nativeEvent.layout.height) - space[24])}>
               {themed ? (
-                view === 'stats' ? monthArrows : null
+                view === 'stats' ? <View style={[styles.arrows, styles.firstArrow]}>{monthArrows}</View> : null
               ) : (
                 <>
-                  <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
+                  <IconButton style={styles.firstArrow} icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
                   <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => Math.min(14 - span, o + span))} />
                   <Text style={styles.today} accessibilityRole="button" onPress={() => setOffset(0)}>
                     Heute
@@ -390,7 +463,7 @@ function Day({ me }: { me: string }) {
               <View style={styles.heading}>
                 {themed ? (
                   <>
-                    <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : 'Stats'}</Text>
+                    <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : view === 'feed' ? 'Feed' : 'Stats'}</Text>
                     {view === 'stats' ? (
                       <Text noTranslate style={styles.date}>
                         {monthLabel(now, month)}
@@ -415,7 +488,7 @@ function Day({ me }: { me: string }) {
               {view === 'stats' && !desktop ? monthArrows : null}
               {span > 1 && !desktop ? (
                 <>
-                  <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
+                  <IconButton style={styles.firstArrow} icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
                   <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
                 </>
               ) : null}
@@ -429,6 +502,11 @@ function Day({ me }: { me: string }) {
                 <Text style={styles.headAction} accessibilityRole="button" onPress={() => router.push('/neu')}>
                   Neues Habit
                 </Text>
+              ) : view === 'feed' ? (
+                // Blatt H: „Neuer Post“ rechts neben dem Titel
+                <Text style={styles.headAction} accessibilityRole="button" onPress={create}>
+                  Neuer Post
+                </Text>
               ) : null}
               {desktop ? null : (
                 <>
@@ -438,7 +516,9 @@ function Day({ me }: { me: string }) {
                 </>
               )}
             </View>
-            {themed ? (
+            {view === 'feed' ? (
+              <FeedList me={me} />
+            ) : themed ? (
               shown && data ? (
                 view === 'stapel' ? (
                   <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
@@ -483,7 +563,7 @@ function Day({ me }: { me: string }) {
         {desktop || view === 'stats' ? null : (
           <View style={[styles.bottom, groundStyle, { paddingBottom: insets.bottom + space[16] }]}>
             <View style={styles.bottomInner}>
-              <Button label={newLabel} icon="plus" onPress={() => router.push('/neu')} />
+              <Button label={newLabel} icon="plus" onPress={create} />
             </View>
           </View>
         )}
@@ -500,6 +580,10 @@ function Day({ me }: { me: string }) {
         <EntryAside
           myEmail={session?.user.email}
           entry={opened}
+          groupEntry={opened.view ? data?.group.find((x) => x.id === opened.id) : undefined}
+          me={me}
+          onEdit={() => setOpened({ id: opened.id, group: true })}
+          onChanged={load}
           onClose={() => setOpened(null)}
           onSaved={() => {
             setOpened(null);
@@ -560,10 +644,13 @@ const ASIDE_WIDTH = 280;
 const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1 },
-    // Desktop: Kopfleiste so breit wie das Raster, darunter Liste schmal oder Raster breit, je mittig
-    deskContent: { paddingHorizontal: space[40], width: '100%', maxWidth: 1100 + 2 * space[40], alignSelf: 'center' },
+    // Desktop: Kopfleiste so breit wie das Raster, darunter Liste schmal oder Raster breit, beide an der linken Kante
+    deskContent: { paddingHorizontal: space[40], width: '100%', maxWidth: 1100 + 2 * space[40] },
     deskBar: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[24] },
     deskBarGap: { flex: 1 },
+    // Zeichen des ersten Pfeils an der Kante von Titel und Liste, die Tippfläche ragt in den Rand (Blatt F)
+    firstArrow: { marginLeft: -space[16] },
+    arrows: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
     // Gezogene Aufgabe: Kasten wie im Raster, gestrichelt wie ein Vorschlag
     ghost: {
       position: 'absolute',
@@ -579,16 +666,20 @@ const styles = themed(() =>
     },
     ghostTitle: { ...text.small, color: color.text.primary },
     today: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingHorizontal: space[8], paddingVertical: space[12] },
-    deskInner: { width: '100%', maxWidth: LIST_WIDTH - 2 * space[16], alignSelf: 'center' },
+    // Raster (Maria, 2026-12-29: „kein sauberes Grid“; Blatt F Desktop): Titel und Liste stehen an der linken Kante der
+    // Kopfleiste, unter den Pfeilen, nicht mittig im freien Raum
+    deskInner: { width: '100%', maxWidth: LIST_WIDTH - 2 * space[16], alignSelf: 'flex-start' },
     deskInnerWide: { maxWidth: 1100 },
     pageDesktop: { flexDirection: 'row' },
     main: { flex: 1, minWidth: 0 },
-    // Linke Spalte am Desktop (Blatt F): fest breit, mit Haarlinie zum Kalender
-    aside: { width: ASIDE_WIDTH, flexGrow: 0, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: color.line.hairline },
+    // Linke Spalte am Desktop (Blatt F): fest breit, Trennlinie 1 Punkt wie im Entwurf (`.side`, border-right 1px)
+    aside: { width: ASIDE_WIDTH, flexGrow: 0, borderRightWidth: 1, borderRightColor: color.line.hairline },
     asideContent: { paddingHorizontal: space[24], paddingBottom: space[32], gap: space[32] },
     brand: { ...text.body, color: color.text.primary },
     brandStrong: { fontFamily: font.semiBold },
-    asideButton: { alignItems: 'flex-start' },
+    brandRow: { justifyContent: 'center' },
+    // Abstand zum Namen wie unter der Kopfleiste rechts (24 statt 32): Knopf und Titel beginnen auf einer Höhe
+    asideButton: { alignItems: 'flex-start', marginTop: space[24] - space[32] },
     // Tag, Stapel, Habits und Stats so breit wie der Tag in der Routine von KiezCoins (DESKTOP_DAY_WIDTH, Maria
     // 2026-12-21), samt 16 Rand je Seite. Vorher 680: Am Desktop standen Name und Kästchen zu weit auseinander
     // (Maria, 2026-12-29: „unnötig breit“).
@@ -600,7 +691,7 @@ const styles = themed(() =>
     heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
     title: { ...text.headline, color: color.text.primary },
     date: { ...text.body, color: color.text.secondary },
-    list: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
+    list: { borderTopWidth: 1, borderTopColor: color.line.hairline, borderBottomWidth: 1, borderBottomColor: color.line.hairline },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
     emptyLink: { textDecorationLine: 'underline', color: color.text.primary },
     // Klein und halbfett wie im Entwurf (Blatt F „Neuer Stapel“, Blatt H „Neues Habit“)
@@ -610,3 +701,21 @@ const styles = themed(() =>
     bottomInner: { width: '100%', maxWidth: LIST_WIDTH },
   }),
 );
+
+/**
+ * Passende Zeiten für den Tag (Blatt I): der Schalter, heute Eingeschobenes und Abgelehntes, Einträge ohne Vorschläge,
+ * die Haken ab „Gelerntes löschen“ und die Fahrzeit vor Terminen.
+ */
+function planOf(data: Data): DayPlan {
+  const s = data.suggest;
+  const since = s.learnedFrom;
+  const history = since ? new Map([...data.doneTimes].map(([id, all]) => [id, all.filter((at) => localDate(new Date(at)) >= since)])) : data.doneTimes;
+  const never = new Set(data.list.filter((r) => r.noSuggest).map((r) => `r:${r.id}`));
+  return {
+    on: data.suggestOn,
+    history,
+    placed: s.placed,
+    skip: new Set([...s.notToday, ...never]),
+    travel: (row) => travelOf(row, data.travel)?.minutes,
+  };
+}

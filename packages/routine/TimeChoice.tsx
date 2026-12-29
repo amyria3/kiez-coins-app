@@ -48,6 +48,8 @@ export function TimeChoice({
   withDate = false,
   fromLive,
   untilLive,
+  dayWording = false,
+  fromHint,
 }: {
   kind: TimeKind;
   onKind: (k: TimeKind) => void;
@@ -62,24 +64,39 @@ export function TimeChoice({
   /** Beim Bearbeiten (live speichern): Verlassen des Felds speichert, daneben „✓ Gespeichert“ */
   fromLive?: { onBlur?: () => void; saveState?: SaveState };
   untilLive?: { onBlur?: () => void; saveState?: SaveState };
+  /**
+   * Kalender (Blatt I, Maria Arkadieff, 2026-12-28): drei Wahlen „Im Laufe des Tages“ (voreingestellt, links) ·
+   * „Feste Uhrzeit“ · „Bis … Uhr“. „Von … bis“ aus KiezCoins steht dort unter „Feste Uhrzeit“ und bleibt bearbeitbar.
+   */
+  dayWording?: boolean;
+  /** Hinweis unter der Uhrzeit, z. B. dass sie vorgeschlagen ist */
+  fromHint?: string;
 }) {
   const fromOk = !from.trim() || TIME.test(from.trim());
   const dateAllowed = withDate && kind === 'until';
   const untilOk = !until.trim() || (dateAllowed ? !!parseUntil(until) : TIME.test(until.trim()));
   return (
     <>
-      <ChipGroup>
-        {/* Ohne Uhrzeit vorn, da Standard (Daria, 2026-11-14) */}
-        <Chip label="ohne Uhrzeit" selected={kind === 'none'} onPress={() => onKind('none')} />
-        <Chip label="bis" selected={kind === 'until'} onPress={() => onKind('until')} />
-        <Chip label="um" selected={kind === 'at'} onPress={() => onKind('at')} />
-        <Chip label="von … bis" selected={kind === 'range'} onPress={() => onKind('range')} />
-      </ChipGroup>
+      {dayWording ? (
+        <ChipGroup>
+          <Chip label="Im Laufe des Tages" selected={kind === 'none'} onPress={() => onKind('none')} />
+          <Chip label="Feste Uhrzeit" selected={kind === 'at' || kind === 'range'} onPress={() => kind !== 'range' && onKind('at')} />
+          <Chip label="Bis … Uhr" selected={kind === 'until'} onPress={() => onKind('until')} />
+        </ChipGroup>
+      ) : (
+        <ChipGroup>
+          {/* Ohne Uhrzeit vorn, da Standard (Daria, 2026-11-14) */}
+          <Chip label="ohne Uhrzeit" selected={kind === 'none'} onPress={() => onKind('none')} />
+          <Chip label="bis" selected={kind === 'until'} onPress={() => onKind('until')} />
+          <Chip label="um" selected={kind === 'at'} onPress={() => onKind('at')} />
+          <Chip label="von … bis" selected={kind === 'range'} onPress={() => onKind('range')} />
+        </ChipGroup>
+      )}
       <View style={styles.times}>
         {kind === 'at' || kind === 'range' ? (
           <View style={styles.time}>
             <TextField
-              label={kind === 'at' ? 'Um' : 'Von'}
+              label={kind === 'at' ? (dayWording ? 'Uhrzeit' : 'Um') : 'Von'}
               placeholder="Format 9:00"
               value={from}
               onChangeText={onFrom}
@@ -87,6 +104,7 @@ export function TimeChoice({
               maxLength={5}
               nudge={fromNudge}
               {...fromLive}
+              helperText={fromHint}
               error={fromOk ? undefined : 'Bitte so: 9:00'}
             />
           </View>
@@ -94,7 +112,7 @@ export function TimeChoice({
         {kind === 'until' || kind === 'range' ? (
           <View style={styles.time}>
             <TextField
-              label="Bis"
+              label={dayWording && kind === 'until' ? 'Erledigt bis' : 'Bis'}
               placeholder={dateAllowed ? 'z. B. 18:00 oder 22.11.' : 'Format 18:00'}
               value={until}
               onChangeText={onUntil}

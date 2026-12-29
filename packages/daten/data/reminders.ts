@@ -63,6 +63,8 @@ export type Reminder = {
   remindBefore?: number;
   /** Darf auch vor dem Tagesbeginn oder nach dem Feierabend eingeschoben werden (Blatt M, Migration 20261229000500) */
   fitsEarly?: boolean;
+  /** Keine passenden Zeiten vorschlagen („Für dieses Habit keine Vorschläge“, Blatt I); fehlt = Vorschläge an */
+  noSuggest?: boolean;
   fitsLate?: boolean;
   /** Geschätzte Dauer in Minuten, fest oder als Spanne bis `durationMax` (Blatt I, Migration 20261229000600) */
   durationMin?: number;
@@ -71,6 +73,11 @@ export type Reminder = {
   daytimes?: Daytime[];
   /** Sehr wichtige Frist: roter Punkt (Blatt F, Migration 20261229000700) */
   important?: boolean;
+  /** Me-Challenge mit Dauer (Blatt H „Tag 12 von 30“, Migration 20261229002000): Zahl der Tage und erster Tag */
+  challengeDays?: number;
+  challengeFrom?: string;
+  /** Alle Links (Blatt H: „Links zu Habits, z. B. Spotify, YouTube, beliebig“); der erste steht auch in `link` */
+  links?: string[];
 };
 
 export type Daytime = 'morning' | 'midday' | 'evening';
@@ -102,6 +109,10 @@ export type ReminderInput = {
   plan?: ReminderPlan;
   /** Sehr wichtig; fehlt das Feld, bleibt die Spalte unberührt (so laufen Konten vor der Migration weiter) */
   important?: boolean;
+  /** Dauer der Me-Challenge; `null` nimmt sie weg, fehlt das Feld, bleiben die Spalten unberührt (vor der Migration) */
+  challenge?: { days: number; from: string } | null;
+  /** Alle Links; fehlt das Feld, bleibt die Spalte `links` unberührt (vor der Migration) */
+  links?: string[];
 };
 
 type Row = {
@@ -123,11 +134,15 @@ type Row = {
   stack_id?: string | null;
   remind_before?: number | null;
   fits_early?: boolean | null;
+  suggest?: boolean | null;
   fits_late?: boolean | null;
   duration_min?: number | null;
   duration_max?: number | null;
   daytimes?: string[] | null;
   important?: boolean | null;
+  challenge_days?: number | null;
+  challenge_from?: string | null;
+  links?: { url?: unknown }[] | null;
 };
 
 /** Lädt die eigenen Erinnerungen. `null`, wenn etwas schiefgeht. */
@@ -207,10 +222,14 @@ export async function loadReminders(): Promise<Reminder[] | null> {
       stackId: r.stack_id ?? undefined,
       remindBefore: r.remind_before ?? undefined,
       fitsEarly: r.fits_early || undefined,
+      noSuggest: r.suggest === false || undefined,
       fitsLate: r.fits_late || undefined,
       durationMin: r.duration_min ?? undefined,
       durationMax: r.duration_min && r.duration_max ? r.duration_max : undefined,
       important: r.important || undefined,
+      challengeDays: r.challenge_days ?? undefined,
+      challengeFrom: r.challenge_days ? (r.challenge_from ?? r.created_at?.slice(0, 10) ?? undefined) : undefined,
+      links: linksOf(r),
       daytimes: r.daytimes?.length ? (r.daytimes.filter((d) => (DAYTIMES as string[]).includes(d)) as Daytime[]) : undefined,
     };
   });
@@ -410,6 +429,22 @@ export async function loadPastDay(day: string): Promise<PastEntry[] | null> {
   return pastDayEntries(day, rows, (doneRes.data ?? []) as { reminder_id: string; done_at: string }[], [...((skipRes.data ?? []) as { reminder_id: string; day: string }[]), ...paused]);
 }
 
+/** Links aus `links`, sonst der eine aus `link` (alte App-Fassungen schreiben nur ihn) */
+function linksOf(r: Pick<Row, 'links' | 'link'>): string[] | undefined {
+  const list = Array.isArray(r.links) ? r.links.map((l) => (typeof l?.url === 'string' ? l.url : '')).filter(Boolean) : [];
+  if (list.length) return list;
+  return r.link ? [r.link] : undefined;
+}
+
+/** Me-Challenge und Links nur, wenn das Formular sie angibt; der erste Link steht auch in `link` für alte Fassungen */
+const challengeOf = (input: Pick<ReminderInput, 'challenge' | 'links'>) => {
+  const links = input.links?.map((l) => l.trim()).filter(Boolean).map(normalizeLink);
+  return {
+    ...(input.challenge === undefined ? {} : { challenge_days: input.challenge?.days ?? null, challenge_from: input.challenge?.from ?? null }),
+    ...(links === undefined ? {} : { links: links.length ? links.slice(0, 10).map((url) => ({ url })) : null, link: links[0] ?? null }),
+  };
+};
+
 /** Ort, Telefon und Link als Spalten; leer bleibt leer */
 const extrasOf = (input: Pick<ReminderInput, 'place' | 'phone' | 'link'>) => ({
   place: input.place?.trim() || null,
@@ -422,7 +457,7 @@ export async function createReminder(input: ReminderInput): Promise<string | nul
   const base = { want: input.want.trim(), description: input.description?.trim() || null };
   const { data, error } = await supabase
     .from('reminders')
-    .insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input), ...(input.important === undefined ? {} : { important: input.important }) })
+    .insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input), ...(input.important === undefined ? {} : { important: input.important }), ...challengeOf(input) })
     .select('id')
     .single();
   return error || !data ? null : (data as { id: string }).id;
@@ -478,7 +513,7 @@ export async function replaceReminder(id: string, input: ReminderInput): Promise
   const empty = { per_week: null, preferred_day: null, weekdays: null, on_date: null, at_time: null, until_time: null };
   const { error } = await supabase
     .from('reminders')
-    .update({ ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input), ...(input.important === undefined ? {} : { important: input.important }) })
+    .update({ ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input), ...(input.important === undefined ? {} : { important: input.important }), ...challengeOf(input) })
     .eq('id', id);
   return !error;
 }
@@ -841,5 +876,39 @@ export async function moveReminder(id: string, onDate: string, atTime: string, u
  */
 export async function restoreReminderWhen(id: string, onDate: string | null, atTime: string | null, untilTime: string | null): Promise<boolean> {
   const { error } = await supabase.from('reminders').update({ on_date: onDate, at_time: atTime, until_time: untilTime }).eq('id', id);
+  return !error;
+}
+
+/**
+ * Haken der letzten `days` Tage je Erinnerung, für passende Zeiten (Blatt I). Nur Zeitpunkte, keine Titel; gezählt
+ * wird auf dem Gerät. Ein Fehler gibt eine leere Liste: Dann schlägt der Kalender nur freie Lücken vor.
+ */
+export async function loadDoneTimes(ids: string[], days = 90, now = new Date()): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (!ids.length) return out;
+  const since = new Date(now.getTime() - days * 86_400_000).toISOString();
+  const { data, error } = await supabase.from('reminder_done').select('reminder_id, done_at').in('reminder_id', ids).gte('done_at', since).limit(5000);
+  if (error || !data) return out;
+  for (const d of data as { reminder_id: string; done_at: string }[]) out.set(d.reminder_id, [...(out.get(d.reminder_id) ?? []), d.done_at]);
+  return out;
+}
+
+/** Vorschläge für eine Erinnerung ein- oder ausschalten (Blatt I, Migration 20261229002000_kalender_entwuerfe) */
+export async function saveSuggest(id: string, on: boolean): Promise<boolean> {
+  const { error } = await supabase.from('reminders').update({ suggest: on }).eq('id', id);
+  return !error;
+}
+
+/**
+ * Schalter „Passende Zeiten vorschlagen“ des Kontos (Blatt I), in `profile_settings.suggest_times`. Ohne Zeile, ohne
+ * Spalte oder ohne Netz an: Kein Schalter ist von sich aus aus.
+ */
+export async function loadSuggestTimes(userId: string): Promise<boolean> {
+  const { data, error } = await supabase.from('profile_settings').select('suggest_times').eq('user_id', userId).maybeSingle();
+  if (error || !data) return true;
+  return (data as { suggest_times?: boolean | null }).suggest_times !== false;
+}
+export async function saveSuggestTimes(userId: string, on: boolean): Promise<boolean> {
+  const { error } = await supabase.from('profile_settings').update({ suggest_times: on }).eq('user_id', userId);
   return !error;
 }

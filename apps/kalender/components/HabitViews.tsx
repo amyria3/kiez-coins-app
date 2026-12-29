@@ -7,7 +7,7 @@ import { monthBar, monthShare } from '@kiezcoins/daten/data/monthStats';
 import { breakCounts, type BreakReason } from '@kiezcoins/daten/data/breaks';
 import { capitalize, isoWeekday, localDate, pausedToday } from '@kiezcoins/daten/data/reminderDates';
 import type { Reminder } from '@kiezcoins/daten/data/reminders';
-import { goalText } from '@kiezcoins/daten/data/reminderText';
+import { challengeText, goalText } from '@kiezcoins/daten/data/reminderText';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
@@ -62,7 +62,9 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder;
   const paused = pausedToday(r);
   const quiet = r.doneToday || paused;
   // Geschafft geht vor: wer trotz Reise geübt hat, sieht das
-  const sub = r.doneToday ? `${goalText(r)} · ${t('geschafft')}` : paused ? `${goalText(r)} · ${t(r.breakToday ? BREAK_TODAY[r.breakToday] : 'heute Pause')}` : goalText(r);
+  // Me-Challenge nennt ihren Tag statt der Häufigkeit (Blatt H: „Me-Challenge, Tag 12 von 30“)
+  const goal = challengeText(r) ?? goalText(r);
+  const sub = r.doneToday ? `${goal} · ${t('geschafft')}` : paused ? `${goal} · ${t(r.breakToday ? BREAK_TODAY[r.breakToday] : 'heute Pause')}` : goal;
   return (
     <View style={[styles.row, line && styles.rowLine, down && styles.pressed]}>
       <Pressable
@@ -293,10 +295,10 @@ const styles = themed(() =>
     grow: { flex: 1 },
     name: { ...text.cardTitle, color: color.text.primary },
     count: { ...text.body, color: color.text.secondary },
-    rows: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
+    rows: { borderTopWidth: 1, borderTopColor: color.line.hairline, borderBottomWidth: 1, borderBottomColor: color.line.hairline },
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
     statRow: { alignItems: 'center', gap: space[12] },
-    rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline },
+    rowLine: { borderTopWidth: 1, borderTopColor: color.line.hairline },
     pressed: { opacity: 0.6 },
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },

@@ -1,6 +1,7 @@
 import { isInKiez, useHere } from '../../data/nearby';
 import { useEffect, useMemo, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
@@ -150,16 +151,6 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
       bottom.removeEventListener('pointerdown', onBottom);
     };
   }, [both]);
-  // Rollbalken in der Farbe des Looks statt im Grau des Browsers (Daria, 2026-11-28: „Wieder ein Grauton“).
-  // `scrollbar-color` vererbt sich, deshalb reicht die Angabe an <html>.
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined' || !desktop) return;
-    const root = document.documentElement.style;
-    root.setProperty('scrollbar-color', `${withAlpha(color.accent.primary, 0.45)} transparent`);
-    return () => {
-      root.removeProperty('scrollbar-color');
-    };
-  }, [desktop]);
   // Rollbalken am Fensterrand (Daria, 2026-11-30: „rechts zur Scrolleiste viel weniger platz als links“): Jede Seite
   // rollt in ihrer eigenen Fläche, der Balken saß deshalb im rechten Rand der Spalte, 24 px neben dem Inhalt, während
   // links Leiste und Fensterrand Luft gaben. Rollflächen, die an der rechten Kante der Spalte enden, reichen jetzt bis

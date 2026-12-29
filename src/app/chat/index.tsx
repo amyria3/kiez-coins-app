@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { Text } from '@kiezcoins/ui/components/T';
 import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';

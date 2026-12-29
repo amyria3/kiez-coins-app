@@ -1,4 +1,4 @@
-// Übernimmt Wortbildmarken und Kater-Stimmungen nach src/components/icons/brandArt.ts.
+// Übernimmt Wortbildmarken und Kater-Stimmungen nach packages/ui/components/icons/brandArt.ts.
 //   node scripts/brand-import.mjs
 // Dateien: die Wortbildmarken unten aus assets/marke/ und alle assets/kater/kater-<stimmung>.svg.
 // Die Bildmarke (assets/marke/bildmarke.svg) steckt im Kater-Avatar (katerAvatarSvg.ts) und in den App-Icons (app-icon.py).
@@ -39,6 +39,6 @@ for (const path of files) {
   console.log(`${name}: ${w}×${h}`);
 }
 writeFileSync(
-  join(root, 'src/components/icons/brandArt.ts'),
+  join(root, 'packages/ui/components/icons/brandArt.ts'),
   `// Erzeugt von scripts/brand-import.mjs aus assets/marke/ und assets/kater/. Nicht von Hand ändern.\n\nexport const brandArt: Record<string, { width: number; height: number; svg: string }> = {\n${entries.join('\n')}\n};\n`,
 );

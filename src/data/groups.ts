@@ -1,4 +1,3 @@
-import { t } from '@kiezcoins/sprache/texts';
 import type { Challenge, Group } from './types';
 import { joinedIds } from './weChallenge';
 
@@ -45,24 +44,8 @@ export function leaderboard(group: Group, challenges: Challenge[]): RankEntry[] 
 export const myEdensteine = (group: Group, challenges: Challenge[], userId: string) =>
   leaderboard(group, challenges).find((e) => e.userId === userId)?.edensteine ?? 0;
 
-/** Adresse der Web-App. Universal Links fehlen noch, deshalb öffnet der Link die Web-App. */
-export const WEB_APP_URL = 'https://app.kiezcoins.de';
-
-/** Link, der „Gruppe beitreten“ mit vorausgefülltem Code öffnet */
-export const inviteLink = (code: string) => `${WEB_APP_URL}/groups/join?code=${encodeURIComponent(code)}`;
-
-/**
- * Text zum Teilen. Link und Code stehen je auf eigener Zeile, damit Messenger den Link antippbar machen
- * und sich der Code mit einem langen Tippen markieren lässt.
- */
-export const inviteMessage = (group: Group) =>
-  [
-    t('Ahoi, Friend! Komm in unsere Gruppe „{name}“ bei KiezCoins. Mit diesem Link trittst Du bei:', { name: group.name }),
-    inviteLink(group.inviteCode),
-    '',
-    t('Oder in der App unter „Gruppen“ mit diesem Passcode beitreten:'),
-    group.inviteCode,
-  ].join('\n');
+// Einladungslink und -text liegen im Paket, damit auch der Kalender einladen kann (Blatt E)
+export { WEB_APP_URL, inviteLink, inviteMessage } from '@kiezcoins/daten/data/groupInvite';
 
 /**
  * Findet den Einladungscode in eingefügtem Text: im Link (`?code=…`), als ganze Nachricht

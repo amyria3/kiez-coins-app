@@ -121,3 +121,37 @@ describe('Tagesbeginn und Feierabend (Blatt M)', () => {
     assert.ok(v.rows.filter((r) => !r.time).every((r) => r.inserted));
   });
 });
+
+describe('Lange Überfälliges hinter den Terminen (Maria Arkadieff, 2026-12-29)', () => {
+  // Ihr Beispiel: „Simons Webseite“ seit Tagen überfällig, in anderthalb Stunden ein Termin
+  const NOW29 = new Date(2026, 11, 29, 12, 40);
+  const DAY29 = '2026-12-29';
+  const list29 = [
+    rem({ id: 'web', want: 'Simons Webseite', onDate: '2026-12-24' }),
+    rem({ id: 'alt', want: 'Noch älter', onDate: '2026-12-20' }),
+    rem({ id: 'gestern', want: 'Paket abholen', onDate: '2026-12-28' }),
+    rem({ id: 'milch', want: 'Milch kaufen' }),
+    rem({ id: 'arzt', want: 'Arzt', onDate: DAY29, atTime: '14:10' }),
+  ];
+  const events29 = [ev({ id: 'abend', title: 'Abendessen', start: new Date(2026, 11, 29, 19, 0).toISOString() })];
+  const titlesAt = (now: Date, times?: { start: string; end: string }) =>
+    dayRows(DAY29, now, { list: list29, events: events29, times }).rows.map((r) => r.title);
+
+  it('ein heutiger Termin steht über dem, was seit Tagen überfällig ist, je älter, desto weiter unten', () => {
+    assert.deepEqual(titlesAt(NOW29), ['Paket abholen', 'Milch kaufen', 'Arzt', 'Abendessen', 'Simons Webseite', 'Noch älter']);
+  });
+  it('seit gestern Überfälliges steht vorn bei dem, was ohne Uhrzeit offen ist, und ist nicht eingeschoben', () => {
+    const rows = dayRows(DAY29, NOW29, { list: list29, events: events29 }).rows;
+    const paket = rows.find((r) => r.id === 'gestern');
+    assert.equal(paket?.overdue, true);
+    assert.equal(paket?.inserted, undefined);
+    assert.equal(rows.find((r) => r.id === 'milch')?.inserted, true);
+  });
+  it('verschwindet nicht: abends wartet es unter „Morgen zu tun“, ganz hinten', () => {
+    const view = dayRows(DAY29, new Date(2026, 11, 29, 22, 0), { list: list29, events: events29, times: { start: '08:00', end: '21:00' } });
+    const titles = view.rows.map((r) => r.title);
+    assert.deepEqual(titles.slice(-2), ['Simons Webseite', 'Noch älter']);
+    assert.equal(view.section?.kind, 'tomorrow');
+    assert.ok(view.rows.filter((r) => r.overdue).every((r) => r.waiting));
+  });
+});

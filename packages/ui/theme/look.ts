@@ -248,12 +248,22 @@ export function paintLookPage(page: {
   ink: string;
   hover: string;
   selection: { fill: string; text: string };
+  /** Griff der Rollbalken im Web, `color.accent.primary` */
+  scrollbar: string;
   scheme: 'light' | 'dark';
   grain?: string;
   grainSize?: string;
 }) {
-  if (!appLook.isLight || typeof document === 'undefined') return;
+  if (typeof document === 'undefined') return;
   const root = document.documentElement.style;
+  // Rollbalken in der Farbe des Looks statt im Grau des Browsers, in beiden Apps und jeder Breite (Daria, 2026-11-28:
+  // „Wieder ein Grauton“; Maria, 2026-12-29: „nicht in Grau, sondern in der Farbe, die wir nutzen“). Volle Akzentfarbe:
+  // In Klartext, Mono und Nacht ist das die Tinte, halb durchsichtig wäre sie wieder grau. Dünn wie eine Linie des Looks,
+  // die Spur bleibt durchsichtig. Gilt auch im dunklen Kiez, dessen Seite sonst public/index.html malt.
+  // `scrollbar-color` vererbt sich, deshalb reicht die Angabe an <html>.
+  root.setProperty('scrollbar-color', `${page.scrollbar} transparent`);
+  root.setProperty('scrollbar-width', 'thin');
+  if (!appLook.isLight) return;
   root.backgroundColor = page.ground;
   root.colorScheme = page.scheme;
   root.setProperty('accent-color', page.ink);

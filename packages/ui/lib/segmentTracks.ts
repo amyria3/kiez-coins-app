@@ -115,3 +115,29 @@ export function restLayouts(content: number[], barWidth: number, pad: number, m:
     return { x, width: width(k) };
   });
 }
+
+/** Kürzer als das wird keine Beschriftung gekürzt: „1“, „3“, „7“ blieben sonst leer (Kalender, 2026-12-29) */
+export const UNCUT_LABEL = 24;
+
+/**
+ * Breite jeder Spur für `fitTracks` (Kalender, 2026-12-29). Jede Spur startet bei ihrer vollen Breite.
+ * Bleibt Platz, bekommen die Spuren mit mehreren Reitern ihn nach dieser Breite; eine Spur mit nur einem Eintrag bleibt
+ * so breit wie ihr Reiter. Fehlt Platz, geben nur Spuren mit kürzbaren Beschriftungen ab, nach deren Länge (Raumregel:
+ * die längsten werden gekürzt). Vorher teilten sich die Spuren die Zeile ab null nach der Länge ihrer Wörter, ohne
+ * Zuschlag und Rand: „1 · 3 · 7“ war gestaucht, 3 und 7 kaum zu sehen. Die Breiten stehen fest, statt sie Flexbox zu
+ * überlassen, weil die gekürzten Beschriftungen erst aus der Breite der Spur folgen (`labelCap`).
+ */
+export function trackWidths(tracks: number[][], rowWidth: number, gap: number, spacing: SegmentSpacing, m: SegmentMetrics): number[] {
+  const multi = tracks.map((t) => t.length > 1);
+  const cuttable = tracks.map((t, n) => (multi[n] ? t.reduce((a, c) => a + Math.max(0, c - UNCUT_LABEL), 0) : 0));
+  // Zuschlag für den Knopf nur dort fest, wo nichts gekürzt werden kann. Sonst holt sich der gewählte Reiter ihn von
+  // seinen Nachbarn (`labelCap`), und die Spuren ohne Wahl halten keinen leeren Platz frei (Blatt F, 2026-12-29).
+  const basis = tracks.map((t, n) => t.reduce((a, c) => a + c + 2 * spacing.pad, 0) + 2 * m.barPad + (cuttable[n] ? 0 : 2 * spacing.extra));
+  const free = rowWidth - gap * Math.max(0, tracks.length - 1) - basis.reduce((a, b) => a + b, 0);
+  if (free >= 0) {
+    const share = basis.reduce((a, b, n) => a + (multi[n] ? b : 0), 0);
+    return basis.map((b, n) => (multi[n] && share ? b + (free * b) / share : b));
+  }
+  const total = cuttable.reduce((a, b) => a + b, 0);
+  return basis.map((b, n) => (total ? b - (Math.min(-free, total) * cuttable[n]) / total : b));
+}

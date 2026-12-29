@@ -19,6 +19,7 @@ import { CrosspostDialogHost } from '../components/CrosspostDialog';
 import { StackDialogHost } from '../components/routine/stacks';
 import { TourOffer } from '../components/TourOffer';
 import { AuthProvider, useAuth } from '../data/auth';
+import { KiezPostEnv } from '../data/postEnv';
 import { StoreProvider } from '../data/store';
 import { StoreAccount } from '../data/accountBridge';
 import { translateAlerts } from '@kiezcoins/ui/components/T';
@@ -106,11 +107,13 @@ export default function RootLayout() {
         {/* Seiten rücken über die Tastatur, auf allen Plattformen gleich (Keyboard.tsx) */}
         <KeyboardProvider>
           <StoreProvider>
-            <AuthProvider>
-              <StoreAccount>
-                <RootStack filmDue={filmDue === true} />
-              </StoreAccount>
-            </AuthProvider>
+            <KiezPostEnv>
+              <AuthProvider>
+                <StoreAccount>
+                  <RootStack filmDue={filmDue === true} />
+                </StoreAccount>
+              </AuthProvider>
+            </KiezPostEnv>
           </StoreProvider>
         </KeyboardProvider>
       </WebSafeArea>
@@ -197,6 +200,7 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
       ink: color.text.primary,
       hover: hoverTone(),
       selection: color.selection,
+      scrollbar: color.accent.primary,
       scheme: appLook.scheme,
       grain: grain(),
       grainSize: grainSize(),
