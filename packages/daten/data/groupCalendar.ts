@@ -275,6 +275,7 @@ export async function setGroupCalendar(groupId: string, on: boolean, editors?: '
   const { error } = await supabase.rpc('set_group_calendar', { p_group: groupId, p_on: on, p_editors: editors ?? null });
   if (error) throw error;
 }
+<<<<<<< HEAD
 
 /** Eigener Deckname aus `profiles`, null ohne (Konten mit E-Mail aus dem Kalender haben anfangs keinen) */
 export async function loadOwnHandle(userId: string): Promise<string | null> {
@@ -294,3 +295,5 @@ export async function createSharedCalendar(name: string): Promise<string> {
   await setGroupCalendar(id, true);
   return id;
 }
+=======
+>>>>>>> origin/main
