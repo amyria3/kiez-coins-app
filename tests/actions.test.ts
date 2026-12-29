@@ -11,6 +11,7 @@ import {
   calendarEventMenu,
   savedEventMenu,
   digitalCardHead,
+  habitMenu,
   postMenu,
   showcaseEventMenu,
   showcaseHead,
@@ -40,6 +41,9 @@ const menus: ActionId[][] = [
   showcaseEventMenu({ cancelled: false, past: false }),
   showcaseHead({ team: true, founder: true, inListedGroup: true, hasLink: true, hasCard: true }).manage,
   digitalCardHead({ founder: true, ownCard: true }),
+  habitMenu({ doneToday: false, pausedToday: false }),
+  habitMenu({ doneToday: true, pausedToday: false }),
+  habitMenu({ doneToday: false, pausedToday: true }),
 ];
 
 describe('Regeln für alle Menüs', () => {
@@ -157,5 +161,15 @@ describe('Schaufenster', () => {
   it('Visitenkarte: eigene Karte erst, wenn bekannt ist, ob es sie gibt', () => {
     assert.deepEqual(digitalCardHead({ founder: false }), ['printCard']);
     assert.deepEqual(digitalCardHead({ founder: true, ownCard: false }), ['editAll', 'createOwnCard', 'printCard', 'settings']);
+  });
+});
+
+describe('Habit beim Abhaken (Blatt H, 2026-12-28)', () => {
+  it('offen: geschafft, krank, Pausentag, Bearbeiten in dieser Reihenfolge', () => {
+    assert.deepEqual(habitMenu({ doneToday: false, pausedToday: false }), ['done', 'sick', 'pauseDay', 'edit']);
+  });
+  it('geschafft oder pausiert: nur zurücknehmen und Bearbeiten', () => {
+    assert.deepEqual(habitMenu({ doneToday: true, pausedToday: false }), ['undo', 'edit']);
+    assert.deepEqual(habitMenu({ doneToday: false, pausedToday: true }), ['undoPause', 'edit']);
   });
 });

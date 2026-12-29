@@ -43,12 +43,17 @@ export function habitCount(r: Reminder, row: HabitCell[]): { done: number; of: n
   return { done: row.filter((c) => c === 'done').length, of: row.filter((c) => c === 'done' || c === 'missed' || c === 'open').length };
 }
 
-/** Abhaken (Blatt H): „Heute“ die festen Tage von heute, „Diese Woche noch“ x-mal pro Woche mit offenem Ziel */
+/**
+ * Abhaken (Blatt H): „Heute“ die festen Tage von heute, „Diese Woche noch“ x-mal pro Woche mit offenem Ziel. Ein Habit
+ * mit Pause heute (krank, Pausentag) bleibt blass stehen, damit sich die Pause dort zurücknehmen lässt; es steht nach
+ * den geschafften.
+ */
 export function habitsToTick(list: Reminder[], now: Date): { today: Reminder[]; week: Reminder[] } {
   const weekday = isoWeekday(now);
   const habits = list.filter(isHabit);
-  const today = habits.filter((r) => r.weekdays?.includes(weekday) && !r.skippedToday);
-  const week = habits.filter((r) => !r.weekdays?.length && r.perWeek && (r.doneToday || r.doneThisWeek < goalOf(r)) && !r.skippedToday && !r.postponedToday);
-  const byTime = (a: Reminder, b: Reminder) => Number(a.doneToday) - Number(b.doneToday) || (a.atTime ?? '99').localeCompare(b.atTime ?? '99');
+  const today = habits.filter((r) => r.weekdays?.includes(weekday));
+  const week = habits.filter((r) => !r.weekdays?.length && r.perWeek && (r.doneToday || r.skippedToday || r.doneThisWeek < goalOf(r)) && !r.postponedToday);
+  const rest = (r: Reminder) => (r.skippedToday ? 2 : r.doneToday ? 1 : 0);
+  const byTime = (a: Reminder, b: Reminder) => rest(a) - rest(b) || (a.atTime ?? '99').localeCompare(b.atTime ?? '99');
   return { today: today.sort(byTime), week: week.sort(byTime) };
 }
