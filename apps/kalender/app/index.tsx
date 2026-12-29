@@ -650,6 +650,8 @@ function dateLabel(d: Date): string {
 
 const LIST_WIDTH = DESKTOP_DAY_WIDTH + 2 * space[16];
 const ASIDE_WIDTH = 280;
+/** Rand links und rechts in der Seitenleiste; die eingefahrene Leiste rechnet mit demselben Wert */
+const ASIDE_PAD = space[24];
 /** Größe des Menü-Icons zum Ein- und Ausfahren: so hoch wie die Pfeile der Kopfleiste rechts */
 const TOGGLE_ICON = 20;
 /**
@@ -657,7 +659,7 @@ const TOGGLE_ICON = 20;
  * Form, deren Enden sich noch nicht berühren. Die Leiste ist links und rechts 24 breiter, wie die offene.
  */
 const railButton = () => (appLook.handDrawn ? 68 : size.control);
-const railWidth = () => space[24] + railButton() + space[24];
+const railWidth = () => ASIDE_PAD + railButton() + ASIDE_PAD;
 
 /** „Neuer Termin“ in der eingefahrenen Seitenleiste: dieselbe Form und Farbe, nur das Plus */
 function RailCreate({ label, onPress }: { label: string; onPress: () => void }) {
@@ -710,7 +712,7 @@ const styles = themed(() =>
     // Eingefahren: dieselbe Spalte, nur schmaler; alles links bleibt an seinem Platz
     asideRailed: { width: railWidth() },
     asideScroll: { width: ASIDE_WIDTH, flexGrow: 0 },
-    asideContent: { paddingHorizontal: space[24], paddingBottom: space[32], gap: space[32] },
+    asideContent: { paddingHorizontal: ASIDE_PAD, paddingBottom: space[32], gap: space[32] },
     brand: { ...text.body, color: color.text.primary },
     brandStrong: { fontFamily: font.semiBold },
     brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
