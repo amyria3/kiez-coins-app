@@ -1,0 +1,148 @@
+# Migrationen einspielen (Maria Arkadieff, 2026-12-29: „Ja“ auf „Darf ich sie künftig über GitHub selbst einspielen?
+# Jede läuft vorher in einer Testdatenbank. Bevor etwas Daten löscht oder umbaut, frage ich Dich.“)
+#
+# Ablauf:
+# 1. Offen ist jede Datei in supabase/migrations, die weder in supabase/migrationen-von-hand.txt (vor diesem Workflow
+#    schon live) noch im Buch migrationen.eingespielt der Live-Datenbank steht.
+# 2. scripts/migrationen/einordnen.py ordnet die offenen ein: rein ergänzend, oder löschend/umbauend.
+# 3. Testdatenbank: frische lokale Supabase mit Rollen, Schema und Zeilen von live. Dort laufen die offenen
+#    Migrationen und ihre Tests (supabase/tests/<name>.sql). Scheitert etwas, kommt nichts live.
+# 4. Live, alle offenen in einer Transaktion samt Eintrag ins Buch, nur von main. Löscht oder baut eine um, spielt
+#    der Workflow gar nichts live ein und wird rot (technische Sperre, Koordinator 2026-12-29). Solche Dateien spielt
+#    Maria nach ihrem Ja selbst im SQL-Editor ein, mit dem Text aus `PLAN_NUR=1 scripts/migrationen/einspielen.sh - <datei>`
+#    (Migration und Eintrag ins Buch in einer Transaktion); danach läuft der Workflow wieder durch.
+#
+# Läuft nur von Hand und nur auf main (Actions › Migrationen einspielen › Run workflow, oder Claude per Schnittstelle),
+# nie von selbst und nie aus Pull Requests. „Nur prüfen“ macht Schritt 1 bis 3. Angriffsfläche klein halten, solange
+# der Zugang besteht (Koordinator, 2026-12-29); abstellen vor dem öffentlichen Start (Maria Arkadieff, 2026-12-29:
+# „Wir dürfen nicht vergessen, später diese Funktion abzustellen“), Anleitung in kiez-coins/app/TODO.md im Doku-Repo.
+# Braucht das Repository-Secret SUPABASE_DB_URL (Session-Pooler-Adresse mit Passwort, derselbe Wert wie im Doku-Repo).
+# Das Repo ist öffentlich und damit die Protokolle: Fehler kommen knapp (ohne Zeileninhalte), Abfragen nach /dev/null.
+# Ablauf und Regel in der Doku: kiez-coins/cra/migrationen-einspielen.md
+name: Migrationen einspielen
+
+on:
+  workflow_dispatch:
+    inputs:
+      nur_pruefen:
+        description: Nur in der Testdatenbank prüfen, nichts live einspielen
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Nie zwei Läufe gleichzeitig an der Datenbank
+concurrency:
+  group: migrationen
+  cancel-in-progress: false
+
+jobs:
+  pruefen:
+    # Nur main: Ein Lauf auf einem anderen Zweig bekäme sonst das Geheimnis mit dem Code dieses Zweigs
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      offen: ${{ steps.offen.outputs.offen }}
+      umbau: ${{ steps.einordnen.outputs.umbau }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Secret vorhanden, Adresse aus dem Protokoll halten
+        id: secret
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::Secret SUPABASE_DB_URL fehlt (Settings › Secrets and variables › Actions, Session-Pooler-Adresse aus Supabase)."; exit 1; }
+          # GitHub verdeckt nur das ganze Secret. Rechner, Benutzer und Passwort einzeln verdecken, falls eine
+          # Fehlermeldung von psql sie nennt (das Repo und seine Protokolle sind öffentlich).
+          python3 scripts/migrationen/verdecken.py
+          echo "da=true" >> "$GITHUB_OUTPUT"
+      - name: Offene Migrationen
+        id: offen
+        if: steps.secret.outputs.da == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          gibt=$(psql "$SUPABASE_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "select to_regclass('migrationen.eingespielt') is not null")
+          : > buch.txt
+          [ "$gibt" = t ] && psql "$SUPABASE_DB_URL" -X -At -F ' ' -v ON_ERROR_STOP=1 -c "select datei, sha256 from migrationen.eingespielt" > buch.txt
+          echo "Im Buch: $(grep -c . buch.txt || true) Dateien"
+          python3 scripts/migrationen/offen.py buch.txt > offen.txt
+          if [ -s offen.txt ]; then echo "Offen:"; cat offen.txt; else echo "Nichts offen."; fi
+          echo "offen=$(tr '\n' ' ' < offen.txt | sed 's/ $//')" >> "$GITHUB_OUTPUT"
+      - name: Einordnen (ergänzend oder löschend/umbauend)
+        id: einordnen
+        if: steps.offen.outputs.offen != ''
+        env:
+          OFFEN: ${{ steps.offen.outputs.offen }}
+        run: |
+          set +e
+          (cd supabase/migrations && python3 ../../scripts/migrationen/einordnen.py $OFFEN) | tee einordnung.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          case $code in
+            0) echo "umbau=false" >> "$GITHUB_OUTPUT" ;;
+            3) echo "umbau=true" >> "$GITHUB_OUTPUT"
+               echo "::warning::Mindestens eine Migration löscht oder baut um. Der Workflow spielt nichts live ein; nach Marias Ja spielt sie die Datei selbst ein." ;;
+            *) exit 1 ;;
+          esac
+          { echo '### Offene Migrationen'; echo '```'; cat einordnung.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: supabase/setup-cli@v1
+        if: steps.offen.outputs.offen != ''
+        with:
+          # Fest, denn „latest“ fragt die GitHub-API und scheitert an deren Grenze (2026-12-23)
+          version: 3.8.0
+      - name: Testdatenbank aus live bauen
+        if: steps.offen.outputs.offen != ''
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: scripts/migrationen/testdatenbank.sh "$SUPABASE_DB_URL"
+      - name: In der Testdatenbank einspielen und testen
+        if: steps.offen.outputs.offen != ''
+        env:
+          TEST_DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          DURCH: Testlauf
+          OFFEN: ${{ steps.offen.outputs.offen }}
+        run: |
+          scripts/migrationen/einspielen.sh "$TEST_DB" $OFFEN
+          for f in $OFFEN; do
+            t="supabase/tests/${f#*_}"
+            if [ -f "$t" ]; then
+              psql "$TEST_DB" -X -q -v ON_ERROR_STOP=1 -v VERBOSITY=terse -f "$t" > /dev/null
+              echo "Test bestanden: $t"
+            else
+              echo "::notice file=supabase/migrations/$f::Kein Test $t"
+            fi
+          done
+          echo "In der Testdatenbank eingespielt und geprüft: $OFFEN" >> "$GITHUB_STEP_SUMMARY"
+
+  live:
+    needs: pruefen
+    if: >-
+      needs.pruefen.outputs.offen != '' && github.ref == 'refs/heads/main' && !inputs.nur_pruefen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Adresse aus dem Protokoll halten
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python3 scripts/migrationen/verdecken.py
+      - name: Live einspielen
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          DURCH: "GitHub ${{ github.workflow }} #${{ github.run_number }} ${{ github.sha }}"
+          OFFEN: ${{ needs.pruefen.outputs.offen }}
+        run: |
+          # Die Sperre: Löscht oder baut eine der offenen Dateien um, kommt nichts live, auch nicht die übrigen
+          # (eine spätere könnte auf ihr aufbauen). Hier noch einmal geprüft, unabhängig vom Ergebnis oben.
+          set +e; (cd supabase/migrations && python3 ../../scripts/migrationen/einordnen.py $OFFEN); code=$?; set -e
+          if [ "$code" = 3 ]; then
+            echo "::error::Löscht oder baut um. Nichts live eingespielt. Erst Marias Ja, dann spielt sie die Datei selbst ein (PLAN_NUR=1 scripts/migrationen/einspielen.sh)."
+            echo "Nichts live eingespielt: mindestens eine Migration löscht oder baut um." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          [ "$code" = 0 ] || exit 1
+          scripts/migrationen/einspielen.sh "$SUPABASE_DB_URL" $OFFEN
+          echo "Live eingespielt: $OFFEN" >> "$GITHUB_STEP_SUMMARY"

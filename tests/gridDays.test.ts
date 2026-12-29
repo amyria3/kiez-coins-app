@@ -101,3 +101,15 @@ describe('Andere haben keine Zeit (Blatt F)', () => {
     assert.equal(grid.days[0].busy.length, 0);
   });
 });
+
+describe('Vorschläge im Raster: lange Überfälliges zuletzt (Maria Arkadieff, 2026-12-29)', () => {
+  it('was heute offen ist, bekommt den früheren Platz, seit Tagen Überfälliges einen späteren', () => {
+    const now = new Date(2026, 11, 29, 9, 0);
+    const day = gridOf(['2026-12-29'], now, {
+      list: [rem({ id: 'web', want: 'Simons Webseite', onDate: '2026-12-24' }), rem({ id: 'milch', want: 'Milch kaufen' })],
+      events: [],
+    }).days[0];
+    const start = (id: string) => day.items.find((i) => i.row.id === id)?.start ?? -1;
+    assert.ok(start('milch') >= 0 && start('web') > start('milch'));
+  });
+});
