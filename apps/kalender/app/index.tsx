@@ -40,6 +40,7 @@ import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/
 import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
+import { AskPush } from '../components/AskPush';
 import { EntryAside, type OpenEntry } from '../components/EntryAside';
 import { StackAside } from '../components/StackAside';
 import { HabitList, HabitStats, MonthStats } from '../components/HabitViews';
@@ -467,6 +468,8 @@ function Day({ me }: { me: string }) {
         </ScrollView>
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
         <StackDialogHost />
+        {/* Krabbe fragt nach Mitteilungen (Blatt M), nur am Handy */}
+        {desktop ? null : <AskPush userId={me} />}
         {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H); am Desktop steht sie in der linken Spalte */}
         {/* Stats hat im Entwurf keinen Knopf (Blatt H); der Grund unter dem Knopf deckt die Liste ab */}
         {desktop || view === 'stats' ? null : (

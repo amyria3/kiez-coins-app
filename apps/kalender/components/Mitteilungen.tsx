@@ -3,13 +3,13 @@ import { Linking, StyleSheet } from 'react-native';
 
 import { errorText } from '@kiezcoins/daten/lib/errors';
 import { useAccount } from '@kiezcoins/daten/lib/account';
-import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { pushChanged } from '../lib/account';
-import { calendarPushOn, calendarPushSupported, disableCalendarPush, enableCalendarPush } from '../lib/push';
+import { calendarPushOn, calendarPushSupported, disableCalendarPush } from '../lib/push';
+import { turnOnCalendarPush } from '../lib/pushOn';
 
 /**
  * Mitteilungen unter Dein Konto, wie in KiezCoins unter Benachrichtigungen › Auf diesem Gerät: Der Schalter meldet nur
@@ -46,14 +46,15 @@ export function Mitteilungen() {
     setProblem(null);
     try {
       if (next) {
-        if (!(await enableCalendarPush())) {
+        if (!(await turnOnCalendarPush(userId))) {
           setProblem('Mitteilungen sind für den Kalender nicht erlaubt. Erlaube sie in den Einstellungen des Handys.');
           return;
         }
-        await supabase.from('profile_settings').update({ push: true }).eq('user_id', userId).eq('push', false);
-      } else await disableCalendarPush();
+      } else {
+        await disableCalendarPush();
+        pushChanged();
+      }
       setOn(next);
-      pushChanged();
     } catch (error) {
       // Wie in KiezCoins unter Benachrichtigungen: sagen, was passiert ist, der Schalter bleibt, wie er war
       setProblem(errorText(error));

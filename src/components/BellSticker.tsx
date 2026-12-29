@@ -1,3 +1,4 @@
+import { CONVERSATION_STICKER_SIZE } from '@kiezcoins/ui/components/FloatingConversation';
 import { memo, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -20,7 +21,7 @@ import { themed } from '@kiezcoins/ui/theme/tokens';
  */
 
 /** Kantenlänge in px, wie `--s` der Sticker auf der Webseite */
-export const BELL_STICKER_SIZE = 76;
+export const BELL_STICKER_SIZE = CONVERSATION_STICKER_SIZE;
 
 const INK = '#0D0E19';
 const PAPER = '#FCFBF8';
