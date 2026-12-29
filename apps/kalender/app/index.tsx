@@ -187,7 +187,7 @@ function Day({ me }: { me: string }) {
   // Für „Warum diese Zeit?“: die Vorschläge, wie sie gerade im Tag stehen
   shownSuggestions.clear();
   for (const r of list?.rows ?? []) if (r.suggestion) shownSuggestions.set(r.key, r);
-  const grid = shown && span > 1 ? gridOf(days, now, shown) : null;
+  const grid = shown && span > 1 ? gridOf(days, now, shown, dayPlan) : null;
   const week = lastDays(now);
   const choose = (v: CalendarView) => {
     setView(v);
