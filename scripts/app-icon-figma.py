@@ -3,7 +3,9 @@
 Baut die App-Icons von KiezCoins und der Kalender-App aus Marias Figma-Zeichnungen
 (Datei „Kiez Coins“, Seite „App Icons“, Rahmen 582:338 Kater und 584:1836 Kalender, 28.12.2026).
 
-Quellen in design/app-icon/ (1024er-Exporte aus Figma, unverändert):
+Quellen in design/app-icon/ (1024er-Exporte aus Figma, durchsichtig: der Grund-Vektor ist beim Export ausgeblendet,
+den Grund setzt dieses Skript, siehe GRUENDE. Zusammengesetzt auf Marias Grün ergeben sie ihre Figma-Rahmen
+bis auf Rundungsreste; geprüft 2026-12-29):
   kiezcoins.png, kalender.png: das App-Icon mit Herzen (Startbildschirm, Store, Web-App).
   kiezcoins-ohne-herzen.png, kalender-ohne-herzen.png: dieselbe Zeichnung, Herzen ausgeblendet.
   linie/*-B-themen.png, linie/*-B-mitteilung.png: einfarbige Fassungen als Linie (Weg B, Maria 28.12.2026, 23:10),
@@ -35,8 +37,15 @@ from PIL import Image, ImageDraw
 
 QUELLE = 'design/app-icon'
 FERTIG = 'design/app-icon/fertig'
-GRUND = '#D7F151'   # Grund in Marias Figma-Rahmen
-GRUND_RGB = (215, 241, 81)
+# Grund je App. Marias Figma-Rahmen haben Grün #D7F151. Maria, 2026-12-29: „ich möchte wieder das Gelb aus dem
+# letzten Build statt des quietsch-grün“, also Senf #ECCF55 wie in Build 1.0.1 (assets/icon.png). Für den Kalender
+# ist das noch offen, er bleibt bis zu ihrem Wort grün.
+GRUENDE = {'kiezcoins': '#ECCF55', 'kalender': '#D7F151'}
+
+
+def grund_rgb(app):
+    h = GRUENDE[app].lstrip('#')
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 # Android: Fläche 108 dp, die Maske zeigt höchstens die Mitte (72 dp), sicher ist ein Kreis von 66 dp.
 # Bildbreite in dp, damit Ohrspitzen bzw. Kalenderecken im 66er-Kreis bleiben (gemessen am Umriss).
@@ -47,8 +56,8 @@ def laden(name):
     return Image.open(os.path.join(QUELLE, name)).convert('RGBA')
 
 
-def rgb(im):
-    grund = Image.new('RGBA', im.size, GRUND_RGB + (255,))
+def rgb(im, app):
+    grund = Image.new('RGBA', im.size, grund_rgb(app) + (255,))
     grund.alpha_composite(im)
     return grund.convert('RGB')
 
@@ -58,12 +67,12 @@ def speichern(im, ziel):
     im.save(ziel)
 
 
-def android_vorn(app, bild, versatz, grund=GRUND_RGB + (255,)):
+def android_vorn(app, bild, versatz):
     """Bild (Rahmen bei versatz) so auf 108 dp setzen, dass der 1024er-Rahmen ANDROID_DP breit ist."""
     px = 1024  # 108 dp
     skala = ANDROID_DP[app] / 108 * px / 1024
     klein = bild.resize((round(bild.width * skala), round(bild.height * skala)), Image.LANCZOS)
-    leinwand = Image.new('RGBA', (px, px), grund or (0, 0, 0, 0))
+    leinwand = Image.new('RGBA', (px, px), grund_rgb(app) + (255,))
     mitte = px / 2 - (versatz + 512) * skala
     leinwand.alpha_composite(klein, (round(mitte), round(mitte)))
     return leinwand
@@ -104,14 +113,14 @@ def bauen(app):
     vorn = android_vorn(app, breit, versatz)
     vorn_ohne = android_vorn(app, breit_ohne, versatz)
     dateien = {
-        'assets/icon.png': rgb(gross),
+        'assets/icon.png': rgb(gross, app),
         'assets/android-icon-foreground.png': vorn,
-        'assets/android-icon-background.png': Image.new('RGB', (1024, 1024), GRUND_RGB),
+        'assets/android-icon-background.png': Image.new('RGB', (1024, 1024), grund_rgb(app)),
         'assets/android-icon-monochrome.png': linie(app, 'themen'),
         'assets/notification-icon.png': linie(app, 'mitteilung'),
-        'public/apple-touch-icon.png': rgb(gross).resize((180, 180), Image.LANCZOS),
-        'public/icon-192.png': rgb(gross).resize((192, 192), Image.LANCZOS),
-        'public/icon-512.png': rgb(gross).resize((512, 512), Image.LANCZOS),
+        'public/apple-touch-icon.png': rgb(gross, app).resize((180, 180), Image.LANCZOS),
+        'public/icon-192.png': rgb(gross, app).resize((192, 192), Image.LANCZOS),
+        'public/icon-512.png': rgb(gross, app).resize((512, 512), Image.LANCZOS),
         'assets/favicon.png': rund(vorn_ohne, 48),
     }
     if app == 'kiezcoins':
@@ -129,7 +138,7 @@ for app in ['kiezcoins', 'kalender']:
 if einsetzen:
     with open('app.json', encoding='utf-8') as f:
         conf = json.load(f)
-    conf['expo']['android']['adaptiveIcon']['backgroundColor'] = GRUND
+    conf['expo']['android']['adaptiveIcon']['backgroundColor'] = GRUENDE['kiezcoins']
     for plugin in conf['expo']['plugins']:
         if isinstance(plugin, list) and plugin[0] == 'expo-notifications':
             plugin[1]['icon'] = './assets/notification-icon.png'
@@ -151,7 +160,7 @@ if '--kalender' in sys.argv:
     e['icon'] = './assets/app-icon/icon.png'
     e['android']['adaptiveIcon'] = {
         'foregroundImage': './assets/app-icon/android-icon-foreground.png',
-        'backgroundColor': GRUND,
+        'backgroundColor': GRUENDE['kalender'],
         'monochromeImage': './assets/app-icon/android-icon-monochrome.png',
     }
     e['web']['favicon'] = './assets/app-icon/favicon.png'

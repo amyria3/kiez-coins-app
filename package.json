@@ -16,6 +16,7 @@
     "@expo-google-fonts/space-mono": "^0.4.2",
     "@expo-google-fonts/unbounded": "^0.4.1",
     "@kiezcoins/daten": "0.0.0",
+    "@kiezcoins/posts": "0.0.0",
     "@kiezcoins/routine": "0.0.0",
     "@kiezcoins/sprache": "0.0.0",
     "@kiezcoins/ui": "0.0.0",

@@ -1,3 +1,4 @@
+import { startBreak } from '@kiezcoins/daten/data/habitBreaks';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -17,7 +18,6 @@ import {
   missAppointment,
   postponeReminder,
   saveCheckIn,
-  skipReminderToday,
   type Mood,
   type OpenAppointment,
   type Reminder,
@@ -215,9 +215,11 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
       pickMood(m);
       if (m === 'exzellent' && katerSoundsNow().reminders) playKaterSound('begruessung', REPLY_DELAY_MS);
       if (m === 'krank') {
-        // Alles außer Terminen ruht heute; nach den Terminen fragt der Kater gleich einzeln
+        // Alles außer Terminen ruht heute; nach den Terminen fragt der Kater gleich einzeln. Wiederkehrende ruhen über
+        // „krank“ für alle Habits (`habit_breaks`, wie im Kalender), das kostet keinen Pausentag (Maria, 2026-12-29).
         const plan = sickPlan(list);
-        await Promise.all([...plan.skip.map((r) => skipReminderToday(r.id)), ...plan.postpone.map(postponeReminder)]);
+        const today = localDate();
+        await Promise.all([...(plan.skip.length ? [startBreak('sick', today, today)] : []), ...plan.postpone.map(postponeReminder)]);
         setSaid(t('Gute Besserung! Deine Aufgaben ruhen heute, das zählt nicht als ausgefallen.'));
         bumpRoutine();
       } else if (m === 'exzellent') setSaid(t('Exzellent! Dann los.'));

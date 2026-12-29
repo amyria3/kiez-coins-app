@@ -11,7 +11,7 @@ import { themed, color, radius, size, space, text, withAlpha } from '@kiezcoins/
 import { Avatar, hiddenText, useHideName } from './AuthorRow';
 import { ManageButton, resolveActions } from '@kiezcoins/ui/components/ActionMenu';
 import { COMMENT_MENU } from '@kiezcoins/ui/lib/actions';
-import { ComposerFrame, ComposerPhoto, composerInput } from './Composer';
+import { ComposerFrame, ComposerPhoto, composerInput, useGrowingInput } from './Composer';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { t } from '@kiezcoins/sprache/texts';
@@ -231,9 +231,9 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
   useEffect(() => () => onDraftChange?.(false), [onDraftChange]);
   const [focused, setFocused] = useState(false);
   const focusColor = useFocusColor();
-  // Browser: Das Textfeld wäre sonst zwei Zeilen hoch und der Platzhalter säße oben. Eine Zeile, dann wächst es mit
-  // dem Text, so steht der Platzhalter mittig (Daria, 2026-11-09).
-  const [webHeight, setWebHeight] = useState(0);
+  // Höchstens 4 Zeilen: Der Post, auf den man antwortet, bleibt über der Tastatur zu sehen; Kommentare sind kurz
+  // (Vorschlag 2026-12-29, Maria entscheidet je Feld). Eine Zeile, dann wächst es mit dem Text (Daria, 2026-11-09).
+  const grow = useGrowingInput(value, 4);
   const inputRef = useRef<TextInput>(null);
   // @-Erwähnungen: derselbe Baukasten wie in Posts (components/Mentions)
   const mentions = useMentionField(value, setValue, mentionCandidates);
@@ -290,7 +290,7 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
     <ComposerFrame variant="comment" frameRef={drop.dropRef} focused={focused || drop.dragging}>
       <TextInput
         ref={inputRef}
-        style={[composerInput, Platform.OS === 'web' && webHeight ? { height: Math.min(120, webHeight) } : null]}
+        style={[composerInput, grow.style]}
         placeholder={placeholder}
         placeholderTextColor={color.text.placeholder}
         value={value}
@@ -308,15 +308,8 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
         }}
         selectionColor={focusColor}
         multiline
-        {...(Platform.OS === 'web' ? ({ rows: 1 } as object) : null)}
-        onContentSizeChange={
-          Platform.OS === 'web'
-            ? (e) => {
-                const next = Math.round(e.nativeEvent.contentSize.height);
-                setWebHeight((prev) => (Math.abs(next - prev) > 2 ? next : prev));
-              }
-            : undefined
-        }
+        {...grow.webRows}
+        onContentSizeChange={grow.onContentSizeChange}
         maxLength={500}
         accessibilityLabel={t('Kommentar schreiben')}
       />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { FieldScrollView } from '@kiezcoins/ui/components/Nudge';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -133,7 +134,7 @@ export function SurveyOverlay({ visible, onClose }: { visible: boolean; onClose:
                 <Progress step={step} count={stepCount} />
                 <Text style={styles.title} accessibilityRole="header">Möchtest Du uns noch etwas sagen?</Text>
               </View>
-              <ScrollView style={styles.options} keyboardShouldPersistTaps="handled">
+              <FieldScrollView style={styles.options}>
                 <TextField
                   label="Kommentar"
                   helperText={t('Freiwillig, höchstens {max} Zeichen.', { max: SURVEY_COMMENT_MAX })}
@@ -142,7 +143,7 @@ export function SurveyOverlay({ visible, onClose }: { visible: boolean; onClose:
                   maxLength={SURVEY_COMMENT_MAX}
                   multiline
                 />
-              </ScrollView>
+              </FieldScrollView>
             </>
           ) : (
             <>
@@ -152,7 +153,7 @@ export function SurveyOverlay({ visible, onClose }: { visible: boolean; onClose:
                 <Text style={styles.title} accessibilityRole="header">{question.title}</Text>
                 {question.multiple ? <Text style={styles.caption}>Mehrere Antworten möglich</Text> : null}
               </View>
-              <ScrollView style={styles.options} contentContainerStyle={styles.optionsContent} keyboardShouldPersistTaps="handled">
+              <FieldScrollView style={styles.options} contentContainerStyle={styles.optionsContent}>
                 {question.options.map((o) => {
                   const Option = question.multiple ? CheckOption : RadioOption;
                   return <Option key={o.key} label={o.label} selected={selected.includes(o.key)} onPress={() => toggle(o.key)} />;
@@ -167,7 +168,7 @@ export function SurveyOverlay({ visible, onClose }: { visible: boolean; onClose:
                     multiline
                   />
                 ) : null}
-              </ScrollView>
+              </FieldScrollView>
             </>
           )}
           <View style={styles.actions}>

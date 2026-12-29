@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, StyleSheet, View, type NativeSyntheticEvent, type StyleProp, type TextInputContentSizeChangeEventData, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 
@@ -9,6 +9,7 @@ import type { ImageSource } from '../data/types';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { HandShape } from '@kiezcoins/ui/components/Button';
+import { revealFocused } from '@kiezcoins/ui/components/Nudge';
 
 /**
  * Rahmen der Eingabezeile mit Senden (2026-12-08, Bestandsaufnahme Komponenten: vorher in Chat und Kommentaren je
@@ -57,21 +58,43 @@ export function ComposerFrame({
   );
 }
 
-/** Höchste Höhe des Felds, danach scrollt es */
-const COMPOSER_MAX_HEIGHT = 120;
+/** Innenabstand des Felds oben und unten (`composerInput`) */
+const COMPOSER_PAD = space[8];
 
-export const composerInput = themed(() => ({ ...text.body, flex: 1, color: color.text.primary, maxHeight: COMPOSER_MAX_HEIGHT, paddingVertical: space[8] }));
+export const composerInput = themed(() => ({ ...text.body, flex: 1, color: color.text.primary, paddingVertical: COMPOSER_PAD }));
 
 /**
- * Das Feld wächst mit dem Text bis `COMPOSER_MAX_HEIGHT` (Maria Arkadieff, 2026-12-23: „Input kann ruhig wachsen“).
- * iPhone und Android machen das selbst; im Browser bleibt ein Textfeld sonst eine Zeile hoch und schneidet ab.
+ * Das Feld wächst mit dem Text (Maria Arkadieff, 2026-12-23: „Input kann ruhig wachsen“), bis `maxLines` Zeilen, erst
+ * danach scrollt es innen. Die Höchsthöhe entscheidet jedes Feld selbst, mit Begründung an der Stelle (Maria Arkadieff,
+ * 2026-12-29: „Die maximale Höhe muss einzeln entschieden werden“). Ist das Feld leer, etwa nach dem Abschicken, hat es
+ * wieder eine Zeile.
+ *
+ * Wächst es, rückt es ins Bild (`revealFocused`): Das aktive Feld steht immer über der Tastatur, auch wenn es nach
+ * unten länger wird (UX_UI_Regeln, Daria 2026-11-15). iPhone und Android wachsen selbst bis `maxHeight`; im Browser
+ * bleibt ein Textfeld sonst eine Zeile hoch und schneidet ab, dort setzt die Höhe dieser Hook.
  */
-export function useGrowingInput() {
+/** `border`: Rand oben und unten zusammen, wenn das Feld selbst einen hat */
+export function useGrowingInput(value: string, maxLines: number, border = 0) {
   const [height, setHeight] = useState<number | undefined>(undefined);
-  if (Platform.OS !== 'web') return { style: undefined, onContentSizeChange: undefined };
+  const last = useRef(0);
+  const empty = !value;
+  useEffect(() => {
+    if (empty) setHeight(undefined);
+  }, [empty]);
+  const maxHeight = maxLines * text.body.lineHeight + 2 * COMPOSER_PAD + border;
   return {
-    style: height ? { height: Math.min(COMPOSER_MAX_HEIGHT, height) } : undefined,
-    onContentSizeChange: (e: NativeSyntheticEvent<TextInputContentSizeChangeEventData>) => setHeight(Math.ceil(e.nativeEvent.contentSize.height)),
+    style: Platform.OS === 'web' && height && !empty ? { maxHeight, height: Math.min(maxHeight, height) } : { maxHeight },
+    // Browser: Ein Textfeld wäre sonst zwei Zeilen hoch und der Platzhalter säße oben (Daria, 2026-11-09)
+    webRows: (Platform.OS === 'web' ? { rows: 1 } : {}) as object,
+    onContentSizeChange: (e: NativeSyntheticEvent<TextInputContentSizeChangeEventData>) => {
+      const h = Math.ceil(e.nativeEvent.contentSize.height);
+      // Größer geworden, solange man schreibt: nach dem neuen Layout ins Bild holen
+      if (last.current && h > last.current + 1) setTimeout(revealFocused, 0);
+      last.current = h;
+      // Ein leeres Feld meldet im Browser noch die alte Höhe (die gemeldete Größe ist nie kleiner als das Feld)
+      // Rundungen der Pixeldichte (±1–2 px) lösen kein neues Rendern aus
+      if (Platform.OS === 'web' && !empty) setHeight((prev) => (prev && Math.abs(h - prev) <= 2 ? prev : h));
+    },
   };
 }
 

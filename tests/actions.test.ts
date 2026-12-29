@@ -44,6 +44,7 @@ const menus: ActionId[][] = [
   habitMenu({ doneToday: false, pausedToday: false }),
   habitMenu({ doneToday: true, pausedToday: false }),
   habitMenu({ doneToday: false, pausedToday: true }),
+  habitMenu({ doneToday: false, pausedToday: false, onBreak: true }),
 ];
 
 describe('Regeln für alle Menüs', () => {
@@ -166,8 +167,9 @@ describe('Schaufenster', () => {
 
 describe('Habit beim Abhaken (Blatt H, 2026-12-28)', () => {
   it('offen: geschafft, krank, Pausentag, Bearbeiten in dieser Reihenfolge', () => {
-    assert.deepEqual(habitMenu({ doneToday: false, pausedToday: false }), ['done', 'sick', 'pauseDay', 'postPublic', 'edit']);
-    assert.deepEqual(habitMenu({ doneToday: false, pausedToday: false, canPause: false }), ['done', 'sick', 'postPublic', 'edit']);
+    assert.deepEqual(habitMenu({ doneToday: false, pausedToday: false }), ['done', 'sick', 'travel', 'plans', 'pauseDay', 'postPublic', 'edit']);
+    assert.deepEqual(habitMenu({ doneToday: false, pausedToday: false, canPause: false }), ['done', 'sick', 'travel', 'plans', 'postPublic', 'edit']);
+    assert.deepEqual(habitMenu({ doneToday: false, pausedToday: false, onBreak: true }), ['endBreak', 'postPublic', 'edit']);
   });
   it('geschafft oder pausiert: nur zurücknehmen und Bearbeiten', () => {
     assert.deepEqual(habitMenu({ doneToday: true, pausedToday: false }), ['undo', 'postPublic', 'edit']);

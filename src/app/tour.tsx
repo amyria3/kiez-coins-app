@@ -12,7 +12,7 @@ import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { KaterCard } from '@kiezcoins/ui/components/Content';
 import { KaterCircle } from '@kiezcoins/ui/components/icons/KaterCircle';
 import { CheckOption, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
-import { explain } from '@kiezcoins/ui/components/Nudge';
+import { FieldScrollView, explain } from '@kiezcoins/ui/components/Nudge';
 import { iconSvgs } from '@kiezcoins/ui/components/icons/svgs';
 import { errorText, saveTourFeedback, type TourFeedbackChoice } from '../data/remote';
 import { Text, withKarlaSpacing } from '@kiezcoins/ui/components/T';
@@ -196,7 +196,7 @@ export default function Tour() {
               sent ? (
                 <CaptainLikes choices={choices} other={other} />
               ) : (
-                <ScrollView style={styles.flex} contentContainerStyle={styles.feedback} keyboardShouldPersistTaps="handled">
+                <FieldScrollView style={styles.flex} contentContainerStyle={styles.feedback}>
                   {<KaterCircle size={64} />}
                   <Text style={styles.title} accessibilityRole="header">
                     {step.title}
@@ -213,7 +213,7 @@ export default function Tour() {
                     maxLength={TOUR_FEEDBACK_OTHER_MAX}
                     multiline
                   />
-                </ScrollView>
+                </FieldScrollView>
               )
             ) : step.kind === 'question' && step.extra ? (
               <ScrollView style={styles.flex} contentContainerStyle={styles.feedback}>

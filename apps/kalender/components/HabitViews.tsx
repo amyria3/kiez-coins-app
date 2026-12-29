@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { HabitCell, HabitDays } from '@kiezcoins/daten/data/habits';
 import { habitCount, habitRow, habitsToTick } from '@kiezcoins/daten/data/habits';
 import { monthBar, monthShare } from '@kiezcoins/daten/data/monthStats';
-import { capitalize, isoWeekday } from '@kiezcoins/daten/data/reminderDates';
+import { breakCounts, type BreakReason } from '@kiezcoins/daten/data/breaks';
+import { capitalize, isoWeekday, localDate, pausedToday } from '@kiezcoins/daten/data/reminderDates';
 import type { Reminder } from '@kiezcoins/daten/data/reminders';
 import { goalText } from '@kiezcoins/daten/data/reminderText';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
@@ -14,6 +15,9 @@ import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
+
+/** Zusatz in der Zeile, wenn heute krank, Reise oder Besuch ist */
+const BREAK_TODAY: Record<BreakReason, string> = { sick: 'heute krank', travel: 'auf Reise', plans: 'Besuch und Pläne' };
 
 type TickProps = { onTick: (r: Reminder) => void; onOpen: (r: Reminder) => void; menuOf: (r: Reminder) => ActionItem[]; desktop: boolean };
 
@@ -34,7 +38,7 @@ export function HabitList({ list, now, ...props }: { list: Reminder[]; now: Date
 }
 
 function Section({ title, items, ...props }: { title: string; items: Reminder[] } & TickProps) {
-  const open = items.filter((r) => !r.doneToday && !r.skippedToday).length;
+  const open = items.filter((r) => !r.doneToday && !pausedToday(r)).length;
   return (
     <View>
       <View style={styles.head}>
@@ -55,9 +59,10 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder;
   const [hover, setHover] = useState(false);
   const [hoverMore, setHoverMore] = useState(false);
   const [down, setDown] = useState(false);
-  const paused = !!r.skippedToday;
+  const paused = pausedToday(r);
   const quiet = r.doneToday || paused;
-  const sub = paused ? `${goalText(r)} · ${t('heute Pause')}` : r.doneToday ? `${goalText(r)} · ${t('geschafft')}` : goalText(r);
+  // Geschafft geht vor: wer trotz Reise geübt hat, sieht das
+  const sub = r.doneToday ? `${goalText(r)} · ${t('geschafft')}` : paused ? `${goalText(r)} · ${t(r.breakToday ? BREAK_TODAY[r.breakToday] : 'heute Pause')}` : goalText(r);
   return (
     <View style={[styles.row, line && styles.rowLine, down && styles.pressed]}>
       <Pressable
@@ -171,6 +176,19 @@ export function MonthStats({
 }) {
   const bars = month ? habits.map((r) => ({ r, bar: monthBar(r, days, month.habitDays, now) })).filter(({ bar }) => bar.of > 0) : [];
   const share = monthShare(bars.map((b) => b.bar));
+  // Pausen getrennt gezählt (Maria, 2026-12-29: „in der Statistik muss das getrennt gezählt werden“): krank, Reise und
+  // Besuch als Tage für alle Habits, Pausentage je genommenem Tag. Nur Gründe mit mindestens einem Tag.
+  const today = localDate(now);
+  const reasons = month ? breakCounts(month.habitDays.breaks ?? [], days, today) : null;
+  const pauseDays = month ? [...month.habitDays.skipped.values()].reduce((n, set) => n + [...set].filter((d) => days.includes(d) && d <= today).length, 0) : 0;
+  const pauses = reasons
+    ? [
+        { label: 'Krank', n: reasons.sick },
+        { label: 'Auf Reise', n: reasons.travel },
+        { label: 'Besuch und Pläne', n: reasons.plans },
+        { label: 'Pausentage', n: pauseDays },
+      ].filter((p) => p.n > 0)
+    : [];
   return (
     <View style={styles.all}>
       <View style={styles.tiles}>
@@ -214,6 +232,23 @@ export function MonthStats({
                   <View style={{ flex: Math.max(0, bar.of - bar.done - bar.missed - bar.pause) }} />
                 </View>
               </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+      {pauses.length ? (
+        <View>
+          <View style={styles.head}>
+            <Text style={styles.name}>Pausen</Text>
+          </View>
+          <View style={styles.rows}>
+            {pauses.map(({ label, n }, i) => (
+              <View key={label} style={[styles.barRow, styles.barHead, i > 0 && styles.rowLine]}>
+                <Text style={[styles.barName, styles.grow]}>{label}</Text>
+                <Text noTranslate style={styles.count}>
+                  {t(n === 1 ? '1 Tag' : '{n} Tage', { n })}
+                </Text>
+              </View>
             ))}
           </View>
         </View>

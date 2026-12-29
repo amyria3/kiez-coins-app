@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View, type ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
@@ -7,6 +7,7 @@ import { KaterProfilbild } from './icons/KaterProfilbild';
 import { CHAT_GAP_CHANGE, KATER_AVATAR, KaterCard } from '@kiezcoins/ui/components/Content';
 import { KaterStage } from './KaterStage';
 import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
+import { FieldScrollView } from '@kiezcoins/ui/components/Nudge';
 import { NavigationBar } from '@kiezcoins/ui/components/NavigationBar';
 import { pageHeadDeskTop } from '@kiezcoins/ui/components/SubScreen';
 import { StageColumn } from '@kiezcoins/ui/components/Stage';
@@ -172,7 +173,8 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
       )}
       {/* Eingabe an den Kater: Die Seite rückt über die Tastatur wie alle Seiten mit Eingabefeld (Keyboard.tsx) */}
       <KeyboardArea style={styles.fill}>
-      <ScrollView
+      {/* Angemeldet, damit die Eingabe beim Aufgehen der Tastatur ins Bild rückt (Daria, 2026-12-29) */}
+      <FieldScrollView
         ref={scroller}
         onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
         onContentSizeChange={(_, h) => {
@@ -183,7 +185,6 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
           if (!shrinking.current && viewH && h > viewH + 1) setGone(true);
           scroller.current?.scrollToEnd({ animated: false });
         }}
-        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, desktop && embedded && styles.contentDesk, history && styles.contentHistory, { paddingHorizontal: gutter, paddingBottom: insets.bottom + space[24] }]}>
         <StageColumn gap={space[24]} style={desktop && styles.deskColumn}>
         {hidden ? null : (
@@ -238,7 +239,7 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
           </View>
         ) : null}
         </StageColumn>
-      </ScrollView>
+      </FieldScrollView>
       </KeyboardArea>
     </View>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FieldScrollView } from './Nudge';
 import { Text } from '@kiezcoins/ui/components/T';
 import { t } from '@kiezcoins/sprache/texts';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -199,10 +200,9 @@ function ErrorContent({ error, retry, onBack, reporting }: Props) {
   }
 
   return (
-    <ScrollView
+    <FieldScrollView
       style={styles.screen}
       contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingTop: insets.top + space[48], paddingBottom: insets.bottom + space[32] }]}
-      keyboardShouldPersistTaps="handled"
     >
       <Text style={styles.title} accessibilityRole="header">
         Hier ist etwas schiefgelaufen.
@@ -261,7 +261,7 @@ function ErrorContent({ error, retry, onBack, reporting }: Props) {
           {String(stack ?? message).slice(0, 1500)}
         </Text>
       ) : null}
-    </ScrollView>
+    </FieldScrollView>
   );
 }
 
