@@ -39,7 +39,8 @@ export type DayRow = {
   place?: string;
   /** Name des verbundenen Kalenders oder des Schaufensters */
   calendar?: string;
-  group?: { name: string; byName?: string; myAnswer?: GroupAnswer; with: string[] };
+  /** `me`: eigener Name, wenn Du dabei bist (Zeichen „Ist dabei“ aus Blatt F) */
+  group?: { name: string; byName?: string; myAnswer?: GroupAnswer; with: string[]; me?: string };
   /** Eingeschoben vor dem Tagesbeginn oder nach dem Feierabend, weil es auch früh oder spät passt (Blatt M) */
   fits?: 'early' | 'late';
   /** Habit: jeden Tag, oder wie oft es diese Woche noch ansteht („diese Woche noch 5-mal“) */
@@ -118,7 +119,9 @@ export function dayRows(
       source: 'reminder',
       id: r.id,
       title: r.want,
-      sign: recurring ? (done ? 'habitDone' : 'habit') : r.atTime && !r.untilTime ? 'termin' : 'aufgabe',
+      // Mit Uhrzeit ein Termin ●, auch „von … bis“ (Blatt F und G: Zahnarzt bis 13:30). Eine eingeplante Aufgabe vom
+      // Stapel bleibt eine Aufgabe ○.
+      sign: recurring ? (done ? 'habitDone' : 'habit') : r.atTime && !(r.untilTime && r.stackId) ? 'termin' : 'aufgabe',
       time,
       until: until || undefined,
       endTime,
@@ -202,6 +205,7 @@ export function dayRows(
         byName: e.createdBy && e.createdBy !== me ? e.createdByName : undefined,
         myAnswer: mine?.answer,
         with: e.people.filter((p) => p.userId !== me && p.answer === 'yes').map((p) => p.name),
+        ...(mine?.answer === 'yes' ? { me: mine.name || '·' } : {}),
       },
     });
   }

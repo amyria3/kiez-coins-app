@@ -132,7 +132,7 @@ function Row({
 }
 
 /** Initialen der Leute einer Gruppe, überlappend wie im Entwurf; höchstens vier */
-function Faces({ people, small }: { people: SharedCalendar['people']; small?: boolean }) {
+export function Faces({ people, small }: { people: SharedCalendar['people']; small?: boolean }) {
   const d = small ? 18 : 24;
   return (
     <View style={styles.faces}>

@@ -407,8 +407,9 @@ function Day({ me }: { me: string }) {
               {desktop ? null : (
                 <>
                   {switcher.open ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
-                  {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
-                  <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
+                  {/* Profilkreis heißt in beiden Apps „Dein Konto“; am Handy nur im Tag, in 3 Tagen und Woche braucht der
+                      Zeitraum den Platz (Blatt F) */}
+                  {span > 1 && !themed ? null : <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />}
                 </>
               )}
             </View>
