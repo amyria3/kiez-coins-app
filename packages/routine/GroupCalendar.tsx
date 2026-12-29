@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 
 import { FieldGroup, Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { ChoiceRow, RadioGroup, RadioOption, SwitchRow } from '@kiezcoins/ui/components/Form';
+import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { Text } from '@kiezcoins/ui/components/T';
 import { loadCalendarPrefs, loadShares, setCalendarPrefs, shareMyCalendar, type CalendarPrefs, type ShareLevel } from '@kiezcoins/daten/data/groupCalendar';
 import { errorText } from '@kiezcoins/daten/lib/errors';
@@ -65,6 +66,10 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
   inCalendar?: boolean;
 }) {
   const { userId: currentUserId } = useAccount();
+  // Live speichern (UX-Regeln › So speichern Formulare): Schalter und Auswahl speichern sofort, „✓ Gespeichert“ steht
+  // hinter dem Namen der Zeile, die gerade gespeichert hat (Maria, 2026-12-29: „Hier ist nicht klar, ob der Prozess
+  // abgeschlossen wurde“)
+  const saves = useSaveMarks();
   const [error, setError] = useState<string | null>(null);
   const [prefs, setPrefs] = useState<CalendarPrefs>({ shown: true, notify: true });
   useFocusEffect(
@@ -78,10 +83,10 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
   const editors = group.calendarEditors === 'founder' ? 'founder' : 'group';
   const mine = (currentUserId && shares.get(currentUserId)) || 'none';
 
-  const run = async (work: () => Promise<unknown>) => {
+  const run = async (key: string, work: () => Promise<unknown>) => {
     setError(null);
     try {
-      await work();
+      await saves.track(key, work());
     } catch (e) {
       setError(errorText(e));
     }
@@ -89,12 +94,12 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
   const share = (level: ShareLevel) => {
     if (level === mine) return;
     onShared(level);
-    void run(() => shareMyCalendar(group.id, level)).then(() => undefined);
+    void run('share', () => shareMyCalendar(group.id, level)).then(() => undefined);
   };
-  const changePrefs = (next: CalendarPrefs) => {
+  const changePrefs = (key: 'shown' | 'notify', next: CalendarPrefs) => {
     const before = prefs;
     setPrefs(next);
-    setCalendarPrefs(group.id, next).then((ok) => {
+    saves.track(key, setCalendarPrefs(group.id, next)).then((ok) => {
       if (!ok) {
         setPrefs(before);
         setError(t('Nicht gespeichert. Das liegt bei uns, nicht an Dir.'));
@@ -115,15 +120,17 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
               : 'Kein gemeinsamer Kalender. Bestehende Einträge bleiben gespeichert und erscheinen wieder, wenn Du ihn einschaltest.'
           }
           value={on}
-          onValueChange={(next) => run(() => setCalendar(group.id, next))}
+          saveState={saves.mark('on')}
+          onValueChange={(next) => run('on', () => setCalendar(group.id, next))}
         >
           {on ? (
             <ChoiceRow
               label="Wer darf eintragen?"
+              saveState={saves.mark('editors')}
               choice={
                 <RadioGroup>
-                  <RadioOption label="Alle in der Gruppe" selected={editors === 'group'} onPress={() => editors !== 'group' && run(() => setCalendar(group.id, true, 'group'))} />
-                  <RadioOption label="Nur Du" selected={editors === 'founder'} onPress={() => editors !== 'founder' && run(() => setCalendar(group.id, true, 'founder'))} />
+                  <RadioOption label="Alle in der Gruppe" selected={editors === 'group'} onPress={() => editors !== 'group' && run('editors', () => setCalendar(group.id, true, 'group'))} />
+                  <RadioOption label="Nur Du" selected={editors === 'founder'} onPress={() => editors !== 'founder' && run('editors', () => setCalendar(group.id, true, 'founder'))} />
                 </RadioGroup>
               }
             />
@@ -142,6 +149,7 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
       {on ? (
         <ChoiceRow
           label={t('Was „{name}“ von Deinem Kalender sieht', { name: group.name })}
+          saveState={saves.mark('share')}
           choice={
             <RadioGroup>
               {LEVELS.map((level) => (
@@ -164,14 +172,16 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
                 : 'Die Einträge der Gruppe stehen nicht in Deiner Routine.'
           }
           value={prefs.shown}
-          onValueChange={(shown) => changePrefs({ ...prefs, shown })}
+          saveState={saves.mark('shown')}
+          onValueChange={(shown) => changePrefs('shown', { ...prefs, shown })}
         >
           {prefs.shown ? (
             <SwitchRow
               label="Mitteilungen"
               description="Wenn Dich jemand einträgt, ein Eintrag sich ändert oder ausfällt, und vor dem Termin."
               value={prefs.notify}
-              onValueChange={(notify) => changePrefs({ ...prefs, notify })}
+              saveState={saves.mark('notify')}
+              onValueChange={(notify) => changePrefs('notify', { ...prefs, notify })}
             />
           ) : null}
         </SwitchRow>
