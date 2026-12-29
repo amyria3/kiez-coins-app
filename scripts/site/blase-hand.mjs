@@ -10,8 +10,12 @@
 // 2. Die Geraden folgen einem von Hand gesetzten Zug (HANDZUG): langsames Abtreiben mit Knicken, keine Welle, kein Zittern.
 //    Jede Blase beginnt an einer anderen Stelle des Zugs.
 // 3. Die Grundform ist schief: Ecken ungleich rund, Ober- und Unterkante leicht gekippt.
-// 4. Zuletzt die Kantenunruhe hand(): Stücke von 1,4 px, seitliche Sprünge in unregelmäßigen Abständen, dazwischen Abklingen.
-// 5. Der Strich läuft am Ende ein Stück über den Anfang, etwas versetzt, wie ein Stift, der ein Wort einkreist.
+// 4. Zuletzt wenige Ausrutscher wie bei Glocke, Abschicken und Anhang (scripts/icons-kiez/hand-nachziehen.py, Maria 2026-12-23
+//    „ja deutlich besser“): Gauß-Beulen mit σ 1,5–2,8 px, etwa eine je 22 px Linie, bis 0,4 px hoch, die Enden bleiben fest.
+//    Kein hand(): dessen Sprünge gehören auf die Kiez-Bänder (2,8 breit), auf der Feder von 1,5 px werden sie Stufen und Haken
+//    (Maria, 2026-12-29: „die Linien und ihre Schwankungen im Icon-Chat … waren weicher“).
+// 5. Der Strich läuft am Ende ein Stück über den Anfang, etwas versetzt, wie ein Stift, der ein Wort einkreist. Der Versatz
+//    wächst weich ab dem Treffpunkt, damit die zweite Spur ohne Knick abzweigt.
 // Läuft im Browser und in Node, keine Abhängigkeiten.
 
 export const TINTE = '#0D0E19';
@@ -26,10 +30,11 @@ const LUPE = [0.068, 0.041, 0.012, 0.007, -0.013, -0.031, -0.043, -0.049, -0.058
   -0.029, -0.035, -0.03, -0.025, -0.021, -0.013, 0.003, 0.019, 0.03, 0.063, 0.088, 0.092, 0.104, 0.108, 0.118, 0.118, 0.105, 0.084];
 
 // Von Hand gesetzter Zug für die Geraden, in px bei einer Blase von 50 px Höhe, ein Wert je Schritt (Schritt ≈ ein Viertel der Höhe).
-// Gesetzt wie eine Linie, die jemand ohne Lineal zieht: ein Stück hält die Richtung, driftet weg, knickt zurück, hält wieder.
-const HANDZUG = [0, 0.3, 0.9, 1.4, 1.5, 1.1, 1.0, 0.2, -0.6, -0.9, -0.8, -1.5, -1.7, -1.1, -0.4, 0.1, 0.2, 0.9, 1.8, 2.0,
-  1.6, 1.5, 0.7, -0.2, -0.4, -1.2, -1.9, -1.8, -1.0, -0.9, 0.0, 0.6, 0.7, 1.3, 1.2, 0.5, -0.5, -0.7, -1.4, -1.3,
-  -0.6, 0.2, 0.3, 1.1, 1.7, 1.2, 0.4, 0.3, -0.8, -1.5];
+// Gesetzt wie eine Linie, die jemand ohne Lineal zieht: ein Stück hält (gleiche Werte), driftet weg, knickt zurück, hält wieder.
+// Keine gleichmäßige Welle (zweiter Blick 2026-12-29: der Boden wellte wie ein Sinus, die Icons haben Bauch, dann lange fast gerade).
+const HANDZUG = [0, 0.2, 0.3, 0.3, 1.1, 1.4, 1.3, 1.2, 1.2, 0.4, -0.3, -0.4, -0.5, -1.4, -1.6, -1.5, -0.2, 0.1, 0.1, 0.0,
+  0.9, 1.9, 1.7, 1.6, 1.6, 0.5, -0.6, -0.7, -0.7, -1.8, -1.5, -0.1, 0.2, 0.2, 1.2, 1.3, 0.3, 0.2, -1.1, -1.3,
+  -1.2, 0.3, 0.4, 0.5, 1.6, 1.3, 1.2, -0.4, -1.1, -1.5];
 
 function zufall(saat) {
   let a = (saat >>> 0) || 1;
@@ -42,21 +47,22 @@ function lupe(winkel) {
   return LUPE[(a + n) % n] * (1 - t) + LUPE[b] * t;
 }
 
-/** Kantenunruhe (Icons_zeichnen.md): Stücke von `schritt`, seitlicher Sprung mit Wahrscheinlichkeit `rate` bis ±`weite`, sonst Abklingen. */
-export function hand(pts, rnd, { schritt = 1.4, rate = 0.12, weite = 0.5, abklingen = 0.96 } = {}) {
-  const aus = []; let v = 0;
-  const seg = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p = pts[i], q = pts[i + 1], l = seg(p, q); if (l < 1e-6) continue;
-    const nx = -(q[1] - p[1]) / l, ny = (q[0] - p[0]) / l;
-    for (let s = 0; s < l; s += schritt) {
-      const t = s / l;
-      v = rnd() < rate ? (rnd() * 2 - 1) * weite : v * abklingen;
-      aus.push([p[0] + (q[0] - p[0]) * t + nx * v, p[1] + (q[1] - p[1]) * t + ny * v]);
-    }
+/** Wenige Ausrutscher (wie `wobble` in hand-nachziehen.py): Gauß-Beulen quer zur Linie, etwa eine je `je` px, σ 1,5–2,8 px. */
+export function ausrutscher(pts, rnd, { je = 22, hoehe = 0.4, zu = false } = {}) {
+  const n = pts.length; if (n < 3 || hoehe <= 0) return pts;
+  const d = [0]; for (let i = 1; i < n; i++) d.push(d[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = d[n - 1]; if (L < 6) return pts;
+  const off = new Array(n).fill(0);
+  for (let k = 0; k < Math.round(L / je) + 1; k++) {
+    const s0 = rnd() * L, sig = 1.5 + rnd() * 1.3, h = (0.55 + rnd() * 0.45) * hoehe * (rnd() < 0.5 ? -1 : 1);
+    for (let i = 0; i < n; i++) { let dd = Math.abs(d[i] - s0); if (zu) dd = Math.min(dd, L - dd); if (dd < 4 * sig) off[i] += h * Math.exp(-0.5 * (dd / sig) ** 2); }
   }
-  aus.push(pts[pts.length - 1]);
-  return aus;
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const ende = zu ? 1 : Math.min(1, Math.min(d[i], L - d[i]) / 1.5);   // Enden bleiben
+    const v = off[i] * ende;
+    return [p[0] - (b[1] - a[1]) / l * v, p[1] + (b[0] - a[0]) / l * v];
+  });
 }
 
 /** Catmull-Rom durch die Knoten, als Polygonzug mit Punkten im Abstand ≈ `schritt`. `zu`: geschlossen. */
@@ -110,7 +116,7 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
     const n = Math.max(3, Math.round(rr * Math.PI / 2 / (schritt * 0.7)));
     for (let i = erster ? 0 : 1; i <= n; i++) {
       const t = i / n, a = a0 + (a1 - a0) * t;
-      const dev = lupe(a + drehung) * staerke * (rr / (rr + 6)) * 1.0;
+      const fenster = Math.min(1, t / 0.2, (1 - t) / 0.2); const dev = lupe(a + drehung) * staerke * (rr / (rr + 6)) * fenster * (2 - fenster);   // am Ende tangential
       K.push([c[0] + Math.cos(a) * rr * (1 + dev), c[1] + Math.sin(a) * rr * (1 + dev)]);
     }
   };
@@ -128,17 +134,19 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
   // doppelte Knoten (Bogenanfang = Geradenende) entfernen
   const F = K.filter((p, i) => i === 0 || Math.hypot(p[0] - K[i - 1][0], p[1] - K[i - 1][1]) > 0.8);
 
-  // Strich: beginnt ein Stück in der Oberkante, läuft einmal herum und ein Stück über den Anfang, dabei 1–2 px versetzt
-  const oberLaenge = Math.hypot(obenB[0] - obenA[0], obenB[1] - obenA[1]);
-  const start = Math.min(Math.max(1, Math.round((0.22 + rnd() * 0.16) * oberLaenge / schritt)), Math.max(1, F.length - 3));
-  const ueber = Math.min(Math.max(8, 0.10 * w), 30);
+  // Strich: beginnt irgendwo auf dem Umlauf (nicht immer oben links, sonst liest man zwölf Blasen als Stempel), läuft einmal
+  // herum und ein Stück über den Anfang, dabei 1–2 px quer zur Linie versetzt
+  const start = 1 + Math.floor(rnd() * (F.length - 2));
+  const ueber = Math.min(Math.max(8, (0.06 + rnd() * 0.08) * w), 30);
   const nUeber = Math.max(2, Math.round(ueber / schritt) + 1);
   const versatz = (rnd() < 0.5 ? -1 : 1) * (1.0 + rnd() * 0.8) * m;
+  const normale = (i) => { const a = F[(i - 1 + F.length) % F.length], b = F[(i + 1) % F.length]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
   const S = [];
   for (let i = start; i < F.length; i++) S.push(F[i]);
-  for (let i = 0; i <= start + nUeber && i < F.length; i++) {
-    const p = F[i]; const t = Math.min(1, Math.max(0, (i - start + 1) / (nUeber + 1)));   // Versatz wächst erst nach dem Treffpunkt
-    S.push([p[0], p[1] + versatz * t * (i <= start ? 0.35 : 1)]);
+  // zweite Runde ab F[1]: der letzte Bogenknoten liegt schon auf F[0]. Versatz null bis zum Treffpunkt, dann weich (3u²−2u³) auf voll
+  for (let k = 1; k <= start + nUeber; k++) {
+    const i = k % F.length; const p = F[i]; const u = Math.min(1, Math.max(0, (k - start) / nUeber)), t = u * u * (3 - 2 * u); const nn = normale(i);
+    S.push([p[0] + nn[0] * versatz * t, p[1] + nn[1] * versatz * t]);
   }
   return { strich: S, flaeche: F, schritt, rnd };
 }
@@ -146,7 +154,7 @@ export function knoten(w, h, saat = 1, { ecke = Infinity, rand = RAND } = {}) {
 /** Pfade in px für den Kasten w × h: `d` offener Strich, `dFlaeche` geschlossene Fläche. */
 export function blase(w, h, saat = 1, opt = {}) {
   const { strich, flaeche, rnd } = knoten(w, h, saat, opt);
-  const s = hand(glatt(strich, 1.4, false), rnd);
+  const s = ausrutscher(glatt(strich, 1.4, false), rnd, { hoehe: 0.4 * Math.min(1.4, Math.max(0.7, h / 50)) });
   const f = glatt(flaeche, 1.4, true);
   return { d: pfad(s), dFlaeche: pfad(f, true), w, h };
 }
