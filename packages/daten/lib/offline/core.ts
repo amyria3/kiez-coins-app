@@ -23,6 +23,8 @@ export type TableConf = {
   write: boolean;
   /** Spalten mit Zeitpunkt „jetzt“ als Standard in der Datenbank */
   now?: string[];
+  /** Spalten, die die Datenbank mit der eigenen id füllt (Standard `user_id`) */
+  me?: string[];
 };
 
 const ID = ['id'];
@@ -44,7 +46,85 @@ export const TABLES: Record<string, TableConf> = {
   travel_times: { key: ID, write: true, now: ['updated_at'] },
   travel_home: { key: ['user_id'], write: true, now: ['updated_at'] },
   routine_calendars: { key: ID, write: false },
+  // Nachrichten (29.12.2026): schreiben ohne Netz; ob die Person sie bekommen darf, prüft der Server beim Nachsenden
+  messages: { key: ID, write: true, now: ['created_at'], me: ['sender_id'] },
+  friendships: { key: ['requester_id', 'addressee_id'], write: false },
+  profiles: { key: ID, write: false },
+  // Gemeinsame Kalender: Lesen mit eingebetteten Tabellen, darum über den Antwortspeicher (`urls`); Schreiben per RPC
+  group_entries: { key: ID, write: false },
+  groups: { key: ID, write: false },
+  group_calendar_prefs: { key: ['group_id'], write: false },
+  event_saves: { key: ['user_id', 'event_id'], write: false },
 };
+
+/**
+ * Funktionen der Datenbank, die ohne Netz warten dürfen: Sie setzen nur einen Zustand, zweimal gesendet ist wie einmal.
+ * `apply` zeigt die Wirkung gleich in den gespeicherten Antworten. Anlegen eines gemeinsamen Eintrags (`save_group_entry`
+ * ohne `p_id`) gehört nicht dazu: Ohne feste id könnte er beim Nachsenden doppelt entstehen.
+ */
+export type RpcConf = {
+  queue: (args: Row) => boolean;
+  apply?: (rows: Row[], args: Row, user: string) => Row[];
+  table?: string;
+  result?: (args: Row) => unknown;
+  /**
+   * Anlegen ohne feste id: Die Zeile bekommt hier eine vorläufige id (`temp`), später Wartendes verweist auf sie und
+   * wird nach dem Anlegen auf die echte id umgeschrieben. Kam ein früherer Versuch womöglich doch an (Zeitüberschreitung),
+   * sucht `match` vor dem Senden nach der Zeile, damit sie nicht doppelt entsteht.
+   */
+  create?: { row: (args: Row, user: string, id: string, at: string) => Row; match: (args: Row, user: string) => Record<string, string> };
+};
+export const RPCS: Record<string, RpcConf> = {
+  answer_group_entry: {
+    queue: () => true,
+    table: 'group_entries',
+    apply: (rows, a, user) =>
+      rows.map((r) =>
+        r.id !== a.p_id
+          ? r
+          : {
+              ...r,
+              group_entry_people: [
+                ...((r.group_entry_people as Row[] | undefined) ?? []).filter((p) => p.user_id !== user),
+                { user_id: user, answer: a.p_answer, profiles: ((r.group_entry_people as Row[] | undefined) ?? []).find((p) => p.user_id === user)?.profiles ?? null },
+              ],
+            },
+      ),
+  },
+  set_group_entry_done: {
+    queue: () => true,
+    table: 'group_entries',
+    apply: (rows, a) =>
+      rows.map((r) => {
+        if (r.id !== a.p_id) return r;
+        const done = ((r.group_entry_done as Row[] | undefined) ?? []).filter((d) => d.day !== a.p_day);
+        return { ...r, group_entry_done: a.p_done ? [...done, { day: a.p_day, profiles: null }] : done };
+      }),
+  },
+  delete_group_entry: { queue: () => true, table: 'group_entries', apply: (rows, a) => rows.filter((r) => r.id !== a.p_id) },
+  save_group_entry: {
+    queue: (a) => !!a.p_id,
+    create: {
+      row: (a, user, id, at) => ({
+        ...(a.p_entry as Row),
+        id,
+        group_id: a.p_group,
+        created_by: user,
+        created_at: at,
+        groups: null,
+        creator: null,
+        group_entry_people: ((a.p_people as string[] | null) ?? []).map((u) => ({ user_id: u, answer: null, profiles: null })),
+        group_entry_done: [],
+      }),
+      match: (a, user) => ({ group_id: String(a.p_group), created_by: user, want: String((a.p_entry as Row)?.want ?? '').trim() }),
+    },
+    table: 'group_entries',
+    result: (a) => a.p_id,
+    apply: (rows, a) => rows.map((r) => (r.id === a.p_id ? { ...r, ...(a.p_entry as Row) } : r)),
+  },
+};
+/** Lesende Funktionen der Datenbank: letzte Antwort je Aufruf bleibt ohne Netz stehen */
+export const CACHED_RPCS = new Set(['calendar_busy']);
 
 /** Lesende Aufrufe von Edge Functions, deren letzte Antwort ohne Netz stehen bleibt (Termine aus Google und Co.) */
 export const CACHED_FUNCTIONS: Record<string, (body: unknown) => boolean> = {
@@ -66,6 +146,10 @@ export type Queued = {
   at: string;
   /** Bei Änderungen: Werte der geänderten Spalten vor der Änderung, je Zeile (Schlüssel als Text) */
   base?: Record<string, Row>;
+  /** Vorläufige id einer ohne Netz angelegten Zeile (RpcConf.create) */
+  temp?: string;
+  /** Ein Versuch lief in die Zeitüberschreitung oder brach ab: vielleicht ist es schon angekommen */
+  tried?: boolean;
 };
 
 export type OfflineEvent =
@@ -151,8 +235,10 @@ export function retryable(status: number, code?: string): boolean {
 }
 
 /** Tabelle oder Funktion hinter der Adresse */
-export function routeOf(url: string): { kind: 'rest'; table: string } | { kind: 'fn'; name: string } | null {
+export function routeOf(url: string): { kind: 'rest'; table: string } | { kind: 'rpc'; name: string } | { kind: 'fn'; name: string } | null {
   const path = new URL(url).pathname;
+  const rpc = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(path);
+  if (rpc) return { kind: 'rpc', name: rpc[1] };
   const rest = /^\/rest\/v1\/([a-z_]+)$/.exec(path);
   if (rest) return { kind: 'rest', table: rest[1] };
   const fn = /^\/functions\/v1\/([a-z0-9_-]+)$/.exec(path);
@@ -163,7 +249,9 @@ export function routeOf(url: string): { kind: 'rest'; table: string } | { kind: 
 export function handles(url: string): boolean {
   const route = routeOf(url);
   if (!route) return false;
-  return route.kind === 'rest' ? !!TABLES[route.table] : !!CACHED_FUNCTIONS[route.name];
+  if (route.kind === 'rest') return !!TABLES[route.table];
+  if (route.kind === 'rpc') return !!RPCS[route.name] || CACHED_RPCS.has(route.name);
+  return !!CACHED_FUNCTIONS[route.name];
 }
 
 /**
@@ -211,8 +299,12 @@ type Space = {
   /** Tabellen, die schon einmal geladen wurden: nur diese beantwortet der Spiegel */
   seen: Set<string>;
   queue: Queued[];
+  /** Letzte Antworten auf Funktionen und auf Lesen mit eingebetteten Tabellen, je Adresse (und Inhalt) */
   fn: Record<string, string>;
 };
+
+/** So viele gespeicherte Antworten je Person; die ältesten fallen heraus */
+const MAX_ANSWERS = 120;
 
 export class Offline {
   private spaces = new Map<string, Promise<Space>>();
@@ -221,6 +313,8 @@ export class Offline {
   private flushing = new Map<string, Promise<void>>();
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private backoff = 5_000;
+  /** Schon einem ohne Netz Angelegten zugeordnete ids, damit zwei gleiche Einträge nicht dieselbe Zeile bekommen */
+  private claimed = new Set<string>();
 
   constructor(private deps: Deps) {}
 
@@ -267,10 +361,10 @@ export class Offline {
     const set = this.dirty.get(user) ?? new Set<string>();
     set.add(table);
     this.dirty.set(user, set);
-    this.saveTimer ??= setTimeout(() => {
+    this.saveTimer ??= unref(setTimeout(() => {
       this.saveTimer = null;
       void this.saveDirty();
-    }, 400);
+    }, 400));
   }
 
   private async saveDirty() {
@@ -319,7 +413,8 @@ export class Offline {
       limitMessage: 'Auf dem Gerät ist kein Platz mehr.',
       defaults: (table) => {
         const at = this.now().toISOString();
-        const row: Row = { id: uuid4(), user_id: user };
+        const row: Row = { id: uuid4() };
+        for (const c of TABLES[table]?.me ?? ['user_id']) row[c] = user;
         for (const c of TABLES[table]?.now ?? []) row[c] = at;
         return row;
       },
@@ -334,6 +429,7 @@ export class Offline {
     const user = userOfAuth(request.headers.get('authorization'));
     if (!route || !user) return this.deps.fetch(request);
     if (route.kind === 'fn') return CACHED_FUNCTIONS[route.name] ? this.handleFunction(request, user) : this.deps.fetch(request);
+    if (route.kind === 'rpc') return this.handleRpc(request, user, route.name);
     const conf = TABLES[route.table];
     if (!conf) return this.deps.fetch(request);
     const method = request.method.toUpperCase();
@@ -377,6 +473,7 @@ export class Offline {
     const select = url.searchParams.get('select');
     const mirrorable = plainSelect(select);
     if (space.queue.length && mirrorable && space.seen.has(table)) return localRest(this.db(space, user), request, table);
+    if (space.queue.length && !mirrorable && space.fn[`GET ${request.url}`] !== undefined) return jsonResponse(space.fn[`GET ${request.url}`]);
     // Schlüssel mitfragen, damit sich die Zeilen im Spiegel wiedererkennen lassen
     let sent = request;
     if (mirrorable && select && select.trim() !== '*') {
@@ -387,11 +484,15 @@ export class Offline {
         sent = new Request(url.toString(), { method: request.method, headers: request.headers, signal: request.signal });
       }
     }
+    const answerKey = `GET ${request.url}`;
     const res = await this.send(sent);
     if (!res || retryable(res.status, res.status === 401 ? await this.codeOf(res) : undefined)) {
       if (mirrorable && space.seen.has(table)) return localRest(this.db(space, user), request, table);
+      const answer = space.fn[answerKey];
+      if (!mirrorable && answer !== undefined && request.method.toUpperCase() === 'GET') return jsonResponse(answer);
       return res ?? offlineResponse();
     }
+    if (res.ok && !mirrorable && request.method.toUpperCase() === 'GET') this.remember(space, user, answerKey, await res.clone().text());
     if (res.ok && mirrorable && request.method.toUpperCase() === 'GET') {
       try {
         const body = (await res.clone().json()) as Row[] | Row;
@@ -499,17 +600,111 @@ export class Offline {
     const cacheKey = `${name}:${body}`;
     const res = await this.send(make());
     if (res && !retryable(res.status)) {
-      if (res.ok) {
-        space.fn[cacheKey] = await res.clone().text();
-        this.markDirty(user, '\u0000fn');
-      }
+      if (res.ok) this.remember(space, user, cacheKey, await res.clone().text());
       this.kick(user);
       return res;
     }
     const cached = space.fn[cacheKey];
-    if (cached !== undefined) return new Response(cached, { status: 200, headers: { 'content-type': 'application/json' } });
+    if (cached !== undefined) return jsonResponse(cached);
     if (res) return res;
     throw new TypeError('Network request failed');
+  }
+
+  /** Vorläufige id durch die echte ersetzen: in allem, was noch wartet, und in den gespeicherten Antworten */
+  private replaceTemp(space: Space, user: string, temp: string, id: string) {
+    for (const q of space.queue) if (q.body?.includes(temp)) q.body = q.body.split(temp).join(id);
+    for (const [k, v] of Object.entries(space.fn)) if (v.includes(temp)) space.fn[k] = v.split(temp).join(id);
+    void this.saveQueue(user, space);
+    this.markDirty(user, '\u0000fn');
+  }
+
+  /** Antwort merken; die ältesten fallen heraus, damit der Speicher klein bleibt */
+  private remember(space: Space, user: string, key: string, text: string) {
+    delete space.fn[key];
+    space.fn[key] = text;
+    const keys = Object.keys(space.fn);
+    for (const k of keys.slice(0, Math.max(0, keys.length - MAX_ANSWERS))) delete space.fn[k];
+    this.markDirty(user, '\u0000fn');
+  }
+
+  /** Wirkung einer wartenden Funktion in allen gespeicherten Antworten ihrer Tabelle zeigen */
+  private applyRpc(space: Space, user: string, conf: RpcConf, args: Row) {
+    if (!conf.apply || !conf.table) return;
+    const prefix = `GET `;
+    for (const [key, text] of Object.entries(space.fn)) {
+      if (!key.startsWith(prefix) || routeOfSafe(key.slice(prefix.length))?.table !== conf.table) continue;
+      try {
+        const rows = JSON.parse(text) as Row[];
+        if (Array.isArray(rows)) space.fn[key] = JSON.stringify(conf.apply(rows, args, user));
+      } catch {
+        // Unlesbar: so lassen
+      }
+    }
+    this.markDirty(user, '\u0000fn');
+  }
+
+  private async handleRpc(request: Request, user: string, name: string): Promise<Response> {
+    const space = await this.space(user);
+    const body = await request.text();
+    let args: Row = {};
+    try {
+      args = (JSON.parse(body || '{}') as Row) ?? {};
+    } catch {
+      // Kein JSON
+    }
+    const make = () => new Request(request.url, { method: request.method, headers: request.headers, body: body || undefined });
+    // Lesend: letzte Antwort je Aufruf
+    if (CACHED_RPCS.has(name)) {
+      const key = `RPC ${name}:${body}`;
+      const res = await this.send(make());
+      if (res && !retryable(res.status)) {
+        if (res.ok) this.remember(space, user, key, await res.clone().text());
+        this.kick(user);
+        return res;
+      }
+      return space.fn[key] !== undefined ? jsonResponse(space.fn[key]) : (res ?? offlineResponse());
+    }
+    const conf = RPCS[name];
+    const creating = !conf.queue(args) && !!conf.create;
+    if (!conf.queue(args) && !creating) return this.deps.fetch(make());
+    if (space.queue.length) await this.flush(user);
+    let tried = false;
+    if (!space.queue.length) {
+      const res = await this.send(make());
+      if (res && !retryable(res.status, res.status === 401 ? await this.codeOf(res) : undefined)) {
+        if (res.ok && !creating) this.applyRpc(space, user, conf, args);
+        return res;
+      }
+      tried = !res;
+    }
+    if (space.queue.length >= MAX_QUEUE) throw new TypeError('Network request failed');
+    const at = this.now().toISOString();
+    if (creating && conf.create) {
+      const temp = uuid4();
+      space.queue.push({ id: uuid4(), user, method: 'POST', url: request.url, table: `rpc:${name}`, body: body || undefined, headers: pick(request.headers, ['prefer', 'accept', 'content-type', 'content-profile', 'apikey', 'x-client-info']), at, temp, tried });
+      await this.saveQueue(user, space);
+      const row = conf.create.row(args, user, temp, at);
+      this.applyRpc(space, user, { ...conf, apply: (rows) => [...rows, row] }, args);
+      this.deps.emit({ type: 'queued', user, pending: space.queue.length });
+      this.scheduleRetry(user);
+      return jsonResponse(JSON.stringify(temp));
+    }
+    space.queue.push({
+      tried,
+      id: uuid4(),
+      user,
+      method: 'POST',
+      url: request.url,
+      table: `rpc:${name}`,
+      body: body || undefined,
+      headers: pick(request.headers, ['prefer', 'accept', 'content-type', 'content-profile', 'apikey', 'x-client-info']),
+      at: this.now().toISOString(),
+    });
+    await this.saveQueue(user, space);
+    this.applyRpc(space, user, conf, args);
+    this.deps.emit({ type: 'queued', user, pending: space.queue.length });
+    this.scheduleRetry(user);
+    return jsonResponse(JSON.stringify(conf.result ? conf.result(args) : null));
   }
 
   // ---------- Nachsenden ----------
@@ -523,7 +718,7 @@ export class Offline {
 
   private scheduleRetry(user: string) {
     if (this.retryTimer) return;
-    this.retryTimer = setTimeout(() => {
+    this.retryTimer = unref(setTimeout(() => {
       this.retryTimer = null;
       void this.flush(user).then(async () => {
         if (await this.pending(user)) {
@@ -531,7 +726,7 @@ export class Offline {
           this.scheduleRetry(user);
         } else this.backoff = 5_000;
       });
-    }, this.backoff);
+    }, this.backoff));
   }
 
   /** Nach dem Öffnen der App oder wenn das Netz zurück ist: sofort versuchen */
@@ -559,7 +754,10 @@ export class Offline {
       if (!session || session.user !== user) break;
       const item = space.queue[0];
       const outcome = await this.sendQueued(item, session.token, space);
-      if (outcome === 'later') break;
+      if (outcome === 'later') {
+        await this.saveQueue(user, space);
+        break;
+      }
       space.queue.shift();
       await this.saveQueue(user, space);
       if (outcome === 'sent') sent += 1;
@@ -574,6 +772,23 @@ export class Offline {
   private async sendQueued(item: Queued, token: string, space: Space): Promise<'sent' | 'later' | 'dropped'> {
     const conf = TABLES[item.table] ?? { key: ID, write: true };
     const label = labelOf(item, space, conf);
+    const rpc = item.table.startsWith('rpc:') ? RPCS[item.table.slice(4)] : undefined;
+    // Angelegt ohne feste id und ein früherer Versuch kam vielleicht an: erst nachsehen, ob die Zeile schon steht
+    if (item.temp && item.tried && rpc?.create && rpc.table && item.body) {
+      const match = rpc.create.match(JSON.parse(item.body) as Row, item.user);
+      const url = new URL(item.url.replace(/\/rpc\/[a-z_]+$/, `/${rpc.table}`));
+      url.searchParams.set('select', 'id');
+      for (const [k, v] of Object.entries(match)) url.searchParams.set(k, `eq.${v}`);
+      url.searchParams.set('created_at', `gte.${new Date(Date.parse(item.at) - 60_000).toISOString()}`);
+      const check = await this.send(new Request(url.toString(), { method: 'GET', headers: { ...this.headersFor(item, token), accept: 'application/json' } }));
+      if (!check || retryable(check.status)) return 'later';
+      const found = check.ok ? (((await check.json().catch(() => [])) as Row[]) ?? []).map((r) => String(r.id)).find((id) => !this.claimed.has(id)) : undefined;
+      if (found) {
+        this.claimed.add(found);
+        this.replaceTemp(space, item.user, item.temp, found);
+        return 'sent';
+      }
+    }
     // Änderung ohne Netz: erst nachsehen, ob dieselben Spalten inzwischen anderswo geändert wurden
     if (item.method === 'PATCH' && item.base && item.body) {
       const url = new URL(item.url);
@@ -617,7 +832,17 @@ export class Offline {
       }
     }
     const res = await this.send(new Request(item.url, { method: item.method, headers: this.headersFor(item, token), body: item.body }));
-    if (!res) return 'later';
+    if (!res) {
+      item.tried = true;
+      return 'later';
+    }
+    if (res.ok && item.temp) {
+      const id = (await res.clone().json().catch(() => null)) as unknown;
+      if (typeof id === 'string') {
+        this.claimed.add(id);
+        this.replaceTemp(space, item.user, item.temp, id);
+      }
+    }
     const code = res.ok ? undefined : await this.codeOf(res);
     if (retryable(res.status, code)) return 'later';
     // Schon angekommen (z. B. Antwort ging unterwegs verloren): Die Zeile mit derselben id steht bereits da
@@ -630,6 +855,23 @@ export class Offline {
     }
     this.deps.emit({ type: 'rejected', user: item.user, item, label, error });
     return 'dropped';
+  }
+}
+
+/** In Node (Tests) hält ein wartender Versuch den Prozess nicht offen; in der App gibt es `unref` nicht */
+function unref<T>(timer: T): T {
+  (timer as { unref?: () => void }).unref?.();
+  return timer;
+}
+
+const jsonResponse = (text: string) => new Response(text, { status: 200, headers: { 'content-type': 'application/json' } });
+
+function routeOfSafe(url: string): { table: string } | null {
+  try {
+    const r = routeOf(url);
+    return r?.kind === 'rest' ? { table: r.table } : null;
+  } catch {
+    return null;
   }
 }
 
@@ -648,6 +890,22 @@ function labelOf(item: Queued, space: Space, conf: TableConf): string {
     const body = item.body ? (JSON.parse(item.body) as Row | Row[]) : null;
     const row = Array.isArray(body) ? body[0] : body;
     if (row && typeof row.want === 'string') return row.want;
+    if (row && typeof row.body === 'string') return row.body.length > 40 ? `${row.body.slice(0, 40)}…` : row.body;
+    const entry = (row?.p_entry as Row | undefined)?.want;
+    if (typeof entry === 'string') return entry;
+    if (item.table.startsWith('rpc:') && typeof row?.p_id === 'string') {
+      for (const text of Object.values(space.fn)) {
+        const hit = (() => {
+          try {
+            const rows = JSON.parse(text) as Row[];
+            return Array.isArray(rows) ? rows.find((r) => r.id === row.p_id) : undefined;
+          } catch {
+            return undefined;
+          }
+        })();
+        if (hit && typeof hit.want === 'string') return hit.want;
+      }
+    }
     const params = new URL(item.url).searchParams;
     const reminderId = (row?.reminder_id as string | undefined) ?? params.get('reminder_id')?.replace(/^eq\./, '');
     const id = item.table === 'reminders' ? params.get('id')?.replace(/^eq\./, '') : reminderId;
