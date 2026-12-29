@@ -103,7 +103,7 @@ export function CalendarSources({ me, compact, rail, onChange }: { me: string; c
       </View>
       <View>
         <Text style={[styles.heading, compact && styles.headingCompact, gone]}>Gemeinsam</Text>
-        {compact ? null : <Text style={styles.explain}>Gemeinsame Kalender, die Du hier im Kalender angelegt hast. Alle darin sehen ihn und tragen ein.</Text>}
+        {compact ? null : <Text style={styles.explain}>Kalender, die Du mit „Kalender teilen“ angelegt hast. Alle darin sehen sie und tragen ein.</Text>}
         {groupRows(shared.filter((g) => g.createdIn === 'calendar'))}
         {compact ? (
           // „+“ in der Spalte der Zeichen, der Text an der Kante der Namen (Blatt F, Desktop)
