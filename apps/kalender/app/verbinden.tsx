@@ -21,7 +21,7 @@ const MARIA = { source: require('../assets/menschen/maria-arkadieff.jpg') as num
 /**
  * Schritt 2 von 2: Kalender verbinden (Onboarding Blatt M, Wortlaut von Maria Arkadieff, 2026-12-28). Wer KiezCoins
  * schon nutzt, liest, dass die Termine da sind; ein neues Konto begrüßt Maria. Die Schalter sind dieselben wie in
- * „Dein Konto“. „Weiter“ überspringt; ein neues Konto stimmt damit den Bedingungen zu, wie in KiezCoins.
+ * „Deine Kalender“ (Blatt M). „Weiter“ überspringt; ein neues Konto stimmt damit den Bedingungen zu, wie in KiezCoins.
  */
 export default function Verbinden() {
   useLook();
@@ -83,8 +83,8 @@ export default function Verbinden() {
           <CalendarSettings importOnly />
           <Text style={styles.caption}>
             Du kannst Kalender auch später unter{' '}
-            <Text style={styles.link} accessibilityRole="link" onPress={() => router.push('/konto')}>
-              Dein Konto
+            <Text style={styles.link} accessibilityRole="link" onPress={() => router.push('/deine-kalender')}>
+              Deine Kalender
             </Text>{' '}
             verbinden und trennen.
           </Text>

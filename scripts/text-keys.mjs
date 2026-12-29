@@ -78,7 +78,7 @@ export async function collectKeys() {
 
   // Sprüche des Katers (StartKater, Website /kater)
   {
-    const file = 'src/data/kater-sprueche.json';
+    const file = 'packages/sprache/kater-sprueche.json';
     const data = JSON.parse(readFileSync(join(root, file), 'utf8'));
     for (const [k, v] of Object.entries(data)) if (!k.startsWith('_') && Array.isArray(v)) for (const e of v) add(typeof e === 'string' ? e : e.text, file);
   }
