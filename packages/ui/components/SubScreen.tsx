@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView } from './Scroll';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { themed, color, page, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';

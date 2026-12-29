@@ -23,12 +23,12 @@ import {
   Keyboard,
   Platform,
   RefreshControl,
-  ScrollView,
   View,
   type GestureResponderEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

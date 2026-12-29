@@ -44,8 +44,11 @@ function english(): boolean {
     return false;
   }
 }
+// Beim Laden festhalten: Der Einstieg leitet weiter und nimmt `?sprache=` aus der Adresse, die Termine des verbundenen
+// Kalenders lädt die App erst danach
+const ENGLISH = KALENDER_PRESENTATION && english();
 
-export function seed(en = english()) {
+export function seed(en = ENGLISH) {
   const w = (de: string, e: string) => (en ? e : de);
   const created = at(-21).toISOString();
   const r = (id: string, want: string, extra: Row): Row => ({
@@ -137,7 +140,7 @@ export function seed(en = english()) {
 
 /** Termine des verbundenen Beispielkalenders (Function `kalender`, action „events“) */
 function linkedEvents() {
-  const en = english();
+  const en = ENGLISH;
   const ev = (id: string, title: string, add: number, h: number, m: number, minutes: number, location?: string) => ({
     id,
     title,

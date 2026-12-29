@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, FlatList, Platform, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Alert, Animated, FlatList, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';

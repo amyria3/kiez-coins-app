@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Animated, Easing, LayoutAnimation, Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { BlurView } from 'expo-blur';
 import { SlideMedia, slidePlayable } from './SlideMedia';
 import { StatusBar } from 'expo-status-bar';

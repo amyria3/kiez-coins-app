@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 
 import type { CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import type { Travel } from '@kiezcoins/daten/data/travel';
@@ -127,7 +128,7 @@ export function EntryAside({
 
 const styles = themed(() =>
   StyleSheet.create({
-    aside: { width: DESKTOP_MENU_WIDTH, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: color.line.hairline },
+    aside: { width: DESKTOP_MENU_WIDTH, borderLeftWidth: 1, borderLeftColor: color.line.hairline },
     content: { paddingHorizontal: space[24], paddingTop: space[24], paddingBottom: space[48], gap: space[16] },
     close: { ...text.small, fontFamily: font.medium, color: color.text.primary, alignSelf: 'flex-start', paddingVertical: space[12] },
     title: { ...text.headline, color: color.text.primary },
