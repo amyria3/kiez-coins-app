@@ -28,8 +28,8 @@ def main():
     # Kreis: Mitte und Radius ihres (noch gerechneten) Kreises 598:536, neu gezogen mit der Hand der Lupe
     kp = [p for _, subs in teile['Kreis'] for sub in subs for _, _, p in L.flatten(sub, 16)]
     x0, x1 = min(p[0] for p in kp), max(p[0] for p in kp); y0, y1 = min(p[1] for p in kp), max(p[1] for p in kp)
-    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; r = ((x1 - x0) + (y1 - y0)) / 4
-    ring_p = L.kreis_lupe(cx, cy, r, drehung=0.7); ok_k = L.kreis_pruefen('Kater (Figma, Lupenprofil)', ring_p); ring = L.smooth_closed(ring_p)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; r, ry = (x1 - x0) / 2, (y1 - y0) / 2   # ihr Kreisfeld ist breiter als hoch (1259 × 1214); das bleibt
+    ring_p = L.kreis_lupe(cx, cy, r, drehung=0.7, ry=ry); ok_k = L.kreis_pruefen('Kater (Figma, Lupenprofil)', ring_p); ring = L.smooth_closed(ring_p)
     u = (2 * r) / (KREIS_DP - FEDER_DP); st = FEDER_DP * u
     buegel = ds('Bügel links')            # Maria hat den linken Bügel kopiert und rechts gesetzt; beide heißen in Figma „Bügel links“
     augen = ds('Auge links')              # ebenso die Augen
@@ -65,7 +65,7 @@ def main():
     kopf = '\n'.join(['Kater aus Marias Figma-Fassung 598:337, Feder %.2f dp (Strich %.1f Rahmeneinheiten, 1 dp = %.1f), Kreis %.0f dp samt Strich, Mitte %.0f/%.0f, Radius %.0f' % (FEDER_DP, st, u, KREIS_DP, cx, cy, r), 'Kreis: %s' % ('ok' if ok_k else 'ROT'), 'Ebenen: %s' % ('ok' if ok_e else 'ROT (ihre Formen bleiben, Befund gemeldet)')])
     open(OUT + '/pruefung/kater-figma-bericht.txt', 'w').write(kopf + '\n' + '\n'.join(bericht) + '\n')
     S = [('Kater', 'übernommen', 'Marias Fassung aus Figma (Rahmen 598:337, gelesen 2026-12-29 ~10:55): Kopf mit Ohren und Schultern (ihr neuer Pfad 600:6), Brille, zwei Bügel, zwei Augenbögen, zwei Pupillenstriche, Nase, Nasensteg, Mund, alles unverändert, Figma-Strich 20 px (≈ %.2f dp bei diesem Kreis).' % (20 / u)),
-         ('Kater', 'von Hand', 'Kreis an der Stelle ihres Kreises neu mit dem Radiusprofil des Klartext-Lupenglases (kreis_lupe), %d Punkte.' % len(ring_p)),
+         ('Kater', 'von Hand', 'Kreis an der Stelle und in der Breite und Höhe ihres Kreises (%.0f × %.0f, breiter als hoch) neu mit dem Radiusprofil des Klartext-Lupenglases (kreis_lupe), %d Punkte.' % (2*r, 2*ry, len(ring_p))),
          ('Kater', 'gerechnet', 'Feder %.2f dp: 1 dp = %.1f Rahmeneinheiten (Kreis %.0f dp samt Strich). %s' % (FEDER_DP, u, KREIS_DP, ' '.join(bericht[1:]) or 'Nichts läuft zu.'))]
     json.dump(S, open(OUT + '/schritte-figma.json', 'w'), ensure_ascii=False, indent=1)
     print(kopf); print('\n'.join(bericht[1:]))

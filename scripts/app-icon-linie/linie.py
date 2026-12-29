@@ -432,6 +432,7 @@ KLARTEXT = 1.5 / 36.0   # Strich zu Icon-Höhe in der App (1,5 pt auf 36 pt)
 import os
 FEDER_DP = float(os.environ.get('FEDER_DP', '1.5'))   # eine Feder überall (Maria, 28.12.2026, 23:10: „überall gleichmäßige Stroke“): 1,5 dp im Startbildschirm (Motiv 37 dp) und in der Mitteilung (Motiv 20 dp)
 MOTIV_T, MOTIV_M = 37.0, 20.0
+KREIS_HOEHE = 1214 / 1259   # Kreis etwas breiter als hoch, wie der Kreis in Marias Rahmen 598:337 (Koordinator 29.12., 11:30: ihrer ist breiter als hoch)
 KREIS_DP = 60.0         # großes Icon: gezeichneter Kreis als Rahmen, 60 dp samt Strich im 108er-Bild (sicherer Bereich 66 dp), Maria 28.12.2026, 23:40
 BREITE_M = 22.0         # Mitteilung: breitestes Motiv samt Strich (Kalender ist breiter als hoch; bei 20 dp Höhe wäre er 24 dp breit und stieße an den Rand)
 tupfer = lambda c: 'M %.1f %.1f L %.1f %.1f' % (c[0]-1, c[1], c[0]+1, c[1])   # Punkt = kürzester Strich mit runden Enden, Durchmesser = Feder
@@ -448,7 +449,7 @@ def kreis_frei(cx, cy, r, seed):
         rr = r * (1 + 0.015 * math.cos(2 * a + 1.7 * seed) + 0.008 * math.cos(3 * a - 0.9 * seed) + 0.003 * math.cos(4 * a + 2.3 * seed))
         pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.99))
     return pts
-def kreis_lupe(cx, cy, r, drehung=0.0, spiegel=False, n=24, staerke=0.5):
+def kreis_lupe(cx, cy, r, drehung=0.0, spiegel=False, n=24, staerke=0.5, ry=None):
     """Kreis mit dem Radiusprofil des Klartext-Lupenglases (von Maria abgenommen, 2026-12-23): je Winkel der Abstand der
     Lupenlinie von ihrer Mitte, relativ zum mittleren Radius, mit `staerke` gedämpft auf unseren Kreis übertragen. So bekommt
     der Rahmenkreis die Wendestellen einer von Hand gezogenen Rundung aus einer gezeichneten Quelle statt eines gerechneten
@@ -466,7 +467,7 @@ def kreis_lupe(cx, cy, r, drehung=0.0, spiegel=False, n=24, staerke=0.5):
     pts = []
     for i in range(n):
         a = i * 2 * math.pi / n; ap = (-a if spiegel else a) + drehung
-        pts.append((cx + math.cos(a) * r * (1 + dev(ap)), cy + math.sin(a) * r * (1 + dev(ap))))
+        pts.append((cx + math.cos(a) * r * (1 + dev(ap)), cy + math.sin(a) * (ry or r) * (1 + dev(ap))))   # ry: Höhe, wenn der Kreis etwas breiter als hoch sein soll (Marias Rahmen 598:337: 1259 × 1214)
     return pts
 
 def kreis_pruefen(name, pts):
@@ -746,7 +747,7 @@ def main():
                'L 102 600 Z')                                     # linke Kante gerade, mit leichtem Versatz
     tabsK = [[(232, 196), (238, 332)], [(626, 186), (634, 324)]]
     cC = (528, 560); rC = 680   # erster Versuch 612: Kastenecke fast am Kreis
-    ringC_p = kreis_lupe(cC[0], cC[1], rC, drehung=0.7, spiegel=True); kreis_pruefen('Kalender (Lupenprofil)', ringC_p); ringC = smooth_closed(ringC_p)   # dieselbe Hand wie der Katerkreis in kater-figur.py
+    ringC_p = kreis_lupe(cC[0], cC[1], rC, drehung=0.7, spiegel=True, ry=rC * KREIS_HOEHE); kreis_pruefen('Kalender (Lupenprofil)', ringC_p); ringC = smooth_closed(ringC_p)   # dieselbe Hand wie der Katerkreis in kater-figur.py
     uC = (2 * rC) / (KREIS_DP - FEDER_DP); stC = FEDER_DP * uC
     S.append(('Kalender', 'von Hand', 'Großes Icon (Maria 23:40): Kasten mit vier verschieden geführten Kanten (nur die obere gewölbt, rechte mit Knick, untere und linke gerade), zwei knapp gerundete und zwei gerade Ecken wie bei ihrem Kasten; Laschen 45 in den Kasten; sieben Ringe wie zuvor; Kreis (60 dp) seit 29.12., 11:00, mit dem Radiusprofil des Klartext-Lupenglases wie beim Kater (kreis_lupe, gespiegelt, damit nicht beide Ringe dieselbe Kopie sind), Kasten etwa 0,7 des Durchmessers. Strich %.0f (1 dp = %.1f). Die Fassung mit gleichmäßigen Dellen bleibt als varianten/kalender-B-themen-gleiche-dellen.svg.' % (stC, uC)))
     # Laschen liegen vor dem Kasten (Maria 2026-12-29, 09:33, Pin an der linken Lasche: „hier unterbrechen“): die Kastenlinie setzt
