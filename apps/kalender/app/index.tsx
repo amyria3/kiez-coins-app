@@ -49,6 +49,7 @@ import { StackList, type TaskDrag } from '../components/StackList';
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
+import { FeedList, openInKiezCoins } from '../components/FeedList';
 import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/suggestStore';
 import { shownSuggestions } from '../lib/shownSuggestions';
 import { setFormSuggestSource } from '../lib/formSuggest';
@@ -105,7 +106,11 @@ function Day({ me }: { me: string }) {
   // Erster Tag im Raster, in Tagen ab heute; zurück nur bis heute, weil die Daten ab heute geladen werden
   const [offset, setOffset] = useState(0);
   // Aus einer Mitteilung (Tagesplan): /?tag=JJJJ-MM-TT öffnet diesen Tag, solange er in den geladenen 14 Tagen liegt
-  const { tag } = useLocalSearchParams<{ tag?: string }>();
+  const { tag, ansicht } = useLocalSearchParams<{ tag?: string; ansicht?: string }>();
+  // /feed (und /?ansicht=feed) öffnet den Feed, wie /network/feed in KiezCoins
+  useEffect(() => {
+    if (ansicht === 'feed') setView('feed');
+  }, [ansicht]);
   useEffect(() => {
     if (!tag || !/^\d{4}-\d{2}-\d{2}$/.test(tag)) return;
     const [ty, tm, td] = tag.split('-').map(Number);
@@ -140,7 +145,7 @@ function Day({ me }: { me: string }) {
   const barOpen = switcher.open || view !== '1';
   const { desktop } = useDesktop();
   const span = view === '7' ? 7 : view === '3' ? 3 : 1;
-  const themed = view === 'stapel' || view === 'habits' || view === 'stats';
+  const themed = view === 'stapel' || view === 'habits' || view === 'stats' || view === 'feed';
 
   const load = useCallback(() => {
     // Abgesagte Termine mit, wie in KiezCoins: Sie stehen durchgestrichen statt zu verschwinden
@@ -388,7 +393,9 @@ function Day({ me }: { me: string }) {
       .then(load)
       .catch((e) => Alert.alert(t('Hat nicht geklappt'), errorText(e)));
 
-  const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : 'Neuer Termin';
+  const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : view === 'feed' ? 'Neuer Post' : 'Neuer Termin';
+  // Posten geht vorerst über KiezCoins, wie „Öffentlich posten“ am Habit; das Erstellen-Blatt zieht als Nächstes ins Paket
+  const create = () => (view === 'feed' ? openInKiezCoins('/feed?erstellen=1') : router.push('/neu'));
   return (
     <View style={[styles.page, desktop && styles.pageDesktop]}>
       {/* Desktop (Blatt F unten): links Name, Kopf-Aktion und Deine Kalender, rechts der Kalender */}
@@ -401,7 +408,7 @@ function Day({ me }: { me: string }) {
             Calendar
           </Text>
           <View style={styles.asideButton}>
-            <Button label={newLabel} icon="plus" onPress={() => router.push('/neu')} />
+            <Button label={newLabel} icon="plus" onPress={create} />
           </View>
           <CalendarSources me={me} compact onChange={load} />
         </ScrollView>
@@ -447,7 +454,7 @@ function Day({ me }: { me: string }) {
               <View style={styles.heading}>
                 {themed ? (
                   <>
-                    <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : 'Stats'}</Text>
+                    <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : view === 'feed' ? 'Feed' : 'Stats'}</Text>
                     {view === 'stats' ? (
                       <Text noTranslate style={styles.date}>
                         {monthLabel(now, month)}
@@ -486,6 +493,11 @@ function Day({ me }: { me: string }) {
                 <Text style={styles.headAction} accessibilityRole="button" onPress={() => router.push('/neu')}>
                   Neues Habit
                 </Text>
+              ) : view === 'feed' ? (
+                // Blatt H: „Neuer Post“ rechts neben dem Titel
+                <Text style={styles.headAction} accessibilityRole="button" onPress={create}>
+                  Neuer Post
+                </Text>
               ) : null}
               {desktop ? null : (
                 <>
@@ -495,7 +507,9 @@ function Day({ me }: { me: string }) {
                 </>
               )}
             </View>
-            {themed ? (
+            {view === 'feed' ? (
+              <FeedList me={me} />
+            ) : themed ? (
               shown && data ? (
                 view === 'stapel' ? (
                   <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
@@ -540,7 +554,7 @@ function Day({ me }: { me: string }) {
         {desktop || view === 'stats' ? null : (
           <View style={[styles.bottom, groundStyle, { paddingBottom: insets.bottom + space[16] }]}>
             <View style={styles.bottomInner}>
-              <Button label={newLabel} icon="plus" onPress={() => router.push('/neu')} />
+              <Button label={newLabel} icon="plus" onPress={create} />
             </View>
           </View>
         )}

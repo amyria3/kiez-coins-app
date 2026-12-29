@@ -7,7 +7,8 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Adresse ohne Seite im Kalender (Daria, 2026-12-29, /kalender/feed). Die Seite nennt die Adresse, sagt, welche Seiten
- * der Kalender hat (zum Antippen) und dass Feed, Gruppen und Posts zu KiezCoins gehören. Wege: „Zu Heute“ und KiezCoins öffnen.
+ * der Kalender hat (zum Antippen) und dass Gruppen und die Posts der anderen zu KiezCoins gehören. Seit 2026-12-29 hat
+ * der Kalender einen eigenen Feed mit Deinen Posts. Wege: „Zu Heute“ und KiezCoins öffnen.
  */
 export default function KalenderNotFound() {
   useLook();
@@ -18,8 +19,9 @@ export default function KalenderNotFound() {
       answer={(address) => t('Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.', { adresse: address })}
       reasons={[
         // Jede genannte Seite führt dorthin (Daria, 2026-12-29, Kommentar „links“ am Foto)
-        linked(t('Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.'), {
+        linked(t('Der Kalender hat die Seiten „{heute}“, „{feed}“, „{neu}“ und „{konto}“. Gruppen und die Posts der anderen gibt es in {kiezcoins}.'), {
           heute: { label: t('Heute'), onPress: () => router.replace('/') },
+          feed: { label: t('Feed'), onPress: () => router.replace('/?ansicht=feed') },
           neu: { label: t('Neuer Termin'), onPress: () => router.replace('/neu') },
           konto: { label: t('Dein Konto'), onPress: () => router.replace('/konto') },
           kiezcoins: { label: 'KiezCoins', onPress: openKiezCoins },
