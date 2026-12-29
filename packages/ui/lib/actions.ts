@@ -49,6 +49,8 @@ export const ACTIONS = {
   // Anlegen
   copy: { label: 'Kopie erstellen', role: 'create' },
   addTask: { label: 'Aufgabe hinzufügen', role: 'create' },
+  // Habit als Me-Challenge posten (Blatt H), legt einen Post an; Weitergeben ist es nicht; im Kalender öffnet es vorerst das Erstellen-Blatt von KiezCoins
+  postPublic: { label: 'Öffentlich posten', role: 'create' },
   // Zustand
   // „Schließen“ in der Signalfarbe: beendet die Challenge mit Abrechnung (Post-Ansicht)
   close: { label: 'Schließen', role: 'state', tone: 'signal' },
@@ -191,6 +193,7 @@ export function habitMenu(r: { doneToday: boolean; pausedToday: boolean }): Acti
     !r.doneToday && !r.pausedToday && 'sick',
     !r.doneToday && !r.pausedToday && 'pauseDay',
     r.pausedToday && 'undoPause',
+    'postPublic',
     'edit',
   ]);
 }
