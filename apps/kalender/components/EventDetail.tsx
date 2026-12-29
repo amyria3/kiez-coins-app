@@ -8,11 +8,13 @@ import { isoWeekday, localDate } from '@kiezcoins/daten/data/reminders';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
 import { LinkedText } from '@kiezcoins/ui/components/Content';
+import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { Text } from '@kiezcoins/ui/components/T';
+import { TravelFields, useTravel } from '@kiezcoins/routine/TravelFields';
 import { openInMaps, openLink, shortLinkText } from '@kiezcoins/ui/lib/places';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
-import { Sign, travelText } from './DayList';
+import { Sign } from './DayList';
 import { detail, Section } from './DetailSection';
 
 /** So viele Eingeladene stehen da, bevor „und 9 weitere“ kommt (Blatt G) */
@@ -25,7 +27,7 @@ const BUFFER = 20;
  * Beschreibung, Link, Eingeladene mit Antwort), darunter, was nur Dich angeht (Anreise und Erinnerung). Am Handy als
  * eigene Seite, am Desktop rechts neben dem Kalender. Abschnitte ohne Inhalt fehlen.
  */
-export function EventDetail({ e, travel, myEmail, compact }: { e: CalendarEvent; travel?: Travel; myEmail?: string; compact?: boolean }) {
+export function EventDetail({ e, myEmail, compact }: { e: CalendarEvent; travel?: Travel; myEmail?: string; compact?: boolean }) {
   const [all, setAll] = useState(false);
   const organizer = e.organizer;
   // Organisator:in oben, dann die übrigen Eingeladenen
@@ -102,22 +104,33 @@ export function EventDetail({ e, travel, myEmail, compact }: { e: CalendarEvent;
           )}
         </Section>
       ) : null}
-      {travel && start ? (
-        <>
-          <Text style={styles.own}>Nur für Dich</Text>
-          <Section label="Fahrzeit">
-            <Text noTranslate style={detail.value}>
-              {travelText(travel)}
-            </Text>
-          </Section>
-          <Section label="Erinnerung">
-            <Text noTranslate style={detail.value}>
-              {t('Fahrzeit und 20 Minuten vorher · um {time}', { time: leaveAt(start, travel.minutes + BUFFER) })}
-            </Text>
-          </Section>
-        </>
-      ) : null}
+      {start ? <OwnTravel e={e} start={start} /> : null}
     </View>
+  );
+}
+
+/**
+ * „Nur für Dich“ (Blatt G): wie Du hinkommst und wann Du losmusst, auch an Terminen aus Google. Gespeichert in
+ * `travel_times` mit Art `calendar`, sofort beim Wählen; nur Du siehst es.
+ */
+function OwnTravel({ e, start }: { e: CalendarEvent; start: string }) {
+  const travel = useTravel({ id: e.id, place: e.location ?? '', live: true, kind: 'calendar' });
+  const saves = useSaveMarks();
+  const v = travel.value;
+  return (
+    <>
+      <Text style={styles.own}>Nur für Dich</Text>
+      <View style={styles.travel}>
+        <TravelFields travel={travel} id={e.id} hasPlace={!!e.location} track={(key, work) => void saves.track(key, work)} mark={saves.mark} label="Wie kommst Du hin?" />
+      </View>
+      {v ? (
+        <Section label="Erinnerung">
+          <Text noTranslate style={detail.value}>
+            {t('Fahrzeit und 20 Minuten vorher · um {time}', { time: leaveAt(start, v.minutes + BUFFER) })}
+          </Text>
+        </Section>
+      ) : null}
+    </>
   );
 }
 
@@ -149,6 +162,7 @@ const styles = themed(() =>
     answer: { ...text.small, color: color.text.secondary },
     more: { paddingLeft: 24 + space[12], paddingVertical: space[4] },
     grow: { flex: 1, minWidth: 0 },
+    travel: { gap: space[16], paddingBottom: space[16] },
     own: { ...text.small, color: color.text.secondary, paddingTop: space[24], paddingBottom: space[8] },
   }),
 );
