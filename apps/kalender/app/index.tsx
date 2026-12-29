@@ -40,6 +40,7 @@ import { color, font, size, space, text, themed } from '@kiezcoins/ui/theme/toke
 import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
+import { EntryAside, type OpenEntry } from '../components/EntryAside';
 import { HabitList, HabitStats, MonthStats } from '../components/HabitViews';
 import { StackList } from '../components/StackList';
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
@@ -159,8 +160,11 @@ function Day({ me }: { me: string }) {
   };
   const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-  const open = (row: DayRow) => router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
-  const openReminder = (r: Reminder) => router.push(`/neu?id=${r.id}`);
+  // Am Desktop öffnet ein Eintrag rechts neben dem Kalender (Blatt G), am Handy als eigene Seite
+  const [opened, setOpened] = useState<OpenEntry | null>(null);
+  const open = (row: DayRow) =>
+    desktop ? setOpened({ id: row.id, group: row.source === 'group' }) : router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
+  const openReminder = (r: Reminder) => (desktop ? setOpened({ id: r.id, group: false }) : router.push(`/neu?id=${r.id}`));
   // Habit geöffnet (Blatt H): Stats öffnet die Seite des Habits, „Bearbeiten“ dort das Formular
   const openHabit = (r: Reminder) => router.push(`/habit?id=${r.id}`);
   // Antippen = heute geschafft, noch einmal nimmt es zurück (wie der Haken in KiezCoins)
@@ -426,6 +430,16 @@ function Day({ me }: { me: string }) {
           </View>
         )}
       </View>
+      {desktop && opened ? (
+        <EntryAside
+          entry={opened}
+          onClose={() => setOpened(null)}
+          onSaved={() => {
+            setOpened(null);
+            load();
+          }}
+        />
+      ) : null}
     </View>
   );
 }
