@@ -1700,5 +1700,6 @@
   "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {# изменение ждёт} few {# изменения ждут} many {# изменений ждут} other {# изменения ждут}} сети.",
   "Gerade kein Netz – Du siehst den letzten gespeicherten Stand!": "Сейчас нет сети – ты видишь последнее сохранённое состояние!",
   "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "Фото, которое ждало сети, больше нет на этом устройстве. Пост появится без него.",
-  "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "Сервер не принял фото, которое ждало сети."
+  "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "Сервер не принял фото, которое ждало сети.",
+  "Wartet auf Netz": "Ждёт сети"
 }

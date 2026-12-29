@@ -1,5 +1,6 @@
 
 import { splitCents } from '../coins';
+import { withLocalPhotos } from '@kiezcoins/posts/data/localPhotos';
 import * as remote from '../remote';
 import { sampleChallenges, sampleGroups, sampleProfile, sampleUsers } from '../sample';
 import { type Challenge, type ChallengeReport, type Comment, type FeedState, type Group, type ImageSource, type Participant, type ParticipantStatus, type Payout, type PayoutLine, type PayoutShare, type Profile, type User } from '../types';
@@ -70,6 +71,8 @@ export type Action =
   | { type: 'confirmReceived'; id: string }
   | { type: 'create'; challenge: Challenge }
   | { type: 'toggleLike'; id: string }
+  /** Fotos, die ohne Netz auf dem Gerät warten, von dort zeigen (localPhotos.ts) */
+  | { type: 'localPhotos' }
   /** Kommentar liken (Daria, 2026-11-09) */
   | { type: 'toggleCommentLike'; id: string; commentId: string }
   | { type: 'savePayout'; payout: Payout }
@@ -353,7 +356,7 @@ export function reducer(state: State, action: Action): State {
         ...state,
         mode: 'live',
         users: action.data.users,
-        challenges: action.data.challenges,
+        challenges: withLocalPhotos(action.data.challenges),
         currentUserId: action.userId,
         canOfferBounties: action.data.canOfferBounties,
         groups: action.data.groups,
@@ -361,6 +364,8 @@ export function reducer(state: State, action: Action): State {
         feedState: 'filled',
         fresh: !action.fromCache,
       };
+    case 'localPhotos':
+      return { ...state, challenges: withLocalPhotos(state.challenges) };
     case 'challengeLoaded': {
       const known = new Set(action.users.map((u) => u.id));
       const users = [...state.users.filter((u) => !known.has(u.id)), ...action.users];

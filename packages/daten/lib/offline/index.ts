@@ -125,6 +125,27 @@ export function setOfflineSession(source: typeof tokenSource) {
 
 /** Was in der Warteschlange dieser Person liegt */
 export const offlinePending = (user: string) => offline.pending(user);
+/** Wenn der Stand dieser Person vom Gerät gelesen ist (auch wartende Fotos, `localPhotoUri`) */
+export const offlineReady = (user: string) => offline.pending(user).then(() => undefined);
+/**
+ * Einen Stand für ohne Netz aufheben, z. B. den letzten Feed (Kalender). Liegt bei den übrigen Daten dieser Person
+ * und wird beim Abmelden mit ihnen gelöscht (`clearOffline`).
+ */
+export async function keepForOffline(user: string, name: string, value: unknown) {
+  try {
+    await AsyncStorage.setItem(`offline:${user}:k:${name}`, JSON.stringify(value));
+  } catch {
+    // Speicher voll: dann ohne Netz eben ohne diesen Stand
+  }
+}
+export async function keptForOffline<T>(user: string, name: string): Promise<T | null> {
+  try {
+    const raw = await AsyncStorage.getItem(`offline:${user}:k:${name}`);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
 /** Jetzt nachsenden, z. B. vor dem Abmelden */
 export const sendPendingNow = (user: string) => offline.flush(user);
 /** Spiegel und Warteschlange dieser Person vom Gerät löschen */
@@ -162,6 +183,23 @@ export async function readyToSignOut(user: string | undefined): Promise<boolean>
       { cancelable: true, onDismiss: () => resolve(false) },
     ),
   );
+}
+
+/** ids der ohne Netz angelegten Zeilen einer Tabelle, die noch auf Netz warten (Chat markiert sie) */
+export function useOfflinePendingIds(user: string | undefined, table: string): ReadonlySet<string> {
+  const [ids, setIds] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    if (!user) return setIds(new Set());
+    let live = true;
+    const read = () => void offline.pendingIds(user, table).then((next) => live && setIds(next));
+    read();
+    const off = onOffline((e) => (e.type === 'pending' || e.type === 'queued' || e.type === 'synced') && e.user === user && read());
+    return () => {
+      live = false;
+      off();
+    };
+  }, [user, table]);
+  return ids;
 }
 
 /** Wie viele Eingaben dieser Person noch auf Netz warten; 0 ohne Anmeldung */
