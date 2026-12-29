@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-<<<<<<< HEAD
 import { Pressable, StyleSheet, View } from 'react-native';
-=======
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
->>>>>>> origin/main
 import { router, useFocusEffect } from 'expo-router';
 
 import { loadLinkedCalendars, setLinkedCalendarShown, type LinkedCalendar } from '@kiezcoins/daten/data/calendar';
