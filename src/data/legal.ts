@@ -132,6 +132,16 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Schreibst Du dem Kater etwas über Deine Gesundheit, tust Du das freiwillig und ausdrücklich, indem Du es sendest (Art. 9 Abs. 2 lit. a DSGVO).',
         ],
       },
+      // Termine aus Nachrichten (Maria Arkadieff, 2026-12-29): Kalender /aus-nachricht, Edge Function nachricht
+      {
+        heading: 'Termine aus Nachrichten',
+        paragraphs: [
+          'Im Kalender kannst Du eine Nachricht aus WhatsApp, Telegram oder einem anderen Messenger einfügen oder teilen. Die Termine darin liest zuerst die App auf Deinem Gerät. Dabei verlässt die Nachricht Dein Gerät nicht.',
+          'Erst wenn Du „Mit Claude probieren“ antippst und beim ersten Mal einwilligst, senden wir die Nachricht an Claude von Anthropic. Claude liest daraus Titel, Tag, Uhrzeit, Ort und Link. Die Nachricht kann Worte und Namen anderer Menschen enthalten. Schick deshalb nur Nachrichten, die Du dafür weitergeben darfst.',
+          'Wir speichern den Text der Nachricht nicht. Für die Grenze von 30 Anfragen am Tag speichern wir nur, wann Du gefragt hast, und löschen das nach zwei Tagen. Anthropic löscht Anfragen und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Die erkannten Termine speichern wir wie Deine übrigen Erinnerungen.',
+          'Rechtsgrundlage ist Deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie widerrufen, indem Du „Mit Claude probieren“ nicht mehr nutzt.',
+        ],
+      },
       // „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): public/gesicht/, src/data/faceExpression.ts, Function kater
       {
         heading: 'Gesicht zeigen',
@@ -192,7 +202,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Brevo (Sendinblue SAS, Paris, Frankreich) versendet die E-Mails mit Anmeldecodes. Brevo erhält dafür Deine E-Mail-Adresse und den Code.',
           'Vercel Inc. (USA) liefert die Download-Seite und die Web-App aus und verarbeitet dafür Deine IP-Adresse. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.',
           'Cloudflare, Inc. (USA) speichert die Videos aus Posts in Rechenzentren in der EU und löscht sie nach 7 Tagen. Beim Hochladen und Abspielen verbindet sich Dein Gerät direkt mit Cloudflare, das dafür Deine IP-Adresse verarbeitet. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.',
-          'Anthropic PBC (USA) betreibt das Sprachmodell hinter dem KI-Kater und erhält, was Du ihm schreibst, die Aufgaben und Termine, die er dafür braucht, und bei „Gesicht zeigen“ den erkannten Gesichtsausdruck. Grundlage sind EU-Standardvertragsklauseln.',
+          'Anthropic PBC (USA) betreibt das Sprachmodell hinter dem KI-Kater und erhält, was Du ihm schreibst, die Aufgaben und Termine, die er dafür braucht, bei „Gesicht zeigen“ den erkannten Gesichtsausdruck und bei „Mit Claude probieren“ die Nachricht, die Du auswerten lässt. Grundlage sind EU-Standardvertragsklauseln.',
           'Mit diesen Diensten besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.',
         ],
       },
@@ -209,7 +219,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'So lange bleiben Deine Daten',
         paragraphs: [
-          'Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, Zeitpunkte der Nachrichten an den KI-Kater, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt. Videos löscht Cloudflare spätestens 7 Tage nach dem Hochladen.',
+          'Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, Zeitpunkte der Nachrichten an den KI-Kater und der Anfragen an Claude, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt. Videos löscht Cloudflare spätestens 7 Tage nach dem Hochladen.',
           'Am Ende der Testphase können wir alle Daten löschen. Darüber informieren wir Dich vorher per E-Mail.',
         ],
       },
