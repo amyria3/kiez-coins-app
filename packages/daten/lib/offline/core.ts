@@ -32,6 +32,11 @@ export type TableConf = {
   answers?: boolean;
   /** Nur solche neuen Zeilen ohne Netz annehmen; die übrigen warten wie bisher auf Netz */
   queueIf?: (row: Row) => boolean;
+  /**
+   * Nebenbei-Schreiben, das nicht warten soll, weil die App es beim nächsten Mal ohnehin wieder schickt (gelesen
+   * markieren, Zeitzone). Es zählte sonst als wartende Änderung, die die Person nie gemacht hat (Probe 29.12.2026).
+   */
+  quiet?: (method: string, body: Row | null) => boolean;
   /** Löschen ohne Netz annehmen (Tabellen mit `answers`, z. B. ein Herz zurücknehmen) */
   deletes?: boolean;
   /** So sieht eine ohne Netz angelegte Zeile aus, bis der Server sie hat (Tabellen mit `answers`) */
@@ -58,7 +63,7 @@ export const TABLES: Record<string, TableConf> = {
   travel_home: { key: ['user_id'], write: true, now: ['updated_at'] },
   routine_calendars: { key: ID, write: false },
   // Nachrichten (29.12.2026): schreiben ohne Netz; ob die Person sie bekommen darf, prüft der Server beim Nachsenden
-  messages: { key: ID, write: true, now: ['created_at'], me: ['sender_id'] },
+  messages: { key: ID, write: true, now: ['created_at'], me: ['sender_id'], quiet: (m, b) => m === 'PATCH' && onlyKeys(b, ['read_at']) },
   friendships: { key: ['requester_id', 'addressee_id'], write: false },
   profiles: { key: ID, write: false },
   // Gemeinsame Kalender: Lesen mit eingebetteten Tabellen, darum über den Antwortspeicher (`urls`); Schreiben per RPC
@@ -90,7 +95,7 @@ export const TABLES: Record<string, TableConf> = {
   comment_likes: { key: ['comment_id', 'user_id'], write: true, answers: true, deletes: true },
   comments: { key: ID, write: true, answers: true, queueIf: (r) => !r.riddle_solved },
   // Übrige eigene Eingaben (29.12.2026): Einstellungen, Nachricht an den Support, Meldung einer Person
-  profile_settings: { key: ['user_id'], write: true },
+  profile_settings: { key: ['user_id'], write: true, quiet: (m, b) => m === 'PATCH' && onlyKeys(b, ['time_zone']) },
   support_requests: { key: ID, write: true, answers: true },
   user_reports: { key: ID, write: true, answers: true },
 };
@@ -519,6 +524,21 @@ export class Offline {
     return this.localFiles.get(path);
   }
 
+  /** ids der ohne Netz neu angelegten Zeilen dieser Tabelle, die noch warten (z. B. Nachrichten im Chat) */
+  async pendingIds(user: string, table: string): Promise<Set<string>> {
+    const ids = new Set<string>();
+    for (const item of (await this.space(user)).queue) {
+      if (item.method !== 'POST' || item.table !== table || !item.body) continue;
+      try {
+        const body = JSON.parse(item.body) as Row | Row[];
+        for (const row of Array.isArray(body) ? body : [body]) if (typeof row?.id === 'string') ids.add(row.id);
+      } catch {
+        // Kein JSON: nichts zu markieren
+      }
+    }
+    return ids;
+  }
+
   async pending(user: string): Promise<number> {
     return (await this.space(user)).queue.length;
   }
@@ -688,7 +708,13 @@ export class Offline {
         return res;
       }
     }
-    if (space.queue.length >= MAX_QUEUE || (!conf.answers && !space.seen.has(table) && method !== 'POST')) {
+    let parsedBody: Row | null = null;
+    try {
+      parsedBody = body ? (JSON.parse(body) as Row) : null;
+    } catch {
+      parsedBody = null;
+    }
+    if (conf.quiet?.(method, parsedBody) || space.queue.length >= MAX_QUEUE || (!conf.answers && !space.seen.has(table) && method !== 'POST')) {
       // Zu viel wartet schon, oder es gibt keinen Stand, an dem sich die Änderung zeigen ließe
       throw new TypeError('Network request failed');
     }
@@ -1122,6 +1148,8 @@ function unref<T>(timer: T): T {
   (timer as { unref?: () => void }).unref?.();
   return timer;
 }
+
+const onlyKeys = (body: Row | null, keys: string[]) => !!body && !Array.isArray(body) && Object.keys(body).every((k) => keys.includes(k));
 
 const toBuffer = (bytes: Uint8Array) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 

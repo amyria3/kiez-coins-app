@@ -388,3 +388,17 @@ test('Einstellung ohne Netz: im Spiegel sofort, später mit Vergleich gesendet',
   assert.equal(await s.offline.pending('u1'), 0);
   assert.ok(s.calls.some((c) => c.method === 'PATCH' && c.url.includes('profile_settings')));
 });
+
+test('Gelesen markieren und Zeitzone warten nicht: keine Änderung, die die Person nicht gemacht hat', async () => {
+  const s = setup();
+  s.server.set('messages', []);
+  s.server.set('profile_settings', [{ user_id: 'u1', time_zone: null }]);
+  await s.get('messages?select=*');
+  await s.get('profile_settings?select=*&user_id=eq.u1');
+  s.net.up = false;
+  await assert.rejects(s.write('PATCH', 'messages?sender_id=eq.u2&recipient_id=eq.u1', { read_at: '2026-12-29T20:00:00Z' }));
+  await assert.rejects(s.write('PATCH', 'profile_settings?user_id=eq.u1', { time_zone: 'Europe/Berlin' }));
+  assert.equal(await s.offline.pending('u1'), 0);
+  await s.write('PATCH', 'profile_settings?user_id=eq.u1', { suggest_times: false });
+  assert.equal(await s.offline.pending('u1'), 1);
+});

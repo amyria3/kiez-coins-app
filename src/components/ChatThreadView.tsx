@@ -33,6 +33,7 @@ import { themed, color, radius, size, space, text, groundStyle, withAlpha } from
 import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
 import { pageHeadDeskTop } from '@kiezcoins/ui/components/SubScreen';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
+import { useOfflinePendingIds } from '@kiezcoins/daten/lib/offline';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { ComposerFrame, ComposerPhoto, ComposerSend, composerInput, useGrowingInput } from './Composer';
 import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
@@ -164,6 +165,8 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
 
   // Neueste unten: die Liste steht auf dem Kopf, daher umgekehrte Reihenfolge
   const items = messages ? [...messages].reverse() : [];
+  // Ohne Netz gesendet: statt der Uhrzeit steht „Wartet auf Netz“, bis sie angekommen ist (wie der Hinweis im Feed)
+  const waiting = useOfflinePendingIds(live ? currentUserId : undefined, 'messages');
   const time = (iso: string) => new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' });
   // Voll: Wochentag, Datum und Uhrzeit, das Jahr nur bei Nachrichten aus einem anderen Jahr
   const fullDate = (iso: string) => {
@@ -232,7 +235,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
                     </Text>
                   ) : null}
                   <Text style={[styles.time, mine ? styles.timeMine : null, item.challengeId ? styles.inset : null]}>
-                    {open ? fullDate(item.createdAt) : time(item.createdAt)}
+                    {waiting.has(item.id) ? t('Wartet auf Netz') : open ? fullDate(item.createdAt) : time(item.createdAt)}
                   </Text>
                 </Pressable>
               </View>
