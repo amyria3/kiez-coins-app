@@ -196,6 +196,13 @@ function Way({ top, travel }: { top: number; travel: Travel }) {
 }
 const WAY_HEIGHT = 16;
 
+/**
+ * Woche am Handy: Spalten um 40 Punkte breit. Titel trennen dort nach Silben wie im Entwurf („Blut-abnahme“,
+ * „Kunden-gespräch“, Blatt F), schon ab 6 Zeichen. Sonst brach der Browser Namen ohne Strich mitten im Wort
+ * („Jogg|en“), weil eingetragene Titel als Namen gelten und nie getrennt werden (T.tsx).
+ */
+const HYPHENATE = Platform.OS === 'web' ? ({ hyphens: 'auto', hyphenateLimitChars: '6 3 3', WebkitHyphenateLimitBefore: 3, WebkitHyphenateLimitAfter: 3 } as object) : null;
+
 const widthOf = (d: GridDay, wide: boolean) => (d.empty ? { width: wide ? EMPTY_DAY_WIDE : EMPTY_DAY } : { flex: 1, minWidth: 0 });
 
 /** „Mo 28.“; leerer Tag nur die Zahl, Woche am Handy untereinander */
@@ -317,7 +324,7 @@ function Box({
           </View>
         ) : null}
         {compact ? (
-          <Text noTranslate numberOfLines={lines} style={[styles.titleCompact, quiet && styles.quiet, row.cancelled && styles.struck]}>
+          <Text noTranslate numberOfLines={lines} style={[styles.titleCompact, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
             {capitalize(row.title)}
           </Text>
         ) : short ? (
