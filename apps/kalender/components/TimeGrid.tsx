@@ -6,6 +6,7 @@ import { capitalize, isoWeekday } from '@kiezcoins/daten/data/reminderDates';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { Text } from '@kiezcoins/ui/components/T';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /** Höhe einer Stunde */
@@ -25,7 +26,7 @@ export function TimeGrid({ grid, today, compact, wide, onOpen }: { grid: Grid; t
   const hours = Array.from({ length: grid.lastHour - grid.firstHour + 1 }, (_, i) => grid.firstHour + i);
   const height = (grid.lastHour - grid.firstHour) * HOUR;
   const top = (minute: number) => ((minute - grid.firstHour * 60) / 60) * HOUR;
-  const hasAllDay = grid.days.some((d) => d.allDay.length);
+  const hasAllDay = grid.days.some((d) => d.allDay.length || d.more);
   return (
     <View>
       <View style={styles.headRow}>
@@ -46,6 +47,11 @@ export function TimeGrid({ grid, today, compact, wide, onOpen }: { grid: Grid; t
                   {capitalize(row.title)}
                 </Text>
               ))}
+              {d.more ? (
+                <Text noTranslate numberOfLines={1} style={styles.more}>
+                  {t('+{count} ohne Uhrzeit', { count: String(d.more) })}
+                </Text>
+              ) : null}
             </View>
           ))}
         </View>
@@ -109,7 +115,8 @@ function Box({ item, top, height, compact, onOpen }: { item: GridItem; top: numb
   const opens = row.source === 'reminder' || row.source === 'group';
   const quiet = row.past;
   const dashed = row.sign === 'linked' || row.inserted;
-  const meta = [row.inserted ? t('eingeschoben') : row.time, row.group?.name ?? (row.source === 'saved' ? row.calendar : undefined)].filter(Boolean).join(' · ');
+  const hhmm = `${String(Math.floor(item.start / 60)).padStart(2, '0')}:${String(item.start % 60).padStart(2, '0')}`;
+  const meta = [row.inserted ? hhmm : row.time, row.group?.name ?? (row.source === 'saved' ? row.calendar : undefined)].filter(Boolean).join(' · ');
   const width = `${100 / item.lanes}%` as const;
   const short = height < 44;
   const lines = Math.max(1, Math.floor((height - 8) / (compact ? 15 : 19)) - (compact ? 0 : 1));
@@ -143,9 +150,15 @@ function Box({ item, top, height, compact, onOpen }: { item: GridItem; top: numb
         </Text>
       ) : (
         <>
-          <Text noTranslate numberOfLines={1} style={[styles.meta, quiet && styles.quiet]}>
+          <Text noTranslate numberOfLines={1} style={[styles.meta, quiet && styles.quiet, row.inserted && styles.metaSuggested]}>
             {meta}
           </Text>
+          {row.inserted ? (
+            // Zeichen „Vorschlag“ aus der Legende von Blatt F: Fragezeichen im Kreis
+            <View style={styles.suggestMark}>
+              <Icon name="questionmark" size={10} color={color.text.secondary} />
+            </View>
+          ) : null}
           <Text noTranslate numberOfLines={lines} style={[styles.title, quiet && styles.quiet, row.cancelled && styles.struck]}>
             {capitalize(row.title)}
           </Text>
@@ -211,7 +224,10 @@ const styles = themed(() =>
     saved: { backgroundColor: color.routine.showcase },
     boxQuiet: { borderColor: color.text.secondary },
     pressed: { opacity: 0.6 },
-    meta: { ...text.meta, color: color.text.primary },
+    meta: { ...text.meta, color: color.text.primary, flexShrink: 1 },
+    metaSuggested: { paddingRight: 22, color: color.text.secondary },
+    suggestMark: { position: 'absolute', top: 5, right: 5, width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: color.text.secondary, alignItems: 'center', justifyContent: 'center' },
+    more: { ...text.caption, color: color.text.secondary, paddingHorizontal: space[4] },
     title: { ...text.body, color: color.text.primary },
     titleShort: { ...text.small, color: color.text.primary },
     titleCompact: { ...text.caption, color: color.text.primary },
