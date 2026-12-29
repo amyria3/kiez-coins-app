@@ -72,6 +72,18 @@ export function TimeGrid({ grid, today, compact, wide, onOpen }: { grid: Grid; t
         </View>
         {grid.days.map((d, n) => (
           <View key={d.day} style={[styles.column, widthOf(d, wide), n > 0 && styles.columnLine]}>
+            {/* Andere haben keine Zeit (Blatt F): blasse Fläche hinter den Einträgen, Name oben in der Fläche */}
+            {d.busy.map((b) => (
+              <View
+                key={`${b.name}:${b.start}`}
+                pointerEvents="none"
+                style={[styles.busy, { top: top(b.start) + 1, height: Math.max(((b.end - b.start) / 60) * HOUR - 2, 20) }]}
+              >
+                <Text noTranslate numberOfLines={1} style={styles.busyLabel}>
+                  {compact ? b.name : b.title ? t('{name}: {title}', { name: b.name, title: b.title }) : t('{name} hat keine Zeit', { name: b.name })}
+                </Text>
+              </View>
+            ))}
             {d.items.map((item) => (
               <Box key={item.row.key} item={item} top={top(item.start)} height={((item.end - item.start) / 60) * HOUR} compact={compact} onOpen={onOpen} />
             ))}
@@ -234,6 +246,8 @@ const styles = themed(() =>
     quiet: { color: color.text.secondary },
     struck: { textDecorationLine: 'line-through' },
     small: { ...text.small },
+    busy: { position: 'absolute', left: 2, right: 2, borderRadius: 6, backgroundColor: color.line.raised, paddingHorizontal: space[8], paddingTop: space[4] },
+    busyLabel: { ...text.small, color: color.text.secondary },
     deadline: { position: 'absolute', left: 0, right: 0, zIndex: 1 },
     deadlineLine: { height: 2 },
     deadlineLabel: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingTop: 2, paddingLeft: 2, width: 400 },
