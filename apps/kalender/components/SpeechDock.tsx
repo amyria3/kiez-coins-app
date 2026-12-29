@@ -37,6 +37,8 @@ const LIVE_EVERY_MS = 2000;
 const ARRIVING_LIMIT_MS = 90_000;
 /** Ein Strich des Pegels */
 const LEVEL_STEP_MS = 100;
+// So lange darf das Mikrofon schweigen, bevor die App sagt, dass kein Ton ankommt (ein echtes Mikrofon rauscht immer etwas)
+const SILENT_MIC_MS = 2000;
 
 /**
  * Sprechen im Kalender (Testfassung, Maria Arkadieff, 2026-12-29): das schwebende Fenster über dem Tag samt Zuhören und
@@ -275,6 +277,30 @@ export function SpeechDock({
       levels.current = [...levels.current, peak.current].slice(-LEVEL_BARS);
       peak.current = 0;
       const { started, spoke, loud } = times.current;
+      // Kein Stück oder nur völlige Stille: Dann hält meist eine andere App das Mikrofon, etwa ein Anruf oder ein Sprachgespräch
+      if (Date.now() - started > SILENT_MIC_MS && sound.current.loudest === 0) {
+        clearInterval(tick);
+        clearInterval(words);
+        const mic = stream.stats();
+        listening.current = false;
+        stream.stop();
+        chunks.current = [];
+        heardAudio.current = null;
+        setView({
+          step: 'unclear',
+          said: '',
+          why: 'Vom Mikrofon kommt gerade kein Ton. Vielleicht nutzt eine andere App es, etwa ein Anruf oder ein Sprachgespräch. Beende das und versuch es noch einmal.',
+          details: t('Mikrofon: {seconds} s an, {pieces} Stücke, {bytes} Byte, Art {kind}, lief {running}. Update: {update}.', {
+            seconds: ((Date.now() - started) / 1000).toFixed(1),
+            pieces: mic.pieces,
+            bytes: mic.bytes,
+            kind: mic.kind,
+            running: mic.running ? t('ja') : t('nein'),
+            update: runningUpdate(),
+          }),
+        });
+        return;
+      }
       if (sentenceDone(spoke, loud, started, Date.now())) {
         clearInterval(tick);
         clearInterval(words);
