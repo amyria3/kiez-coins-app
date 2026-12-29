@@ -169,7 +169,7 @@ function titleOf(s: string): string {
 /** Deutung auf dem Handy, nur feste Sätze */
 export function interpretLocally(said: string, candidates: Candidate[], now: Date): Intent {
   const s = normalize(said);
-  if (!s) return { kind: 'unclear', why: 'Die App hat nichts verstanden.', example: true, open: true };
+  if (!s) return { kind: 'unclear', why: 'Das System konnte in Deinem Satz nichts erkennen.', example: true, open: true };
 
   if (CREATE.test(s)) {
     const title = titleOf(s);
@@ -189,7 +189,7 @@ export function interpretLocally(said: string, candidates: Candidate[], now: Dat
     return { kind: 'unclear', why: 'Meinst Du {names}? Sag den Namen bitte genauer.', vars: { names } };
   }
   const c = found.one;
-  if (c.readOnly) return { kind: 'unclear', why: '„{title}“ kommt aus einem verbundenen Kalender. Den kann die App hier nicht ändern.', vars: { title: c.title } };
+  if (c.readOnly) return { kind: 'unclear', why: '„{title}“ kommt aus einem verbundenen Kalender. Diesen Termin kann die App hier nicht ändern.', vars: { title: c.title } };
 
   if (kind === 'done') return { kind: 'done', id: c.id, title: c.title };
   if (c.repeating) return { kind: 'unclear', why: '„{title}“ wiederholt sich. Das änderst Du bitte im Eintrag selbst, abhaken geht per Sprache.', vars: { title: c.title } };
@@ -247,7 +247,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
  * lesen, Wiederkehrendes nur abhaken, gültiger Tag und Uhrzeit, sonst unklar. Das Absagen fragt danach wie immer nach.
  */
 export function checkGuess(guess: Guess, list: Candidate[], now: Date): Intent {
-  const unclear: Intent = { kind: 'unclear', why: 'Die App hat das nicht sicher verstanden. Im Kalender ändert sich nichts.', example: true };
+  const unclear: Intent = { kind: 'unclear', why: 'Das System konnte Deinen Satz nicht sicher erkennen. Im Kalender ändert sich nichts.', example: true };
   const onDate = guess.onDate?.trim() ?? '';
   const atTime = guess.atTime?.trim() ?? '';
   if (onDate && (!DAY.test(onDate) || Number.isNaN(new Date(onDate).getTime()) || onDate < isoDay(now))) return unclear;
@@ -262,7 +262,7 @@ export function checkGuess(guess: Guess, list: Candidate[], now: Date): Intent {
   if (guess.kind !== 'move' && guess.kind !== 'cancel' && guess.kind !== 'done') return unclear;
   const c = Number.isInteger(guess.entry) ? list[guess.entry] : undefined;
   if (!c) return unclear;
-  if (c.readOnly) return { kind: 'unclear', why: '„{title}“ kommt aus einem verbundenen Kalender. Den kann die App hier nicht ändern.', vars: { title: c.title } };
+  if (c.readOnly) return { kind: 'unclear', why: '„{title}“ kommt aus einem verbundenen Kalender. Diesen Termin kann die App hier nicht ändern.', vars: { title: c.title } };
   if (guess.kind === 'done') return { kind: 'done', id: c.id, title: c.title };
   if (c.repeating) return { kind: 'unclear', why: '„{title}“ wiederholt sich. Das änderst Du bitte im Eintrag selbst, abhaken geht per Sprache.', vars: { title: c.title } };
   if (guess.kind === 'cancel') return { kind: 'cancel', id: c.id, title: c.title };

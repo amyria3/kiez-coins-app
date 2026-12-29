@@ -218,7 +218,7 @@ export function SpeechDock({
           language: heard.language,
           raw: heard.text.trim().slice(0, 40),
         });
-        return setView({ step: 'unclear', said: '', why: 'Die App hat keinen Satz verstanden. Sprich ruhig etwas lauter.', details });
+        return setView({ step: 'unclear', said: '', why: 'Das System konnte keinen Satz erkennen. Sprich ruhig etwas lauter.', details });
       }
       setView({ step: 'working', said });
       const intent = await interpret(said, candidatesOf(known.current, shown.current), new Date());
