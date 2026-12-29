@@ -34,8 +34,8 @@ Liste der Live-Dienste: [data/crosspost.ts:70](../../src/data/crosspost.ts#L70)
 
 **Coins in We-Challenges:**
 
-- Währung **Euro**, Anzeige „15 €“ bzw. „15,00 €“ ([data/format.ts:10](../../src/data/format.ts#L10))
-- **Keine echte Zahlung in der App**: Coins sind ein Betrag in Euro ([data/types.ts:182](../../src/data/types.ts#L182))
+- Währung **Euro**, Anzeige „15 €“ bzw. „15,00 €“ ([packages/posts/data/format.ts:10](../../packages/posts/data/format.ts#L10))
+- **Keine echte Zahlung in der App**: Coins sind ein Betrag in Euro ([packages/posts/data/types.ts:182](../../packages/posts/data/types.ts#L182))
 - Höchstens **10 Personen** je Challenge mit Coins ([data/coins.ts:13](../../src/data/coins.ts#L13))
 - Pro Platz mindestens **5 €** ([data/coins.ts:15](../../src/data/coins.ts#L15))
 - Pro Platz höchstens **50 €** ([data/coins.ts:16](../../src/data/coins.ts#L16))
@@ -44,9 +44,9 @@ Liste der Live-Dienste: [data/crosspost.ts:70](../../src/data/crosspost.ts#L70)
 
 **Auszahlung (Zahlungsdaten freigeben):**
 
-- Wege: **IBAN, PayPal** ([data/types.ts:83](../../src/data/types.ts#L83))
+- Wege: **IBAN, PayPal** ([packages/posts/data/types.ts:83](../../packages/posts/data/types.ts#L83))
 - Pflicht bei IBAN: **gültige IBAN** (Prüfziffer) und **Kontoinhaber:in** ([app/challenge/[id]/complete/payout.tsx:54](../../src/app/challenge/[id]/complete/payout.tsx#L54))
-- Pflicht bei PayPal: **E-Mail-Adresse oder paypal.me-Link** ([data/format.ts:137](../../src/data/format.ts#L137))
+- Pflicht bei PayPal: **E-Mail-Adresse oder paypal.me-Link** ([packages/posts/data/format.ts:137](../../packages/posts/data/format.ts#L137))
 
 **Zahlungslinks im Schaufenster:**
 

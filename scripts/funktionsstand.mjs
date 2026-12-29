@@ -124,18 +124,18 @@ function crosspost() {
 function coins() {
   const out = ['## Coins und Zahlungen', ''];
   out.push('**Coins in We-Challenges:**', '');
-  out.push(fact('Währung **Euro**, Anzeige „15 €“ bzw. „15,00 €“', 'src/data/format.ts', /\$\{amount\.toLocaleString\(localeTag\(\)\)\} €/));
-  out.push(fact('**Keine echte Zahlung in der App**: Coins sind ein Betrag in Euro', 'src/data/types.ts', /Coins in Euro, ohne echte Zahlung in der App/));
+  out.push(fact('Währung **Euro**, Anzeige „15 €“ bzw. „15,00 €“', 'packages/posts/data/format.ts', /\$\{amount\.toLocaleString\(localeTag\(\)\)\} €/));
+  out.push(fact('**Keine echte Zahlung in der App**: Coins sind ein Betrag in Euro', 'packages/posts/data/types.ts', /Coins in Euro, ohne echte Zahlung in der App/));
   out.push(fact('Höchstens **$1 Personen** je Challenge mit Coins', 'src/data/coins.ts', /^export const COINS_MAX_PEOPLE = (\d+)/));
   out.push(fact('Pro Platz mindestens **$1 €**', 'src/data/coins.ts', /^export const COINS_MIN_PER_PERSON = (\d+)/));
   out.push(fact('Pro Platz höchstens **$1 €**', 'src/data/coins.ts', /^export const COINS_MAX_PER_PERSON = (\d+)/));
   out.push(fact('Mehrere Personen **teilen den Betrag**, übrige Cent an die Ersten', 'src/data/coins.ts', /^export function splitCents/));
   out.push(fact('Coins gibt es **nicht in Gruppen**, dort Edensteine', 'src/data/coins.ts', /in jeder We-Challenge im Kiez \(nicht in Gruppen\)/));
   out.push('', '**Auszahlung (Zahlungsdaten freigeben):**', '');
-  const method = find('src/data/types.ts', /^export type PayoutMethod = (.+);/);
-  if (method) out.push(`- Wege: **${[...method.m[1].matchAll(/'(\w+)'/g)].map((m) => (m[1] === 'iban' ? 'IBAN' : m[1] === 'paypal' ? 'PayPal' : m[1])).join(', ')}** (${ref('src/data/types.ts', method.line)})`);
+  const method = find('packages/posts/data/types.ts', /^export type PayoutMethod = (.+);/);
+  if (method) out.push(`- Wege: **${[...method.m[1].matchAll(/'(\w+)'/g)].map((m) => (m[1] === 'iban' ? 'IBAN' : m[1] === 'paypal' ? 'PayPal' : m[1])).join(', ')}** (${ref('packages/posts/data/types.ts', method.line)})`);
   out.push(fact('Pflicht bei IBAN: **gültige IBAN** (Prüfziffer) und **Kontoinhaber:in**', 'src/app/challenge/[id]/complete/payout.tsx', /const ibanOk = isValidIban\(iban\) && accountHolder\.trim\(\)\.length > 0/));
-  out.push(fact('Pflicht bei PayPal: **E-Mail-Adresse oder paypal.me-Link**', 'src/data/format.ts', /^export function isValidPaypal/));
+  out.push(fact('Pflicht bei PayPal: **E-Mail-Adresse oder paypal.me-Link**', 'packages/posts/data/format.ts', /^export function isValidPaypal/));
   out.push('', '**Zahlungslinks im Schaufenster:**', '');
   out.push(fact('Der Betrieb trägt **eigene Links von Stripe, SumUp oder PayPal** ein, KiezCoins speichert nur den Link, das Geld geht direkt an den Betrieb', 'src/data/paymentLinks.mjs', /Zahlungslinks im Schaufenster/));
   out.push(fact('Höchstens **$1 Zahlungslinks** je Schaufenster', 'src/data/paymentLinks.mjs', /^export const PAYMENT_LINKS_MAX = (\d+)/));
