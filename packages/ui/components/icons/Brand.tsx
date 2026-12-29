@@ -44,7 +44,7 @@ const signature = (svg: string) => svg;
 
 /**
  * Schriftzug der Wortbildmarke umfärben: Nur der letzte lila Pfad (die Buchstaben) bekommt die Farbe.
- * Kater, dunkle Brille und gelbgrüner Kreis bleiben wie in der Marke (Daria, 2026-11-15: keine weiße Brille).
+ * Kater, dunkle Brille und Kreis bleiben wie in der Marke (Daria, 2026-11-15: keine weiße Brille).
  */
 export function tintWordmark(svg: string, ink: string): string {
   const i = svg.toUpperCase().lastIndexOf('#7E94FF');
@@ -52,7 +52,7 @@ export function tintWordmark(svg: string, ink: string): string {
 }
 
 /**
- * Logo: Wortbildmarke, Kater im gelbgrünen Kreis und Schriftzug „KiezCoins“ (`assets/marke/wortbildmarke.svg`,
+ * Logo: Wortbildmarke, Kater im Senf-Kreis (seit 2026-12-29, wie KATER_RING_FILL) und Schriftzug „KiezCoins“ (`assets/marke/wortbildmarke.svg`,
  * Daria 2026-11-15), in allen Looks. `tint`: eigene Farbe nur für den Schriftzug, z. B. auf hellem Grund.
  */
 export const Logo = memo(function Logo({ height = 24, tint }: { height?: number; tint?: string }) {
