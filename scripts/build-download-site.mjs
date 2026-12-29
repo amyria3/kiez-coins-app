@@ -2175,95 +2175,155 @@ function einrichtungLeiste(e, n) {
 // geht an die Datenbank. Bis sie „bereit“ meldet, steht der Bildschirm aus scripts/site/bildschirme da; ohne JavaScript
 // bleibt es bei ihm. Meldet sie sich nicht, zeigt das Telefon sie trotzdem 6 s nach dem Laden. Die Adresse kommt aus
 // scripts/site/kalender-adresse.mjs (über `vorfuehrung.src` der Themenseite).
-// Themen-Blasen: Drüberfahren, Fokus oder Tippen öffnet die Punkte eines Themas; es bleibt immer eines offen.
+// Themen-Blasen: Drüberfahren (Maus), Fokus oder Tippen öffnet die Punkte eines Themas; es ist immer eines offen.
 const CLUSTER_SKRIPT = `<script>
   (function () {
-    document.querySelectorAll('[data-cluster]').forEach(function (cl) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var ruhig = matchMedia('(prefers-reduced-motion: reduce)');
+    function zufall(saat) { var x = saat % 2147483647 || 1; return function () { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; }
+    // Umriss mit der Hand (Icons_zeichnen.md, hand()): Grundform Rechteck mit ungleich runden Ecken; der Strich bekommt
+    // an kurzen Stücken mit kleiner Wahrscheinlichkeit einen seitlichen Sprung, der wieder abklingt, dazu eine leichte,
+    // langsame Welle. Er beginnt oben links vom Wort und läuft am Ende ein Stück über den Anfang.
+    function umriss(w, h, saat, pille) {
+      var r = zufall(saat), rand = 1.5;
+      var x0 = rand, y0 = rand, x1 = w - rand, y1 = h - rand, H = y1 - y0;
+      var ecke = [0, 1, 2, 3].map(function () { return pille ? H / 2 * (0.9 + r() * 0.1) : Math.min(H / 2, 20 + r() * 14); });
+      // Gerade Strecken bauchen leicht nach außen, wie eine Blase, nicht wie ein Kasten
+      var bauchQ = pille ? 2 + r() * 1.8 : 4 + r() * 3, bauchH = pille ? 0 : 1.5 + r() * 1.5;
+      // Ecken im Uhrzeigersinn: oben rechts, unten rechts, unten links, oben links
+      var stueck = [];
+      function gerade(ax, ay, bx, by, bauch) {
+        var l = Math.hypot(bx - ax, by - ay) || 1, nx = (by - ay) / l, ny = -(bx - ax) / l;
+        bauch *= Math.min(1, l / 40); // kurze Strecken bauchen kaum, sonst entsteht eine Spitze
+        stueck.push(function (t) { var e = Math.sin(t * Math.PI) * bauch; return [ax + (bx - ax) * t + nx * e, ay + (by - ay) * t + ny * e]; }, l);
+      }
+      function bogen(cx, cy, rr, a0) { stueck.push(function (t) { var a = a0 + t * Math.PI / 2; return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]; }, rr * Math.PI / 2); }
+      gerade(x0 + ecke[3], y0, x1 - ecke[0], y0, bauchQ * (0.8 + r() * 0.4)); bogen(x1 - ecke[0], y0 + ecke[0], ecke[0], -Math.PI / 2);
+      gerade(x1, y0 + ecke[0], x1, y1 - ecke[1], bauchH); bogen(x1 - ecke[1], y1 - ecke[1], ecke[1], 0);
+      gerade(x1 - ecke[1], y1, x0 + ecke[2], y1, bauchQ * (0.8 + r() * 0.4)); bogen(x0 + ecke[2], y1 - ecke[2], ecke[2], Math.PI / 2);
+      gerade(x0, y1 - ecke[2], x0, y0 + ecke[3], bauchH); bogen(x0 + ecke[3], y0 + ecke[3], ecke[3], Math.PI);
+      var laenge = 0; for (var i = 1; i < stueck.length; i += 2) laenge += stueck[i];
+      function punkt(s) {
+        s = ((s % laenge) + laenge) % laenge;
+        for (var i = 0; i < stueck.length; i += 2) { if (s <= stueck[i + 1]) return stueck[i](s / stueck[i + 1]); s -= stueck[i + 1]; }
+        return stueck[0](0);
+      }
+      var start = laenge * (0.02 + r() * 0.08), ueber = 7 + r() * 5, schritt = 2.5, v = 0, pkt = [];
+      var k1 = 2 + Math.floor(r() * 2), p1 = r() * 6.3, p2 = r() * 6.3;
+      for (var s = 0; s <= laenge + ueber; s += schritt) {
+        var a = punkt(start + s - 0.5), b = punkt(start + s + 0.5), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        var nx = (b[1] - a[1]) / len, ny = -(b[0] - a[0]) / len; // nach außen
+        if (r() < 0.14) v = Math.max(-1.3, Math.min(1.3, v + (r() - 0.5) * 2)); else v *= 0.9;
+        var u = s / laenge, welle = Math.sin(u * 6.283 * k1 + p1) * 0.9 + Math.sin(u * 6.283 * 5 + p2) * 0.35;
+        var weg = v + welle + (s > laenge ? (s - laenge) / ueber * 0.9 : 0) - (s < ueber ? (1 - s / ueber) * 0.5 : 0);
+        var p = punkt(start + s);
+        pkt.push((p[0] + nx * weg).toFixed(1) + ' ' + (p[1] + ny * weg).toFixed(1));
+      }
+      return 'M' + pkt.join('L');
+    }
+    function zeichnen(el, saat, pille) {
+      var svg = el.querySelector(':scope > .cl-hand');
+      var w = el.offsetWidth, h = el.offsetHeight;
+      if (!svg) {
+        svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'cl-hand'); svg.setAttribute('aria-hidden', 'true');
+        ['f', 'l'].forEach(function (c) { var p = document.createElementNS(NS, 'path'); p.setAttribute('class', c); svg.appendChild(p); });
+        el.insertBefore(svg, el.firstChild);
+      }
+      if (svg._w === w && svg._h === h) return;
+      svg._w = w; svg._h = h;
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      var d = umriss(w, h, saat, pille);
+      svg.lastChild.setAttribute('d', d);
+      svg.firstChild.setAttribute('d', d + 'Z');
+    }
+    // Blase eng um den Text: Breite = längste Zeile plus Innenabstand (von sich aus bliebe nach dem Umbruch rechts Luft)
+    function enge(li) {
+      // Ein laufendes Aufgehen (verkleinert) würde mitgemessen
+      if (li.getAnimations) li.getAnimations().forEach(function (a) { if (!(window.CSSAnimation && a instanceof CSSAnimation)) a.finish(); });
+      li.style.width = ''; li.style.rotate = '0deg';
+      var rg = document.createRange(); rg.selectNodeContents(li);
+      var l = Infinity, r = -Infinity;
+      [].slice.call(rg.getClientRects()).forEach(function (q) { if (q.width && q.height < 40) { l = Math.min(l, q.left); r = Math.max(r, q.right); } });
+      var cs = getComputedStyle(li);
+      if (r > l) li.style.width = Math.ceil(r - l + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 1) + 'px';
+      li.style.rotate = '';
+    }
+    document.querySelectorAll('[data-cluster]').forEach(function (cl, ci) {
       cl.classList.add('is-js');
       var kerne = [].slice.call(cl.querySelectorAll('.cl-kern'));
       var feld = function (k) { return document.getElementById(k.getAttribute('aria-controls')); };
-      // Punkte rund um ihre Blase legen: nächster freier Platz, zuerst zur Mitte der Wolke hin, nie über der eigenen Blase
-      // oder einem anderen Punkt, möglichst auch nicht über den anderen Themen, damit man sie weiter erreicht. Reicht die Höhe nicht, wächst die Wolke; die größte Höhe gilt für alle Themen.
+      var offen = null, breit = false;
+      // Breit: Themen als Wolke in der linken Hälfte (Lage als Anteil der Fläche, gesetzt wie eine Zeichnung), Punkte
+      // rechts gestaffelt untereinander, auf Höhe ihres Themas. Die Bühne ist so hoch wie das längste Thema, damit beim
+      // Wechseln nichts springt.
+      var lage = [[0.17, 0.1], [0.66, 0.2], [0.36, 0.46], [0.8, 0.66], [0.3, 0.88]];
+      var versatz = [0, 34, 12];
       function legen() {
-        var W = cl.clientWidth, unten = 0;
-        kerne.forEach(function (k) { unten = Math.max(unten, k.offsetTop + k.offsetHeight); });
-        var wolke = unten;
-        kerne.forEach(function (k) {
-          var kx = k.offsetLeft, ky = k.offsetTop, kw = k.offsetWidth, kh = k.offsetHeight, mx = kx + kw / 2, my = ky + kh / 2;
-          var eigen = [[kx, ky, kw, kh]], andere = [];
-          kerne.forEach(function (o) { if (o !== k) andere.push([o.offsetLeft, o.offsetTop, o.offsetWidth, o.offsetHeight]); });
-          var belegt = eigen;
-          var zurMitte = Math.atan2(unten / 2 - my, W / 2 - mx);
-          var winkel = [];
-          for (var g = 0; g < 360; g += 20) winkel.push((g * Math.PI) / 180);
-          winkel.sort(function (a, b) {
-            var da = Math.abs(Math.atan2(Math.sin(a - zurMitte), Math.cos(a - zurMitte)));
-            var db = Math.abs(Math.atan2(Math.sin(b - zurMitte), Math.cos(b - zurMitte)));
-            return da - db;
+        breit = cl.clientWidth >= 760;
+        cl.classList.toggle('is-breit', breit);
+        kerne.forEach(function (k, i) { k.style.removeProperty('--x'); k.style.removeProperty('--y'); });
+        if (breit) {
+          var W = cl.clientWidth, LW = Math.min(440, W * 0.44), TH = 360;
+          kerne.forEach(function (k, i) {
+            var l = lage[i % lage.length], w = k.offsetWidth, h = k.offsetHeight;
+            var x = Math.max(0, Math.min(LW - w, l[0] * LW - w / 2)), y = Math.max(0, Math.min(TH - h, l[1] * TH - h / 2));
+            k.style.setProperty('--x', x + 'px'); k.style.setProperty('--y', y + 'px');
+            k._mx = x + w / 2; k._my = y + h / 2;
           });
-          [].slice.call(feld(k).querySelectorAll('li')).forEach(function (li) {
-            var w = li.offsetWidth, h = li.offsetHeight, gefunden = null;
-            // Erst innerhalb der Wolke suchen, nur wenn dort kein Platz ist, darunter
-            // Lauf 0: in der Wolke, ohne andere Blasen zu verdecken; Lauf 1: auch darunter; Lauf 2: über anderen Blasen
-            for (var lauf = 0; lauf < 3 && !gefunden; lauf++)
-            for (var weiter = 0; weiter < 600 && !gefunden; weiter += 16) {
-              for (var i = 0; i < winkel.length; i++) {
-                var a = winkel[i];
-                var x = mx + Math.cos(a) * (kw / 2 + w / 2 + 14 + weiter) - w / 2;
-                var y = my + Math.sin(a) * (kh / 2 + h / 2 + 10 + weiter) - h / 2;
-                x = Math.max(0, Math.min(W - w, x));
-                if (y < 0 || (lauf === 0 && y + h > wolke + 12)) continue;
-                var frei = (lauf < 2 ? belegt.concat(andere) : belegt).every(function (r) { return x + w + 10 <= r[0] || r[0] + r[2] + 10 <= x || y + h + 10 <= r[1] || r[1] + r[3] + 10 <= y; });
-                if (frei) { gefunden = [x, y]; break; }
-              }
-            }
-            if (!gefunden) gefunden = [0, unten];
-            belegt.push([gefunden[0], gefunden[1], w, h]);
-            unten = Math.max(unten, gefunden[1] + h);
-            li.style.setProperty('--l', gefunden[0] + 'px');
-            li.style.setProperty('--t', gefunden[1] + 'px');
-            li.style.setProperty('--dx', mx - (gefunden[0] + w / 2) + 'px');
-            li.style.setProperty('--dy', my - (gefunden[1] + h / 2) + 'px');
+          // Punkte rechts neben der Wolke, möglichst auf Höhe ihres Themas, damit sie sichtlich aus ihm kommen
+          var rechts = 0; kerne.forEach(function (k) { rechts = Math.max(rechts, k.offsetLeft + k.offsetWidth); });
+          var X = rechts + 72, PW = Math.min(440, W - X - versatz[1]), hoch = TH, staffel = [];
+          kerne.forEach(function (k) {
+            var f = feld(k), lis = [].slice.call(f.querySelectorAll('li'));
+            var war = f.classList.contains('is-offen'); f.classList.add('is-offen');
+            lis.forEach(function (li) { li.style.setProperty('--w', PW + 'px'); enge(li); });
+            var summe = 0; lis.forEach(function (li) { summe += li.offsetHeight; }); summe += (lis.length - 1) * 20;
+            hoch = Math.max(hoch, summe);
+            staffel.push([k, lis, summe, war]);
           });
-        });
-        hoehen.wolke = wolke; hoehen.max = unten;
-        hoehe();
-      }
-      // Mit Maus bleibt die Höhe für alle Themen gleich, damit beim Drüberfahren nichts springt. Ohne Maus (Handy)
-      // wächst die Wolke erst beim Tippen, sonst stünde unter den Blasen eine leere Fläche.
-      var hoehen = { wolke: 0, max: 0 }, maus = matchMedia('(hover: hover)');
-      function hoehe() {
-        var h = hoehen.max;
-        if (!maus.matches) {
-          h = hoehen.wolke;
-          var offen = cl.querySelector('.cl-feld.is-offen');
-          if (offen) [].slice.call(offen.querySelectorAll('li')).forEach(function (li) { h = Math.max(h, li.offsetTop + li.offsetHeight); });
+          staffel.forEach(function (st) {
+            var k = st[0], y = Math.max(0, Math.min(hoch - st[2], k._my - st[2] / 2));
+            st[1].forEach(function (li, j) {
+              li.style.setProperty('--x', X + versatz[j % 3] + 'px'); li.style.setProperty('--y', y + 'px');
+              li._dx = k._mx - (X + versatz[j % 3] + li.offsetWidth / 2); li._dy = k._my - (y + li.offsetHeight / 2);
+              y += li.offsetHeight + 20;
+            });
+            if (!st[3]) feld(k).classList.remove('is-offen');
+          });
+          cl.style.setProperty('--hoehe', Math.ceil(hoch + 8) + 'px');
+        } else {
+          kerne.forEach(function (k) { [].slice.call(feld(k).querySelectorAll('li')).forEach(function (li) { li.style.removeProperty('--w'); li.style.removeProperty('--x'); li.style.removeProperty('--y'); }); });
         }
-        cl.style.setProperty('--hoehe', Math.ceil(h + 16) + 'px');
+        kerne.forEach(function (k, i) { zeichnen(k, 101 + ci * 31 + i * 17, true); });
+        kerne.forEach(function (k, i) {
+          var f = feld(k), war = f.classList.contains('is-offen'); f.classList.add('is-offen');
+          [].slice.call(f.querySelectorAll('li')).forEach(function (li, j) { if (!breit) enge(li); zeichnen(li, 503 + i * 41 + j * 13, false); });
+          if (!war) f.classList.remove('is-offen');
+        });
       }
       function oeffne(k) {
-        kerne.forEach(function (b) {
-          var an = b === k;
-          b.setAttribute('aria-expanded', an ? 'true' : 'false');
-          feld(b).classList.toggle('is-offen', an);
+        if (k === offen) return;
+        var alt = offen; offen = k;
+        kerne.forEach(function (b) { b.setAttribute('aria-expanded', b === k ? 'true' : 'false'); });
+        if (alt) feld(alt).classList.remove('is-offen');
+        var f = feld(k); f.classList.add('is-offen');
+        if (ruhig.matches || !f.animate) return;
+        // Die Punkte schweben aus ihrem Thema heraus an ihren Platz, nacheinander, mit etwas Federn
+        [].slice.call(f.querySelectorAll('li')).forEach(function (li, j) {
+          var von = breit ? 'translate(' + li._dx + 'px,' + li._dy + 'px) scale(.2)' : 'translateY(-14px) scale(.6)';
+          li.animate([{ transform: von, opacity: 0 }, { transform: 'none', opacity: 1 }],
+            { duration: 620, delay: j * 80, easing: 'cubic-bezier(.34,1.4,.64,1)', fill: 'backwards' });
         });
-        cl.classList.toggle('is-auf', !!k);
-        hoehe();
       }
       kerne.forEach(function (k) {
-        // Nur echte Maus: Ein Tippen schickt auch mouseenter und mouseleave, das würde sofort wieder schließen
+        // Nur echte Maus öffnet beim Drüberfahren (ein Tippen schickt auch pointerenter); das Thema bleibt offen, bis ein
+        // anderes drankommt, damit man mit der Maus zu den Punkten hinüberfahren kann.
         k.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') oeffne(k); });
         k.addEventListener('focus', function () { if (k.matches(':focus-visible')) oeffne(k); });
-        // Tippen öffnet, ein zweites Tippen schließt; der Fokus beim ersten Tippen zählt nicht als Öffnen
-        var warOffen = false;
-        k.addEventListener('pointerdown', function () { warOffen = k.getAttribute('aria-expanded') === 'true'; });
-        k.addEventListener('click', function () { oeffne(warOffen && !maus.matches ? null : k); warOffen = false; });
+        k.addEventListener('click', function () { oeffne(k); });
       });
-      cl.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') oeffne(null); });
-      cl.addEventListener('focusout', function (e) { if (!cl.contains(e.relatedTarget)) oeffne(null); });
-      cl.addEventListener('keydown', function (e) { if (e.key === 'Escape') oeffne(null); });
-      document.addEventListener('click', function (e) { if (!cl.contains(e.target)) oeffne(null); });
       legen();
+      oeffne(kerne[0]);
       if (document.fonts) document.fonts.ready.then(legen);
       var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(legen, 120); });
     });
