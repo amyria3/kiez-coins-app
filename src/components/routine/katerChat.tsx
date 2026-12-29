@@ -140,9 +140,6 @@ export function KaterComposer({
             setFocused(false);
             setKaterFocused(false, modus);
           }}
-          onSubmitEditing={() => send()}
-          submitBehavior="blurAndSubmit"
-          returnKeyType="send"
           maxLength={1000}
           multiline
           accessibilityLabel={t('Nachricht an den Kater schreiben')}
