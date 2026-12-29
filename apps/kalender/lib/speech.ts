@@ -22,6 +22,10 @@ const MODEL_URL = `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${M
 const MODEL_BYTES = 574_041_195;
 /** Für Texte: „574 MB“ */
 export const MODEL_SIZE = `${Math.round(MODEL_BYTES / 1e6)} MB`;
+/** Wo erkannt wird, für den Satz beim Einschalten (Wortlaut Maria Arkadieff, 2026-12-29) */
+export const WHERE = 'in der App auf Deinem Telefon';
+/** Wo das Modell liegt, für den Schalter unter Dein Konto */
+export const STORED = 'auf diesem Handy';
 
 const KEY = 'kalender:sprechen';
 const folder = () => `${FileSystem.documentDirectory}sprache`;
@@ -84,11 +88,14 @@ export async function warmUp(): Promise<WhisperContext> {
 export type Heard = { text: string; language: string };
 
 /** Ton als Float32 in 16 kHz, mono → Text und erkannte Sprache. Läuft ganz auf dem Handy. */
-export async function recognize(audio: Float32Array): Promise<Heard> {
+export async function recognize(audio: Float32Array, _newSentence = false): Promise<Heard> {
   const c = await warmUp();
   const { promise } = c.transcribeData(audio.buffer as ArrayBuffer, { language: 'auto', maxThreads: 4 });
   const { result, language } = await promise;
   return { text: result.trim(), language };
 }
+
+/** Whisper auf dem Handy erkennt die Sprache bei jedem Stück selbst, hier gibt es nichts zurückzusetzen */
+export function newConversation(): void {}
 
 export { to16kHz, level } from './speechAudio';

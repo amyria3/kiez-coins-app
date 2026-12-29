@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useGlobalSearchParams } from 'expo-router';
-import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream } from 'expo-audio';
 
 import { errorText } from '@kiezcoins/daten/lib/errors';
 import type { CalendarEvent } from '@kiezcoins/daten/data/calendar';
@@ -17,7 +16,8 @@ import {
 } from '@kiezcoins/daten/data/reminders';
 import { dayWord, inTurn, localInterpreter, type Candidate, type Intent, type Interpreter } from '../lib/speechIntent';
 import { onDeviceInterpreter } from '../modules/on-device-model';
-import { Cancelled, cancelEnable, enableSpeech, level, recognize, speechOn, to16kHz, warmUp } from '../lib/speech';
+import { Cancelled, cancelEnable, enableSpeech, level, newConversation, recognize, speechOn, speechSupported, to16kHz, warmUp } from '../lib/speech';
+import { MicrophoneDenied, useMicrophone } from '../lib/microphone';
 import { SPEECH_LEVEL, sentenceDone } from '../lib/speechAudio';
 import { LEVEL_BARS, SpeechPanel, type SpeechView } from './SpeechPanel';
 
@@ -25,7 +25,7 @@ import { LEVEL_BARS, SpeechPanel, type SpeechView } from './SpeechPanel';
  * Platz, den das kleine Fenster über „Neuer Termin“ braucht (Krabbe und Mikrofon samt Abstand). Die Liste darunter
  * bekommt ihn unten dazu, damit der letzte Eintrag nie dauerhaft verdeckt ist.
  */
-export const SPEECH_DOCK_ROOM = 56;
+export const SPEECH_DOCK_ROOM = speechSupported ? 56 : 0;
 
 /** So oft werden während des Zuhörens die bisher gesagten Wörter erkannt, damit sie im Fenster mitlaufen */
 const LIVE_EVERY_MS = 2000;
@@ -102,22 +102,16 @@ export function SpeechDock({
   const shown = useRef<CalendarEvent[]>(events);
   shown.current = events;
 
-  const { stream } = useAudioStream({
-    sampleRate: 16000,
-    channels: 1,
-    encoding: 'float32',
-    onBuffer: (b) => {
-      const s = new Float32Array(b.data);
-      chunks.current.push(s);
-      rate.current = b.sampleRate;
-      const l = level(s);
-      peak.current = Math.max(peak.current, l);
-      if (l >= SPEECH_LEVEL) {
-        const now = Date.now();
-        times.current.spoke ??= now;
-        times.current.loud = now;
-      }
-    },
+  const stream = useMicrophone((s, sampleRate) => {
+    chunks.current.push(s);
+    rate.current = sampleRate;
+    const l = level(s);
+    peak.current = Math.max(peak.current, l);
+    if (l >= SPEECH_LEVEL) {
+      const now = Date.now();
+      times.current.spoke ??= now;
+      times.current.loud = now;
+    }
   });
 
   const inTurn = <T,>(job: () => Promise<T>): Promise<T> => {
@@ -189,7 +183,7 @@ export function SpeechDock({
     try {
       const audio = to16kHz(chunks.current, rate.current);
       chunks.current = [];
-      const heard = await inTurn(() => recognize(audio));
+      const heard = await inTurn(() => recognize(audio, true));
       const said = heard.text.trim();
       if (!said) return setView({ step: 'unclear', said: '', why: 'Ich habe nichts gehört. Sprich ruhig etwas lauter.' });
       setView({ step: 'working', said });
@@ -201,24 +195,19 @@ export function SpeechDock({
   }, [stream]);
 
   const listen = useCallback(async () => {
-    const permission = await requestRecordingPermissionsAsync();
-    if (!permission.granted) {
-      setView({ step: 'unclear', said: '', why: 'Das Mikrofon ist für den Kalender nicht erlaubt. Erlaube es in den Einstellungen des Handys.' });
-      return;
-    }
     try {
-      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       chunks.current = [];
       levels.current = [];
       live.current = '';
       times.current = { started: Date.now(), spoke: null, loud: null };
+      newConversation();
       await stream.start();
       listening.current = true;
       setView({ step: 'listening', said: '', levels: [] });
       // Modell laden, während jemand spricht, damit das Erkennen gleich beginnt
       warmUp().catch(() => {});
     } catch (error) {
-      setView({ step: 'unclear', said: '', why: errorText(error) });
+      setView({ step: 'unclear', said: '', why: error instanceof MicrophoneDenied ? error.message : errorText(error) });
     }
   }, [stream]);
 
@@ -301,7 +290,7 @@ export function SpeechDock({
     }
   };
 
-  if (hidden && view.step === 'rest') return null;
+  if (!speechSupported || (hidden && view.step === 'rest')) return null;
   return (
     <SpeechPanel
       view={view}

@@ -353,7 +353,7 @@ function Day({ me }: { me: string }) {
         <ScrollView
           contentContainerStyle={[
             desktop ? styles.deskContent : [styles.content, span > 1 && styles.contentWide],
-            { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + (desktop ? space[32] : (view === 'stats' ? space[32] : size.control + space[48]) + SPEECH_DOCK_ROOM) },
+            { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + (desktop ? space[32] : view === 'stats' ? space[32] : size.control + space[48]) + SPEECH_DOCK_ROOM },
           ]}
         >
           {desktop ? (
@@ -487,8 +487,14 @@ function Day({ me }: { me: string }) {
             </View>
           </View>
         )}
-        {/* Sprechen (Testfassung, Maria Arkadieff, 2026-12-29): schwebend über dem Tag, nur in der App auf dem Handy */}
-        {desktop ? null : <SpeechDock bottom={insets.bottom + space[16] + size.control + space[12]} hidden={asking} entries={data?.list ?? []} events={data?.events ?? []} onChanged={load} />}
+        {/* Sprechen (Maria Arkadieff, 2026-12-29): schwebend über dem Tag, am Handy über „Neuer Termin“, am Desktop unten in der Mitte */}
+        <SpeechDock
+          bottom={insets.bottom + (desktop || view === 'stats' ? space[24] : space[16] + size.control + space[12])}
+          hidden={asking}
+          entries={data?.list ?? []}
+          events={data?.events ?? []}
+          onChanged={load}
+        />
       </View>
       {desktop && opened ? (
         <EntryAside

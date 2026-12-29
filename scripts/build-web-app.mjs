@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 
 import { copyFaceFiles } from './gesicht-dateien.mjs';
+import { copySpeechFiles } from './sprechen-web.mjs';
 
 const out = 'web-app/dist';
 const base = '/network';
@@ -66,4 +67,8 @@ const kalenderEnv = { ...process.env };
 delete kalenderEnv.EXPO_WEB_BASE_URL;
 execSync(`npx expo export -p web --output-dir ../../${out}/kalender`, { stdio: 'inherit', env: kalenderEnv, cwd: 'apps/kalender' });
 if (!existsSync(`${out}/kalender/index.html`)) process.exit(1);
+// Sprechen im Kalender (Maria Arkadieff, 2026-12-29): transformers.js und onnxruntime-WASM aus unserem Bündel, nicht vom
+// CDN. Das Modell selbst lädt der Browser erst nach dem Einschalten von Hugging Face; dafür stehen in web-app/vercel.json
+// huggingface.co und *.hf.co (Weiterleitung auf deren Speicher) in connect-src, und microphone=(self) im Permissions-Policy.
+copySpeechFiles(`${out}/kalender/sprechen`);
 console.log(`Web-App für app.kiezcoins.de gebaut: ${out}${base}/ (Netzwerk), ${out}/kalender/ (Kalender), Wurzel: ${ROOT_FILES.join(', ')}`);

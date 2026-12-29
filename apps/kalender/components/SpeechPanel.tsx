@@ -10,6 +10,8 @@ import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, groundStyle, radius, space, stroke, text, themed } from '@kiezcoins/ui/theme/tokens';
 
+import { MODEL_SIZE, WHERE } from '../lib/speech';
+
 /**
  * Was das Fenster gerade zeigt. Die Reihenfolge ist der Weg eines Satzes (Maria Arkadieff, 2026-12-29: „wenn Sachen
  * angekommen sind und verarbeitet werden, oder wenn ich auf Input warte, der noch übertragen wird“):
@@ -91,9 +93,9 @@ export function SpeechPanel({
   const rows: ReactNode[] = [];
   const said = 'said' in view ? view.said : '';
   if (view.step === 'ask') {
-    // Wortlaut von Maria Arkadieff (2026-12-29). Kommt später Claude zum Deuten dazu, stimmt „nicht weitergesendet“
+    // Wortlaut von Maria Arkadieff (2026-12-29); im Browser „im Browser auf Deinem Gerät“ und die Größe der Web-Fassung. Kommt später Claude zum Deuten dazu, stimmt „nicht weitergesendet“
     // nicht mehr: dann diesen Text mit der Einwilligung neu fassen.
-    rows.push(<Notice key="frage" message="Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell runterladen (574 MB, am besten im WLAN). Deine Eingaben werden in der App auf Deinem Telefon verarbeitet und nicht weitergesendet." />);
+    rows.push(<Notice key="frage" message={`Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell runterladen (${MODEL_SIZE}, am besten im WLAN). Deine Eingaben werden ${WHERE} verarbeitet und nicht weitergesendet.`} />);
     rows.push(<Reply key="an" label="Sprache einschalten" onPress={onEnable} first />);
     rows.push(<Reply key="nicht" label="Nicht jetzt" onPress={onClose} />);
   } else if (view.step === 'download') {
