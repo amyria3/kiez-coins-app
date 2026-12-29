@@ -16,6 +16,7 @@ import { color, groundStyle, radius, space, stroke, text, themed } from '@kiezco
  * - `listening`: hört zu; der Pegel zeigt, dass der Ton ankommt, die Wörter erscheinen rechts, sobald sie erkannt sind
  * - `arriving`: Satz zu Ende, die letzten Wörter werden noch erkannt
  * - `working`: Satz angekommen (Blase gefärbt), die App sucht den Termin und ändert ihn
+ * - `confirm`: Nachfrage vor dem Absagen (Ja oder Nein), erst dann ändert sich etwas
  * - `done`: Ergebnis, mit „Rückgängig“
  * - `unclear`: nichts oder nichts Passendes verstanden, mit „Nochmal sprechen“
  * - `ask`, `download`: Einschalten beim ersten Mal, der günstige Moment (die Person will gerade sprechen)
@@ -29,6 +30,7 @@ export type SpeechView =
   | { step: 'listening'; said: string; levels: number[] }
   | { step: 'arriving'; said: string }
   | { step: 'working'; said: string }
+  | { step: 'confirm'; said: string; question: string; yes: string }
   | { step: 'done'; said: string; result: string }
   | { step: 'unclear'; said: string; why: string };
 
@@ -52,6 +54,7 @@ export function SpeechPanel({
   onCancel,
   onAgain,
   onFinish,
+  onConfirm,
   onUndo,
   onClose,
 }: {
@@ -65,6 +68,8 @@ export function SpeechPanel({
   onAgain: () => void;
   /** Beim Zuhören: Satz ist fertig, ohne auf die Stille zu warten */
   onFinish: () => void;
+  /** Antwort auf die Nachfrage: `true` ändert, `false` lässt alles, wie es ist */
+  onConfirm: (yes: boolean) => void;
   /** Fehlt, solange die Änderung nicht zurückgenommen werden kann (Testfassung ändert noch nichts) */
   onUndo?: () => void;
   onClose: () => void;
@@ -126,6 +131,14 @@ export function SpeechPanel({
           <Notice message="Angekommen. Ich suche den Termin …" />
         </View>,
       );
+    } else if (view.step === 'confirm') {
+      rows.push(
+        <View key="frage" style={styles.change}>
+          <Notice message={view.question} />
+        </View>,
+      );
+      rows.push(<Reply key="ja" label={view.yes} onPress={() => onConfirm(true)} first />);
+      rows.push(<Reply key="nein" label="Nein, lieber nicht" onPress={() => onConfirm(false)} />);
     } else if (view.step === 'done') {
       rows.push(
         <View key="fertig" style={styles.change}>

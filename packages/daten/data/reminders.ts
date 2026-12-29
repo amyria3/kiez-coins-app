@@ -814,3 +814,12 @@ export async function moveReminder(id: string, onDate: string, atTime: string, u
   const { error } = await supabase.from('reminders').update({ on_date: onDate, at_time: atTime, until_time: untilTime }).eq('id', id);
   return !error;
 }
+
+/**
+ * Tag und Uhrzeit zurück auf den Stand davor, z. B. „Rückgängig“ nach dem Verschieben per Sprache im Kalender (Maria
+ * Arkadieff, 2026-12-29). Anders als `moveReminder` darf alles leer sein: Eine Aufgabe ohne Uhrzeit bleibt ohne.
+ */
+export async function restoreReminderWhen(id: string, onDate: string | null, atTime: string | null, untilTime: string | null): Promise<boolean> {
+  const { error } = await supabase.from('reminders').update({ on_date: onDate, at_time: atTime, until_time: untilTime }).eq('id', id);
+  return !error;
+}

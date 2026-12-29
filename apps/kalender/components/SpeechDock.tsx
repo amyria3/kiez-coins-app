@@ -3,6 +3,19 @@ import { router, useGlobalSearchParams } from 'expo-router';
 import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream } from 'expo-audio';
 
 import { errorText } from '@kiezcoins/daten/lib/errors';
+import type { CalendarEvent } from '@kiezcoins/daten/data/calendar';
+import {
+  archiveReminder,
+  createReminder,
+  eraseReminder,
+  markReminderDone,
+  moveReminder,
+  restoreReminder,
+  restoreReminderWhen,
+  undoReminderDone,
+  type Reminder,
+} from '@kiezcoins/daten/data/reminders';
+import { dayWord, localInterpreter, type Candidate, type Intent, type Interpreter } from '../lib/speechIntent';
 import { Cancelled, cancelEnable, enableSpeech, level, recognize, speechOn, to16kHz, warmUp } from '../lib/speech';
 import { SPEECH_LEVEL, sentenceDone } from '../lib/speechAudio';
 import { LEVEL_BARS, SpeechPanel, type SpeechView } from './SpeechPanel';
@@ -24,13 +37,49 @@ const LEVEL_STEP_MS = 100;
  * Sprache eingeschaltet werden soll (der günstige Moment, nie ein Hinweis von selbst). Der Link
  * `kiezcoinscalendar://sprechen` (Siri, Aktionstaste) öffnet den Tag mit `?sprechen=1` und startet ebenso.
  *
- * Termine ändert diese Fassung noch nicht: Dafür fehlt das Deuten des Satzes (welcher Termin, was ändert sich).
+ * Gedeutet wird auf dem Handy mit festen Sätzen (`lib/speechIntent.ts`): verschieben, anlegen, absagen, abhaken. Vor
+ * dem Absagen fragt das Fenster nach, jede Änderung lässt sich zurücknehmen, der Kalender dahinter lädt sofort neu. Was
+ * gesagt wurde, verlässt das Handy nicht (Maria Arkadieff, 2026-12-29: „Deine Eingaben werden in der App auf Deinem
+ * Telefon verarbeitet und nicht weitergesendet“); gespeichert wird nur die Änderung am Termin, wie bei jedem Termin.
  */
+/** Deutung der Sätze; Claude kommt nur mit Marias Einwilligung und neuem Wortlaut dazu (siehe speechIntent.ts) */
+const interpret: Interpreter = localInterpreter;
+
+/** Was der Kalender gerade zeigt, als mögliche Ziele eines Satzes */
+function candidatesOf(entries: Reminder[], events: CalendarEvent[]): Candidate[] {
+  return [
+    ...entries.map((r) => ({
+      id: r.id,
+      title: r.want,
+      onDate: r.onDate,
+      atTime: r.atTime,
+      untilTime: r.untilTime,
+      repeating: !r.onDate && !!(r.perWeek || r.weekdays?.length),
+    })),
+    ...events.map((e) => ({ id: e.id, title: e.title, readOnly: true })),
+  ];
+}
+
+
 /**
  * `hidden`: Solange die Krabbe etwas anderes fragt (z. B. nach Mitteilungen), steht sie nicht zweimal auf dem Bildschirm.
  * Ein laufendes Gespräch bleibt stehen, nur der Ruhezustand weicht.
  */
-export function SpeechDock({ bottom, hidden = false }: { bottom: number; hidden?: boolean }) {
+export function SpeechDock({
+  bottom,
+  hidden = false,
+  entries,
+  events,
+  onChanged,
+}: {
+  bottom: number;
+  hidden?: boolean;
+  /** Eigene Einträge und Termine aus verbundenen Kalendern, wie der Tag sie geladen hat */
+  entries: Reminder[];
+  events: CalendarEvent[];
+  /** Nach jeder Änderung: Kalender neu laden, damit sie dahinter sofort zu sehen ist */
+  onChanged: () => void;
+}) {
   const [view, setView] = useState<SpeechView>({ step: 'rest' });
   const chunks = useRef<Float32Array[]>([]);
   const rate = useRef(16000);
@@ -41,6 +90,13 @@ export function SpeechDock({ bottom, hidden = false }: { bottom: number; hidden?
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const live = useRef('');
   const listening = useRef(false);
+  // Was „Rückgängig“ tut, und die Absage, die noch auf das Ja wartet
+  const undo = useRef<(() => Promise<boolean>) | null>(null);
+  const pending = useRef<{ said: string; intent: Extract<Intent, { kind: 'cancel' }> } | null>(null);
+  const known = useRef<Reminder[]>(entries);
+  known.current = entries;
+  const shown = useRef<CalendarEvent[]>(events);
+  shown.current = events;
 
   const { stream } = useAudioStream({
     sampleRate: 16000,
@@ -66,6 +122,61 @@ export function SpeechDock({ bottom, hidden = false }: { bottom: number; hidden?
     return next;
   };
 
+  /** Führt aus, was der Satz meint; Absagen erst nach dem Ja */
+  const act = async (said: string, intent: Intent) => {
+    undo.current = null;
+    if (intent.kind === 'unclear') return setView({ step: 'unclear', said, why: intent.why });
+    if (intent.kind === 'cancel') {
+      pending.current = { said, intent };
+      return setView({ step: 'confirm', said, question: `„${intent.title}“ absagen? Es steht dann durchgestrichen im Kalender.`, yes: 'Ja, absagen' });
+    }
+    const now = new Date();
+    let ok = false;
+    let result = '';
+    if (intent.kind === 'move') {
+      const before = known.current.find((r) => r.id === intent.id);
+      ok = await moveReminder(intent.id, intent.onDate, intent.atTime, intent.untilTime);
+      undo.current = () => restoreReminderWhen(intent.id, before?.onDate ?? null, before?.atTime ?? null, before?.untilTime ?? null);
+      result = `„${intent.title}“ ist jetzt ${dayWord(intent.onDate, now)} um ${intent.atTime}${intent.untilTime ? `, bis ${intent.untilTime}` : ''}.`;
+    } else if (intent.kind === 'create') {
+      const id = await createReminder({ want: intent.title, onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined, required: true });
+      ok = !!id;
+      if (id) undo.current = () => eraseReminder(id);
+      result = `„${intent.title}“ steht jetzt ${dayWord(intent.onDate, now)}${intent.atTime ? ` um ${intent.atTime}` : ''} im Kalender.`;
+    } else if (intent.kind === 'done') {
+      ok = !!(await markReminderDone(intent.id));
+      undo.current = () => undoReminderDone(intent.id);
+      result = `„${intent.title}“ ist für heute abgehakt.`;
+    }
+    if (!ok) {
+      undo.current = null;
+      return setView({ step: 'unclear', said, why: 'Das hat nicht geklappt, im Kalender ist nichts geändert. Versuch es gleich noch einmal.' });
+    }
+    onChanged();
+    setView({ step: 'done', said, result });
+  };
+
+  const confirm = async (yes: boolean) => {
+    const wait = pending.current;
+    pending.current = null;
+    if (!wait) return;
+    if (!yes) return setView({ step: 'done', said: wait.said, result: 'Gut, dann bleibt alles, wie es ist.' });
+    const ok = await archiveReminder(wait.intent.id, 'cancelled');
+    if (!ok) return setView({ step: 'unclear', said: wait.said, why: 'Das hat nicht geklappt, der Termin steht noch im Kalender.' });
+    undo.current = () => restoreReminder(wait.intent.id);
+    onChanged();
+    setView({ step: 'done', said: wait.said, result: `„${wait.intent.title}“ ist abgesagt.` });
+  };
+
+  const takeBack = async () => {
+    const back = undo.current;
+    undo.current = null;
+    if (!back) return;
+    const ok = await back();
+    onChanged();
+    setView((v) => ({ step: 'done', said: 'said' in v ? v.said : '', result: ok ? 'Zurückgenommen. Im Kalender steht alles wie vorher.' : 'Das Zurücknehmen hat nicht geklappt. Schau bitte im Kalender nach.' }));
+  };
+
   const finish = useCallback(async () => {
     if (!listening.current) return;
     listening.current = false;
@@ -78,8 +189,8 @@ export function SpeechDock({ bottom, hidden = false }: { bottom: number; hidden?
       const said = heard.text.trim();
       if (!said) return setView({ step: 'unclear', said: '', why: 'Ich habe nichts gehört. Sprich ruhig etwas lauter.' });
       setView({ step: 'working', said });
-      // Testfassung: noch kein Deuten, nur zeigen, was angekommen ist
-      setTimeout(() => setView({ step: 'done', said, result: 'Verstanden. In dieser Testfassung ändern sich Termine noch nicht.' }), 600);
+      const intent = await interpret(said, candidatesOf(known.current, shown.current), new Date());
+      await act(said, intent);
     } catch (error) {
       setView({ step: 'unclear', said: live.current, why: errorText(error) });
     }
@@ -199,6 +310,8 @@ export function SpeechDock({ bottom, hidden = false }: { bottom: number; hidden?
       }}
       onAgain={listen}
       onFinish={finish}
+      onConfirm={confirm}
+      onUndo={view.step === 'done' && undo.current ? takeBack : undefined}
       onClose={close}
     />
   );

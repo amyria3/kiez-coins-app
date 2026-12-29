@@ -473,7 +473,7 @@ function Day({ me }: { me: string }) {
           </View>
         )}
         {/* Sprechen (Testfassung, Maria Arkadieff, 2026-12-29): schwebend über dem Tag, nur in der App auf dem Handy */}
-        {desktop ? null : <SpeechDock bottom={insets.bottom + space[16] + size.control + space[12]} />}
+        {desktop ? null : <SpeechDock bottom={insets.bottom + space[16] + size.control + space[12]} entries={data?.list ?? []} events={data?.events ?? []} onChanged={load} />}
       </View>
       {desktop && opened ? (
         <EntryAside
