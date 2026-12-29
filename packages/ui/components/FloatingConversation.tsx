@@ -31,7 +31,7 @@ const fromUs = (item: ConversationItem) => !('reply' in item);
  * Die erste Blase fällt in FOLD_FIRST_MS, jede weitere in FOLD_FASTER der Zeit der vorigen. Die nächste startet, wenn
  * die vorige drei Viertel ihres Falls hinter sich hat.
  */
-const FOLD_FIRST_MS = 620;
+const FOLD_FIRST_MS = 440;
 const FOLD_FASTER = 0.72;
 const FOLD_OVERLAP = 0.75;
 const foldMs = (k: number) => Math.round(FOLD_FIRST_MS * FOLD_FASTER ** k);
@@ -253,7 +253,8 @@ export function FloatingConversation({
 
 /**
  * Eine Blase fällt hinter die nächste: Sie fällt nach unten, bis ihre Unterkante auf der Unterkante der nächsten liegt,
- * wird dabei etwas kleiner und blendet erst ganz am Ende aus, wenn sie schon dahinter liegt. Ihr Platz geht in derselben Zeit zu; sie hängt unten an ihrem Platz, damit sie nicht abgeschnitten wird. Hinter
+ * behält dabei ihre Größe (Maria, 2026-12-29: „nicht die Größe ändern und schneller fallen“) und blendet erst ganz am Ende
+ * aus, wenn sie schon dahinter liegt. Ihr Platz geht in derselben Zeit zu; sie hängt unten an ihrem Platz, damit sie nicht abgeschnitten wird. Hinter
  * der nächsten liegt sie, weil später Gezeichnetes oben liegt.
  */
 function FoldAway({
@@ -296,11 +297,10 @@ function FoldAway({
               }
         }
         style={{
-          // Sichtbar, bis sie hinter der nächsten liegt; erst im letzten Fünftel blendet sie aus
-          opacity: value.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0] }),
+          // Sichtbar, bis sie hinter der nächsten liegt; erst ganz am Ende blendet sie aus (Maria, 2026-12-29: „später ausblenden“)
+          opacity: value.interpolate({ inputRange: [0, 0.92, 1], outputRange: [1, 1, 0] }),
           transform: [
             { translateY: fall.interpolate({ inputRange: [0, 1], outputRange: [0, drop ?? h] }) },
-            { scale: fall.interpolate({ inputRange: [0, 1], outputRange: [1, 0.94] }) },
           ],
         }}
       >
