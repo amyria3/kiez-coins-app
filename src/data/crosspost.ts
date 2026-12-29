@@ -9,6 +9,7 @@ import { useFeature } from './unlock';
 import { loadCrosspostLook } from './crosspostLook';
 import { countButton } from './remote';
 import { useExtrasShown } from './features';
+import { webBase } from '../lib/webBase';
 import { useStore } from './store';
 import { antwortVon, grenzeAus, grenzeText } from './grenze';
 import { t } from '@kiezcoins/sprache/texts';
@@ -178,7 +179,7 @@ export async function loginUrl(platform: LoginPlatform): Promise<string> {
   // Zurück zum Abschnitt Weiterposten unter Dein Konto › Funktionen
   const returnTo =
     Platform.OS === 'web'
-      ? `${window.location.origin}/account/features?abschnitt=weiterposten`
+      ? `${window.location.origin}${webBase()}/account/features?abschnitt=weiterposten`
       : Linking.createURL('account/features', { queryParams: { abschnitt: 'weiterposten' } });
   const { data, error } = await supabase.functions.invoke<{ url?: string; error?: string }>('weiterposten', {
     body: platform === 'linkedin' ? { action: 'linkedin_start', returnTo } : { action: 'meta_start', platform, returnTo },
