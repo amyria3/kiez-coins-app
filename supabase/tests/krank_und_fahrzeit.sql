@@ -1,4 +1,4 @@
--- Prüft Migration 20261229001000_krank_und_fahrzeit: Grund beim Aussetzen, Zuhause und Fahrzeiten nur für die Person
+-- Prüft Migration 20261229001000_krank_und_fahrzeit: Grund beim Aussetzen, Links mit Titel, Zuhause und Fahrzeiten nur für die Person
 -- selbst, Unsinn wird abgewiesen, alte Schreibweise ohne Grund geht weiter. Bricht mit „FAIL: …“ ab.
 -- Läuft in einer Transaktion und wird am Ende zurückgerollt.
 begin;
@@ -37,6 +37,12 @@ do $$ begin
   begin
     insert into public.travel_times (entry_kind, entry_id, mode, minutes) values ('group', 'y', 'bike', 0);
     raise exception 'FAIL: null Minuten gespeichert';
+  exception when check_violation then null;
+  end;
+  update public.reminders set links = '[{"url":"https://open.spotify.com/x","title":"Laufen mit 160 BPM"}]' where want = 'Klavier';
+  begin
+    update public.reminders set links = '{"url":"x"}' where want = 'Klavier';
+    raise exception 'FAIL: Links ohne Liste gespeichert';
   exception when check_violation then null;
   end;
   begin

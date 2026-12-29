@@ -57,3 +57,16 @@ create policy "Eigene Fahrzeiten" on public.travel_times for all to authenticate
 
 -- Gäste und Abrufe ohne Anmeldung sehen nichts
 revoke all on public.travel_home, public.travel_times from anon;
+
+-- 3. Mehrere Links je Eintrag mit Titel (Blatt H, Maria 2026-12-28, 16:09: „Links zu Habits, z. B. Spotify, YouTube,
+--    beliebig“). Die bisherige Spalte `link` bleibt für alte App-Fassungen; die App zeigt `links`, wenn es gesetzt ist.
+alter table public.reminders
+  add column if not exists links jsonb;
+do $$ begin
+  alter table public.reminders add constraint reminders_links_check check (
+    links is null
+    or (jsonb_typeof(links) = 'array' and jsonb_array_length(links) <= 10 and length(links::text) <= 5000)
+  );
+exception when duplicate_object then null;
+end $$;
+comment on column public.reminders.links is 'Links mit Titel: [{"url": "https://…", "title": "Laufen mit 160 BPM"}], höchstens 10.';
