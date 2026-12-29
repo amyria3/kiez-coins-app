@@ -1,7 +1,8 @@
 // Zuerst: Merker `_v` aus der Adresse, Ersatz für Safari (lib/webStart.ts)
 import '../lib/webStart';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { Appearance, Platform } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { SplashScreen, Stack, router, useGlobalSearchParams } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -111,11 +112,24 @@ function Pages({ filmDue }: { filmDue: boolean }) {
       grain: grain(),
       grainSize: grainSize(),
     });
+    // iPhone: Uhrzeit und Batterie folgen dem Look, nicht dem System, wie KiezCoins (src/app/_layout.tsx). Ohne das stand
+    // die Statusleiste weiß auf dem hellen Grund (Maria, 2026-12-29, TestFlight: „falsche Farbe der Statusleiste“).
+    // „Wie das Gerät“ gibt das Fenster wieder frei, sonst läse look.ts den eigenen Wert zurück.
+    if (Platform.OS === 'ios') Appearance.setColorScheme(appLook.shade === 'system' ? 'unspecified' : appLook.scheme);
   }, [lookChanges]);
+  const statusStyle = appLook.scheme === 'dark' ? 'light' : 'dark';
   return (
     <PageTreeProvider value={PAGES}>
+      {/* iPhone: Jede Seite setzt die Statusleiste selbst (`statusBarStyle` unten, braucht
+          UIViewControllerBasedStatusBarAppearance in app.json). Seit iOS 26 greift der app-weite Weg von
+          `expo-status-bar` dort nicht mehr. */}
+      {Platform.OS === 'ios' ? null : <StatusBar style={statusStyle} />}
       <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: color.bg.screen, ...groundStyle },
+          statusBarStyle: Platform.OS === 'ios' ? statusStyle : undefined,
+        }}
         screenLayout={({ children }) => <SpaceScreen space="me">{children}</SpaceScreen>}
         // Jede Seite fängt ihren eigenen Absturz ab, wie in KiezCoins
         unstable_screenErrorBoundary={PageError}
