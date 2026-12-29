@@ -49,6 +49,8 @@ export type DayRow = {
   /** Geschätzte Dauer in Minuten (die längere bei einer Spanne) und passende Tageszeiten (Blatt I) */
   minutes?: number;
   daytimes?: Daytime[];
+  /** Sehr wichtige Frist: roter Punkt statt ○ (Blatt F) */
+  important?: boolean;
   /** Wartet unter „Ab 08:00“ oder „Morgen zu tun“: blass, aber abhakbar */
   waiting?: boolean;
 };
@@ -125,6 +127,7 @@ export function dayRows(
       done: done || undefined,
       place: r.place,
       minutes: r.durationMax ?? r.durationMin,
+      important: r.important,
       daytimes: r.daytimes,
       habit: recurring ? { daily: r.weekdays?.length === 7, left: r.perWeek ? Math.max(0, r.perWeek - r.doneThisWeek) : undefined } : undefined,
     });
