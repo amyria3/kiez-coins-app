@@ -10,11 +10,24 @@ import { Text } from './T';
  * keine Blase, kein Overlay. Steht nur da, solange etwas wartet. Antippen versucht es sofort.
  * Die Zahl kommt von außen (`useOfflinePending` in @kiezcoins/daten), dieses Paket fragt keine Datenbank.
  */
-export function PendingHint({ count, onPress, style }: { count: number; onPress?: () => void; style?: StyleProp<TextStyle> }) {
-  if (!count) return null;
+export function PendingHint({
+  count,
+  offline,
+  onPress,
+  style,
+}: {
+  count: number;
+  /** Seite zeigt den gespeicherten Stand, weil das Netz fehlt (Feed); ohne Wartendes steht dann das da */
+  offline?: boolean;
+  onPress?: () => void;
+  style?: StyleProp<TextStyle>;
+}) {
+  if (!count && !offline) return null;
   return (
     <Text style={[styles.text, style]} accessibilityRole={onPress ? 'button' : 'text'} accessibilityLiveRegion="polite" onPress={onPress}>
-      {t('{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.', { n: count })}
+      {count
+        ? t('{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.', { n: count })
+        : t('Ohne Netz. Du siehst den letzten Stand.')}
     </Text>
   );
 }

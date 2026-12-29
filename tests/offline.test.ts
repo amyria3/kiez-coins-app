@@ -27,6 +27,7 @@ function setup() {
     const rows = server.get(table) ?? [];
     const id = url.searchParams.get('id')?.replace('eq.', '');
     if (req.method === 'GET') return new Response(JSON.stringify(id ? rows.filter((r) => r.id === id) : rows), { status: 200 });
+    if (url.pathname.startsWith('/storage/') || url.pathname.startsWith('/functions/')) return new Response('{}', { status: 200 });
     if (req.method === 'POST' && url.pathname.endsWith('/rpc/save_group_entry')) return new Response(JSON.stringify('srv-neu'), { status: 200 });
     if (req.method === 'POST' && url.pathname.includes('/rpc/')) return new Response('null', { status: 200 });
     if (req.method === 'POST') {
@@ -42,8 +43,16 @@ function setup() {
     }
     return new Response(null, { status: 204 });
   };
+  const files = new Map<string, Uint8Array>();
   const offline = new Offline({
     fetch,
+    files: {
+      put: async (n, b) => (files.set(n, b), `file:///doc/${n}.jpg`),
+      get: async (n) => files.get(n) ?? null,
+      uri: async (n) => (files.has(n) ? `file:///doc/${n}.jpg` : null),
+      remove: async (n) => void files.delete(n),
+      removeAll: async (p) => [...files.keys()].filter((k) => k.startsWith(p)).forEach((k) => files.delete(k)),
+    },
     storage: { get: async (k) => store.get(k) ?? null, set: async (k, v) => void store.set(k, v), remove: async (k) => void store.delete(k), keys: async () => [...store.keys()] },
     token: async () => ({ user: 'u1', token: JWT }),
     emit: (e) => events.push(e),
@@ -52,7 +61,7 @@ function setup() {
   const get = async (q: string) => (await (await offline.handle(new Request(`${BASE}/${q}`, { headers: AUTH }))).json()) as Record<string, unknown>[];
   const write = (method: string, q: string, body?: object) =>
     offline.handle(new Request(`${BASE}/${q}`, { method, headers: { ...AUTH, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }));
-  return { offline, server, calls, events, net, get, write, store };
+  return { offline, server, calls, events, net, get, write, store, files };
 }
 
 test('Ohne Netz: letzter Stand aus dem Spiegel, mit Filter', async () => {
@@ -254,4 +263,94 @@ test('Anlegen kam vielleicht schon an: vor dem Nachsenden nachsehen, nichts dopp
   assert.ok(!s.calls.some((c) => c.method === 'POST' && c.url.endsWith('/rpc/save_group_entry') && s.net.up && c !== s.calls.find((x) => x.url.endsWith('/rpc/save_group_entry'))));
   assert.equal(s.calls.filter((c) => c.method === 'POST' && c.url.endsWith('/rpc/save_group_entry')).length, 1, 'nur der erste Versuch ohne Netz');
   assert.ok(temp);
+});
+
+test('Post mit Foto ohne Netz: Foto wartet auf dem Gerät, geht vor dem Post hoch, Weiterposten danach', async () => {
+  const s = setup();
+  s.net.up = false;
+  const STORAGE = 'https://x.supabase.co/storage/v1/object/photos/u1/abc.jpg';
+  const up = await s.offline.handle(
+    new Request(STORAGE, { method: 'POST', headers: { ...AUTH, 'content-type': 'image/jpeg', 'x-upsert': 'false' }, body: new Uint8Array([1, 2, 3]) }),
+  );
+  assert.equal(up.status, 200);
+  assert.equal(((await up.json()) as { Key: string }).Key, 'photos/u1/abc.jpg');
+  assert.equal(s.offline.localFile('u1/abc.jpg')?.startsWith('file:///doc/u1_'), true);
+  const res = await s.offline.handle(
+    new Request(`${BASE}/challenges?select=*,comments(*)`, {
+      method: 'POST',
+      headers: { ...AUTH, 'content-type': 'application/json', prefer: 'return=representation', accept: 'application/vnd.pgrst.object+json' },
+      body: JSON.stringify({ author_id: 'u1', title: 'Bank streichen', body: 'Wer hilft?', image_path: 'u1/abc.jpg' }),
+    }),
+  );
+  assert.equal(res.status, 201);
+  const row = (await res.json()) as Record<string, unknown>;
+  assert.equal(row.title, 'Bank streichen');
+  assert.equal(row.status, 'open');
+  assert.deepEqual(row.comments, []);
+  assert.match(String(row.id), /^[0-9a-f-]{36}$/);
+  const fn = await s.offline.handle(
+    new Request('https://x.supabase.co/functions/v1/weiterposten', { method: 'POST', headers: { ...AUTH, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'post', challengeId: row.id }) }),
+  );
+  assert.deepEqual(await fn.json(), { results: {} });
+  assert.equal(await s.offline.pending('u1'), 3);
+  // Lesen des Feeds ohne Netz: „kein Netz“ wie bisher (den letzten Stand hält KiezCoins selbst)
+  assert.equal((await s.offline.handle(new Request(`${BASE}/challenges?select=*`, { headers: AUTH }))).status, 504);
+  s.net.up = true;
+  const before = s.calls.length;
+  await s.offline.flush('u1');
+  const sent = s.calls.slice(before).filter((c) => c.method === 'POST').map((c) => new URL(c.url).pathname);
+  assert.deepEqual(sent, ['/storage/v1/object/photos/u1/abc.jpg', '/rest/v1/challenges', '/functions/v1/weiterposten']);
+  assert.equal(JSON.parse(s.calls.find((c) => c.method === 'POST' && new URL(c.url).pathname.endsWith('/challenges'))!.body!).id, row.id);
+  assert.equal(await s.offline.pending('u1'), 0);
+  assert.equal(s.files.size, 0);
+  assert.equal(s.offline.localFile('u1/abc.jpg'), undefined);
+});
+
+test('Post mit Coins, Rätsel oder als Entwurf wartet nicht: ohne Netz Fehler wie bisher', async () => {
+  const s = setup();
+  s.net.up = false;
+  for (const body of [{ title: 'a', bounty_amount: 5 }, { title: 'b', riddle_question: 'x' }, { title: 'c', status: 'draft' }, { title: 'd', edensteine: 2 }]) {
+    await assert.rejects(s.write('POST', 'challenges', body));
+  }
+  assert.equal(await s.offline.pending('u1'), 0);
+});
+
+test('Foto schon oben (Antwort ging verloren): zählt als hochgeladen; Abmelden löscht wartende Fotos', async () => {
+  const s = setup();
+  s.net.up = false;
+  const req = () => new Request('https://x.supabase.co/storage/v1/object/photos-private/u1/p_x.jpg', { method: 'POST', headers: { ...AUTH, 'content-type': 'image/jpeg' }, body: new Uint8Array([9]) });
+  await s.offline.handle(req());
+  s.net.up = true;
+  s.net.reject = { status: 400, body: { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' } };
+  await s.offline.flush('u1');
+  assert.equal(await s.offline.pending('u1'), 0);
+  assert.ok(!s.events.some((e) => e.type === 'rejected'));
+  s.net.reject = null;
+  s.net.up = false;
+  await s.offline.handle(req());
+  assert.equal(s.files.size, 1);
+  await s.offline.clear('u1');
+  assert.equal(s.files.size, 0);
+  assert.equal(s.offline.localFile('u1/p_x.jpg'), undefined);
+});
+
+test('Gespeicherte Antworten liegen je Antwort unter eigenem Schlüssel und überleben einen Neustart', async () => {
+  const s = setup();
+  s.server.set('group_entries', [{ id: 'g1', want: 'Grillen' }]);
+  await s.get('group_entries?select=*,groups(name)');
+  await new Promise((r) => setTimeout(r, 450));
+  assert.ok([...s.store.keys()].some((k) => k.startsWith('offline:u1:a:')));
+  const index = JSON.parse(s.store.get('offline:u1:fn')!);
+  assert.ok(Array.isArray(index) && index.length === 1);
+  const again = new Offline({
+    fetch: async () => {
+      throw new TypeError('Network request failed');
+    },
+    storage: { get: async (k) => s.store.get(k) ?? null, set: async (k, v) => void s.store.set(k, v), remove: async (k) => void s.store.delete(k), keys: async () => [...s.store.keys()] },
+    token: async () => ({ user: 'u1', token: JWT }),
+    emit: () => undefined,
+    timeoutMs: 200,
+  });
+  const rows = (await (await again.handle(new Request(`${BASE}/group_entries?select=*,groups(name)`, { headers: AUTH }))).json()) as { want: string }[];
+  assert.deepEqual(rows.map((r) => r.want), ['Grillen']);
 });

@@ -1714,5 +1714,8 @@
   "Trotzdem abmelden": "להתנתק בכל זאת",
   "Auf dem Gerät ist kein Platz mehr.": "אין יותר מקום במכשיר.",
   "„{name}“": "„{name}”",
-  "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {שינוי אחד ממתין} other {# שינויים ממתינים}} לרשת."
+  "{n, plural, one {Eine Änderung wartet} other {# Änderungen warten}} auf Netz.": "{n, plural, one {שינוי אחד ממתין} other {# שינויים ממתינים}} לרשת.",
+  "Ohne Netz. Du siehst den letzten Stand.": "אין חיבור. אתה רואה את המצב השמור האחרון.",
+  "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "תמונה שחיכתה לחיבור כבר לא נמצאת במכשיר הזה. הפוסט יופיע בלעדיה.",
+  "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "השרת לא קיבל תמונה שחיכתה לחיבור."
 }

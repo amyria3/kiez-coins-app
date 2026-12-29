@@ -25,6 +25,15 @@ export type TableConf = {
   now?: string[];
   /** Spalten, die die Datenbank mit der eigenen id füllt (Standard `user_id`) */
   me?: string[];
+  /**
+   * Nur neue Zeilen ohne Netz annehmen, Lesen geht wie bisher ans Netz (Feed: Den letzten Stand hält KiezCoins schon
+   * selbst, src/data/startCache.ts). Eine neue Zeile kommt vorn in passende gespeicherte Antworten.
+   */
+  answers?: boolean;
+  /** Nur solche neuen Zeilen ohne Netz annehmen; die übrigen warten wie bisher auf Netz */
+  queueIf?: (row: Row) => boolean;
+  /** So sieht eine ohne Netz angelegte Zeile aus, bis der Server sie hat (Tabellen mit `answers`) */
+  local?: (row: Row, user: string, at: string) => Row;
 };
 
 const ID = ['id'];
@@ -55,6 +64,25 @@ export const TABLES: Record<string, TableConf> = {
   groups: { key: ID, write: false },
   group_calendar_prefs: { key: ['group_id'], write: false },
   event_saves: { key: ['user_id', 'event_id'], write: false },
+  // Neue Posts ohne Netz (29.12.2026), nur ohne Coins, Edensteine und Rätsel (die prüft der Server beim Anlegen), nicht
+  // als Entwurf und nicht im Schaufenster.
+  challenges: {
+    key: ID,
+    write: true,
+    answers: true,
+    queueIf: (r) =>
+      !r.bounty_amount && !r.edensteine && !r.showcase_id && (r.status === undefined || r.status === 'open') && !Object.keys(r).some((k) => k.startsWith('riddle_')),
+    local: (r, user, at) => ({
+      author_id: user,
+      type: 'individual',
+      status: 'open',
+      visibility: 'public',
+      created_at: at,
+      comments: [],
+      showcase: null,
+      ...r,
+    }),
+  },
 };
 
 /**
@@ -131,6 +159,17 @@ export const CACHED_FUNCTIONS: Record<string, (body: unknown) => boolean> = {
   kalender: (body) => (body as { action?: string } | null)?.action === 'events',
 };
 
+/**
+ * Edge Functions, die ohne Netz warten dürfen, mit der Antwort, die die App bis dahin bekommt. Weiterposten eines
+ * Posts läuft so erst nach dem Post selbst (gleiche Warteschlange, der Reihe nach).
+ */
+export const QUEUED_FUNCTIONS: Record<string, { queue: (body: unknown) => boolean; result: unknown }> = {
+  weiterposten: { queue: (body) => (body as { action?: string } | null)?.action === 'post', result: { results: {} } },
+};
+
+/** Speicher für Fotos, die ohne Netz hochgeladen werden sollen (öffentlich und privat, photos.ts) */
+export const UPLOAD_BUCKETS = new Set(['photos', 'photos-private']);
+
 /** Nicht mehr Zeilen je Tabelle und Person im Spiegel, nicht mehr Eingaben in der Warteschlange */
 export const MAX_ROWS = 4000;
 export const MAX_QUEUE = 500;
@@ -150,6 +189,8 @@ export type Queued = {
   temp?: string;
   /** Ein Versuch lief in die Zeitüberschreitung oder brach ab: vielleicht ist es schon angekommen */
   tried?: boolean;
+  /** Hochladen: Name der Datei im Dateispeicher (Deps.files) statt `body` */
+  file?: string;
 };
 
 export type OfflineEvent =
@@ -167,9 +208,21 @@ export type Storage = {
   keys: () => Promise<readonly string[]>;
 };
 
+/** Dateien auf dem Gerät (Fotos, die noch hochgeladen werden). `put` gibt eine Adresse zurück, unter der das Bild zu sehen ist. */
+export type Files = {
+  put: (name: string, bytes: Uint8Array) => Promise<string>;
+  get: (name: string) => Promise<Uint8Array | null>;
+  uri: (name: string) => Promise<string | null>;
+  remove: (name: string) => Promise<void>;
+  /** Alle Dateien, deren Name so beginnt */
+  removeAll: (prefix: string) => Promise<void>;
+};
+
 export type Deps = {
   fetch: (request: Request) => Promise<Response>;
   storage: Storage;
+  /** Ohne Dateispeicher warten Fotos nicht, das Hochladen schlägt ohne Netz fehl wie bisher */
+  files?: Files;
   /** Gültiger Zugangsschlüssel der angemeldeten Person; `null` ohne Sitzung */
   token: () => Promise<{ user: string; token: string } | null>;
   emit: (event: OfflineEvent) => void;
@@ -235,8 +288,12 @@ export function retryable(status: number, code?: string): boolean {
 }
 
 /** Tabelle oder Funktion hinter der Adresse */
-export function routeOf(url: string): { kind: 'rest'; table: string } | { kind: 'rpc'; name: string } | { kind: 'fn'; name: string } | null {
+export function routeOf(
+  url: string,
+): { kind: 'rest'; table: string } | { kind: 'rpc'; name: string } | { kind: 'fn'; name: string } | { kind: 'upload'; bucket: string; path: string } | null {
   const path = new URL(url).pathname;
+  const upload = /^\/storage\/v1\/object\/([a-z0-9_-]+)\/(.+)$/.exec(path);
+  if (upload) return UPLOAD_BUCKETS.has(upload[1]) ? { kind: 'upload', bucket: upload[1], path: decodeURIComponent(upload[2]) } : null;
   const rpc = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(path);
   if (rpc) return { kind: 'rpc', name: rpc[1] };
   const rest = /^\/rest\/v1\/([a-z_]+)$/.exec(path);
@@ -251,7 +308,8 @@ export function handles(url: string): boolean {
   if (!route) return false;
   if (route.kind === 'rest') return !!TABLES[route.table];
   if (route.kind === 'rpc') return !!RPCS[route.name] || CACHED_RPCS.has(route.name);
-  return !!CACHED_FUNCTIONS[route.name];
+  if (route.kind === 'upload') return true;
+  return !!CACHED_FUNCTIONS[route.name] || !!QUEUED_FUNCTIONS[route.name];
 }
 
 /**
@@ -292,7 +350,23 @@ export function sameValue(a: unknown, b: unknown): boolean {
 const PREFIX = 'offline:';
 const mirrorKey = (user: string, table: string) => `${PREFIX}${user}:t:${table}`;
 const queueKey = (user: string) => `${PREFIX}${user}:queue`;
+/** Liste der gespeicherten Antworten; jede Antwort unter eigenem Schlüssel (große Antworten, Android-Grenze je Eintrag) */
 const fnKey = (user: string) => `${PREFIX}${user}:fn`;
+const answerKey = (user: string, key: string) => `${PREFIX}${user}:a:${hash(key)}`;
+
+/** Kurzer, fester Name für eine Adresse (FNV-1a, zweimal mit anderem Start: Zusammenstöße praktisch ausgeschlossen) */
+function hash(text: string): string {
+  let a = 0x811c9dc5;
+  let b = 0x01000193 ^ 0x5bd1e995;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193);
+    b = Math.imul(b ^ c, 0x5bd1e995);
+  }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+const ANSWER = '\u0000a:';
+const GONE = '\u0000r:';
 
 type Space = {
   tables: Map<string, Row[]>;
@@ -315,6 +389,8 @@ export class Offline {
   private backoff = 5_000;
   /** Schon einem ohne Netz Angelegten zugeordnete ids, damit zwei gleiche Einträge nicht dieselbe Zeile bekommen */
   private claimed = new Set<string>();
+  /** Fotos, die noch hochgeladen werden: Pfad im Speicher → Adresse der Datei auf dem Gerät */
+  private localFiles = new Map<string, string>();
 
   constructor(private deps: Deps) {}
 
@@ -352,7 +428,24 @@ export class Offline {
       }),
     );
     space.queue = await read<Queued[]>(queueKey(user), []);
-    space.fn = await read<Record<string, string>>(fnKey(user), {});
+    const index = await read<string[] | Record<string, string>>(fnKey(user), []);
+    if (Array.isArray(index)) {
+      const texts = await Promise.all(index.map((k) => storage.get(answerKey(user, k)).catch(() => null)));
+      index.forEach((k, i) => {
+        if (texts[i] !== null && texts[i] !== undefined) space.fn[k] = texts[i] as string;
+      });
+    } else {
+      // Ältere Fassung (29.12.2026): alle Antworten in einem Eintrag. Einmal aufteilen.
+      for (const [k, text] of Object.entries(index)) this.setAnswer(space, user, k, text);
+    }
+    if (this.deps.files) {
+      for (const item of space.queue) {
+        if (!item.file) continue;
+        const uri = await this.deps.files.uri(item.file).catch(() => null);
+        const route = routeOf(item.url);
+        if (uri && route?.kind === 'upload') this.localFiles.set(route.path, uri);
+      }
+    }
     return space;
   }
 
@@ -372,10 +465,18 @@ export class Offline {
     this.dirty.clear();
     for (const [user, tables] of all) {
       const space = await this.space(user);
+      if ([...tables].some((t) => t.startsWith('\u0000'))) {
+        await this.deps.storage.set(fnKey(user), JSON.stringify(Object.keys(space.fn))).catch(() => undefined);
+      }
       for (const table of tables) {
         try {
-          if (table === '\u0000fn') await this.deps.storage.set(fnKey(user), JSON.stringify(space.fn));
-          else await this.deps.storage.set(mirrorKey(user, table), JSON.stringify((space.tables.get(table) ?? []).slice(-MAX_ROWS)));
+          if (table.startsWith(ANSWER)) {
+            const k = table.slice(ANSWER.length);
+            if (space.fn[k] !== undefined) await this.deps.storage.set(answerKey(user, k), space.fn[k]);
+          } else if (table.startsWith(GONE)) {
+            const k = table.slice(GONE.length);
+            if (space.fn[k] === undefined) await this.deps.storage.remove(answerKey(user, k));
+          } else await this.deps.storage.set(mirrorKey(user, table), JSON.stringify((space.tables.get(table) ?? []).slice(-MAX_ROWS)));
         } catch {
           // Speicher voll: Der Spiegel bleibt für diese Sitzung im Arbeitsspeicher
         }
@@ -399,6 +500,13 @@ export class Offline {
     this.deps.emit({ type: 'pending', user, pending: 0 });
     const keys = (await this.deps.storage.keys().catch(() => [] as readonly string[])).filter((k) => k.startsWith(`${PREFIX}${user}:`));
     await Promise.all(keys.map((k) => this.deps.storage.remove(k).catch(() => undefined)));
+    for (const path of [...this.localFiles.keys()]) if (path.startsWith(`${user}/`)) this.localFiles.delete(path);
+    await this.deps.files?.removeAll(`${user}_`).catch(() => undefined);
+  }
+
+  /** Adresse eines Fotos auf dem Gerät, solange es noch nicht hochgeladen ist (photos.ts zeigt es so schon an) */
+  localFile(path: string): string | undefined {
+    return this.localFiles.get(path);
   }
 
   async pending(user: string): Promise<number> {
@@ -428,12 +536,20 @@ export class Offline {
     const route = routeOf(request.url);
     const user = userOfAuth(request.headers.get('authorization'));
     if (!route || !user) return this.deps.fetch(request);
-    if (route.kind === 'fn') return CACHED_FUNCTIONS[route.name] ? this.handleFunction(request, user) : this.deps.fetch(request);
+    if (route.kind === 'fn') return CACHED_FUNCTIONS[route.name] || QUEUED_FUNCTIONS[route.name] ? this.handleFunction(request, user) : this.deps.fetch(request);
     if (route.kind === 'rpc') return this.handleRpc(request, user, route.name);
+    const method = request.method.toUpperCase();
+    if (route.kind === 'upload') return method === 'POST' && this.deps.files ? this.handleUpload(request, user, route.path) : this.deps.fetch(request);
     const conf = TABLES[route.table];
     if (!conf) return this.deps.fetch(request);
-    const method = request.method.toUpperCase();
-    if (method === 'GET' || method === 'HEAD') return this.handleRead(request, user, route.table, conf);
+    if (method === 'GET' || method === 'HEAD') {
+      if (conf.answers) {
+        // Wartet ein neuer Post, zuerst nachsenden, damit er in der Antwort schon steht
+        if ((await this.space(user)).queue.length) await this.flush(user);
+        return (await this.send(request)) ?? offlineResponse();
+      }
+      return this.handleRead(request, user, route.table, conf);
+    }
     if (!conf.write) return this.deps.fetch(request);
     return this.handleWrite(request, user, route.table, conf);
   }
@@ -471,7 +587,7 @@ export class Offline {
     if (space.queue.length) await this.flush(user);
     const url = new URL(request.url);
     const select = url.searchParams.get('select');
-    const mirrorable = plainSelect(select);
+    const mirrorable = !conf.answers && plainSelect(select);
     if (space.queue.length && mirrorable && space.seen.has(table)) return localRest(this.db(space, user), request, table);
     if (space.queue.length && !mirrorable && space.fn[`GET ${request.url}`] !== undefined) return jsonResponse(space.fn[`GET ${request.url}`]);
     // Schlüssel mitfragen, damit sich die Zeilen im Spiegel wiedererkennen lassen
@@ -540,17 +656,28 @@ export class Offline {
       }
     }
     const make = () => new Request(request.url, { method, headers: request.headers, body: body || undefined });
+    let rows: Row[] = [];
+    if (conf.answers) {
+      // Nur neue Zeilen, und nur solche, die der Server nicht erst prüfen muss (TableConf.queueIf)
+      try {
+        const parsed = JSON.parse(body) as Row | Row[];
+        rows = Array.isArray(parsed) ? parsed : [parsed];
+      } catch {
+        rows = [];
+      }
+      if (!plainInsert || !rows.length || !rows.every((r) => conf.queueIf?.(r) ?? true)) return this.deps.fetch(make());
+    }
     if (space.queue.length) await this.flush(user);
     if (!space.queue.length) {
       const res = await this.send(make());
       if (res && !retryable(res.status, res.status === 401 ? await this.codeOf(res) : undefined)) {
         // Angekommen oder abgelehnt: Bei Erfolg den Spiegel gleich mitziehen, die Ablehnung sieht die Person wie bisher
-        if (res.ok) await localRest(this.db(space, user), make(), table).catch(() => undefined);
-        if (res.ok) this.markDirty(user, table);
+        if (res.ok && !conf.answers) await localRest(this.db(space, user), make(), table).catch(() => undefined);
+        if (res.ok && !conf.answers) this.markDirty(user, table);
         return res;
       }
     }
-    if (space.queue.length >= MAX_QUEUE || (!space.seen.has(table) && method !== 'POST')) {
+    if (space.queue.length >= MAX_QUEUE || (!conf.answers && !space.seen.has(table) && method !== 'POST')) {
       // Zu viel wartet schon, oder es gibt keinen Stand, an dem sich die Änderung zeigen ließe
       throw new TypeError('Network request failed');
     }
@@ -578,11 +705,80 @@ export class Offline {
     }
     space.queue.push(item);
     await this.saveQueue(user, space);
-    const local = await localRest(this.db(space, user), make(), table);
-    this.markDirty(user, table);
+    const local = conf.answers ? this.insertIntoAnswers(space, user, table, conf, rows, request) : await localRest(this.db(space, user), make(), table);
+    if (!conf.answers) this.markDirty(user, table);
     this.deps.emit({ type: 'queued', user, pending: space.queue.length });
     this.scheduleRetry(user);
     return local;
+  }
+
+  /**
+   * Neue Zeile einer Tabelle ohne Spiegel (`answers`): vorn in jede gemerkte Liste dieser Tabelle, zu der sie passt
+   * (Feed, eigene Posts), und als Antwort so, wie der Server sie geschickt hätte.
+   */
+  private insertIntoAnswers(space: Space, user: string, table: string, conf: TableConf, rows: Row[], request: Request): Response {
+    const at = this.now().toISOString();
+    const made = rows.map((r) => (conf.local ? conf.local(r, user, at) : r));
+    for (const [key, text] of Object.entries(space.fn)) {
+      if (!key.startsWith('GET ')) continue;
+      const url = key.slice(4);
+      if (routeOfSafe(url)?.table !== table) continue;
+      try {
+        const list = JSON.parse(text) as Row[];
+        if (!Array.isArray(list)) continue;
+        const params = new URL(url).searchParams;
+        const fit = made.filter((r) => matches(r, params));
+        if (fit.length) this.setAnswer(space, user, key, JSON.stringify([...fit, ...list]));
+      } catch {
+        // Unlesbar: so lassen
+      }
+    }
+    const prefer = request.headers.get('prefer') ?? '';
+    if (!prefer.includes('return=representation')) return new Response(null, { status: 201 });
+    const single = (request.headers.get('accept') ?? '').includes('vnd.pgrst.object');
+    return new Response(JSON.stringify(single ? made[0] : made), { status: 201, headers: { 'content-type': 'application/json' } });
+  }
+
+  /**
+   * Foto hochladen. Ohne Netz bleibt die Datei auf dem Gerät (Deps.files) und geht der Reihe nach mit hoch, vor dem
+   * Post, der auf sie zeigt. Bis dahin zeigt die App sie von dort (`localFile`).
+   */
+  private async handleUpload(request: Request, user: string, path: string): Promise<Response> {
+    const space = await this.space(user);
+    const files = this.deps.files as Files;
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    const make = () => new Request(request.url, { method: 'POST', headers: request.headers, body: toBuffer(bytes) });
+    if (space.queue.length) await this.flush(user);
+    if (!space.queue.length) {
+      const res = await this.send(make());
+      if (res && !retryable(res.status)) return res;
+    }
+    if (space.queue.length >= MAX_QUEUE) throw new TypeError('Network request failed');
+    const id = uuid4();
+    const name = `${user}_${id}`;
+    let uri: string;
+    try {
+      uri = await files.put(name, bytes);
+    } catch {
+      // Kein Platz auf dem Gerät: wie ohne Warteschlange
+      throw new TypeError('Network request failed');
+    }
+    space.queue.push({
+      id,
+      user,
+      method: 'POST',
+      url: request.url,
+      table: 'storage',
+      file: name,
+      headers: pick(request.headers, ['content-type', 'cache-control', 'x-upsert', 'apikey', 'x-client-info']),
+      at: this.now().toISOString(),
+    });
+    await this.saveQueue(user, space);
+    this.localFiles.set(path, uri);
+    this.deps.emit({ type: 'queued', user, pending: space.queue.length });
+    this.scheduleRetry(user);
+    const bucket = (routeOf(request.url) as { bucket: string }).bucket;
+    return new Response(JSON.stringify({ Key: `${bucket}/${path}`, Id: id }), { status: 200, headers: { 'content-type': 'application/json' } });
   }
 
   private async handleFunction(request: Request, user: string): Promise<Response> {
@@ -596,7 +792,31 @@ export class Offline {
     }
     const name = (routeOf(request.url) as { name: string }).name;
     const make = () => new Request(request.url, { method: request.method, headers: request.headers, body: body || undefined });
-    if (!CACHED_FUNCTIONS[name](parsed)) return this.deps.fetch(make());
+    const queued = QUEUED_FUNCTIONS[name];
+    if (queued) {
+      if (!queued.queue(parsed)) return this.deps.fetch(make());
+      if (space.queue.length) await this.flush(user);
+      if (!space.queue.length) {
+        const res = await this.send(make());
+        if (res && !retryable(res.status)) return res;
+      }
+      if (space.queue.length >= MAX_QUEUE) throw new TypeError('Network request failed');
+      space.queue.push({
+        id: uuid4(),
+        user,
+        method: request.method.toUpperCase(),
+        url: request.url,
+        table: `fn:${name}`,
+        body: body || undefined,
+        headers: pick(request.headers, ['content-type', 'apikey', 'x-client-info']),
+        at: this.now().toISOString(),
+      });
+      await this.saveQueue(user, space);
+      this.deps.emit({ type: 'queued', user, pending: space.queue.length });
+      this.scheduleRetry(user);
+      return jsonResponse(JSON.stringify(queued.result));
+    }
+    if (!CACHED_FUNCTIONS[name]?.(parsed)) return this.deps.fetch(make());
     const cacheKey = `${name}:${body}`;
     const res = await this.send(make());
     if (res && !retryable(res.status)) {
@@ -613,18 +833,25 @@ export class Offline {
   /** Vorläufige id durch die echte ersetzen: in allem, was noch wartet, und in den gespeicherten Antworten */
   private replaceTemp(space: Space, user: string, temp: string, id: string) {
     for (const q of space.queue) if (q.body?.includes(temp)) q.body = q.body.split(temp).join(id);
-    for (const [k, v] of Object.entries(space.fn)) if (v.includes(temp)) space.fn[k] = v.split(temp).join(id);
+    for (const [k, v] of Object.entries(space.fn)) if (v.includes(temp)) this.setAnswer(space, user, k, v.split(temp).join(id));
     void this.saveQueue(user, space);
-    this.markDirty(user, '\u0000fn');
   }
 
   /** Antwort merken; die ältesten fallen heraus, damit der Speicher klein bleibt */
   private remember(space: Space, user: string, key: string, text: string) {
     delete space.fn[key];
-    space.fn[key] = text;
+    this.setAnswer(space, user, key, text);
     const keys = Object.keys(space.fn);
-    for (const k of keys.slice(0, Math.max(0, keys.length - MAX_ANSWERS))) delete space.fn[k];
-    this.markDirty(user, '\u0000fn');
+    for (const k of keys.slice(0, Math.max(0, keys.length - MAX_ANSWERS))) {
+      delete space.fn[k];
+      this.markDirty(user, GONE + k);
+    }
+  }
+
+  /** Antwort setzen und zum Speichern vormerken */
+  private setAnswer(space: Space, user: string, key: string, text: string) {
+    space.fn[key] = text;
+    this.markDirty(user, ANSWER + key);
   }
 
   /** Wirkung einer wartenden Funktion in allen gespeicherten Antworten ihrer Tabelle zeigen */
@@ -635,12 +862,11 @@ export class Offline {
       if (!key.startsWith(prefix) || routeOfSafe(key.slice(prefix.length))?.table !== conf.table) continue;
       try {
         const rows = JSON.parse(text) as Row[];
-        if (Array.isArray(rows)) space.fn[key] = JSON.stringify(conf.apply(rows, args, user));
+        if (Array.isArray(rows)) this.setAnswer(space, user, key, JSON.stringify(conf.apply(rows, args, user)));
       } catch {
         // Unlesbar: so lassen
       }
     }
-    this.markDirty(user, '\u0000fn');
   }
 
   private async handleRpc(request: Request, user: string, name: string): Promise<Response> {
@@ -831,10 +1057,28 @@ export class Offline {
         }
       }
     }
-    const res = await this.send(new Request(item.url, { method: item.method, headers: this.headersFor(item, token), body: item.body }));
+    let body: string | ArrayBuffer | undefined = item.body;
+    if (item.file) {
+      const bytes = await this.deps.files?.get(item.file).catch(() => null);
+      if (!bytes) {
+        // Datei nicht mehr auf dem Gerät (z. B. vom System gelöscht): Der Post zeigt dann kein Foto
+        this.deps.emit({ type: 'rejected', user: item.user, item, label, error: { code: 'file' } });
+        return 'dropped';
+      }
+      body = toBuffer(bytes);
+    }
+    const res = await this.send(new Request(item.url, { method: item.method, headers: this.headersFor(item, token), body }));
     if (!res) {
       item.tried = true;
       return 'later';
+    }
+    if (item.file && !retryable(res.status)) {
+      // Angekommen oder abgelehnt: Die Datei auf dem Gerät wird nicht mehr gebraucht
+      void this.deps.files?.remove(item.file).catch(() => undefined);
+      const route = routeOf(item.url);
+      if (route?.kind === 'upload') this.localFiles.delete(route.path);
+      // Schon hochgeladen (Antwort ging unterwegs verloren)
+      if (!res.ok && /duplicate|exists/i.test(await res.clone().text().catch(() => ''))) return 'sent';
     }
     if (res.ok && item.temp) {
       const id = (await res.clone().json().catch(() => null)) as unknown;
@@ -864,6 +1108,8 @@ function unref<T>(timer: T): T {
   return timer;
 }
 
+const toBuffer = (bytes: Uint8Array) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+
 const jsonResponse = (text: string) => new Response(text, { status: 200, headers: { 'content-type': 'application/json' } });
 
 function routeOfSafe(url: string): { table: string } | null {
@@ -890,6 +1136,7 @@ function labelOf(item: Queued, space: Space, conf: TableConf): string {
     const body = item.body ? (JSON.parse(item.body) as Row | Row[]) : null;
     const row = Array.isArray(body) ? body[0] : body;
     if (row && typeof row.want === 'string') return row.want;
+    if (row && typeof row.title === 'string' && row.title.trim()) return row.title.trim();
     if (row && typeof row.body === 'string') return row.body.length > 40 ? `${row.body.slice(0, 40)}…` : row.body;
     const entry = (row?.p_entry as Row | undefined)?.want;
     if (typeof entry === 'string') return entry;
