@@ -1,13 +1,13 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   TextInput,
   View,
   type NativeSyntheticEvent,
   type TextInputKeyPressEventData,
 } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 

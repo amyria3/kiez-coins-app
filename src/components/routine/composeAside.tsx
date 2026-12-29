@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 
 import { setAsideExtra } from '@kiezcoins/ui/components/desktopColumns';
 import { DESKTOP_ASIDE_WIDTH, DESKTOP_DAY_COMPOSE_WIDTH, DESKTOP_DAY_WIDTH } from '@kiezcoins/ui/theme/layout';

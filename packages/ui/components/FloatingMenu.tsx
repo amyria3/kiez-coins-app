@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { BlurView } from 'expo-blur';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView } from './Scroll';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { placeMenu, type Rect } from '../lib/menuPlacement';

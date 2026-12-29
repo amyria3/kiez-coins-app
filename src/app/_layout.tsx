@@ -200,6 +200,7 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
       ink: color.text.primary,
       hover: hoverTone(),
       selection: color.selection,
+      scrollbar: color.accent.primary,
       scheme: appLook.scheme,
       grain: grain(),
       grainSize: grainSize(),

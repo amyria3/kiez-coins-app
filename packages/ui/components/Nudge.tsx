@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { AccessibilityInfo, Alert, Dimensions, Platform, ScrollView, StyleSheet, TextInput, View, type ScrollViewProps } from 'react-native';
+import { AccessibilityInfo, Alert, Dimensions, Platform, StyleSheet, TextInput, View, type ScrollViewProps } from 'react-native';
+import { ScrollView } from './Scroll';
 import { Text } from './T';
 
 import { revealDelta, revealInBrowser, visibleSpan } from '../lib/reveal.mjs';

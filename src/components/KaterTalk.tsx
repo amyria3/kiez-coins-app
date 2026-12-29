@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, type ScrollView } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import type { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';

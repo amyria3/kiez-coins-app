@@ -1,6 +1,7 @@
 import { peekRoutinePost } from '@kiezcoins/daten/data/reminders';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { useRouter } from 'expo-router';
 
 import { themed, color, radius, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
