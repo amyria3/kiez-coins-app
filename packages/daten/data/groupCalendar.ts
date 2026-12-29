@@ -275,3 +275,22 @@ export async function setGroupCalendar(groupId: string, on: boolean, editors?: '
   const { error } = await supabase.rpc('set_group_calendar', { p_group: groupId, p_on: on, p_editors: editors ?? null });
   if (error) throw error;
 }
+
+/** Eigener Deckname aus `profiles`, null ohne (Konten mit E-Mail aus dem Kalender haben anfangs keinen) */
+export async function loadOwnHandle(userId: string): Promise<string | null> {
+  const { data } = await supabase.from('profiles').select('handle').eq('id', userId).maybeSingle();
+  return (data as { handle: string | null } | null)?.handle?.trim() || null;
+}
+
+/**
+ * „Kalender teilen“ im Kalender (Blatt E): eine Gruppe gründen wie in KiezCoins (`create_group`, verlangt einen
+ * Decknamen) und ihren Kalender gleich einschalten; eintragen dürfen alle, wie der Standard der Datenbank.
+ * Gibt die id der Gruppe zurück.
+ */
+export async function createSharedCalendar(name: string): Promise<string> {
+  const { data, error } = await supabase.rpc('create_group', { p_name: name.trim() });
+  if (error) throw error;
+  const id = data as string;
+  await setGroupCalendar(id, true);
+  return id;
+}

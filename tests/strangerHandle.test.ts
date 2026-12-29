@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { isStrangerHandle, strangerHandle } from '../src/data/strangerHandle';
+import { isStrangerHandle, strangerHandle } from '../packages/daten/data/strangerHandle';
 
 test('vergebener Deckname: Stranger- mit vier Buchstaben und drei Ziffern', () => {
   for (let i = 0; i < 50; i++) {

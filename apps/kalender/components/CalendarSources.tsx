@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
 import { loadLinkedCalendars, setLinkedCalendarShown, type LinkedCalendar } from '@kiezcoins/daten/data/calendar';
@@ -13,9 +13,8 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, radius, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
 
-/** Gemeinsame Kalender legt KiezCoins an (Gruppe mit Kalender), dasselbe Konto; im Kalender selbst gibt es das noch nicht */
-const SHARE_URL = 'https://app.kiezcoins.de/gruppen/neu';
-export const shareCalendar = () => void Linking.openURL(SHARE_URL);
+/** „Kalender teilen“ legt im Kalender selbst einen gemeinsamen Kalender an (Seite `teilen`, Blatt E) */
+export const shareCalendar = () => router.push('/teilen');
 
 const OWN: { source: OwnSource; label: string; sign: 'termin' | 'aufgabe' | 'saved' }[] = [
   { source: 'termine', label: 'Meine Termine', sign: 'termin' },
