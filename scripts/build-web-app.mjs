@@ -13,6 +13,7 @@
 // (index.html lädt /start.js). Auch die übrigen Dateien aus public/ (animations/, vorfuehrung/) und favicon.ico bleiben
 // unter ihrer alten Adresse erreichbar, ohne Umleitung. Dieselbe Liste steht in web-app/vercel.json als Ausnahme der Weiterleitung.
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 
 import { copyFaceFiles } from './gesicht-dateien.mjs';
@@ -31,6 +32,16 @@ const index = readFileSync(`${out}${base}/index.html`, 'utf8');
 if (!index.includes(`${base}/_expo/`)) {
   console.error(`${out}${base}/index.html lädt die App nicht aus ${base}/_expo/. EXPO_WEB_BASE_URL kam nicht an.`);
   process.exit(1);
+}
+// Inline-Skripte in index.html (Look vor dem ersten Bild) erlaubt die Content-Security-Policy nur über ihren Hash
+// (web-app/vercel.json, script-src), nie über 'unsafe-inline'. Wer das Skript ändert, trägt den neuen Hash dort ein.
+const csp = readFileSync('web-app/vercel.json', 'utf8');
+for (const [, code] of index.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+  const hash = `'sha256-${createHash('sha256').update(code, 'utf8').digest('base64')}'`;
+  if (!csp.includes(hash)) {
+    console.error(`Inline-Skript in index.html ohne Hash in web-app/vercel.json (script-src). Neuer Hash: ${hash}`);
+    process.exit(1);
+  }
 }
 for (const name of [...ROOT_FILES, 'favicon.ico']) cpSync(`${out}${base}/${name}`, `${out}/${name}`, { recursive: true });
 
