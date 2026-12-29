@@ -42,7 +42,8 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { DESKTOP_DAY_WIDTH, DESKTOP_SIDE_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
-import { COLUMN_AIR, GRID, PAGE_GUTTER_DESK } from '@kiezcoins/ui/components/desktopColumns';
+import { GRID } from '@kiezcoins/ui/components/desktopColumns';
+import { CALENDAR_MAIN_MAX, CALENDAR_MAIN_PAD, CALENDAR_ROW_ONE, CalendarFrame } from '@kiezcoins/ui/components/CalendarFrame';
 import { DesktopSide, useRailChoice } from '@kiezcoins/ui/components/DesktopSide';
 import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
@@ -417,9 +418,10 @@ function Day({ me }: { me: string }) {
   // Im Feed legt der Knopf einen Post an (Blatt H, Seite „Neuer Post“), sonst einen Termin, eine Aufgabe oder ein Habit
   const create = () => router.push(view === 'feed' ? '/post' : '/neu');
   return (
-    <View style={[styles.page, desktop && styles.pageDesktop]}>
-      {/* Desktop (Blatt F unten): links Name, Kopf-Aktion und Deine Kalender, rechts der Kalender */}
-      {desktop ? (
+    <CalendarFrame
+      desktop={desktop}
+      side={
+        /* Desktop (Blatt F unten): links Name, Kopf-Aktion und Deine Kalender, rechts der Kalender */
         <DesktopSide
           railed={rail}
           ready={railKnown}
@@ -439,8 +441,40 @@ function Day({ me }: { me: string }) {
         >
           <CalendarSources me={me} compact onChange={load} />
         </DesktopSide>
-      ) : null}
-      <View style={styles.main}>
+      }
+      aside={
+        opened ? (
+          <EntryAside
+            barHeight={barHeight}
+            myEmail={session?.user.email}
+            entry={opened}
+            groupEntry={opened.view ? data?.group.find((x) => x.id === opened.id) : undefined}
+            me={me}
+            onEdit={() => setOpened({ id: opened.id, group: true })}
+            onChanged={load}
+            onClose={() => setOpened(null)}
+            onSaved={() => {
+              setOpened(null);
+              load();
+            }}
+          />
+        ) : span > 1 && !themed && stackShown && stackRoom && data ? (
+          <StackAside onHide={() => setStackShown(false)} barHeight={barHeight}>
+            <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop onDrag={dragTask} />
+          </StackAside>
+        ) : null
+      }
+      overlay={
+        /* Außerhalb des Rasters folgt die gezogene Aufgabe dem Zeiger; darüber rastet sie in der Spalte ein */
+        dragging && !dragging.at ? (
+          <View pointerEvents="none" style={[styles.ghost, { left: dragging.x + 12, top: dragging.y + 8 }]}>
+            <Text noTranslate numberOfLines={1} style={styles.ghostTitle}>
+              {capitalize(dragging.title)}
+            </Text>
+          </View>
+        ) : null
+      }
+    >
         <ScrollView
           contentContainerStyle={[
             desktop ? styles.deskContent : [styles.content, span > 1 && styles.contentWide],
@@ -583,36 +617,7 @@ function Day({ me }: { me: string }) {
             </View>
           </View>
         )}
-      </View>
-      {desktop && opened ? (
-        <EntryAside
-          barHeight={barHeight}
-          myEmail={session?.user.email}
-          entry={opened}
-          groupEntry={opened.view ? data?.group.find((x) => x.id === opened.id) : undefined}
-          me={me}
-          onEdit={() => setOpened({ id: opened.id, group: true })}
-          onChanged={load}
-          onClose={() => setOpened(null)}
-          onSaved={() => {
-            setOpened(null);
-            load();
-          }}
-        />
-      ) : desktop && span > 1 && !themed && stackShown && stackRoom && data ? (
-        <StackAside onHide={() => setStackShown(false)} barHeight={barHeight}>
-          <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop onDrag={dragTask} />
-        </StackAside>
-      ) : null}
-      {/* Außerhalb des Rasters folgt die gezogene Aufgabe dem Zeiger; darüber rastet sie in der Spalte ein */}
-      {dragging && !dragging.at ? (
-        <View pointerEvents="none" style={[styles.ghost, { left: dragging.x + 12, top: dragging.y + 8 }]}>
-          <Text noTranslate numberOfLines={1} style={styles.ghostTitle}>
-            {capitalize(dragging.title)}
-          </Text>
-        </View>
-      ) : null}
-    </View>
+    </CalendarFrame>
   );
 }
 
@@ -649,24 +654,20 @@ function dateLabel(d: Date): string {
 
 const LIST_WIDTH = DESKTOP_DAY_WIDTH + 2 * space[16];
 /**
- * Desktop-Raster aus dem Paket (`desktopColumns.ts`, wie `DesktopFrame`; Maria, 2026-12-29: „Linke Spalte: rechts und
- * links padding sehr klein … Was ist mit den Layout-Vorlagen, die wir schon haben?“). Zeile 1: 28 Rand bis zur
- * Kopfleiste, darunter 48 bis Zeile 2 (Titel, „Neuer Termin“). Seitenleiste: Vorlage `DesktopSide` im Paket (336 offen,
- * Ränder 48 gespiegelt; eingefahren Icon-Leiste 96).
- * Die Mitte hat 24 Luft + 24 Seitenrand bis zu den Linien und 48 bis zum Fensterrand.
+ * Raster am Desktop: Vorlage „Kalender-Raster“ im Paket (`CalendarFrame`: Zeile 1 bei 28, Mitte links bündig bis 1100,
+ * 24 Luft + 24 Seitenrand bis zu den Linien), links die Vorlage `DesktopSide` (336 offen, eingefahren 96).
  */
-const ROW_ONE = space[24] + space[4];
+const ROW_ONE = CALENDAR_ROW_ONE;
 const ASIDE_WIDTH = DESKTOP_SIDE_WIDTH;
-const MAIN_PAD = COLUMN_AIR + PAGE_GUTTER_DESK;
+const MAIN_PAD = CALENDAR_MAIN_PAD;
 /** Kopfleiste ohne Kürzen: Pfeile, „Heute“, Switch und Profilkreis (gemessen 29.12.2026) */
 const BAR_WIDTH = 648;
 const STACK_FROM = ASIDE_WIDTH + 2 * MAIN_PAD + BAR_WIDTH + STACK_ASIDE_WIDTH;
 
 const styles = themed(() =>
   StyleSheet.create({
-    page: { flex: 1 },
     // Desktop: Kopfleiste so breit wie das Raster, darunter Liste schmal oder Raster breit, beide an der linken Kante
-    deskContent: { paddingHorizontal: MAIN_PAD, width: '100%', maxWidth: 1100 + 2 * MAIN_PAD },
+    deskContent: { paddingHorizontal: MAIN_PAD, width: '100%', maxWidth: CALENDAR_MAIN_MAX + 2 * MAIN_PAD },
     deskBar: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: GRID },
     deskBarGap: { flex: 1 },
     // Zeichen des ersten Pfeils an der Kante von Titel und Liste, die Tippfläche ragt in den Rand (Blatt F)
@@ -691,9 +692,7 @@ const styles = themed(() =>
     // Kopfleiste, unter den Pfeilen, nicht mittig im freien Raum
     deskInner: { width: '100%', maxWidth: LIST_WIDTH - 2 * space[16], alignSelf: 'flex-start' },
     // Mit offenem Eintrag rechts füllt die Liste ihre Spalte bis zur rechten Kante der Kopfleiste (Blatt G, Desktop)
-    deskInnerWide: { maxWidth: 1100 },
-    pageDesktop: { flexDirection: 'row' },
-    main: { flex: 1, minWidth: 0 },
+    deskInnerWide: { maxWidth: CALENDAR_MAIN_MAX },
     brand: { ...text.body, color: color.text.primary },
     brandStrong: { fontFamily: font.semiBold },
     // Tag, Stapel, Habits und Stats so breit wie der Tag in der Routine von KiezCoins (DESKTOP_DAY_WIDTH, Maria
@@ -701,7 +700,7 @@ const styles = themed(() =>
     // (Maria, 2026-12-29: „unnötig breit“).
     content: { paddingHorizontal: space[16], width: '100%', maxWidth: LIST_WIDTH, alignSelf: 'center' },
     // Raster am Desktop breiter, die Liste bleibt lesbar schmal
-    contentWide: { maxWidth: 1100 },
+    contentWide: { maxWidth: CALENDAR_MAIN_MAX },
     switch: { paddingBottom: space[16], maxWidth: LIST_WIDTH },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[16] },
     pending: { marginTop: -space[12] },
