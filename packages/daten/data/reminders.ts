@@ -397,10 +397,15 @@ const extrasOf = (input: Pick<ReminderInput, 'place' | 'phone' | 'link'>) => ({
   link: input.link?.trim() ? normalizeLink(input.link) : null,
 });
 
-export async function createReminder(input: ReminderInput): Promise<boolean> {
+/** Legt die Erinnerung an; ihre id, damit Zugehöriges (Fahrzeit) gleich daran hängen kann, sonst `null` */
+export async function createReminder(input: ReminderInput): Promise<string | null> {
   const base = { want: input.want.trim(), description: input.description?.trim() || null };
-  const { error } = await supabase.from('reminders').insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input), ...(input.important === undefined ? {} : { important: input.important }) });
-  return !error;
+  const { data, error } = await supabase
+    .from('reminders')
+    .insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input), ...(input.important === undefined ? {} : { important: input.important }) })
+    .select('id')
+    .single();
+  return error || !data ? null : (data as { id: string }).id;
 }
 
 /** Spalte `remind_before` nur, wenn das Formular das Feld gezeigt hat */

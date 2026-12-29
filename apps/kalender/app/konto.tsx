@@ -32,6 +32,8 @@ export default function Account() {
           <NavRow label="Deine Kalender" onPress={() => router.push('/deine-kalender')} />
           {/* Tagesbeginn und Feierabend (Blatt M) */}
           <NavRow label="Dein Tag" onPress={() => router.push('/dein-tag')} />
+          {/* Für die geschätzte Fahrzeit (Blatt G), nur ein gerundeter Punkt, nur für Dich */}
+          <NavRow label="Zuhause" onPress={() => router.push('/zuhause')} />
           {/* Kiez oder Mono, hell oder dunkel: dieselbe Auswahl wie in KiezCoins (Maria, 2026-12-29) */}
           <NavRow label="Look" value={lookName(appLook.look)} onPress={() => router.push('/look')} />
         </View>
