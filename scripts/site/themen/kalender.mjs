@@ -59,6 +59,7 @@ export const abschnitte = [
       ['Du kannst einen <strong>Kalender mit Familie, Freunden oder einer Gruppe teilen</strong>. Bei gemeinsamen Terminen können Menschen in Deiner Gruppe ab- oder zusagen.', 'You can <strong>share a calendar with family, friends or a group</strong>. For shared events, people in your group can accept or decline.'],
       ['Du kannst in wenigen Sekunden Termine aus <strong>Google Kalender, iCloud und Outlook</strong> importieren. Über einen <strong>Abo-Link</strong> siehst Du Deine Termine aus KiezCoins Calendar auch in Deinem gewohnten Kalender.', 'You can import events from <strong>Google Calendar, iCloud and Outlook</strong> in a few seconds. With a <strong>subscription link</strong>, your KiezCoins Calendar events also show up in the calendar you already use.'],
       ['Du kannst Deinem Kalender <strong>Deadlines</strong> hinzufügen.', 'You can add <strong>deadlines</strong> to your calendar.'],
+      ['Du kannst Termine und Deadlines <strong>priorisieren</strong>.', 'You can <strong>prioritize</strong> events and deadlines.'],
     ],
   },
   {
