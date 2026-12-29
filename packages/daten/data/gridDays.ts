@@ -14,6 +14,8 @@ const INSERTED_MINUTES = 30;
 /** Höchstens drei Vorschläge je Tag, je eine Stunde wie in Blatt F (Maria, 2026-12-29: „wie in den Mockups“) */
 const SUGGEST_MAX = 3;
 const SUGGEST_MINUTES = 60;
+/** Tageszeiten für „Passt am besten“ (Blatt I), Minuten seit Mitternacht */
+const DAYTIME_WINDOW = { morning: [8 * 60, 12 * 60], midday: [12 * 60, 15 * 60], evening: [17 * 60, 21 * 60] } as const;
 /** Raster mindestens von 8 bis 20 Uhr, länger, wenn etwas früher oder später liegt */
 const FIRST_HOUR = 8;
 const LAST_HOUR = 20;
@@ -85,8 +87,14 @@ export function gridOf(
     const labels = deadlines.map((d) => ({ start: d.at, end: d.at + INSERTED_MINUTES }));
     for (const row of untimed.slice(0, SUGGEST_MAX)) {
       const from = Math.max(INSERT_FROM, day === today ? Math.ceil(nowMinute / 15) * 15 : 0);
-      const start = freeSlot([...boxes, ...labels], from, SUGGEST_MINUTES);
-      boxes.push({ row: { ...row, inserted: !row.past || undefined }, start, end: start + SUGGEST_MINUTES });
+      // So lang wie geschätzt (Blatt I), sonst eine Stunde; zuerst in einer passenden Tageszeit, sonst irgendwo
+      const length = row.minutes ?? SUGGEST_MINUTES;
+      const taken = [...boxes, ...labels];
+      const preferred = (row.daytimes ?? [])
+        .map((d) => freeSlot(taken, Math.max(from, DAYTIME_WINDOW[d][0]), length, DAYTIME_WINDOW[d][1]))
+        .find((s) => s !== null);
+      const start = preferred ?? freeSlot(taken, from, length) ?? Math.min(from, INSERT_UNTIL - length);
+      boxes.push({ row: { ...row, inserted: !row.past || undefined }, start, end: start + length });
     }
     const more = Math.max(0, untimed.length - SUGGEST_MAX);
     for (const b of boxes) {
@@ -103,12 +111,12 @@ export function gridOf(
   return { days: columns, firstHour, lastHour: Math.min(24, lastHour), nowAt };
 }
 
-/** Erste Lücke von `length` Minuten ab `from`, in Viertelstunden; sonst gleich `from` */
-function freeSlot(boxes: { start: number; end: number }[], from: number, length: number): number {
-  for (let start = from; start + length <= INSERT_UNTIL; start += 15) {
+/** Erste Lücke von `length` Minuten ab `from` bis `until`, in Viertelstunden; `null`, wenn keine passt */
+function freeSlot(boxes: { start: number; end: number }[], from: number, length: number, until = INSERT_UNTIL): number | null {
+  for (let start = from; start + length <= until; start += 15) {
     if (!boxes.some((b) => b.start < start + length && start < b.end)) return start;
   }
-  return Math.min(from, INSERT_UNTIL - length);
+  return null;
 }
 
 /** Überschneidungen nebeneinander: Gruppen, die sich berühren, teilen die Breite */

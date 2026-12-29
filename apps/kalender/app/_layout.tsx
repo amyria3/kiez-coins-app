@@ -12,7 +12,7 @@ import { WebAlertHost } from '@kiezcoins/ui/components/WebAlert';
 import { WebSafeArea } from '@kiezcoins/ui/components/WebSafeArea';
 import { KeyboardProvider } from '@kiezcoins/ui/components/Keyboard';
 import { useAppFonts } from '@kiezcoins/ui/theme/fonts';
-import { appLook, paintLookPage, preferShade, useLook } from '@kiezcoins/ui/theme/look';
+import { appLook, keepOwnLook, paintLookPage, useLook } from '@kiezcoins/ui/theme/look';
 import { SpaceScreen } from '@kiezcoins/ui/theme/signal';
 import { color, grain, grainSize, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
@@ -32,8 +32,11 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
  * 2026-12-29: „Unmatched Route“ unter /kalender/feed).
  */
 const PAGES: PageTree = { home: '/', parents: { '/look': '/konto', '/dein-tag': '/konto' } };
-// Hell wie die Entwürfe (Blatt F), solange niemand ein Erscheinungsbild gewählt hat
-preferShade('hell');
+// Eigene Look-Wahl, unabhängig von KiezCoins: Kiez hell wie die Entwürfe (Blatt F), bis man im Kalender selbst wählt.
+// Sonst übernahm der Kalender im Browser die Wahl aus KiezCoins, etwa Mono (Maria, 2026-12-29: „im Kalender sehe ich
+// bisher nicht den Kiezlook“). `smooth`: Kiez ohne Handzeichnung wie in den Entwürfen (Blätter F, G, H, M); KiezCoins
+// bleibt handgezeichnet.
+keepOwnLook('kalender', { look: 'kiez', shade: 'hell', smooth: true });
 translateAlerts();
 
 /**
