@@ -518,20 +518,12 @@ function Day({ me }: { me: string }) {
                   <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
                 </>
               ) : null}
-              {/* Kopf-Aktion wie im Entwurf: „Neuer Stapel“ (Blatt F), „Neues Habit“ (Blatt H) rechts neben dem Titel */}
+              {/* Kopf-Aktion wie im Entwurf: „Neuer Stapel“ (Blatt F) rechts neben dem Titel. „Neues Habit“ und „Neuer Post“
+                  stehen nicht mehr hier: Der Knopf unten (Handy) bzw. links (Desktop) heißt in Habits und Feed schon genauso,
+                  beide nebeneinander zeigten dasselbe zweimal (Kalender, 29.12.2026). Im Stapel legt der Knopf eine Aufgabe an. */}
               {view === 'stapel' ? (
                 <Text style={styles.headAction} accessibilityRole="button" onPress={() => void newStack()}>
                   Neuer Stapel
-                </Text>
-              ) : view === 'habits' ? (
-                // Blatt H: „Neues Habit“ rechts neben dem Titel
-                <Text style={styles.headAction} accessibilityRole="button" onPress={() => router.push('/neu')}>
-                  Neues Habit
-                </Text>
-              ) : view === 'feed' ? (
-                // Blatt H: „Neuer Post“ rechts neben dem Titel
-                <Text style={styles.headAction} accessibilityRole="button" onPress={create}>
-                  Neuer Post
                 </Text>
               ) : null}
               {desktop ? null : (
