@@ -17,6 +17,9 @@ mit Herzen): Favicon und Android-Monochrom (Mitteilungen, eingefärbte Icons).
 
 Aufruf im Repo-Ordner: python3 scripts/app-icon-figma.py [--einsetzen]   (braucht Pillow)
   ohne Schalter: schreibt alles nach design/app-icon/fertig/ zum Ansehen.
+  --kalender: schreibt die Kalender-Dateien nach apps/kalender/assets/app-icon/ und trägt sie in
+  apps/kalender/app.json ein (Icon, Android adaptiv mit Monochrom, Mitteilungssymbol, Favicon). Zählt zum
+  Fingerprint der Kalender-App, also vor deren erstem Store-Build.
   --einsetzen: schreibt die KiezCoins-Dateien an ihre Plätze in assets/, public/, website/ und setzt den
   Android-Grund in app.json. Native Icons zählen zum Fingerprint von expo-updates, also nur zusammen mit
   dem nächsten Store-Build (Maria, 28.12.2026: wirksam mit dem nächsten geplanten Build).
@@ -134,5 +137,29 @@ if einsetzen:
     if os.path.isdir('../store-grafiken'):
         shutil.copy(os.path.join(FERTIG, 'kiezcoins/public/icon-512.png'), '../store-grafiken/app-icon-512.png')
     print('Eingesetzt. Native Icons wirken erst mit dem nächsten Store-Build.')
-else:
+
+if '--kalender' in sys.argv:
+    KAL = 'apps/kalender'
+    for ziel, im in bauen('kalender').items():
+        if ziel.startswith('assets/') or ziel.startswith('public/'):
+            speichern(im, os.path.join(KAL, 'assets/app-icon', os.path.basename(ziel)))
+    with open(os.path.join(KAL, 'app.json'), encoding='utf-8') as f:
+        conf = json.load(f)
+    e = conf['expo']
+    e['icon'] = './assets/app-icon/icon.png'
+    e['android']['adaptiveIcon'] = {
+        'foregroundImage': './assets/app-icon/android-icon-foreground.png',
+        'backgroundColor': GRUND,
+        'monochromeImage': './assets/app-icon/android-icon-monochrome.png',
+    }
+    e['web']['favicon'] = './assets/app-icon/favicon.png'
+    for plugin in e['plugins']:
+        if isinstance(plugin, list) and plugin[0] == 'expo-notifications':
+            plugin[1]['icon'] = './assets/app-icon/notification-icon.png'
+    with open(os.path.join(KAL, 'app.json'), 'w', encoding='utf-8') as f:
+        json.dump(conf, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+    print('Kalender eingesetzt. Wirkt mit dem nächsten Store-Build der Kalender-App.')
+
+if not einsetzen and '--kalender' not in sys.argv:
     print(f'Fertig in {FERTIG}/. Einsetzen mit --einsetzen, zusammen mit dem nächsten Store-Build.')
