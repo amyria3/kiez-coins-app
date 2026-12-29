@@ -334,6 +334,10 @@ function Box({
     <View
       {...(pan?.panHandlers ?? {})}
       onLayout={compact ? undefined : (e: LayoutChangeEvent) => setNarrow(e.nativeEvent.layout.width < NARROW_BOX)}
+      // Gekürzter Titel: Im Browser steht er beim Darüberfahren ganz da, geöffnet ohnehin
+      ref={(el: unknown) => {
+        if (Platform.OS === 'web' && el) (el as { title: string }).title = [row.time, capitalize(row.title)].filter(Boolean).join(' ');
+      }}
       style={[
         styles.place,
         {
