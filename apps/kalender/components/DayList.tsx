@@ -53,8 +53,8 @@ export function DayList({
     const way = travel ? travelOf(row, travel) : undefined;
     const line = i > 0 && i !== nowAt && i !== section?.at;
     // Die Zeile „Losfahren“ gehört zum Termin darunter: Die Linie steht über ihr, nicht zwischen beiden
-    if (way && row.time) items.push(<TravelLine key={`way:${row.key}`} time={row.time} travel={way} line={line} />);
-    items.push(<Row key={row.key} row={row} line={line && !way} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} />);
+    if (way && row.time) items.push(<TravelLine key={`way:${row.key}`} time={row.time} travel={way} line={line} opened={!!openedId && row.id === openedId} />);
+    items.push(<Row key={row.key} row={row} line={line && !way} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} afterWay={!!way} />);
   });
   if (nowAt !== null && nowAt >= rows.length) items.push(<NowLine key="now" time={now} />);
   return <View>{items}</View>;
@@ -76,9 +76,9 @@ export const travelText = (w: Travel) => `${w.estimated ? t('ca. {count} Min.', 
 const MODE: Record<Travel['mode'], string> = { transit: 'mit Öffentlichen', bike: 'mit dem Rad', car: 'mit dem Auto', walk: 'zu Fuß' };
 
 /** „12:12 Losfahren · 18 Min. mit Öffentlichen“ (Blatt F): leise Zeile direkt über dem Termin */
-function TravelLine({ time, travel, line }: { time: string; travel: Travel; line: boolean }) {
+function TravelLine({ time, travel, line, opened }: { time: string; travel: Travel; line: boolean; opened?: boolean }) {
   return (
-    <View style={[styles.way, line && styles.rowLine]}>
+    <View style={[styles.way, line && styles.rowLine, opened && styles.opened, opened && styles.wayOpened]}>
       <View style={styles.timeCol}>
         <Text noTranslate style={[styles.time, styles.wayText]}>
           {leaveAt(time, travel.minutes)}
@@ -120,6 +120,8 @@ type RowProps = {
   desktop: boolean;
   /** Am Desktop rechts geöffnet: Zeile hell hinterlegt wie in Blatt G */
   opened?: boolean;
+  /** Steht unter „Losfahren“: beide teilen die helle Fläche ohne Überlappung */
+  afterWay?: boolean;
 };
 
 /**
@@ -138,7 +140,7 @@ function Row(props: RowProps) {
   );
 }
 
-function RowBody({ row, line, onOpen, onJoin, onTick, desktop, opened, openMenu }: RowProps & { openMenu?: () => void }) {
+function RowBody({ row, line, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu }: RowProps & { openMenu?: () => void }) {
   const [hover, setHover] = useState(false);
   // Über ••• verlässt die Maus die Fläche dahinter; ••• bleibt trotzdem sichtbar
   const [hoverMore, setHoverMore] = useState(false);
@@ -153,7 +155,7 @@ function RowBody({ row, line, onOpen, onJoin, onTick, desktop, opened, openMenu 
   // darf keinen Knopf enthalten (2026-12-29, Abgleich mit den Entwürfen). Deshalb liegt die Fläche, die den Eintrag
   // öffnet, als eigener Knopf hinter der Zeile; Zeit und Titel lassen Tippen zu ihr durch, die drei Knöpfe liegen darüber.
   return (
-    <View style={[styles.row, line && styles.rowLine, opened && styles.opened, down && styles.pressed]}>
+    <View style={[styles.row, line && styles.rowLine, opened && styles.opened, opened && afterWay && styles.rowAfterWay, down && styles.pressed]}>
       <Pressable
         onPress={press}
         onLongPress={openMenu}
@@ -284,6 +286,9 @@ const styles = themed(() =>
     sectionLabel: { ...text.body, color: color.text.primary },
     rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline },
     pressed: { opacity: 0.6 },
+    // „Losfahren“ gehört zum Termin: Ist er geöffnet, liegt die Zeile mit in der hellen Fläche, ohne sich zu überlappen
+    wayOpened: { marginBottom: 0 },
+    rowAfterWay: { paddingTop: space[8] },
     // Hell hinterlegt wie im Entwurf (Papier mit 60 % auf dem Grund), etwas breiter als die Zeile
     opened: { backgroundColor: withAlpha(color.paper, 0.6), marginHorizontal: -space[8], paddingHorizontal: space[8] },
     timeCol: { width: 64, paddingTop: 2 },
