@@ -2,7 +2,7 @@
 // kommen aus `dayRows`, damit alle Ansichten dasselbe zeigen. Ohne Speicher, Netz und Texte (tests/gridDays.test.ts).
 import { dayRows, type DayRow } from './dayRows';
 import type { CalendarEvent } from './calendar';
-import type { GroupEntry } from './groupEntryDates';
+import type { BusySlot, GroupEntry } from './groupEntryDates';
 import { localDate } from './reminderDates';
 import type { Reminder } from './reminders';
 import type { SavedShowcaseEvent } from './savedEvents';
@@ -39,6 +39,8 @@ export type GridDay = {
   items: GridItem[];
   /** Fristen („bis 18:00“) als Linie über die Spalte */
   deadlines: { row: DayRow; at: number }[];
+  /** Wann andere aus gemeinsamen Kalendern keine Zeit haben (Blatt F: blasse Fläche „Tom hat keine Zeit“) */
+  busy: { name: string; title?: string; start: number; end: number }[];
   /** Ganztägiges über dem Raster */
   allDay: DayRow[];
   /** Aufgaben ohne Uhrzeit, die nicht als Vorschlag im Raster stehen („+7 ohne Uhrzeit“ über dem Tag) */
@@ -63,7 +65,7 @@ export function daysFrom(from: string, count: number): string[] {
 export function gridOf(
   days: string[],
   now: Date,
-  data: { list: Reminder[]; events: CalendarEvent[]; saved?: SavedShowcaseEvent[]; group?: GroupEntry[]; me?: string | null },
+  data: { list: Reminder[]; events: CalendarEvent[]; saved?: SavedShowcaseEvent[]; group?: GroupEntry[]; busy?: BusySlot[]; me?: string | null },
 ): Grid {
   const today = localDate(now);
   const nowMinute = now.getHours() * 60 + now.getMinutes();
@@ -97,6 +99,13 @@ export function gridOf(
       boxes.push({ row: { ...row, inserted: !row.past || undefined }, start, end: start + length });
     }
     const more = Math.max(0, untimed.length - SUGGEST_MAX);
+    const busy = (data.busy ?? [])
+      .filter((b) => b.day === day)
+      .map((b) => ({ name: b.name, title: b.title, start: minutesOf(b.starts), end: Math.max(minutesOf(b.ends), minutesOf(b.starts) + 15) }));
+    for (const b of busy) {
+      firstHour = Math.min(firstHour, Math.floor(b.start / 60));
+      lastHour = Math.max(lastHour, Math.ceil(b.end / 60));
+    }
     for (const b of boxes) {
       firstHour = Math.min(firstHour, Math.floor(b.start / 60));
       lastHour = Math.max(lastHour, Math.ceil(b.end / 60));
@@ -105,7 +114,7 @@ export function gridOf(
       firstHour = Math.min(firstHour, Math.floor(d.at / 60));
       lastHour = Math.max(lastHour, Math.ceil(d.at / 60) + (d.at % 60 === 0 ? 1 : 0));
     }
-    return { day, items: lanesOf(boxes), deadlines, allDay, more, empty: rows.length === 0 };
+    return { day, items: lanesOf(boxes), deadlines, busy, allDay, more, empty: rows.length === 0 && !busy.length };
   });
   const nowAt = days.includes(today) ? { day: today, minute: nowMinute } : null;
   return { days: columns, firstHour, lastHour: Math.min(24, lastHour), nowAt };
