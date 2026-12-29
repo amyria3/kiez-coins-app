@@ -145,7 +145,7 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
     <View style={styles.all}>
       <View style={styles.chat}>
         {events.length === 0 ? (
-          <Notice message={found.past ? t('Der Termin in dieser Nachricht ist schon vorbei.') : found.by === 'claude' ? t('Auch Claude hat in dieser Nachricht keinen Termin mit Tag gefunden.') : t('In dieser Nachricht steht kein Termin mit Tag.')} />
+          <Notice message={found.past ? t('Der Termin in dieser Nachricht ist schon vorbei.') : found.by === 'claude' ? t('Auch Claude findet in dieser Nachricht keinen Termin.') : t('Ich finde in dieser Nachricht keinen Termin.')} />
         ) : many ? (
           <>
             <Notice message={t('{n} Termine aus dieser Nachricht importieren?', { n: events.length })} />
