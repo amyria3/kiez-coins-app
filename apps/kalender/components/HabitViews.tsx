@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { HabitCell, HabitDays } from '@kiezcoins/daten/data/habits';
 import { habitCount, habitRow, habitsToTick } from '@kiezcoins/daten/data/habits';
+import { monthBar, monthShare } from '@kiezcoins/daten/data/monthStats';
 import { capitalize, isoWeekday } from '@kiezcoins/daten/data/reminderDates';
 import type { Reminder } from '@kiezcoins/daten/data/reminders';
 import { goalText } from '@kiezcoins/daten/data/reminderText';
@@ -11,7 +12,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Text } from '@kiezcoins/ui/components/T';
-import { color, palette, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
 
 type TickProps = { onTick: (r: Reminder) => void; menuOf: (r: Reminder) => ActionItem[]; desktop: boolean };
@@ -146,6 +147,78 @@ export function HabitStats({ habits, days, data, now, onOpen }: { habits: Remind
   );
 }
 
+/**
+ * Stats · Monat in Zahlen (Blatt H): oben drei Zahlen, im laufenden Monat dann die letzten 7 Tage, unten je Habit ein
+ * Balken über den Monat, Grün geschafft, Rot verpasst, Grau Pause. Antippen öffnet das Habit, abgehakt wird hier nicht.
+ */
+export function MonthStats({
+  habits,
+  days,
+  month,
+  now,
+  onOpen,
+  week,
+}: {
+  habits: Reminder[];
+  days: string[];
+  month: { habitDays: HabitDays; tasksDone: number; events: number } | null;
+  now: Date;
+  onOpen: (r: Reminder) => void;
+  week: ReactNode;
+}) {
+  const bars = month ? habits.map((r) => ({ r, bar: monthBar(r, days, month.habitDays, now) })).filter(({ bar }) => bar.of > 0) : [];
+  const share = monthShare(bars.map((b) => b.bar));
+  return (
+    <View style={styles.all}>
+      <View style={styles.tiles}>
+        {[
+          { n: month ? (share === null ? '–' : `${share} %`) : ' ', label: t('Habits geschafft') },
+          { n: month ? String(month.tasksDone) : ' ', label: t('Aufgaben erledigt') },
+          { n: month ? String(month.events) : ' ', label: t('Termine') },
+        ].map(({ n, label }) => (
+          <View key={label} style={styles.tile}>
+            <Text noTranslate style={styles.tileNumber}>
+              {n}
+            </Text>
+            <Text noTranslate style={styles.sub}>
+              {label}
+            </Text>
+          </View>
+        ))}
+      </View>
+      {week}
+      {month && !bars.length && !week ? <Text style={styles.empty}>In diesem Monat gab es noch kein Habit.</Text> : null}
+      {bars.length ? (
+        <View>
+          <View style={styles.head}>
+            <Text style={styles.name}>Habits</Text>
+          </View>
+          <View style={styles.rows}>
+            {bars.map(({ r, bar }, i) => (
+              <Pressable key={r.id} onPress={() => onOpen(r)} accessibilityRole="button" style={({ pressed }) => [styles.barRow, i > 0 && styles.rowLine, pressed && styles.pressed]}>
+                <View style={styles.barHead}>
+                  <Text noTranslate numberOfLines={1} style={[styles.barName, styles.grow]}>
+                    {capitalize(r.want)}
+                  </Text>
+                  <Text noTranslate style={styles.count}>
+                    {t('{done} von {goal}', { done: bar.done, goal: bar.of })}
+                  </Text>
+                </View>
+                <View style={styles.track}>
+                  <View style={{ flex: bar.done, backgroundColor: palette.green }} />
+                  <View style={{ flex: bar.missed, backgroundColor: palette.red }} />
+                  <View style={{ flex: bar.pause, backgroundColor: color.line.section }} />
+                  <View style={{ flex: Math.max(0, bar.of - bar.done - bar.missed - bar.pause) }} />
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const cellStyle = (cell: HabitCell) =>
   cell === 'done'
     ? { backgroundColor: palette.green }
@@ -181,6 +254,14 @@ const styles = themed(() =>
     dayLetter: { ...text.caption, color: color.text.secondary, width: CELL, textAlign: 'center' },
     cell: { width: CELL, height: CELL, borderRadius: 3 },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
+    // Monat in Zahlen: drei Kacheln wie im Entwurf (Fläche, Rundung 16, Zahl groß, Beschriftung klein)
+    tiles: { flexDirection: 'row', gap: space[12] },
+    tile: { flex: 1, minWidth: 0, backgroundColor: color.bg.surface, borderRadius: radius.xl, paddingVertical: 14, paddingHorizontal: space[16] },
+    tileNumber: { ...text.headline, color: color.text.primary },
+    barRow: { paddingVertical: space[12] },
+    barHead: { flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
+    barName: { ...text.body, color: color.text.primary },
+    track: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', marginTop: space[8], backgroundColor: withAlpha(color.text.primary, 0.07) },
     // Wie ••• in der Zeile des Tags (DayList)
     more: { width: 34, height: text.bodyLarge.lineHeight, marginLeft: space[8], alignItems: 'center', justifyContent: 'center' },
     moreHidden: { opacity: 0 },
