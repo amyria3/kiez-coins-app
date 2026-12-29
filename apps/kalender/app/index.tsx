@@ -47,7 +47,7 @@ import { StackList, type TaskDrag } from '../components/StackList';
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
-import { speechSupported } from '../lib/speech';
+import { SpeechDock } from '../components/SpeechDock';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
 type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; busy: BusySlot[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes; travel: Map<string, Travel> };
@@ -468,16 +468,12 @@ function Day({ me }: { me: string }) {
         {desktop || view === 'stats' ? null : (
           <View style={[styles.bottom, groundStyle, { paddingBottom: insets.bottom + space[16] }]}>
             <View style={styles.bottomInner}>
-              <View style={styles.actions}>
-                <View style={speechSupported ? styles.actionMain : null}>
-                  <Button label={newLabel} icon="plus" onPress={() => router.push('/neu')} />
-                </View>
-                {/* Sprechen (Testfassung, 2026-12-29): Der erste Tipp ist der Moment zum Einschalten, nie ein Hinweis von selbst */}
-                {speechSupported ? <Button label="Sprechen" variant="secondary" onPress={() => router.push('/sprechen')} /> : null}
-              </View>
+              <Button label={newLabel} icon="plus" onPress={() => router.push('/neu')} />
             </View>
           </View>
         )}
+        {/* Sprechen (Testfassung, Maria Arkadieff, 2026-12-29): schwebend über dem Tag, nur in der App auf dem Handy */}
+        {desktop ? null : <SpeechDock bottom={insets.bottom + space[16] + size.control + space[12]} />}
       </View>
       {desktop && opened ? (
         <EntryAside
@@ -591,7 +587,5 @@ const styles = themed(() =>
     // Absolut gesetzt wirkt `alignSelf` nicht: die Leiste geht über die ganze Breite, der Knopf steht mittig darin
     bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: space[12], paddingHorizontal: space[16], alignItems: 'center', backgroundColor: color.bg.screen },
     bottomInner: { width: '100%', maxWidth: LIST_WIDTH },
-    actions: { flexDirection: 'row', gap: space[8] },
-    actionMain: { flex: 1 },
   }),
 );

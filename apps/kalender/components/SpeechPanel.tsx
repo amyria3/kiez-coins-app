@@ -1,8 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle, SvgXml } from 'react-native-svg';
 
-import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice, SaidBubble } from '@kiezcoins/ui/components/Content';
+import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice, SaidBubble, SystemAvatar } from '@kiezcoins/ui/components/Content';
+import { phXml } from '@kiezcoins/ui/components/icons/phosphor';
 import { GearsLoader, SMALL_GEARS } from '@kiezcoins/ui/components/GearsLoader';
 import { Text } from '@kiezcoins/ui/components/T';
 import { dragPan } from '@kiezcoins/ui/lib/dragPan';
@@ -18,8 +19,11 @@ import { color, groundStyle, radius, space, stroke, text, themed } from '@kiezco
  * - `done`: Ergebnis, mit „Rückgängig“
  * - `unclear`: nichts oder nichts Passendes verstanden, mit „Nochmal sprechen“
  * - `ask`, `download`: Einschalten beim ersten Mal, der günstige Moment (die Person will gerade sprechen)
+ * - `rest`: vor dem Sprechen nur Krabbe und Mikrofon, klein und ebenso verschiebbar (Maria Arkadieff, 2026-12-29: „Da
+ *   müsste einfach die Krabbe und das Zeichen für sprechen sein“). Antippen startet.
  */
 export type SpeechView =
+  | { step: 'rest' }
   | { step: 'ask' }
   | { step: 'download'; share: number }
   | { step: 'listening'; said: string; levels: number[] }
@@ -43,19 +47,26 @@ export const LEVEL_BARS = 7;
 export function SpeechPanel({
   view,
   bottom,
+  onStart,
   onEnable,
   onCancel,
   onAgain,
+  onFinish,
   onUndo,
   onClose,
 }: {
   view: SpeechView;
   /** Abstand zum unteren Rand, über der Leiste mit „Neuer Termin“ */
   bottom: number;
+  /** Antippen im Ruhezustand: zuhören oder, beim ersten Mal, einschalten */
+  onStart: () => void;
   onEnable: () => void;
   onCancel: () => void;
   onAgain: () => void;
-  onUndo: () => void;
+  /** Beim Zuhören: Satz ist fertig, ohne auf die Stille zu warten */
+  onFinish: () => void;
+  /** Fehlt, solange die Änderung nicht zurückgenommen werden kann (Testfassung ändert noch nichts) */
+  onUndo?: () => void;
   onClose: () => void;
 }) {
   useLook();
@@ -99,7 +110,9 @@ export function SpeechPanel({
         </View>,
       );
     }
-    if (view.step === 'arriving') {
+    if (view.step === 'listening') {
+      rows.push(<Reply key="fertig" label="Fertig" onPress={onFinish} first />);
+    } else if (view.step === 'arriving') {
       rows.push(
         <View key="mit" style={styles.change}>
           <Notice message="Ich schreibe noch mit …" />
@@ -117,8 +130,8 @@ export function SpeechPanel({
           <Notice message={view.result} />
         </View>,
       );
-      rows.push(<Reply key="zurueck" label="Rückgängig" onPress={onUndo} first />);
-      rows.push(<Reply key="schliessen" label="Konversation schließen" onPress={onClose} />);
+      if (onUndo) rows.push(<Reply key="zurueck" label="Rückgängig" onPress={onUndo} first />);
+      rows.push(<Reply key="schliessen" label="Konversation schließen" onPress={onClose} first={!onUndo} />);
     } else if (view.step === 'unclear') {
       rows.push(
         <View key="unklar" style={styles.change}>
@@ -130,13 +143,25 @@ export function SpeechPanel({
     }
   }
 
+  if (view.step === 'rest') {
+    return (
+      <View style={[styles.wrap, styles.wrapRest, { bottom }]} pointerEvents="box-none">
+        <Animated.View style={[styles.rest, { transform: pos.getTranslateTransform() }]} {...pan.panHandlers}>
+          <Grip />
+          <Pressable onPress={onStart} accessibilityRole="button" accessibilityLabel="Sprechen" style={({ pressed }) => [styles.restBody, pressed && styles.pressed]}>
+            <SystemAvatar />
+            <SvgXml xml={phXml('microphone', color.text.primary)} width={24} height={24} />
+          </Pressable>
+        </Animated.View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.wrap, { bottom }]} pointerEvents="box-none">
       <Animated.View style={[styles.panel, { transform: pos.getTranslateTransform() }]} {...pan.panHandlers}>
         <View style={styles.head} accessibilityHint="Ziehen verschiebt das Fenster">
-          <Svg width={10} height={16}>
-            {[2, 8].flatMap((x) => [2, 8, 14].map((y) => <Circle key={`${x}${y}`} cx={x} cy={y} r={1.4} fill={color.text.secondary} />))}
-          </Svg>
+          <Grip />
           <Text style={styles.title}>Sprechen</Text>
           {/* Immer an derselben Stelle oben rechts, was gerade läuft: Pegel beim Zuhören, Punkte beim Mitschreiben,
               Zahnrad beim Verarbeiten. So sieht man es mit einem Blick, auch wenn die Blasen darunter wechseln. */}
@@ -153,6 +178,15 @@ export function SpeechPanel({
         {rows}
       </Animated.View>
     </View>
+  );
+}
+
+/** Punkte zum Verschieben, wie an der schwebenden Pille */
+function Grip() {
+  return (
+    <Svg width={10} height={16}>
+      {[2, 8].flatMap((x) => [2, 8, 14].map((y) => <Circle key={`${x}${y}`} cx={x} cy={y} r={1.4} fill={color.text.secondary} />))}
+    </Svg>
   );
 }
 
@@ -232,6 +266,27 @@ const styles = themed(() =>
       shadowOffset: { width: 0, height: 6 },
       cursor: 'grab',
     } as object,
+    // Ruhezustand rechts über dem Knopf „Neuer Termin“, so klein wie Krabbe und Mikrofon mit Rand
+    wrapRest: { alignItems: 'flex-end', paddingHorizontal: space[16] },
+    rest: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space[8],
+      paddingLeft: space[12],
+      backgroundColor: color.bg.screen,
+      ...groundStyle,
+      borderRadius: radius.full,
+      borderWidth: stroke.ultraThin,
+      borderColor: color.line.hairline,
+      elevation: 24,
+      shadowColor: color.shade.black,
+      shadowOpacity: 0.18,
+      shadowRadius: 16,
+      shadowOffset: { width: 0, height: 6 },
+      cursor: 'grab',
+    } as object,
+    restBody: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingVertical: space[8], paddingRight: space[16] },
+    pressed: { opacity: 0.6 },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingBottom: space[12] },
     title: { ...text.small, color: color.text.secondary },
     change: { marginTop: CHAT_GAP_CHANGE },
