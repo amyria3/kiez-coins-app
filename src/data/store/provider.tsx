@@ -181,8 +181,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         try {
           const changedId = await persist(action, before);
           if (changedId) {
-            const { challenge, users } = await remote.loadChallenge(changedId, before.currentUserId);
-            localDispatch({ type: 'challengeLoaded', id: changedId, challenge, users });
+            try {
+              const { challenge, users } = await remote.loadChallenge(changedId, before.currentUserId);
+              localDispatch({ type: 'challengeLoaded', id: changedId, challenge, users });
+            } catch (error) {
+              // Gespeichert, nur das Nachladen fehlt (ohne Netz wartet die Änderung, packages/daten/lib/offline):
+              // Die App zeigt sie schon, nach dem Nachsenden lädt der Feed neu
+              if (!/fetch|network/i.test((error as Error)?.message ?? '')) throw error;
+            }
           }
           return true;
         } catch (error) {

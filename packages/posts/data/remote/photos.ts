@@ -132,7 +132,9 @@ const wantsPrivate = (row: { visibility?: string | null; group_id?: string | nul
 
 /** Ist der Post privat, sehr privat oder in einer Gruppe? Für Uploads zu einem Post, der schon existiert. */
 export async function isPrivateChallenge(id: string): Promise<boolean> {
-  const { data } = await supabase.from('challenges').select('visibility, group_id, very_private').eq('id', id).maybeSingle();
+  // Ohne Antwort (z. B. ohne Netz) nicht raten: Sonst käme ein Foto eines privaten Posts in den öffentlichen Speicher
+  const { data, error } = await supabase.from('challenges').select('visibility, group_id, very_private').eq('id', id).maybeSingle();
+  if (error) throw error;
   return data ? wantsPrivate(data as ChallengeRow) : false;
 }
 
