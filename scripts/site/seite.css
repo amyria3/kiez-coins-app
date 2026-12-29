@@ -1158,7 +1158,7 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
 .faq-abschnitt:has(.cl) > h2 { position: static; }
 .cl-kern { position: relative; isolation: isolate; border: 0; background: none; color: var(--text); padding: 8px 15px 8px 14px;
   font: 500 20px/1.2 var(--display); letter-spacing: -.01em; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.cl-wort { display: inline-block; max-width: 11em; text-wrap: balance; }
+.cl-wort { display: inline-block; max-width: 8.5em; text-wrap: balance; }
 .cl-kern:focus-visible { outline: none; }
 .cl-kern:focus-visible .cl-hand .l { stroke-width: 2.5; }
 .cl-hand { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }

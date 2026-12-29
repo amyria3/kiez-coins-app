@@ -2221,7 +2221,10 @@ ${HAND_JS}
     function oval(k) {
       k.style.width = ''; k.style.height = ''; k.style.rotate = '0deg'; k.style.scale = '1';
       var z = zeilen(k.querySelector('.cl-wort'));
-      k.style.width = Math.ceil(z[0] * 1.3 + 30) + 'px'; k.style.height = Math.ceil(z[1] * 1.32 + 26) + 'px';
+      var w = Math.ceil(z[0] * 1.3 + 30), h = Math.ceil(z[1] * 1.32 + 30);
+      // Flacher als etwa 2,4 : 1 wird jedes Oval eine Spindel (Icons-Thread, 29.12.): dann mehr Höhe
+      h = Math.max(h, Math.ceil(w / 2.4));
+      k.style.width = w + 'px'; k.style.height = h + 'px';
       k.style.rotate = ''; k.style.scale = '';
     }
     // Kästen auseinanderschieben (Abstand g), feste bleiben stehen; nur senkrecht, wenn nurY
