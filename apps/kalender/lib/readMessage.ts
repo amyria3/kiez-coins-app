@@ -4,6 +4,7 @@ import { checkFound, findEvents, type Found, type FoundEvent } from '@kiezcoins/
 import { createReminder, eraseReminder, isoWeekday, localDate } from '@kiezcoins/daten/data/reminders';
 import { weekdayLong } from '@kiezcoins/daten/data/reminderText';
 import { supabase } from '@kiezcoins/daten/lib/supabase';
+import { onDeviceMessageEvents } from '../modules/on-device-model';
 
 /**
  * Wie der Kalender eine weitergeleitete Nachricht liest (Maria Arkadieff, 2026-12-29: „Beides als Optionen“, Wortlaut
@@ -27,11 +28,14 @@ export async function saveReader(reader: Reader, claudeOk?: boolean): Promise<vo
 }
 
 /**
- * Lokal: feste Deutung auf dem Gerät (messageEvents.ts). Apples Modell auf dem iPhone kommt mit dem nächsten Build
- * dazu (modules/on-device-model), mit derselben Prüfung `checkFound`.
+ * Lokal: Apples Modell auf dem iPhone (iOS 26 mit Apple Intelligence), geprüft mit `checkFound`. Findet es nichts
+ * oder steht es nicht bereit (Android, Browser, ältere iPhones), liest die feste Deutung auf dem Gerät
+ * (messageEvents.ts). Nichts verlässt das Telefon.
  */
 export async function readLocally(text: string, now = new Date()): Promise<Found> {
-  return findEvents(text, now);
+  const fixed = findEvents(text, now);
+  const model = await onDeviceMessageEvents(text, localDate(now), weekdayLong(isoWeekday(now)), now);
+  return model?.length ? { events: model, past: fixed.past } : fixed;
 }
 
 /** Von Claude ausgewertet: Function `nachricht`, die nichts speichert. Wirft bei Störung oder Grenze. */

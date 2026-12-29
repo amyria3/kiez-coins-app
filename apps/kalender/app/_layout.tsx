@@ -27,6 +27,7 @@ import { PageTreeProvider, type PageTree } from '@kiezcoins/ui/lib/goBack';
 import { KalenderAccount } from '../lib/account';
 import { AppError, PageError } from '../components/ErrorPages';
 import { KALENDER_FILM } from '../lib/startFilm';
+import { useShareIntake } from '../lib/shareIntake';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -104,6 +105,8 @@ function Pages({ filmDue }: { filmDue: boolean }) {
   }, [reloadMark]);
   useTexts();
   const { loading, session } = useSession();
+  // Geteilte Nachricht: erst mit Sitzung, sonst führt „Aus einer Nachricht“ zur Anmeldung
+  useShareIntake(!loading && !!session);
   const [film, setFilm] = useState<'first' | 'again' | 'off'>(filmDue ? 'first' : 'off');
   const [checked, setChecked] = useState(filmDue);
   useEffect(() => {
