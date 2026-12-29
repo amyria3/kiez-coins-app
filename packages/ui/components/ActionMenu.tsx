@@ -16,10 +16,13 @@ import { Text } from '@kiezcoins/ui/components/T';
  * Bearbeiten, oder als Einträge in einem Menü, das die Seite selbst öffnet (Post-Ansicht).
  */
 
-/** Was beim Tippen passiert. `muted`: ausgegraut, aber tippbar (die Meldung erklärt, warum es nicht geht) */
-export type ActionRun = Partial<Record<ActionId, (() => void) | { onPress: () => void; muted?: boolean }>>;
+/**
+ * Was beim Tippen passiert. `muted`: ausgegraut, aber tippbar (die Meldung erklärt, warum es nicht geht). `detail`: ein
+ * kurzer Zusatz grau rechts im Eintrag, z. B. „noch 2“ bei „Pausentag nehmen“ (Blatt H).
+ */
+export type ActionRun = Partial<Record<ActionId, (() => void) | { onPress: () => void; muted?: boolean; detail?: string }>>;
 
-export type ActionItem = { id: ActionId; label: string; tone: ActionTone; muted?: boolean; onPress: () => void };
+export type ActionItem = { id: ActionId; label: string; tone: ActionTone; muted?: boolean; detail?: string; onPress: () => void };
 
 /**
  * Kennungen in Einträge übersetzen, in ihrer Reihenfolge. `params` setzt Namen in die Wörter ein, z. B. `{group}`.
@@ -28,8 +31,8 @@ export function resolveActions(ids: ActionId[], run: ActionRun, params?: Record<
   return ids.flatMap((id) => {
     const r = run[id];
     if (!r) return [];
-    const { onPress, muted } = typeof r === 'function' ? { onPress: r, muted: false } : r;
-    return [{ id, label: t(ACTIONS[id].label, params), tone: actionTone(id), muted, onPress }];
+    const { onPress, muted, detail } = typeof r === 'function' ? { onPress: r, muted: false, detail: undefined } : r;
+    return [{ id, label: t(ACTIONS[id].label, params), tone: actionTone(id), muted, detail, onPress }];
   });
 }
 
@@ -48,7 +51,7 @@ export function ActionItems({ items, onDone, divided }: { items: ActionItem[]; o
             onDone();
             item.onPress();
           }}
-          style={({ pressed }) => [styles.menuItem, divided && i < items.length - 1 && styles.divider, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.menuItem, item.detail ? styles.withDetail : null, divided && i < items.length - 1 && styles.divider, pressed && styles.pressed]}
         >
           <Text
             style={[
@@ -60,6 +63,7 @@ export function ActionItems({ items, onDone, divided }: { items: ActionItem[]; o
           >
             {item.label}
           </Text>
+          {item.detail ? <Text style={styles.detail}>{item.detail}</Text> : null}
         </Pressable>
       ))}
     </>
@@ -183,9 +187,12 @@ const styles = themed(() => StyleSheet.create({
   dots: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   // Eigene Ebene: Sonst liegen Blur und Tönung im Web über den Einträgen
-  menuItem: { position: 'relative', minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: space[16] },
+  // Luft oben und unten, damit ein Eintrag über zwei Zeilen nicht an seine Nachbarn stößt; einzeilige bleiben gleich hoch
+  menuItem: { position: 'relative', minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: space[16], paddingVertical: space[8] },
   divider: { borderBottomWidth: stroke.ultraThin, borderBottomColor: color.line.hairline },
   menuText: { ...text.bodyLarge, color: color.text.primary },
+  withDetail: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[16] },
+  detail: { ...text.body, color: color.text.secondary },
   danger: { color: color.accent.error },
   signal: { color: color.accent.signal },
   muted: { color: color.text.secondary, opacity: 0.6 },

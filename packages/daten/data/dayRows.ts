@@ -1,7 +1,7 @@
 // Zeilen der Tagesansicht im Kalender (Blatt F, Maria 2026-12-28): ein gewöhnlicher Tag nach Uhrzeit, ohne Stapel.
 // Vergangenes bleibt grau stehen, eine Linie zeigt die Uhrzeit. Ohne Speicher, Netz und Texte, damit es sich ohne App
 // testen lässt (tests/dayRows.test.ts). Die Wörter setzt die Ansicht (apps/kalender).
-import { END_OF_DAY, isOverdue, isUndated, isoWeekday, localDate } from './reminderDates';
+import { END_OF_DAY, isOverdue, isUndated, isoWeekday, localDate, pausedToday } from './reminderDates';
 import type { CalendarEvent } from './calendar';
 import { doneOn, entryKind, isUndatedEntry, occursOn, type GroupAnswer, type GroupEntry } from './groupEntryDates';
 import type { Daytime, Reminder } from './reminders';
@@ -104,8 +104,8 @@ export function dayRows(
     const overdue = isToday && !r.doneToday && isOverdue(r, now);
     let shown = false;
     if (r.onDate) shown = r.onDate === day || overdue;
-    else if (r.weekdays?.length) shown = r.weekdays.includes(weekday) && !(isToday && (r.skippedToday || r.postponedToday));
-    else if (r.perWeek) shown = isToday && !r.skippedToday && !r.postponedToday && (r.doneToday || r.doneThisWeek < r.perWeek);
+    else if (r.weekdays?.length) shown = r.weekdays.includes(weekday) && !(isToday && (pausedToday(r) || r.postponedToday));
+    else if (r.perWeek) shown = isToday && !pausedToday(r) && !r.postponedToday && (r.doneToday || r.doneThisWeek < r.perWeek);
     // Ohne Tag liegt sie heute, bis sie erledigt ist; auf einem Stapel nur dort (wie in KiezCoins)
     else if (isUndated(r)) shown = isToday && !r.stackId && !r.doneToday;
     if (!shown) continue;

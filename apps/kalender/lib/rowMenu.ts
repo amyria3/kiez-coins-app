@@ -1,6 +1,6 @@
 import type { DayRow } from '@kiezcoins/daten/data/dayRows';
 import type { Reminder } from '@kiezcoins/daten/data/reminders';
-import { canPostpone, isOnce, isUndated, kindOf } from '@kiezcoins/daten/data/reminderDates';
+import { canPostpone, isOnce, isUndated, kindOf, pausedToday } from '@kiezcoins/daten/data/reminderDates';
 import { appointmentMenu, calendarEventMenu, groupEntryMenu, taskMenu, type ActionId } from '@kiezcoins/ui/lib/actions';
 
 /**
@@ -22,7 +22,7 @@ export function rowMenu(row: DayRow, of: { reminder?: Reminder; canEditGroup?: b
 /** Menü einer eigenen Erinnerung, im Tag wie im Stapel: wie die Karten in KiezCoins */
 export function reminderMenu(r: Reminder, now = new Date()): ActionId[] {
   if (kindOf(r) === 'termin') return appointmentMenu({ stacked: !!r.stackId, doneToday: r.doneToday });
-  const resting = r.doneToday || !!r.skippedToday || !!r.postponedToday;
+  const resting = r.doneToday || pausedToday(r) || !!r.postponedToday;
   return taskMenu({
     once: isOnce(r),
     stacked: !!r.stackId,

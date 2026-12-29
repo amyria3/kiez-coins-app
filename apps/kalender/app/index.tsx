@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,7 +19,8 @@ import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
 import { loadHabitDays, loadMonth } from '@kiezcoins/daten/data/habitDays';
 import { monthDays } from '@kiezcoins/daten/data/monthStats';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
-import { markReminderDone, moveReminder, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
+import { endBreakToday, startBreak } from '@kiezcoins/daten/data/habitBreaks';
+import { canSkip, markReminderDone, moveReminder, pausesLeft, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
@@ -40,6 +41,7 @@ import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/
 import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { CalendarSources } from '../components/CalendarSources';
 import { DayList } from '../components/DayList';
+import { AskPush } from '../components/AskPush';
 import { EntryAside, type OpenEntry } from '../components/EntryAside';
 import { StackAside } from '../components/StackAside';
 import { HabitList, HabitStats, MonthStats } from '../components/HabitViews';
@@ -256,15 +258,24 @@ function Day({ me }: { me: string }) {
       hide: event ? () => hideEvent(event) : undefined,
     });
   };
-  // Menü am Habit (Blatt H): krank und Pausentag sind beide eine Pause für heute, grau, zählt nicht als verpasst
+  // Menü am Habit (Blatt H): Pausentag gilt für dieses Habit; krank, Reise und Besuch für alle Habits (Maria,
+  // 2026-12-29), grau, zählen nicht als verpasst und verbrauchen keinen Pausentag. Reise und Besuch fragen nach dem Ende.
   const pause = (r: Reminder) => () => void skipReminderToday(r.id).then(saved('Die Pause ist nicht gespeichert, das Habit ist noch offen.'));
+  const pauses = pausesLeft(data?.list ?? []);
   const habitMenuOf = (r: Reminder): ActionItem[] =>
-    resolveActions(habitMenu({ doneToday: r.doneToday, pausedToday: !!r.skippedToday }), {
+    resolveActions(habitMenu({ doneToday: r.doneToday, pausedToday: !!r.skippedToday, onBreak: !!r.breakToday, canPause: canSkip(r, pauses) }), {
       done: () => tick(r),
       undo: () => tick(r),
-      sick: pause(r),
-      pauseDay: pause(r),
+      sick: () => void startBreak('sick', localDate(), localDate()).then(saved('Krank ist nicht gespeichert, Deine Habits sind noch offen.')),
+      travel: () => router.push('/pause?grund=travel'),
+      plans: () => router.push('/pause?grund=plans'),
+      endBreak: () => void endBreakToday(localDate()).then(saved('Die Pause läuft noch, das Beenden ist nicht gespeichert.')),
+      // Ein Vorrat für alle Habits der Woche, „noch 2“ steht grau im Eintrag (Blatt H)
+      pauseDay: { onPress: pause(r), detail: t('noch {n}', { n: String(pauses) }) },
       undoPause: () => void undoReminderSkip(r.id).then(saved('Die Pause ist noch da, das Zurücknehmen ist nicht gespeichert.')),
+      // Brücke, bis der Feed im Kalender ist: Erstellen-Blatt von KiezCoins mit dem Habit. Dieselbe Adresse öffnet am
+      // Handy die KiezCoins-App, wenn sie installiert ist, sonst den Browser.
+      postPublic: () => void Linking.openURL(`https://app.kiezcoins.de/network/feed?erstellen=1&habit=${encodeURIComponent(r.id)}`),
       edit: () => openReminder(r),
     });
   // Stapel (Blatt F) wie in KiezCoins: Karte halten bzw. ••• öffnet dasselbe Menü wie im Tag, dazu Stapel wählen
@@ -463,6 +474,8 @@ function Day({ me }: { me: string }) {
         </ScrollView>
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
         <StackDialogHost />
+        {/* Krabbe fragt nach Mitteilungen (Blatt M), nur am Handy */}
+        {desktop ? null : <AskPush userId={me} />}
         {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H); am Desktop steht sie in der linken Spalte */}
         {/* Stats hat im Entwurf keinen Knopf (Blatt H); der Grund unter dem Knopf deckt die Liste ab */}
         {desktop || view === 'stats' ? null : (

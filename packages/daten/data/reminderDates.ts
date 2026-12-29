@@ -38,9 +38,20 @@ export const onlyOnStack = (r: Pick<Reminder, 'onDate' | 'perWeek' | 'weekdays' 
 /** Vorgenommen pro Woche, ohne Aussetzer: so viele Striche hat der Balken */
 export const plannedGoalOf = (r: Pick<Reminder, 'perWeek' | 'weekdays' | 'onDate'>) => (r.onDate ? 1 : r.perWeek ?? r.weekdays?.length ?? 1);
 
-/** Wochenziel; jeder ausgesetzte Tag senkt es um eins (Daria, 2026-11-27, „Skip one“) */
-export const goalOf = (r: Pick<Reminder, 'perWeek' | 'weekdays' | 'onDate' | 'skippedThisWeek'>) =>
-  r.onDate ? 1 : Math.max(0, plannedGoalOf(r) - (r.skippedThisWeek ?? 0));
+/**
+ * Wochenziel; jeder ausgesetzte Tag senkt es um eins (Daria, 2026-11-27, „Skip one“). Krank, Reise, Besuch (Maria,
+ * 2026-12-29): an festen Tagen fällt jeder betroffene Tag weg, bei x-mal pro Woche bleibt das Ziel, solange genug
+ * freie Tage übrig sind, sonst sinkt es auf die freien Tage.
+ */
+export const goalOf = (r: Pick<Reminder, 'perWeek' | 'weekdays' | 'onDate' | 'skippedThisWeek' | 'breakDaysThisWeek'>) => {
+  if (r.onDate) return 1;
+  const goal = plannedGoalOf(r) - (r.skippedThisWeek ?? 0);
+  const off = r.breakDaysThisWeek ?? 0;
+  return Math.max(0, r.perWeek ? Math.min(goal, 7 - off) : goal - off);
+};
+
+/** Heute ruht es: ausgesetzt (Pausentag) oder krank, auf Reise, Besuch */
+export const pausedToday = (r: Pick<Reminder, 'skippedToday' | 'breakToday'>) => !!r.skippedToday || !!r.breakToday;
 
 /**
  * Wie oft eine Aufgabe diese Woche nicht mehr zu schaffen ist, weil zu wenige Tage übrig sind (Daria, 2026-11-27).
@@ -50,23 +61,42 @@ export function outOfReachOf(r: Reminder, now = new Date()): number {
   if (isOnce(r)) return 0;
   const left = Math.max(0, goalOf(r) - r.doneThisWeek);
   const today = isoWeekday(now);
-  const todayOpen = !r.doneToday && !r.skippedToday && !r.postponedToday;
+  const todayOpen = !r.doneToday && !pausedToday(r) && !r.postponedToday;
   const open = r.weekdays?.length
     ? r.weekdays.filter((d) => d > today || (d === today && todayOpen)).length
     : 7 - today + (todayOpen ? 1 : 0);
   return Math.max(0, left - open);
 }
 
-/** So oft pro Woche lässt sich eine Aufgabe aussetzen (Daria, 2026-11-27) */
+/**
+ * Pausentage (Maria Arkadieff, 2026-12-29, 11:22: „1 pro woche und habit, wenn er mehr als 2 einheiten pro woche hat, und
+ * man kann sie aber frei verteilen“, 11:23: „vorrat pro woche aber gilt für alle habits, also zusammengelegt“; ersetzt
+ * „einmal pro Woche je Aufgabe“ vom 2026-11-27). Jedes Habit mit mehr als 2 Einheiten pro Woche bringt `SKIPS_PER_WEEK`
+ * Pausentage in einen gemeinsamen Vorrat der Woche. Der Vorrat lässt sich frei auf alle Habits verteilen, auch mehrere
+ * auf dasselbe und auf Habits mit 1 oder 2 Einheiten, und beginnt jede Woche neu (Lesart Koordinator). Schon genommene
+ * Pausentage bleiben stehen, auch wenn der Vorrat danach kleiner wird.
+ */
 export const SKIPS_PER_WEEK = 1;
+/** Ab so vielen Einheiten pro Woche bringt ein Habit Pausentage ein: mehr als 2 */
+export const PAUSE_MIN_UNITS = 3;
+
+/** Einheiten pro Woche: „x-mal pro Woche“ oder Zahl der festen Tage; einmalige haben keine */
+export const pauseUnits = (r: Pick<Reminder, 'onDate' | 'perWeek' | 'weekdays'>) => (isOnce(r) ? 0 : (r.perWeek ?? r.weekdays?.length ?? 0));
+
+/** Übrige Pausentage im gemeinsamen Vorrat dieser Woche, aus allen eigenen Aufgaben; nie unter null */
+export function pausesLeft(list: Reminder[]): number {
+  const pool = list.filter((r) => pauseUnits(r) >= PAUSE_MIN_UNITS).length * SKIPS_PER_WEEK;
+  const used = list.reduce((n, r) => n + (isOnce(r) ? 0 : (r.skippedThisWeek ?? 0)), 0);
+  return Math.max(0, pool - used);
+}
 
 /**
- * Einmal aussetzen geht bei wiederkehrenden Aufgaben, die heute noch offen sind: feste Tage nur an einem ihrer Tage,
- * höchstens `SKIPS_PER_WEEK` Mal pro Woche.
+ * Aussetzen (Pausentag) geht bei wiederkehrenden Aufgaben, die heute noch offen sind, solange der Vorrat der Woche
+ * (`pausesLeft`) nicht leer ist: feste Tage nur an einem ihrer Tage.
  */
-export function canSkip(r: Reminder, now = new Date()): boolean {
-  if (isOnce(r) || r.doneToday || r.skippedToday || r.postponedToday) return false;
-  if ((r.skippedThisWeek ?? 0) >= SKIPS_PER_WEEK || r.doneThisWeek >= goalOf(r)) return false;
+export function canSkip(r: Reminder, left: number, now = new Date()): boolean {
+  if (isOnce(r) || r.doneToday || pausedToday(r) || r.postponedToday) return false;
+  if (left <= 0 || r.doneThisWeek >= goalOf(r)) return false;
   return !r.weekdays?.length || r.weekdays.includes(isoWeekday(now));
 }
 
@@ -76,7 +106,7 @@ export function canSkip(r: Reminder, now = new Date()): boolean {
  * schaffen ist. Feste Wochentage nicht: Ihr Tag ist die Abmachung, dafür gibt es „Aussetzen“.
  */
 export function canPostpone(r: Reminder, now = new Date()): boolean {
-  if (r.doneToday || r.skippedToday || r.postponedToday) return false;
+  if (r.doneToday || pausedToday(r) || r.postponedToday) return false;
   if (isOverdue(r, now)) return true;
   if (r.onDate) return r.onDate === localDate(now) && r.doneThisWeek === 0;
   if (r.weekdays?.length || !r.perWeek) return false;
@@ -120,7 +150,7 @@ export const isOverdue = (r: Pick<Reminder, 'onDate' | 'atTime' | 'untilTime' | 
 
 /** Fällig heute: feste Tage, wenn heute einer ist; x-mal pro Woche, solange das Ziel nicht erreicht ist */
 export function dueToday(r: Reminder, now = new Date()): boolean {
-  if (r.doneToday || r.skippedToday || r.postponedToday) return false;
+  if (r.doneToday || pausedToday(r) || r.postponedToday) return false;
   if (isOverdue(r, now)) return true;
   if (r.onDate) return r.onDate === localDate(now) && r.doneThisWeek === 0;
   if (r.weekdays) return r.weekdays.includes(isoWeekday(now));
@@ -147,7 +177,7 @@ export function dueAt(r: Reminder, now = new Date()): Date | null {
   const dayTime = r.untilTime ?? r.atTime;
   if (r.weekdays?.length && dayTime) {
     for (let i = 0; i < 8; i++) {
-      if (i === 0 && (r.doneToday || r.skippedToday)) continue;
+      if (i === 0 && (r.doneToday || pausedToday(r))) continue;
       const day = addDays(i, now);
       if (r.weekdays.includes(isoWeekday(day))) return at(day, dayTime);
     }
@@ -239,7 +269,7 @@ export type WeekDayState = 'done' | 'skipped' | 'missed' | 'today' | 'coming' | 
  * „JJJJ-MM-TT“.
  */
 export function weekBreakdown(
-  r: Pick<Reminder, 'weekdays' | 'doneToday' | 'skippedToday'>,
+  r: Pick<Reminder, 'weekdays' | 'doneToday' | 'skippedToday' | 'breakToday'>,
   done: ReadonlySet<string>,
   skipped: ReadonlySet<string>,
   now = new Date(),
@@ -252,7 +282,7 @@ export function weekBreakdown(
     const planned = !r.weekdays?.length || r.weekdays.includes(weekday);
     let state: WeekDayState;
     if (done.has(day) || (day === today && r.doneToday)) state = 'done';
-    else if (skipped.has(day) || (day === today && r.skippedToday)) state = 'skipped';
+    else if (skipped.has(day) || (day === today && pausedToday(r))) state = 'skipped';
     else if (!planned) state = 'free';
     else if (day < today) state = r.weekdays?.length ? 'missed' : 'free';
     else state = day === today ? 'today' : 'coming';

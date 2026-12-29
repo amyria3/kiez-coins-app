@@ -138,7 +138,9 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
     }
   };
   const canSend = (!!draft.trim() || !!file) && !sending;
-  const grow = useGrowingInput();
+  // Höchstens 6 Zeilen: Unter Menschen werden Nachrichten länger, und über der Tastatur bleibt der Verlauf zu sehen
+  // (Vorschlag 2026-12-29, Maria entscheidet je Feld)
+  const grow = useGrowingInput(draft, 6);
   // Zweimal Enter schickt ab, am Desktop (lib/doubleEnter.ts)
   const change = (next: string) => {
     const done = DOUBLE_ENTER ? doubleEnterText(draft, next) : null;
@@ -261,6 +263,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           <TextInput
             style={[composerInput, grow.style]}
             onContentSizeChange={grow.onContentSizeChange}
+          {...grow.webRows}
             value={draft}
             onChangeText={change}
             placeholder={t('Nachricht an {name}', { name: friend.name })}
