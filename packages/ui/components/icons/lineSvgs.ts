@@ -114,6 +114,7 @@ export const lineSvgs: Partial<Record<IconName, LineSvg>> = {
   village: villageLine,
   // Digitale Visitenkarte: Ausweiskarte mit Person und Zeilen (2026-11-29)
   'business-card': ph('identification-card'),
+  sidebar: ph('sidebar-simple'),
   bell: ph('bell'),
   attach: ph('paperclip'),
   'profile-circle': profileCircleLine,
