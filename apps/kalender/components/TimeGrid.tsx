@@ -8,7 +8,7 @@ import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
-import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /** Verschieben am Desktop rastet auf Viertelstunden ein */
 const SNAP = 15;
@@ -332,7 +332,8 @@ function Deadline({ row, top, compact }: { row: DayRow; top: number; compact: bo
     <View pointerEvents="none" style={[styles.deadline, { top: top - 1 }]}>
       <View style={[styles.deadlineLine, { backgroundColor: ink }]} />
       <View style={styles.deadlineLabel}>
-        <View style={[styles.ring, { borderColor: ink }]} />
+        {/* Sehr wichtige Frist: roter Punkt statt ○ (Blatt F, Maria 2026-12-28: „einfach roten Punkt“) */}
+        <View style={row.important && !row.past ? styles.importantDot : [styles.ring, { borderColor: ink }]} />
         <Text noTranslate numberOfLines={1} style={[styles.small, { color: ink }]}>
           {compact ? t('bis {time}', { time: row.time ?? '' }) : `${t('bis {time}', { time: row.time ?? '' })} ${capitalize(row.title)}`}
         </Text>
@@ -467,22 +468,8 @@ const styles = themed(() =>
       width: 400,
     },
     ring: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5 },
-    now: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      height: 2,
-      backgroundColor: color.text.primary,
-      zIndex: 2,
-    },
-    nowDot: {
-      position: 'absolute',
-      left: -4,
-      top: -3,
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: color.text.primary,
-    },
+    importantDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.red },
+    now: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: color.text.primary, zIndex: 2 },
+    nowDot: { position: 'absolute', left: -4, top: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: color.text.primary },
   }),
 );

@@ -18,8 +18,10 @@ import { markReminderDone, moveReminder, postponeReminder, skipReminderToday, un
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
-import { habitMenu } from '@kiezcoins/ui/lib/actions';
-import { loadStacks, type Stack } from '@kiezcoins/daten/data/stacks';
+import { STACK_MENU, habitMenu } from '@kiezcoins/ui/lib/actions';
+import { askStack, askStackName, StackDialogHost } from '@kiezcoins/routine/StackDialog';
+import { stackIdOf } from '@kiezcoins/routine/StackChoice';
+import { createStack, deleteStack, loadStacks, moveToStack, renameStack, type Stack } from '@kiezcoins/daten/data/stacks';
 import { stackShelf } from '@kiezcoins/daten/data/stackView';
 import { errorText } from '@kiezcoins/daten/lib/errors';
 import { useSession } from '@kiezcoins/daten/lib/session';
@@ -29,14 +31,14 @@ import { Button } from '@kiezcoins/ui/components/Button';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
-import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, font, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { DESKTOP_DAY_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { DayList } from '../components/DayList';
 import { HabitList, HabitStats } from '../components/HabitViews';
 import { StackList } from '../components/StackList';
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
-import { rowMenu } from '../lib/rowMenu';
+import { reminderMenu, rowMenu } from '../lib/rowMenu';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
 type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; busy: BusySlot[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes };
@@ -195,6 +197,50 @@ function Day({ me }: { me: string }) {
       undoPause: () => void undoReminderSkip(r.id).then(saved('Die Pause ist noch da, das Zurücknehmen ist nicht gespeichert.')),
       edit: () => openReminder(r),
     });
+  // Stapel (Blatt F) wie in KiezCoins: Karte halten bzw. ••• öffnet dasselbe Menü wie im Tag, dazu Stapel wählen
+  const changeStack = (r: Reminder) => async () => {
+    const pick = await askStack(data?.stacks ?? [], r.stackId ?? null);
+    if (!pick) return;
+    const id = await stackIdOf(pick);
+    if (id === false || !(await moveToStack(r.id, id))) return Alert.alert(t('Hat nicht geklappt'), t('Der Stapel ist nicht gespeichert.'));
+    load();
+  };
+  const reminderMenuOf = (r: Reminder): ActionItem[] => {
+    const end = (how: 'cancelled' | 'given_up' | 'deleted') => () => confirmEnd(r, how, saved('Das ist nicht gespeichert, der Eintrag ist noch da.'));
+    return resolveActions(reminderMenu(r, now), {
+      edit: () => openReminder(r),
+      copy: () => router.push(`/neu?von=${r.id}`),
+      putOnStack: changeStack(r),
+      changeStack: changeStack(r),
+      undo: r.doneToday ? () => tick(r) : undefined,
+      undoPostpone: () => void undoPostpone(r.id).then(load, load),
+      tomorrow: () => void postponeReminder(r).then(saved('Auf morgen ist nicht gespeichert. Das liegt bei uns, nicht an Dir.')),
+      cancel: end('cancelled'),
+      abort: end('cancelled'),
+      giveUp: end('given_up'),
+      delete: end('deleted'),
+      erase: () => confirmErase(r, saved('Das ist nicht gespeichert, der Eintrag ist noch da.')),
+    });
+  };
+  const newStack = async () => {
+    const name = await askStackName('Neuer Stapel', 'Anlegen');
+    if (!name) return;
+    if (!(await createStack(name))) return Alert.alert(t('Hat nicht geklappt'), t('Der Stapel ist nicht angelegt.'));
+    load();
+  };
+  const stackMenuOf = (s: Stack): ActionItem[] =>
+    resolveActions(STACK_MENU, {
+      addTask: () => router.push(`/neu?stapel=${s.id}`),
+      rename: async () => {
+        const name = await askStackName('Stapel umbenennen', 'Speichern', s.name);
+        if (name && name !== s.name) void renameStack(s.id, name).then(saved('Der neue Name ist nicht gespeichert.'));
+      },
+      delete: () =>
+        Alert.alert(t('Stapel löschen?'), t('„{name}“ verschwindet. Die Aufgaben darauf bleiben als einzelne Karten.', { name: s.name }), [
+          { text: t('Zurück'), style: 'cancel' },
+          { text: t('Löschen'), style: 'destructive', onPress: () => void deleteStack(s.id).then(saved('Der Stapel ist noch da.')) },
+        ]),
+    });
   const join = (row: DayRow) =>
     answerGroupEntry(row.id, 'yes')
       .then(load)
@@ -233,6 +279,12 @@ function Day({ me }: { me: string }) {
               <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
             </>
           ) : null}
+          {/* Kopf-Aktion wie im Entwurf (Blatt F): „Neuer Stapel“ rechts neben dem Titel */}
+          {view === 'stapel' ? (
+            <Text style={styles.headAction} accessibilityRole="button" onPress={() => void newStack()}>
+              Neuer Stapel
+            </Text>
+          ) : null}
           {switcher.open ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
           {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
           <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
@@ -240,7 +292,7 @@ function Day({ me }: { me: string }) {
         {themed ? (
           shown && data ? (
             view === 'stapel' ? (
-              <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} />
+              <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
             ) : view === 'habits' ? (
               <HabitList list={data.list} now={now} onTick={tick} menuOf={habitMenuOf} desktop={desktop} />
             ) : (
@@ -265,6 +317,8 @@ function Day({ me }: { me: string }) {
           <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} />
         ) : null}
       </ScrollView>
+      {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
+      <StackDialogHost />
       <View style={[styles.bottom, { paddingBottom: insets.bottom + space[16] }]}>
         <View style={[styles.bottomInner, desktop && styles.bottomInnerDesktop]}>
           {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H) */}
@@ -309,6 +363,8 @@ const styles = themed(() =>
     list: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
     emptyLink: { textDecorationLine: 'underline', color: color.text.primary },
+    // Klein und halbfett wie im Entwurf (Blatt F „Neuer Stapel“, Blatt H „Neues Habit“)
+    headAction: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingHorizontal: space[8], paddingVertical: space[12] },
     // Absolut gesetzt wirkt `alignSelf` nicht: die Leiste geht über die ganze Breite, der Knopf steht mittig darin
     bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[16], alignItems: 'center' },
     bottomInner: { width: '100%', maxWidth: LIST_WIDTH },

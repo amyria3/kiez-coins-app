@@ -63,6 +63,8 @@ export type Reminder = {
   durationMax?: number;
   /** Passt am besten: keine, eine oder mehrere Tageszeiten (Blatt I, Migration 20261229000600) */
   daytimes?: Daytime[];
+  /** Sehr wichtige Frist: roter Punkt (Blatt F, Migration 20261229000700) */
+  important?: boolean;
 };
 
 export type Daytime = 'morning' | 'midday' | 'evening';
@@ -92,6 +94,8 @@ export type ReminderInput = {
   remindBefore?: number | null;
   /** Dauer und Tageszeit; fehlt das Feld, bleiben die Spalten unberührt (so laufen Konten vor der Migration weiter) */
   plan?: ReminderPlan;
+  /** Sehr wichtig; fehlt das Feld, bleibt die Spalte unberührt (so laufen Konten vor der Migration weiter) */
+  important?: boolean;
 };
 
 type Row = {
@@ -117,6 +121,7 @@ type Row = {
   duration_min?: number | null;
   duration_max?: number | null;
   daytimes?: string[] | null;
+  important?: boolean | null;
 };
 
 /** Lädt die eigenen Erinnerungen. `null`, wenn etwas schiefgeht. */
@@ -193,6 +198,7 @@ export async function loadReminders(): Promise<Reminder[] | null> {
       fitsLate: r.fits_late || undefined,
       durationMin: r.duration_min ?? undefined,
       durationMax: r.duration_min && r.duration_max ? r.duration_max : undefined,
+      important: r.important || undefined,
       daytimes: r.daytimes?.length ? (r.daytimes.filter((d) => (DAYTIMES as string[]).includes(d)) as Daytime[]) : undefined,
     };
   });
@@ -393,7 +399,7 @@ const extrasOf = (input: Pick<ReminderInput, 'place' | 'phone' | 'link'>) => ({
 
 export async function createReminder(input: ReminderInput): Promise<boolean> {
   const base = { want: input.want.trim(), description: input.description?.trim() || null };
-  const { error } = await supabase.from('reminders').insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input) });
+  const { error } = await supabase.from('reminders').insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input), ...(input.important === undefined ? {} : { important: input.important }) });
   return !error;
 }
 
@@ -447,7 +453,7 @@ export async function replaceReminder(id: string, input: ReminderInput): Promise
   const empty = { per_week: null, preferred_day: null, weekdays: null, on_date: null, at_time: null, until_time: null };
   const { error } = await supabase
     .from('reminders')
-    .update({ ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input) })
+    .update({ ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input), ...planOf(input), ...(input.important === undefined ? {} : { important: input.important }) })
     .eq('id', id);
   return !error;
 }
