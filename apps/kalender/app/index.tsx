@@ -517,14 +517,6 @@ function Day({ me }: { me: string }) {
                   <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
                 </>
               ) : null}
-              {/* Kopf-Aktion wie im Entwurf: „Neuer Stapel“ (Blatt F) rechts neben dem Titel. „Neues Habit“ und „Neuer Post“
-                  stehen nicht mehr hier: Der Knopf unten (Handy) bzw. links (Desktop) heißt in Habits und Feed schon genauso,
-                  beide nebeneinander zeigten dasselbe zweimal (Kalender, 29.12.2026). Im Stapel legt der Knopf eine Aufgabe an. */}
-              {view === 'stapel' ? (
-                <Text style={styles.headAction} accessibilityRole="button" onPress={() => void newStack()}>
-                  Neuer Stapel
-                </Text>
-              ) : null}
               {desktop ? null : (
                 <>
                   {barOpen ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
@@ -541,7 +533,18 @@ function Day({ me }: { me: string }) {
             ) : themed ? (
               shown && data ? (
                 view === 'stapel' ? (
-                  <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
+                  <>
+                    <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
+                    {/* „Neuer Stapel“ als letzte Zeile unter den Stapeln, gebaut wie „Kalender teilen“: „+“ und leiser Text
+                        (Maria, 2026-12-29: „"Neue Stapel" sollten nicht neben dem Avatar stehen“). Vorher rechts neben
+                        dem Titel, am Handy direkt neben dem Profilkreis. */}
+                    <Pressable style={({ pressed }) => [styles.newStack, pressed && styles.pressed]} accessibilityRole="button" onPress={() => void newStack()}>
+                      <View style={styles.newStackSign}>
+                        <Text style={styles.newStackText}>+</Text>
+                      </View>
+                      <Text style={[styles.newStackText, styles.newStackLabel]}>Neuer Stapel</Text>
+                    </Pressable>
+                  </>
                 ) : view === 'habits' ? (
                   <HabitList list={data.list} now={now} onTick={tick} onOpen={(r) => router.push(`/habit?id=${r.id}&von=habits`)} menuOf={habitMenuOf} desktop={desktop} />
                 ) : (
@@ -762,8 +765,13 @@ const styles = themed(() =>
     list: { borderTopWidth: 1, borderTopColor: color.line.hairline, borderBottomWidth: 1, borderBottomColor: color.line.hairline },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
     emptyLink: { textDecorationLine: 'underline', color: color.text.primary },
-    // Klein und halbfett wie im Entwurf (Blatt F „Neuer Stapel“, Blatt H „Neues Habit“)
-    headAction: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingHorizontal: space[8], paddingVertical: space[12] },
+    // Wie „Kalender teilen“ in der Seitenleiste (CalendarSources `share`)
+    newStack: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[16], alignSelf: 'flex-start' },
+    // „+“ mittig in der Spalte der Zeichen, der Text an der Kante der Aufgaben (StackList `signCol` 18, `body` 12)
+    newStackSign: { width: 18, alignItems: 'center' },
+    newStackLabel: { marginLeft: space[12] },
+    newStackText: { ...text.caption, color: color.text.secondary },
+    pressed: { opacity: 0.6 },
     // Absolut gesetzt wirkt `alignSelf` nicht: die Leiste geht über die ganze Breite, der Knopf steht mittig darin
     bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: space[12], paddingHorizontal: space[16], alignItems: 'center', backgroundColor: color.bg.screen },
     bottomInner: { width: '100%', maxWidth: LIST_WIDTH },

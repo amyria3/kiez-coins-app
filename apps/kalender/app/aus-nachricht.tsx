@@ -10,8 +10,8 @@ import { useSession } from '@kiezcoins/daten/lib/session';
 import { ReminderExtrasRow } from '@kiezcoins/routine/ReminderExtras';
 import { t } from '@kiezcoins/sprache/texts';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { ChatReply, FieldGroup, Notice, CHAT_GAP_CHANGE, CHAT_GAP_SAME } from '@kiezcoins/ui/components/Content';
-import { RadioGroup, RadioOption, TextField } from '@kiezcoins/ui/components/Form';
+import { ChatReply, Notice, CHAT_GAP_CHANGE, CHAT_GAP_SAME } from '@kiezcoins/ui/components/Content';
+import { TextField } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
@@ -20,7 +20,7 @@ import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 import { setMessageDraft } from '../lib/messageDraft';
-import { loadReader, readLocally, readWithClaude, saveFound, saveReader, undoSaved, type Reader } from '../lib/readMessage';
+import { loadClaudeOk, readLocally, readWithClaude, saveClaudeOk, saveFound, undoSaved } from '../lib/readMessage';
 
 /**
  * Termine aus einer Nachricht (Maria Arkadieff, 2026-12-29): aus WhatsApp, Telegram oder einem anderen Messenger
@@ -28,7 +28,7 @@ import { loadReader, readLocally, readWithClaude, saveFound, saveReader, undoSav
  *
  * Ein Termin wird gleich gespeichert, mit „Bearbeiten“ und „Rückgängig“ (ihr Auftrag: „… den Termin speichern“).
  * Mehrere: erst die Frage „4 Termine aus dieser Nachricht importieren?“ mit „Alle“ und „Einzeln“ (Maria, 22:16).
- * Wer liest, wählt die Person: „mit einem lokalen Sprachmodell“ oder „von Claude ausgewertet“ (Maria, 22:21).
+ * Erst liest das Telefon (lokal), darunter steht die Originalnachricht; passt es nicht, „Claude fragen“ (Maria, 22:42).
  */
 export default function AusNachricht() {
   useLook();
@@ -47,12 +47,13 @@ export default function AusNachricht() {
 }
 
 type Saved = Record<number, string | null>;
+type Reader = 'local' | 'claude';
 
 function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   const router = useRouter();
-  const [message, setMessage] = useState(shared);
-  const [reader, setReader] = useState<Reader | null>(null);
-  const [claudeOk, setClaudeOk] = useState(false);
+  const [draft, setDraft] = useState(shared);
+  // Die gelesene Nachricht; steht unter dem Ergebnis, damit man vergleichen kann
+  const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [found, setFound] = useState<(Found & { by: Reader }) | null>(null);
   // Index des Termins → id der gespeicherten Erinnerung; `null` heißt: zurückgenommen
@@ -60,57 +61,21 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   const [choice, setChoice] = useState<'all' | 'single' | null>(null);
   const ran = useRef(false);
 
-  useEffect(() => {
-    loadReader().then(({ reader: r, claudeOk: ok }) => {
-      setReader(r);
-      setClaudeOk(ok);
-    });
-  }, []);
-
   /** Einmal fragen, bevor die erste Nachricht an Anthropic geht */
-  const askClaude = (): Promise<boolean> =>
-    claudeOk
-      ? Promise.resolve(true)
-      : new Promise((resolve) =>
-          Alert.alert(t('Nachricht an Claude schicken?'), t('Die Nachricht geht zum Auswerten an Anthropic, den Anbieter von Claude. Darin stehen auch Worte anderer Menschen. KiezCoins speichert sie nicht.'), [
-            { text: t('Abbrechen'), style: 'cancel', onPress: () => resolve(false) },
-            {
-              text: t('Schicken'),
-              onPress: () => {
-                setClaudeOk(true);
-                void saveReader('claude', true);
-                resolve(true);
-              },
-            },
-          ]),
-        );
-
-  const read = async (by: Reader) => {
-    if (!message.trim()) return;
-    if (by === 'claude' && !(await askClaude())) return;
-    setBusy(true);
-    setSaved({});
-    setChoice(null);
-    try {
-      const result = by === 'claude' ? await readWithClaude(message) : await readLocally(message);
-      setFound({ ...result, by });
-      // Ein Termin: gleich speichern
-      if (result.events.length === 1) await store(result.events, [0]);
-    } catch (e) {
-      setFound(null);
-      Alert.alert(t('Hat nicht geklappt'), errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // Geteilt: gleich lesen, sobald die Wahl geladen ist
-  useEffect(() => {
-    if (ran.current || !reader || !shared.trim()) return;
-    ran.current = true;
-    void read(reader === 'claude' && claudeOk ? 'claude' : 'local');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reader]);
+  const askClaude = async (): Promise<boolean> =>
+    (await loadClaudeOk()) ||
+    new Promise((resolve) =>
+      Alert.alert(t('Nachricht an Claude schicken?'), t('Die Nachricht geht zum Auswerten an Anthropic, den Anbieter von Claude. Darin stehen auch Worte anderer Menschen. KiezCoins speichert sie nicht.'), [
+        { text: t('Abbrechen'), style: 'cancel', onPress: () => resolve(false) },
+        {
+          text: t('Schicken'),
+          onPress: () => {
+            void saveClaudeOk();
+            resolve(true);
+          },
+        },
+      ]),
+    );
 
   const store = async (events: FoundEvent[], which: number[]) => {
     const ids = await Promise.all(which.map((i) => saveFound(events[i]).catch(() => null)));
@@ -119,6 +84,37 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
     if (failed) Alert.alert(t('Hat nicht geklappt'), failed === 1 ? t('Ein Termin ist nicht gespeichert.') : t('{n} Termine sind nicht gespeichert.', { n: failed }));
   };
 
+  /** Erst immer lokal (Maria, 2026-12-29, 22:42); Claude nur auf Wunsch, wenn das Ergebnis nicht passt */
+  const read = async (text: string, by: Reader) => {
+    if (!text.trim()) return;
+    if (by === 'claude' && !(await askClaude())) return;
+    setBusy(true);
+    try {
+      const result = by === 'claude' ? await readWithClaude(text) : await readLocally(text);
+      // Claude ersetzt das lokale Ergebnis: Was davon gespeichert ist, kommt wieder raus
+      const before = Object.values(saved).filter((id): id is string => !!id);
+      if (by === 'claude' && before.length) await Promise.all(before.map((id) => undoSaved(id)));
+      setMessage(text);
+      setSaved({});
+      setChoice(null);
+      setFound({ ...result, by });
+      // Ein Termin: gleich speichern
+      if (result.events.length === 1) await store(result.events, [0]);
+    } catch (e) {
+      Alert.alert(t('Hat nicht geklappt'), errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Geteilt: gleich lesen
+  useEffect(() => {
+    if (ran.current || !shared.trim()) return;
+    ran.current = true;
+    void read(shared, 'local');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const undo = async (i: number) => {
     const id = saved[i];
     if (!id) return;
@@ -126,61 +122,58 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
     setSaved((s) => ({ ...s, [i]: null }));
   };
 
-  const choose = (r: Reader) => {
-    setReader(r);
-    void saveReader(r);
-  };
-
   const selfEnter = () => {
     setMessageDraft({ want: '', description: message.trim() });
     router.replace('/neu?aus=nachricht');
   };
 
-  const events = found?.events ?? [];
+  if (!found) {
+    return (
+      <View style={styles.all}>
+        <TextField label="Nachricht" placeholder="Hier die Nachricht einfügen" value={draft} onChangeText={setDraft} multiline autoFocus={!shared} />
+        <Button label="Termine übernehmen" busy={busy} disabled={!draft.trim()} onPress={() => void read(draft, 'local')} />
+      </View>
+    );
+  }
+
+  const events = found.events;
   const many = events.length > 1;
   const savedCount = Object.values(saved).filter(Boolean).length;
+  const askLabel = found.by === 'local' ? 'Mit Claude probieren' : null;
 
   return (
     <View style={styles.all}>
-      {found ? (
-        <View style={styles.chat}>
-          {events.length === 0 ? (
-            <>
-              <Notice message={found.past ? t('Der Termin in dieser Nachricht ist schon vorbei.') : t('In dieser Nachricht finde ich keinen Termin mit Tag.')} />
-              <View style={styles.reply}>
-                {found.by === 'local' ? <ChatReply label="Von Claude auswerten lassen" sent={false} onPress={() => void read('claude')} /> : null}
-                <ChatReply label="Selbst eintragen" sent={false} onPress={selfEnter} />
-              </View>
-            </>
-          ) : many ? (
-            <>
-              <Notice message={t('{n} Termine aus dieser Nachricht importieren?', { n: events.length })} />
-              <View style={styles.reply}>
-                {choice !== 'single' ? (
-                  <ChatReply
-                    label="Alle"
-                    sent={choice === 'all'}
-                    onPress={() => {
-                      setChoice('all');
-                      void store(events, events.map((_, i) => i));
-                    }}
-                  />
-                ) : null}
-                {choice !== 'all' ? <ChatReply label="Einzeln" sent={choice === 'single'} onPress={() => setChoice('single')} /> : null}
-              </View>
-            </>
-          ) : (
-            <Notice message={saved[0] ? t('Gespeichert in Deinem Kalender.') : saved[0] === null ? t('Zurückgenommen. Der Termin ist nicht mehr in Deinem Kalender.') : t('Der Termin wird gespeichert …')} />
-          )}
-          {found.past && events.length ? <Notice message={found.past === 1 ? t('Ein Termin ist schon vorbei und fehlt hier.') : t('{n} Termine sind schon vorbei und fehlen hier.', { n: found.past })} /> : null}
-        </View>
-      ) : null}
+      <View style={styles.chat}>
+        {events.length === 0 ? (
+          <Notice message={found.past ? t('Der Termin in dieser Nachricht ist schon vorbei.') : found.by === 'claude' ? t('Auch Claude findet in dieser Nachricht keinen Termin mit Tag.') : t('In dieser Nachricht finde ich keinen Termin mit Tag.')} />
+        ) : many ? (
+          <>
+            <Notice message={t('{n} Termine aus dieser Nachricht importieren?', { n: events.length })} />
+            <View style={styles.reply}>
+              {choice !== 'single' ? (
+                <ChatReply
+                  label="Alle"
+                  sent={choice === 'all'}
+                  onPress={() => {
+                    setChoice('all');
+                    void store(events, events.map((_, i) => i));
+                  }}
+                />
+              ) : null}
+              {choice !== 'all' ? <ChatReply label="Einzeln" sent={choice === 'single'} onPress={() => setChoice('single')} /> : null}
+            </View>
+          </>
+        ) : (
+          <Notice message={saved[0] ? t('Gespeichert in Deinem Kalender.') : saved[0] === null ? t('Zurückgenommen. Der Termin ist nicht mehr in Deinem Kalender.') : t('Der Termin wird gespeichert …')} />
+        )}
+        {found.past && events.length ? <Notice message={found.past === 1 ? t('Ein Termin ist schon vorbei und fehlt hier.') : t('{n} Termine sind schon vorbei und fehlen hier.', { n: found.past })} /> : null}
+      </View>
 
       {events.length ? (
-        <View style={styles.list}>
+        <View>
           {events.map((e, i) => (
             <FoundCard
-              key={`${e.onDate}-${e.atTime ?? ''}-${i}`}
+              key={`${found.by}-${e.onDate}-${e.atTime ?? ''}-${i}`}
               event={e}
               state={i in saved ? (saved[i] ? 'saved' : 'undone') : many && choice === 'single' ? 'ask' : 'open'}
               onSave={() => void store(events, [i])}
@@ -191,23 +184,18 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
         </View>
       ) : null}
 
-      {savedCount ? <Button label="Fertig" onPress={onDone} /> : null}
+      {/* Die Originalnachricht direkt darunter, zum Vergleichen (Maria, 2026-12-29, 22:42) */}
+      <View style={styles.original}>
+        <Text style={styles.label}>{t('Originalnachricht')}</Text>
+        <Text style={styles.message}>{message}</Text>
+      </View>
 
-      <TextField label="Nachricht" placeholder="Hier die Nachricht einfügen" value={message} onChangeText={setMessage} multiline autoFocus={!shared} />
-      {reader ? (
-        <FieldGroup label="Wer liest die Nachricht?">
-          <RadioGroup>
-            <RadioOption label="Mit einem lokalen Sprachmodell" description="Die Nachricht bleibt auf Deinem Telefon." selected={reader === 'local'} onPress={() => choose('local')} />
-            <RadioOption
-              label="Von Claude ausgewertet"
-              description="Die Nachricht geht zum Auswerten an Anthropic, den Anbieter von Claude. Versteht auch freie Sätze. KiezCoins speichert sie nicht."
-              selected={reader === 'claude'}
-              onPress={() => choose('claude')}
-            />
-          </RadioGroup>
-        </FieldGroup>
-      ) : null}
-      <Button label={found ? 'Noch mal lesen' : 'Termine übernehmen'} variant={found ? 'secondary' : 'primary'} busy={busy} disabled={!message.trim() || !reader} onPress={() => reader && void read(reader)} />
+      <View style={styles.reply}>
+        {askLabel ? <ChatReply label={askLabel} sent={busy} onPress={() => void read(message, 'claude')} /> : null}
+        {events.length === 0 ? <ChatReply label="Selbst eintragen" sent={false} onPress={selfEnter} /> : null}
+      </View>
+
+      {savedCount ? <Button label="Fertig" onPress={onDone} /> : null}
     </View>
   );
 }
@@ -239,7 +227,9 @@ const styles = themed(() =>
     all: { gap: space[24] },
     chat: { gap: CHAT_GAP_SAME },
     reply: { gap: CHAT_GAP_SAME, marginTop: CHAT_GAP_CHANGE - CHAT_GAP_SAME },
-    list: { gap: 0 },
+    original: { gap: space[4] },
+    label: { ...text.small, color: color.text.secondary },
+    message: { ...text.body, color: color.text.primary },
     card: { gap: space[4], paddingVertical: space[16], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
     cardUndone: { opacity: 0.5 },
     title: { ...text.bodyStrong, color: color.text.primary },

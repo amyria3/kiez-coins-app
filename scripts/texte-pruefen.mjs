@@ -27,6 +27,20 @@ const REGELN = [
     test: (s) => /\bmomentan\b/i.test(s),
     warum: 'Kein Füllwort „momentan“ (Daria, 2026-11-11). Texte.md, Regel 13.',
   },
+  {
+    id: 'ding-braucht',
+    // „Dein Handy braucht dafür noch Deine Erlaubnis.“ Die Erlaubnis braucht die App, nicht das Gerät.
+    test: (s) => /\b(Handy|Browser|Gerät|Telefon|iPhone|Datenbank) (braucht|brauchen)\b/.test(s),
+    warum:
+      'Dinge handeln nicht: Zweck vorn und den nennen, der etwas braucht. „Um Dich an Termine erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen.“ (Maria Arkadieff, 2026-12-29). Texte.md, Regel 4.',
+  },
+  {
+    id: 'bezug-vorn',
+    // „Damit schätzt der Kalender …“ am Anfang eines Texts: Das Wort zeigt auf ein Feld oder einen Satz, der fehlt.
+    // „Damit nahe Orte oben stehen“ (Nebensatz) bleibt unberührt.
+    test: (s) => /^(Damit|Dafür|Dazu) \S+ (der|die|das|er|sie|es|KiezCoins)\b/.test(s),
+    warum: 'Bezug ausschreiben: Ein Text neben einem Feld zählt nicht als genannt (Maria, 2026-12-21). Texte.md, Regel 20.',
+  },
 ];
 
 const ausnahmen = JSON.parse(readFileSync(new URL('./texte-pruefen-ausnahmen.json', import.meta.url), 'utf8'));
