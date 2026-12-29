@@ -1,6 +1,7 @@
 import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { localDate, addDays } from '@kiezcoins/daten/data/reminderDates';
 import { mergeBusy, type BusySlot, type GroupAnswer, type GroupEntry, type ShareLevel } from './groupEntryDates';
+import type { CalendarGroup } from './groupCalendars';
 export * from './groupEntryDates';
 
 /**
@@ -201,4 +202,34 @@ export async function loadSharedCalendars(me: string): Promise<SharedCalendar[]>
       shown: prefs.get(g.id)?.shown ?? true,
       notify: prefs.get(g.id)?.notify ?? true,
     }));
+}
+
+type GroupRow = SharedRow & { founder_id: string; calendar_editors: CalendarGroup['calendarEditors'] | null };
+
+/**
+ * Gemeinsame Kalender für das Formular im Kalender (Blatt E „Neuer Termin · Kalender und Wer“): Gruppen mit
+ * eingeschaltetem Kalender, in denen ich bin, mit Mitgliedern, dazu ihre Namen für „Wer ist dabei“. KiezCoins hat das
+ * schon im Speicher. Leer bei einem Fehler: Dann bietet das Formular nur eigene Termine an.
+ */
+export async function loadCalendarGroups(me: string): Promise<{ groups: CalendarGroup[]; users: { id: string; name: string }[] }> {
+  const { data, error } = await supabase
+    .from('groups')
+    .select('id, name, founder_id, calendar_editors, group_members(user_id, profiles(handle))')
+    .eq('calendar_on', true)
+    .order('created_at');
+  if (error || !data) return { groups: [], users: [] };
+  const mine = (data as unknown as GroupRow[]).filter((g) => g.group_members.some((m) => m.user_id === me));
+  const users = new Map<string, string>();
+  for (const g of mine) for (const m of g.group_members) users.set(m.user_id, m.profiles?.handle ?? '');
+  return {
+    groups: mine.map((g) => ({
+      id: g.id,
+      name: g.name,
+      founderId: g.founder_id,
+      calendarOn: true,
+      calendarEditors: g.calendar_editors ?? 'group',
+      members: g.group_members.map((m) => ({ userId: m.user_id })),
+    })),
+    users: [...users].map(([id, name]) => ({ id, name })),
+  };
 }
