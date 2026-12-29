@@ -2185,6 +2185,8 @@ const CLUSTER_SKRIPT = `<script>
     // Umrisse: scripts/site/blase-hand.mjs (Icons-Thread, Linie der Klartext-Icons), hier eingebettet
 ${HAND_JS}
     function zeichnen(el, saat, pille) {
+      el._saat = saat; el._pille = pille;
+      if (!el.offsetWidth) return;
       var svg = el.querySelector(':scope > .cl-hand');
       var w = el.offsetWidth, h = el.offsetHeight;
       if (!svg) {
@@ -2195,7 +2197,8 @@ ${HAND_JS}
       if (svg._w === w && svg._h === h) return;
       svg._w = w; svg._h = h;
       svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-      var b = blase(w, h, saat, pille ? {} : { ecke: 16 });
+      // Ein Thema über zwei Zeilen wird keine Kugel, sondern eine runde Blase mit flachen Seiten
+      var b = blase(w, h, saat, pille ? (h > 52 ? { ecke: 22 } : {}) : { ecke: 16 });
       svg.lastChild.setAttribute('d', b.d);
       svg.firstChild.setAttribute('d', b.dFlaeche);
     }
@@ -2216,22 +2219,28 @@ ${HAND_JS}
       var kerne = [].slice.call(cl.querySelectorAll('.cl-kern'));
       var feld = function (k) { return document.getElementById(k.getAttribute('aria-controls')); };
       var offen = null, breit = false;
-      // Breit: Themen als Wolke in der linken Hälfte (Lage als Anteil der Fläche, gesetzt wie eine Zeichnung), Punkte
-      // gestaffelt direkt neben ihrem Thema. Die Bühne ist so hoch wie das längste Thema, damit beim
-      // Wechseln nichts springt.
-      var lage = [[0.17, 0.1], [0.66, 0.2], [0.36, 0.46], [0.8, 0.66], [0.3, 0.88]];
+      // Breit: Themen links untereinander, Punkte gestaffelt direkt rechts neben ihrem Thema. Die Bühne ist so hoch
+      // wie das längste Thema, damit beim Wechseln nichts springt. Schmal: Themen als Gruppe; die Punkte gehen direkt
+      // unter der Zeile des gewählten Themas auf (einordnen).
+      var einzug = [6, 26, 0, 18, 10], abstand = [0, 26, 18, 30, 20];
       var versatz = [0, 22, 8];
       function legen() {
         breit = cl.clientWidth >= 760;
         cl.classList.toggle('is-breit', breit);
         kerne.forEach(function (k, i) { k.style.removeProperty('--x'); k.style.removeProperty('--y'); });
         if (breit) {
-          var W = cl.clientWidth, LW = Math.min(400, W * 0.4), TH = 320;
+          // Themen untereinander, rechtsbündig mit kleinem Versatz: So steht jedes Thema mit seiner rechten Kante
+          // dicht an den Punkten, die rechts daneben aufgehen (Maria, 2026-12-29: „die aufgeklappten Texte müssen in
+          // unmittelbarer Nähe des ausgewählten Themas sein“). Senkrecht ungleichmäßig, wie hingelegt.
+          var W = cl.clientWidth, breitest = 0, TH = 0;
+          kerne.forEach(function (k) { breitest = Math.max(breitest, k.offsetWidth); });
+          var CW = breitest + 30, yy = 0;
           kerne.forEach(function (k, i) {
-            var l = lage[i % lage.length], w = k.offsetWidth, h = k.offsetHeight;
-            var x = Math.max(0, Math.min(LW - w, l[0] * LW - w / 2)), y = Math.max(0, Math.min(TH - h, l[1] * TH - h / 2));
-            k.style.setProperty('--x', x + 'px'); k.style.setProperty('--y', y + 'px');
-            k._mx = x + w / 2; k._my = y + h / 2;
+            var w = k.offsetWidth, h = k.offsetHeight, x = CW - w - einzug[i % einzug.length];
+            yy += i ? abstand[i % abstand.length] : 4;
+            k.style.setProperty('--x', x + 'px'); k.style.setProperty('--y', yy + 'px');
+            k._mx = x + w / 2; k._my = yy + h / 2; k._rechts = x + w;
+            yy += h; TH = yy + 4;
           });
           // Punkte direkt neben ihrem Thema, auf seiner Höhe: so nah, wie es geht, ohne ein anderes Thema zu verdecken
           var hoch = TH, staffel = [];
@@ -2244,11 +2253,7 @@ ${HAND_JS}
             staffel.push([k, lis, summe, war]);
           });
           staffel.forEach(function (st) {
-            var k = st[0], y0 = Math.max(0, Math.min(hoch - st[2], k._my - st[2] / 2)), X = 0;
-            kerne.forEach(function (o) {
-              var oy = o.offsetTop, oh = o.offsetHeight;
-              if (o === k || (oy < y0 + st[2] + 8 && oy + oh > y0 - 8)) X = Math.max(X, o.offsetLeft + o.offsetWidth + 18);
-            });
+            var k = st[0], y0 = Math.max(0, Math.min(hoch - st[2], k._my - st[2] / 2)), X = CW + 20;
             var PW = Math.min(440, W - X - versatz[1]), y = y0;
             st[1].forEach(function (li, j) {
               li.style.setProperty('--w', PW + 'px'); enge(li);
@@ -2269,12 +2274,21 @@ ${HAND_JS}
           if (!war) f.classList.remove('is-offen');
         });
       }
+      var felder = cl.querySelector('.cl-felder'), gruppe = cl.querySelector('.cl-kerne');
+      function einordnen() {
+        kerne.forEach(function (k) { var f = feld(k); if (f.parentNode !== felder) felder.appendChild(f); });
+        if (breit || !offen) return;
+        var letzte = offen;
+        kerne.forEach(function (o) { if (Math.abs(o.offsetTop - offen.offsetTop) < 12) letzte = o; });
+        gruppe.insertBefore(feld(offen), letzte.nextSibling);
+      }
       function oeffne(k) {
         if (k === offen) return;
         var alt = offen; offen = k;
         kerne.forEach(function (b) { b.setAttribute('aria-expanded', b === k ? 'true' : 'false'); });
         if (alt) feld(alt).classList.remove('is-offen');
         var f = feld(k); f.classList.add('is-offen');
+        einordnen();
         if (ruhig.matches || !f.animate) return;
         // Die Punkte schweben aus ihrem Thema heraus an ihren Platz, nacheinander, mit etwas Federn
         [].slice.call(f.querySelectorAll('li')).forEach(function (li, j) {
@@ -2292,6 +2306,14 @@ ${HAND_JS}
       });
       legen();
       oeffne(kerne[0]);
+      // Ändert sich eine Blase später noch (Schrift geladen, Umbruch), wird ihr Umriss neu auf die Größe gezeichnet
+      if (window.ResizeObserver) {
+        var ro = new ResizeObserver(function (eintraege) {
+          eintraege.forEach(function (e) { var el = e.target; if (el._saat) zeichnen(el, el._saat, el._pille); });
+        });
+        kerne.forEach(function (k) { ro.observe(k); });
+        kerne.forEach(function (k) { [].slice.call(feld(k).querySelectorAll('li')).forEach(function (li) { ro.observe(li); }); });
+      }
       if (document.fonts) document.fonts.ready.then(legen);
       var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(legen, 120); });
     });
