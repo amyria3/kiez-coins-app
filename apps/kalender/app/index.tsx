@@ -139,6 +139,7 @@ function Day({ me }: { me: string }) {
   const [dateWidth, setDateWidth] = useState(0);
   const [controlsShort, setControlsShort] = useState(0);
   const [buttonHeight, setButtonHeight] = useState(0);
+  const [speechCover, setSpeechCover] = useState(0);
   const [switchFull, setSwitchFull] = useState(0);
   const [deskWidth, setDeskWidth] = useState(0);
   const deskNarrow = deskWidth > 0 && switchFull > 0 && deskWidth < switchFull + space[4] + size.touchTarget;
@@ -728,8 +729,11 @@ function Day({ me }: { me: string }) {
   // Liste rollt, sobald ihre letzte Zeile sonst unter dem Knopf läge (iPhone 17e, 2026-12-30).
   const buttonShown = !desktop && view !== 'stats' && !opened;
   const buttonRoom = Math.max(size.control, buttonHeight);
-  const listEnd = !desktop && opened ? 0 : insets.bottom + (buttonShown ? buttonRoom + space[48] : space[32]) + SPEECH_DOCK_ROOM;
-  const listCovered = buttonShown ? listEnd : !desktop && opened ? 0 : insets.bottom + SPEECH_DOCK_ROOM;
+  // Offenes Sprechen-Fenster (Zuhören, langer Text) reicht höher als die Krabbe: Dann endet die Liste mit demselben
+  // Abstand über ihm, auch wenn es fast den ganzen Bildschirm einnimmt.
+  const speechEnd = speechCover > 0 ? speechCover + space[32] : 0;
+  const listEnd = !desktop && opened ? 0 : Math.max(insets.bottom + (buttonShown ? buttonRoom + space[48] : space[32]) + SPEECH_DOCK_ROOM, speechEnd);
+  const listCovered = buttonShown ? listEnd : !desktop && opened ? 0 : Math.max(insets.bottom + SPEECH_DOCK_ROOM, speechEnd);
   const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : view === 'feed' ? 'Neuer Post' : 'Neuer Termin';
   // Im Feed legt der Knopf einen Post an (Blatt H, Seite „Neuer Post“), sonst einen Termin, eine Aufgabe oder ein Habit
   // Das Formular heißt wie der Knopf: „Neue Aufgabe“ aus Stapel, „Neues Habit“ aus Habits und Stats (2026-12-30)
@@ -1073,6 +1077,7 @@ function Day({ me }: { me: string }) {
         <SpeechDock
           bottom={insets.bottom + (desktop || view === 'stats' ? space[24] : space[16] + buttonRoom + space[12])}
           hidden={asking}
+          onCover={setSpeechCover}
           entries={data?.list ?? []}
           events={data?.events ?? []}
           onChanged={load}

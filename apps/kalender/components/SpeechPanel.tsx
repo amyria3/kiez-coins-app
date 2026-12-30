@@ -81,6 +81,7 @@ export function SpeechPanel({
   openLabel,
   onOpen,
   onClose,
+  onCover,
 }: {
   view: SpeechView;
   /** Abstand zum unteren Rand, über der Leiste mit „Neuer Termin“ */
@@ -110,6 +111,11 @@ export function SpeechPanel({
   openLabel?: string;
   onOpen?: () => void;
   onClose: () => void;
+  /**
+   * Wie hoch über dem unteren Rand das Fenster gerade reicht, nach jedem Größenwechsel und Verschieben. Die Tagesliste
+   * endet darüber, damit ihre letzte Zeile frei bleibt, auch beim Zuhören und mit langem Text (2026-12-30).
+   */
+  onCover?: (fromBottom: number) => void;
 }) {
   useLook();
   const pos = useRef(new Animated.ValueXY()).current;
@@ -128,6 +134,7 @@ export function SpeechPanel({
       const margin = space[12];
       const dx = x < margin ? margin - x : x + width > screen.width - margin ? Math.max(margin - x, screen.width - margin - (x + width)) : 0;
       const dy = y < margin * 4 ? margin * 4 - y : y + height > screen.height - margin ? screen.height - margin - (y + height) : 0;
+      onCover?.(Math.max(0, screen.height - (y + dy)));
       if (!dx && !dy) return;
       pos.stopAnimation(({ x: px, y: py }) => {
         Animated.spring(pos, { toValue: { x: px + dx, y: py + dy }, useNativeDriver: false, bounciness: 4 }).start();
