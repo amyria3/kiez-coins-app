@@ -1778,5 +1778,7 @@
   "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "Tout le monde dans le calendrier voit les entrées communes dans son calendrier.",
   "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "Tout le monde dans le calendrier peut ajouter des entrées. La personne qui l’a créé règle le calendrier.",
   "Die gemeinsamen Einträge stehen in Deinem Kalender.": "Les entrées communes figurent dans ton calendrier.",
-  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "Les entrées communes ne figurent pas dans ton calendrier."
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "Les entrées communes ne figurent pas dans ton calendrier.",
+  "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "Le système n’a pas pu reconnaître de jour dans ce texte. Suggestion :",
+  "Das System konnte in diesem Text keinen Tag erkennen.": "Le système n’a pas pu reconnaître de jour dans ce texte."
 }

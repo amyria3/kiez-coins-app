@@ -2455,5 +2455,7 @@
   "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "Everyone in the calendar sees the shared entries in their calendar.",
   "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "Everyone in the calendar can add entries. The founder sets up the calendar.",
   "Die gemeinsamen Einträge stehen in Deinem Kalender.": "The shared entries are in your calendar.",
-  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "The shared entries are not in your calendar."
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "The shared entries are not in your calendar.",
+  "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "The system couldn't recognise a day in this text. Suggestion:",
+  "Das System konnte in diesem Text keinen Tag erkennen.": "The system couldn't recognise a day in this text."
 }

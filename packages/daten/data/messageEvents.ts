@@ -34,6 +34,11 @@ export type Found = {
   events: FoundEvent[];
   /** Termine, deren Tag schon vorbei ist; sie fehlen in `events` */
   past: number;
+  /**
+   * Kein Tag, aber genau eine Uhrzeit („Ok dann vielleicht so um 10:00 (Kosmos)“): ein Vorschlag zum Bestätigen,
+   * am nächsten Tag, an dem die Uhrzeit noch kommt (Maria Arkadieff, 2026-12-30). Nur ohne `events` und ohne `past`.
+   */
+  guess?: FoundEvent;
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -317,6 +322,31 @@ function placeIn(line: string): string | undefined {
   return line.match(STREET)?.[1];
 }
 
+/** Ort in Klammern am Satzende: „um 10:00 (Kosmos)“; nur mit großem Anfangsbuchstaben, keine Uhrzeit darin */
+const PAREN_PLACE = re(`\\((\\p{Lu}[^()\\n]{1,60})\\)\\s*[.!?]?\\s*$`, 'u');
+
+/**
+ * Vorschlag für eine Nachricht ohne Tag mit genau einer Uhrzeit: Tag ist der Bezugstag, wenn die Uhrzeit dort noch
+ * kommt, sonst der Tag danach. Ort aus „Ort:“, einer Adresse, Klammern oder „im …“, „bei …“.
+ */
+function guessOf(text: string, ref: Date, now: Date, writer?: string): FoundEvent | undefined {
+  const lines = text.split('\n').filter((l) => l.trim());
+  const hits = lines.flatMap((line) => timesIn(line.replace(URL_RE, (u) => ' '.repeat(u.length))).map((h) => ({ line, h })));
+  const atTimes = new Set(hits.map(({ h }) => h.at).filter((a) => a !== undefined));
+  if (atTimes.size !== 1) return undefined;
+  const { line, h } = hits.find(({ h }) => h.at !== undefined)!;
+  const at = h.at!;
+  const base = dayOnly(ref) > dayOnly(now) ? dayOnly(ref) : dayOnly(now);
+  const sameDay = isoDay(base) === isoDay(now) ? now.getHours() * 60 + now.getMinutes() < at : true;
+  const day = sameDay ? base : addDays(base, 1);
+  const paren = line.match(PAREN_PLACE);
+  const cut = paren?.index !== undefined ? line.slice(0, paren.index) : line;
+  const split = splitTitle(cut, timesIn(cut), writer);
+  const place = lines.map(placeIn).find(Boolean) ?? paren?.[1].trim() ?? split.place;
+  const until = h.until !== undefined ? { untilTime: hhmm(h.until) } : {};
+  return { title: writer ? `Treffen mit ${writer}` : 'Treffen', onDate: isoDay(day), atTime: hhmm(at), ...until, ...(place ? { place } : {}), text };
+}
+
 /** Kopfzeilen kopierter Nachrichten weg; ihr jüngstes Datum ist der Bezug für „morgen“ und Wochentage */
 function stripHeaders(message: string, now: Date): { text: string; ref: Date } {
   let ref: Date | null = null;
@@ -421,7 +451,9 @@ export function findEvents(message: string, now: Date = new Date()): Found {
   const events = unique.filter((e) => e.onDate >= today);
   // Ein Termin: die ganze Nachricht als Beschreibung
   if (events.length === 1) events[0] = { ...events[0], text };
-  return { events, past: unique.length - events.length };
+  const past = unique.length - events.length;
+  const guess = !unique.length ? guessOf(text, ref, now, writer) : undefined;
+  return { events, past, ...(guess ? { guess } : {}) };
 }
 
 /**

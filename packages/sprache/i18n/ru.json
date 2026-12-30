@@ -1755,5 +1755,7 @@
   "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "Все в календаре видят общие записи в своём календаре.",
   "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "Все в календаре могут добавлять записи. Календарь настраивает тот, кто его создал.",
   "Die gemeinsamen Einträge stehen in Deinem Kalender.": "Общие записи есть в твоём календаре.",
-  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "Общих записей нет в твоём календаре."
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "Общих записей нет в твоём календаре.",
+  "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "Система не смогла распознать день в этом тексте. Предложение:",
+  "Das System konnte in diesem Text keinen Tag erkennen.": "Система не смогла распознать день в этом тексте."
 }

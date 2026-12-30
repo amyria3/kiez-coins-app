@@ -3,6 +3,8 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { senderOf, type Found, type FoundEvent } from '@kiezcoins/daten/data/messageEvents';
+import { searchPlaces } from '@kiezcoins/daten/data/placeSearch';
+import { useAccount } from '@kiezcoins/daten/lib/account';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { whenText } from '@kiezcoins/daten/data/reminderText';
 import { errorText } from '@kiezcoins/daten/lib/errors';
@@ -58,6 +60,22 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   const [found, setFound] = useState<(Found & { by: Reader }) | null>(null);
   // Index des Termins → id der gespeicherten Erinnerung; `null` heißt: zurückgenommen
   const [saved, setSaved] = useState<Saved>({});
+  const { kiez } = useAccount();
+  // Ort des Vorschlags als Treffer aus OpenStreetMap, nahe dem Standort oder Kiez („Kosmos“ → „Kosmos, …, Leipzig“)
+  const [guessPlace, setGuessPlace] = useState<string | undefined>();
+  const rawPlace = found?.guess?.place;
+  useEffect(() => {
+    setGuessPlace(undefined);
+    if (!rawPlace) return;
+    let live = true;
+    searchPlaces(rawPlace, kiez)
+      .then((list) => live && list[0] && setGuessPlace(list[0]))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [rawPlace, kiez]);
+  const guess = found?.guess ? { ...found.guess, ...(guessPlace ? { place: guessPlace } : {}) } : undefined;
   const [choice, setChoice] = useState<'all' | 'single' | null>(null);
   const ran = useRef(false);
 
@@ -106,10 +124,14 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   /**
    * Kein Termin gefunden: gleich das Formular, vorbelegt mit einer Erinnerung „{Name}?“ ohne Tag und der Nachricht
    * als Beschreibung (Maria, 2026-12-29, 23:04). Der Name kommt aus der Kopfzeile, sonst bleibt der Titel leer.
+   * Mit Vorschlag (Uhrzeit ohne Tag) übernimmt das Formular dessen Tag, Uhrzeit und Ort.
    */
-  const toForm = (text: string) => {
+  const toForm = (text: string, from?: FoundEvent) => {
     const name = senderOf(text);
-    setMessageDraft({ want: name ? t('{name}?', { name }) : '', description: text.trim(), nothingFound: true });
+    if (from) {
+      const { text: _text, title, ...when } = from;
+      setMessageDraft({ want: title, ...when, description: text.trim(), nothingFound: true });
+    } else setMessageDraft({ want: name ? t('{name}?', { name }) : '', description: text.trim(), nothingFound: true });
     router.replace('/neu?aus=nachricht');
   };
 
@@ -127,7 +149,8 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
       setSaved({});
       setChoice(null);
       // Nichts gefunden und Claude (noch) nicht da: gleich ins Formular
-      if (!result.events.length && !result.past && (by === 'claude' || !CLAUDE_READY)) return toForm(text);
+      // Mit Vorschlag zeigt die Seite ihn zum Bestätigen; findet auch Claude nichts, nimmt das Formular den lokalen Vorschlag
+      if (!result.events.length && !result.past && !result.guess && (by === 'claude' || !CLAUDE_READY)) return toForm(text, guess);
       setFound({ ...result, by });
       // Ein Termin: gleich speichern
       if (result.events.length === 1) await store(result.events, [0]);
@@ -171,7 +194,7 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
     <View style={styles.all}>
       <View style={styles.chat}>
         {events.length === 0 ? (
-          <Notice message={found.past ? t('Der Termin in dieser Nachricht ist schon vorbei.') : found.by === 'claude' ? t('Auch Claude konnte in diesem Text keinen Termin erkennen.') : t('Das System konnte in diesem Text keinen Termin erkennen.')} />
+          <Notice message={found.past ? t('Der Termin in dieser Nachricht ist schon vorbei.') : guess ? t('Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:') : found.by === 'claude' ? t('Auch Claude konnte in diesem Text keinen Termin erkennen.') : t('Das System konnte in diesem Text keinen Termin erkennen.')} />
         ) : many ? (
           <>
             <Notice message={t('{n} Termine aus dieser Nachricht importieren?', { n: events.length })} />
@@ -208,6 +231,14 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
             />
           ))}
         </View>
+      ) : guess ? (
+        <FoundCard
+          event={guess}
+          state={0 in saved ? (saved[0] ? 'saved' : 'undone') : 'ask'}
+          onSave={() => void store([guess], [0])}
+          onEdit={() => saved[0] && router.push(`/neu?id=${saved[0]}`)}
+          onUndo={() => void undo(0)}
+        />
       ) : null}
 
       {/* Die Originalnachricht direkt darunter, zum Vergleichen (Maria, 2026-12-29, 22:42) */}
@@ -218,7 +249,7 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
 
       <View style={styles.reply}>
         {askLabel ? <ChatReply label={askLabel} sent={busy} onPress={() => void read(message, 'claude')} /> : null}
-        {events.length === 0 && !found.past ? <ChatReply label="Selbst eintragen" sent={false} onPress={() => toForm(message)} /> : null}
+        {events.length === 0 && !found.past && !savedCount ? <ChatReply label="Selbst eintragen" sent={false} onPress={() => toForm(message, guess)} /> : null}
       </View>
 
       {savedCount ? <Button label="Fertig" onPress={onDone} /> : null}
