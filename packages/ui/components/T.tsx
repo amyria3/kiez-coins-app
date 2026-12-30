@@ -70,6 +70,14 @@ const NESTED_NAME_WEB = { hyphens: 'manual' } as object;
 const InText = createContext(false);
 
 /**
+ * Höchstens so stark wächst Schrift mit der Systemschrift, wo ein fester Platz sie hält: Umschalter, Titel im Kopf,
+ * Spalten im Raster. Darüber brachen am iPhone bei größter Schrift Wörter mitten durch („Heu/te“) und Reiter wurden
+ * wieder gekürzt (Simulator am Mac, 2026-12-30). Fließtext wächst weiter ohne Grenze. Auch UIKit lässt Bedienelemente
+ * wie den Segmented Control nicht unbegrenzt mitwachsen.
+ */
+export const MAX_FONT_SCALE = 2;
+
+/**
  * Schrift im Ton des Themes (Daria, 2026-11-24: „eine weniger rosa Farbe, … konsistent mit gelben Buttons“): Haupt- und
  * Nebenschrift (`color.text.primary`, `color.text.secondary`) nehmen im Schaufenster, in Me & Myself und in Functional
  * den Farbton des Akzents an (`color.textTone`). Alle anderen Farben bleiben, wie der Stil sie setzt.

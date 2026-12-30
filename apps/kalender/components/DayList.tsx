@@ -304,7 +304,7 @@ function TravelLine({ time, travel, line, dashed, opened }: { time: string; trav
   return (
     <View style={[styles.way, line && styles.rowLine, dashed && styles.dashedLine, opened && styles.opened, opened && styles.wayOpened]}>
       <View style={timeCol}>
-        <Text noTranslate style={[styles.time, styles.wayText]}>
+        <Text noTranslate maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.wayText]}>
           {leaveAt(time, travel.minutes)}
         </Text>
       </View>
@@ -325,18 +325,23 @@ function TravelLine({ time, travel, line, dashed, opened }: { time: string; trav
  */
 function useTimeCol() {
   const { fontScale } = useWindowDimensions();
-  return [styles.timeCol, fontScale > 1 && { width: Math.ceil(TIME_COL * fontScale) }];
+  return [styles.timeCol, fontScale > 1 && { width: Math.ceil(TIME_COL * Math.min(fontScale, TIME_SCALE)) }];
 }
 const TIME_COL = 64;
+/**
+ * Uhrzeiten wachsen höchstens auf das 1,5-Fache. Wuchs die Spalte voll mit, blieb dem Titel daneben zu wenig Platz,
+ * und „Blutabnahme“ brach mitten im Wort (Simulator am Mac, 2026-12-30, accessibility-large).
+ */
+const TIME_SCALE = 1.5;
 
 function NowLine({ time }: { time: string }) {
   const { fontScale } = useWindowDimensions();
   // Bei großer Schrift ist die Uhrzeit höher als die 16 der Linie: Die Zeile wächst dann mit, statt dass die nächste
   // Uhrzeit sie verdeckt (iPhone-Simulator, 2026-12-30)
-  const grow = fontScale > 1 ? { height: Math.ceil(16 * fontScale) } : null;
+  const grow = fontScale > 1 ? { height: Math.ceil(16 * Math.min(fontScale, TIME_SCALE)) } : null;
   return (
     <View style={[styles.now, grow]} accessibilityLabel={t('Jetzt, {time}', { time })}>
-      <Text noTranslate style={[styles.time, styles.nowTime]}>
+      <Text noTranslate maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.nowTime]}>
         {time}
       </Text>
       <View style={styles.nowLine} />
@@ -483,10 +488,10 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
       />
       <View pointerEvents="none" style={timeCol}>
         {row.until ? (
-          <Text style={[styles.time, styles.until]}>bis</Text>
+          <Text maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.until]}>bis</Text>
         ) : null}
         {time ? (
-          <Text noTranslate style={[styles.time, fixed(row) && styles.timeFixed, { color: (quiet || row.suggestion) && !live ? color.text.secondary : color.text.primary }]}>
+          <Text noTranslate maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, fixed(row) && styles.timeFixed, { color: (quiet || row.suggestion) && !live ? color.text.secondary : color.text.primary }]}>
             {time}
           </Text>
         ) : null}
@@ -594,7 +599,7 @@ function LeftRow({ how, title, time, until, line, onUndo }: { how: LeftHow; titl
     <View style={[styles.row, styles.goneRow, line && styles.rowLine]}>
       <View style={[timeCol, styles.goneTime]}>
         {time ? (
-          <Text noTranslate style={[styles.time, styles.until]}>
+          <Text noTranslate maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.until]}>
             {until ? `bis ${time}` : time}
           </Text>
         ) : null}

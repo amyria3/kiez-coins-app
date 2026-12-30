@@ -42,7 +42,7 @@ import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Pill } from '@kiezcoins/ui/components/Pill';
-import { Text } from '@kiezcoins/ui/components/T';
+import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { appLook, useLook } from '@kiezcoins/ui/theme/look';
 import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { DESKTOP_DAY_WIDTH, DESKTOP_SIDE_WIDTH, DESKTOP_SWITCH_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
@@ -705,7 +705,7 @@ function Day({ me }: { me: string }) {
               <View style={[styles.heading, !desktop && { minWidth: titleWidth, flexWrap: 'wrap' }]}>
                 {themed ? (
                   <>
-                    <Text style={styles.title} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
+                    <Text style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
                       {view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : view === 'feed' ? 'Feed' : 'Stats'}
                     </Text>
                     {view === 'stats' ? (
@@ -716,7 +716,7 @@ function Day({ me }: { me: string }) {
                   </>
                 ) : span === 1 ? (
                   <>
-                    <Text style={styles.title} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
+                    <Text style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
                       {offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}
                     </Text>
                     {barShown() ? null : (
@@ -726,7 +726,7 @@ function Day({ me }: { me: string }) {
                     )}
                   </>
                 ) : (
-                  <Text noTranslate style={styles.title} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
+                  <Text noTranslate style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
                     {desktop ? rangeLong(days) : rangeLabel(days)}
                   </Text>
                 )}
