@@ -301,10 +301,11 @@ const MODE: Record<Travel['mode'], string> = { transit: 'mit Öffentlichen', bik
 /** „12:12 Losfahren · 18 Min. mit Öffentlichen“ (Blatt F): leise Zeile direkt über dem Termin */
 function TravelLine({ time, travel, line, dashed, opened }: { time: string; travel: Travel; line: boolean; dashed?: boolean; opened?: boolean }) {
   const timeCol = useTimeCol();
+  const stacked = useStacked();
   return (
-    <View style={[styles.way, line && styles.rowLine, dashed && styles.dashedLine, opened && styles.opened, opened && styles.wayOpened]}>
+    <View style={[styles.way, stacked && styles.wrap, line && styles.rowLine, dashed && styles.dashedLine, opened && styles.opened, opened && styles.wayOpened]}>
       <View style={timeCol}>
-        <Text noTranslate style={[styles.time, styles.wayText]}>
+        <Text noTranslate maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.wayText]}>
           {leaveAt(time, travel.minutes)}
         </Text>
       </View>
@@ -325,18 +326,34 @@ function TravelLine({ time, travel, line, dashed, opened }: { time: string; trav
  */
 function useTimeCol() {
   const { fontScale } = useWindowDimensions();
+  if (fontScale >= STACK_FROM) return [styles.timeCol, styles.timeStacked];
   return [styles.timeCol, fontScale > 1 && { width: Math.ceil(TIME_COL * fontScale) }];
 }
+
+/**
+ * Ab den Größen der Bedienungshilfen (über „Sehr groß“, RN-fontScale 1,35) steht die Uhrzeit über dem Titel, nicht
+ * daneben: Der Titel hat dann die ganze Breite und bricht nicht mitten im Wort („Blutabnahm/e“, Simulator am Mac,
+ * 2026-12-30). So stapelt auch iOS nebeneinanderliegende Teile bei großer Schrift.
+ */
+const STACK_FROM = 1.5;
+function useStacked() {
+  return useWindowDimensions().fontScale >= STACK_FROM;
+}
 const TIME_COL = 64;
+/**
+ * Uhrzeiten wachsen höchstens auf das 1,5-Fache: Sie sind Zahlen in fester Breite und bleiben auch über dem Titel
+ * leiser als er (Simulator am Mac, 2026-12-30).
+ */
+const TIME_SCALE = 1.5;
 
 function NowLine({ time }: { time: string }) {
   const { fontScale } = useWindowDimensions();
   // Bei großer Schrift ist die Uhrzeit höher als die 16 der Linie: Die Zeile wächst dann mit, statt dass die nächste
   // Uhrzeit sie verdeckt (iPhone-Simulator, 2026-12-30)
-  const grow = fontScale > 1 ? { height: Math.ceil(16 * fontScale) } : null;
+  const grow = fontScale > 1 ? { height: Math.ceil(16 * Math.min(fontScale, TIME_SCALE)) } : null;
   return (
     <View style={[styles.now, grow]} accessibilityLabel={t('Jetzt, {time}', { time })}>
-      <Text noTranslate style={[styles.time, styles.nowTime]}>
+      <Text noTranslate maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.nowTime]}>
         {time}
       </Text>
       <View style={styles.nowLine} />
@@ -397,6 +414,7 @@ function Row(props: RowProps) {
  */
 function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu, track, live, nudge, selected, pick, picking }: RowProps & { openMenu?: () => void }) {
   const timeCol = useTimeCol();
+  const stacked = useStacked();
   // Angehoben und ohne Ziehen losgelassen: zurück an den Platz, dann das Menü
   const still = () => {
     track?.cancel?.();
@@ -444,6 +462,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
       onTouchCancel={drag.on ? drag.touchEnd : undefined}
       style={[
         styles.row,
+        stacked && styles.wrap,
         line && styles.rowLine,
         line && dashed && styles.dashedLine,
         opened && styles.opened,
@@ -483,10 +502,10 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
       />
       <View pointerEvents="none" style={timeCol}>
         {row.until ? (
-          <Text style={[styles.time, styles.until]}>bis</Text>
+          <Text maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.until]}>bis</Text>
         ) : null}
         {time ? (
-          <Text noTranslate style={[styles.time, fixed(row) && styles.timeFixed, { color: (quiet || row.suggestion) && !live ? color.text.secondary : color.text.primary }]}>
+          <Text noTranslate maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, fixed(row) && styles.timeFixed, { color: (quiet || row.suggestion) && !live ? color.text.secondary : color.text.primary }]}>
             {time}
           </Text>
         ) : null}
@@ -590,11 +609,12 @@ type Swipe = { label: string; run: () => void };
 function LeftRow({ how, title, time, until, line, onUndo }: { how: LeftHow; title: string; time?: string; until: boolean; line: boolean; onUndo: () => void }) {
   const name = capitalize(title);
   const timeCol = useTimeCol();
+  const stacked = useStacked();
   return (
-    <View style={[styles.row, styles.goneRow, line && styles.rowLine]}>
+    <View style={[styles.row, stacked && styles.wrap, styles.goneRow, line && styles.rowLine]}>
       <View style={[timeCol, styles.goneTime]}>
         {time ? (
-          <Text noTranslate style={[styles.time, styles.until]}>
+          <Text noTranslate maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.until]}>
             {until ? `bis ${time}` : time}
           </Text>
         ) : null}
@@ -743,6 +763,8 @@ const styles = themed(() =>
     goneTime: { paddingTop: 0 },
     goneTitle: { color: color.text.secondary },
     timeCol: { width: TIME_COL, paddingTop: 2 },
+    timeStacked: { width: '100%', paddingBottom: space[4], flexDirection: 'row', alignItems: 'baseline', gap: space[4] },
+    wrap: { flexWrap: 'wrap' },
     time: { ...text.meta, color: color.text.primary },
     timeFixed: { fontFamily: font.metaStrong },
     until: { color: color.text.secondary },

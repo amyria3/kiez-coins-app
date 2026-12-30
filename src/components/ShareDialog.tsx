@@ -366,28 +366,35 @@ function NoteField({ value, onChange }: { value: string; onChange: (v: string) =
   const focusColor = useFocusColor();
   // Höchstens 3 Zeilen: Der Dialog steht mit Vorschau und Knöpfen über der Tastatur, die Notiz ist ein kurzer Satz
   // (Vorschlag 2026-12-29, Maria entscheidet je Feld)
-  const edge = 2 * (appLook.isMono ? stroke.primary : 1);
-  const grow = useGrowingInput(value, 3, edge, edge + 2 * space[12]);
+  // Rand und Innenabstand am Kasten außen, das Feld darin ohne Innenabstand: So zeigt es beim Rollen ganze Zeilen
+  // mit dem Abstand darum (wie `composerStyles.input`, 2026-12-30)
+  const grow = useGrowingInput(value, 3);
+  const input = useRef<TextInput>(null);
   return (
-    <>
-    <TextInput
-      value={value}
-      onChangeText={onChange}
-      placeholder={t('Ein paar Worte dazu (freiwillig)')}
-      placeholderTextColor={color.text.placeholder}
-      selectionColor={focusColor}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      maxLength={1000}
-      multiline
-      {...grow.webRows}
-      onContentSizeChange={grow.onContentSizeChange}
-      onLayout={grow.onLayout}
-      accessibilityLabel={t('Notiz zum Post')}
-      style={[text.body, styles.note, appLook.isMono && styles.noteMono, focused && { borderColor: focusColor }, grow.style]}
-    />
-    {grow.mirror}
-    </>
+    <Pressable
+      accessible={false}
+      onPress={() => input.current?.focus()}
+      style={[styles.note, appLook.isMono && styles.noteMono, focused && { borderColor: focusColor }]}
+    >
+      <TextInput
+        ref={input}
+        value={value}
+        onChangeText={onChange}
+        placeholder={t('Ein paar Worte dazu (freiwillig)')}
+        placeholderTextColor={color.text.placeholder}
+        selectionColor={focusColor}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        maxLength={1000}
+        multiline
+        {...grow.webRows}
+        onContentSizeChange={grow.onContentSizeChange}
+        onLayout={grow.onLayout}
+        accessibilityLabel={t('Notiz zum Post')}
+        style={[text.body, styles.noteInput, grow.style]}
+      />
+      {grow.mirror}
+    </Pressable>
   );
 }
 
@@ -455,7 +462,9 @@ const styles = themed(() => StyleSheet.create({
     paddingHorizontal: space[12],
     paddingVertical: space[8],
     minHeight: 44,
+    justifyContent: 'center',
   },
+  noteInput: { color: color.text.primary, paddingTop: 0, paddingBottom: 0, paddingHorizontal: 0 },
   noteMono: { backgroundColor: color.bg.screen, ...groundStyle, borderColor: color.text.primary, borderWidth: stroke.primary },
   divider: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginTop: space[8] },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: color.line.section },
