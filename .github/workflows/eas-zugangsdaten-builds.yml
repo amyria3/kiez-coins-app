@@ -74,8 +74,9 @@ jobs:
             { project: 'bb4758e8-f8ec-420c-af4a-2ed0d358f874', slug: 'kiezcoins-calendar', name: 'KiezCoins Calendar', bundle: 'de.kiezcoins.calendar.share-extension', targetName: 'ShareExtension', parent: 'de.kiezcoins.calendar',
               entitlements: { 'com.apple.security.application-groups': ['group.de.kiezcoins.calendar'] } },
             // Kalender selbst: Zertifikat und Profil gibt es, die neuen Gruppen richtet der Build ein; hier nur der Push-Schlüssel
-            { project: 'bb4758e8-f8ec-420c-af4a-2ed0d358f874', slug: 'kiezcoins-calendar', name: 'KiezCoins Calendar', bundle: 'de.kiezcoins.calendar', pushOnly: true },
-            { project: 'c138d08b-6610-4f20-a769-d3df6572c134', slug: 'kiezcoins-detox', name: 'KiezCoins Digital Detox', bundle: 'de.kiezcoins.detox', pushOnly: true, nur: 'kalender' },
+            // Kalender selbst mit beiden Gruppen (Marias Ja 2026-12-30, 12:52 Berlin: neue Profile für beide App-IDs)
+            { project: 'bb4758e8-f8ec-420c-af4a-2ed0d358f874', slug: 'kiezcoins-calendar', name: 'KiezCoins Calendar', bundle: 'de.kiezcoins.calendar', targetName: 'KiezCoinsCalendar',
+              entitlements: { 'aps-environment': 'production', 'com.apple.security.application-groups': ['group.de.kiezcoins.calendar', 'group.de.kiezcoins.detox'] } },
           ];
           const JOBS = NUR === 'detox' ? ALL.filter((j) => j.slug === 'kiezcoins-detox' && !j.pushOnly) : ALL.filter((j) => j.slug === 'kiezcoins-calendar' || j.nur === 'kalender');
           const stop = (why) => { throw new Error('Abbruch: ' + why); };
@@ -133,6 +134,10 @@ jobs:
               const keys = [...ent.matchAll(/<key>([^<]+)<\/key>/g)].map((m) => m[1]).filter((k) => !k.includes('team-identifier') && k !== 'application-identifier');
               console.log('  Zertifikat', creds.distributionCertificate?.serialNumber, '| Profil', p?.developerPortalIdentifier, p?.status, 'bis', p?.expiration);
               console.log('  Rechte im Profil:', keys.join(', '));
+              const groups = (ent.match(/application-groups<\/key>\s*<array>([\s\S]*?)<\/array>/) || [])[1] || '';
+              console.log('  Gruppen im Profil:', [...groups.matchAll(/<string>([^<]+)<\/string>/g)].map((m) => m[1]).join(', ') || 'keine');
+              const fc = (ent.match(/family-controls<\/key>\s*<([a-z]+)/) || [])[1];
+              if (fc) console.log('  Family Controls im Profil:', fc);
               const bundleId = await BundleId.findAsync(getRequestContext(ctx.appStore.authCtx), { identifier: job.bundle });
               const caps = await bundleId.getBundleIdCapabilitiesAsync();
               console.log('  Fähigkeiten der App-ID:', caps.map((c) => c.attributes?.capabilityType).join(', '));
