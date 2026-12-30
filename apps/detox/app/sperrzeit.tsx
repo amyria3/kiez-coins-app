@@ -14,7 +14,7 @@ import { space, themed } from '@kiezcoins/ui/theme/tokens';
 
 import { AppPicker } from '../components/AppPicker';
 import { askNotifications } from '../lib/push';
-import { ALL_DAYS, DAY_NAMES, LIMITS, fromMinutes, isRunning, limitLabel, newPlan, problem, toMinutes, type LockMode, type Plan, type Weekday } from '../lib/plans';
+import { ALL_DAYS, DAY_NAMES, LIMITS, fromMinutes, isRunning, limitLabel, newPlan, planFromLink, problem, toMinutes, type LockMode, type Plan, type PlanLink, type Weekday } from '../lib/plans';
 import { applyPlans, forgetPlan, limitReached, rememberSelection, selectionToken } from '../lib/shield';
 import { dayTimesFromCalendar, loadDayTimes, loadPlans, loadWarning, savePlans } from '../lib/store';
 
@@ -35,7 +35,10 @@ const TIME = /^([01]?\d|2[0-3]):[0-5]\d$/;
 export default function PlanForm() {
   useLook();
   const goBack = useGoBack();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  // Aus dem Kalender: „Bis/Ab Feierabend“ in „Dein Tag“ oder „In dieser Zeit Apps sperren“ an einem Termin
+  const { id: idParam, art, name, von, bis, tage } = useLocalSearchParams<{ id?: string } & PlanLink>();
+  const [linkedId, setLinkedId] = useState<string | undefined>();
+  const id = idParam ?? linkedId;
   const day = loadDayTimes();
   const [all, setAll] = useState<Plan[]>([]);
   const [plan, setPlan] = useState<Plan>(() => newPlan(String(Date.now())));
@@ -46,14 +49,19 @@ export default function PlanForm() {
   useEffect(() => {
     loadPlans().then((list) => {
       setAll(list);
-      const found = id ? list.find((p) => p.id === id) : undefined;
-      if (found) {
-        setPlan(found);
-        if (found.from) setFrom(fromMinutes(toMinutes(found.from)));
-        if (found.to) setTo(fromMinutes(toMinutes(found.to)));
-      }
+      const show = (p: Plan) => {
+        setPlan(p);
+        if (p.from) setFrom(fromMinutes(toMinutes(p.from)));
+        if (p.to) setTo(fromMinutes(toMinutes(p.to)));
+      };
+      const found = idParam ? list.find((p) => p.id === idParam) : undefined;
+      if (found) return show(found);
+      if (idParam || !art) return;
+      const linked = planFromLink({ art, name, von, bis, tage }, String(Date.now()), list);
+      if (linked.editing) setLinkedId(linked.plan.id);
+      show(linked.plan);
     });
-  }, [id]);
+  }, [idParam, art, name, von, bis, tage]);
 
   const editing = !!id && all.some((p) => p.id === id);
   const stored = all.find((p) => p.id === id);

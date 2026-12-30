@@ -2753,5 +2753,9 @@
   "Nachricht an Deine Vertrauensperson": "Message to your trusted person",
   "Bis": "Until",
   "Gemerkte Events aus {social}": "Saved events from {social}",
-  "Heute nicht erledigt / verschoben": "Not done today / moved"
+  "Heute nicht erledigt / verschoben": "Not done today / moved",
+  "In dieser Zeit Apps sperren": "Block apps during this time",
+  "Apps sperren": "Block apps",
+  "Bis Feierabend": "Until end of day",
+  "Ab Feierabend": "From end of day"
 }

@@ -11,6 +11,7 @@ import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { t } from '@kiezcoins/sprache/texts';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { TextField, Toggle } from '@kiezcoins/ui/components/Form';
+import { NavList, NavRow } from '@kiezcoins/ui/components/Rows';
 import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
@@ -18,6 +19,8 @@ import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+
+import { DETOX_SHOWN, openDetox, shortTime } from '../lib/detoxLink';
 
 const hhmm = (v: string) => v.trim().padStart(5, '0');
 
@@ -116,6 +119,24 @@ function Settings() {
           </View>
         </View>
       </FieldGroup>
+      {/* Apps vor und nach dem Feierabend sperren (Maria Arkadieff, 2026-12-29: „Klasse!“): öffnet Digital Detox mit der
+          Sperrzeit dieser Art, ohne die App den App Store. Wie viele Apps gesperrt sind, weiß nur Digital Detox. */}
+      {DETOX_SHOWN ? (
+        <FieldGroup label="Apps sperren">
+          <NavList>
+            <NavRow
+              label="Bis Feierabend"
+              note={t('{from} bis {to}', { from: shortTime(times.start), to: shortTime(times.end) })}
+              onPress={() => openDetox({ art: 'untilEvening' })}
+            />
+            <NavRow
+              label="Ab Feierabend"
+              note={t('{from} bis {to}', { from: shortTime(times.end), to: shortTime(times.start) })}
+              onPress={() => openDetox({ art: 'fromEvening' })}
+            />
+          </NavList>
+        </FieldGroup>
+      ) : null}
       {list && list.length ? (
         <View>
           <View style={styles.head}>

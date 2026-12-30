@@ -8,6 +8,8 @@ import { suggestForForm } from '../lib/formSuggest';
 import { EDIT_TITLE } from '../components/EntryAside';
 import { takeMessageDraft } from '../lib/messageDraft';
 import { showDayAfterSave } from '../lib/dayAfterSave';
+import { DETOX_SHOWN, detoxDays, openDetox } from '../lib/detoxLink';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { ChatReply, Notice } from '@kiezcoins/ui/components/Content';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
@@ -41,6 +43,14 @@ export default function NewEntry() {
       prefill={prefill}
       stack={stapel}
       habit={habit}
+      // Bei „von … bis“: dieselbe Zeit in Digital Detox sperren (Maria Arkadieff, 2026-12-28, nur iPhone)
+      belowTimes={
+        DETOX_SHOWN
+          ? ({ want, from, until, days }) => (
+              <Button variant="secondary" label="In dieser Zeit Apps sperren" onPress={() => openDetox({ art: 'times', name: want, von: from, bis: until, tage: detoxDays(days) })} />
+            )
+          : undefined
+      }
       onSaved={(day) => {
         // Zurück in den Tag, der den neuen Eintrag zeigt (Koordinator, 2026-12-30)
         showDayAfterSave(day);

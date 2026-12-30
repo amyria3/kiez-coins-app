@@ -2096,5 +2096,9 @@
   "Nachricht an Deine Vertrauensperson": "رسالة إلى الشخص الموثوق",
   "Bis": "حتى",
   "Gemerkte Events aus {social}": "الفعاليات المحفوظة من {social}",
-  "Heute nicht erledigt / verschoben": "لم يُنجز اليوم / مؤجَّل"
+  "Heute nicht erledigt / verschoben": "لم يُنجز اليوم / مؤجَّل",
+  "In dieser Zeit Apps sperren": "حظر التطبيقات في هذا الوقت",
+  "Apps sperren": "حظر التطبيقات",
+  "Bis Feierabend": "حتى نهاية العمل",
+  "Ab Feierabend": "بعد نهاية العمل"
 }

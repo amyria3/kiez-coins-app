@@ -2055,5 +2055,9 @@
   "Nachricht an Deine Vertrauensperson": "Сообщение доверенному лицу",
   "Bis": "До",
   "Gemerkte Events aus {social}": "Сохранённые события из {social}",
-  "Heute nicht erledigt / verschoben": "Не сделано сегодня / перенесено"
+  "Heute nicht erledigt / verschoben": "Не сделано сегодня / перенесено",
+  "In dieser Zeit Apps sperren": "Блокировать приложения в это время",
+  "Apps sperren": "Блокировка приложений",
+  "Bis Feierabend": "До конца дня",
+  "Ab Feierabend": "После конца дня"
 }

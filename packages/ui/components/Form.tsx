@@ -937,7 +937,8 @@ const styles = themed(() => StyleSheet.create({
   switchDisabled: { opacity: 0.45 },
   handTrack: { width: HAND_W, height: HAND_H },
   handKnob: { position: 'absolute', left: 0, top: (HAND_H - HAND_KH) / 2 },
-  ltr: { direction: 'ltr' },
+  // Web kennt `direction` als Stil nicht (Warnung in Expo Web), dort dreht `switchRtl` die Bewegung
+  ltr: Platform.OS === 'web' ? {} : { direction: 'ltr' as const },
   flex: { flex: 1 },
   link: { textDecorationLine: 'underline', color: color.text.primary },
   // Label nah am Feld (Daria, 2026-11-23: Abstand zentral leicht verringern)
