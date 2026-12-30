@@ -24,4 +24,20 @@ union all
 select format('revoke execute on function %s from %s;', p.oid::regprocedure, r)
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   cross join unnest(array['anon', 'authenticated']) r
- where n.nspname = 'public' and p.prokind = 'f' and not has_function_privilege(r, p.oid, 'execute');
+ where n.nspname = 'public' and p.prokind = 'f' and not has_function_privilege(r, p.oid, 'execute')
+-- Dasselbe für Tabellen und Sichten (z. B. routine_day ohne Rechte für anon)
+union all
+select format('revoke %s on table %s from %s;', a, c.oid::regclass, r)
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  cross join unnest(array['anon', 'authenticated']) r
+  cross join unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) a
+ where n.nspname = 'public' and c.relkind in ('r', 'v', 'm', 'p', 'f') and not has_table_privilege(r, c.oid, a);
+-- Das Entziehen auf Tabellenebene nimmt auch Rechte an einzelnen Spalten (z. B. profiles). Darum danach, in eigener
+-- Abfrage, die Spaltenrechte von live wieder vergeben.
+select format('grant %s (%s) on table %s to %s;', p, string_agg(quote_ident(a.attname), ', ' order by a.attnum), a.attrelid::regclass, r)
+  from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+  cross join unnest(array['anon', 'authenticated']) r
+  cross join unnest(array['select', 'insert', 'update', 'references']) p
+ where n.nspname = 'public' and a.attnum > 0 and not a.attisdropped and a.attacl is not null
+   and has_column_privilege(r, a.attrelid, a.attnum, p) and not has_table_privilege(r, a.attrelid, p)
+ group by a.attrelid, r, p;
