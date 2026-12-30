@@ -133,23 +133,7 @@ function Form({ place, done }: { place: TravelPlace | null; done: () => void }) 
           </ChipGroup>
         </FieldGroup>
       </NudgeArea>
-      {/* Maria Arkadieff, 2026-12-30: „Dieser Zeitplan gilt …“ ersetzt „Wie oft?“ */}
-      {days.length ? (
-        <FieldGroup label="Dieser Zeitplan gilt …">
-          <ChipGroup>
-            <Chip label="Jede Woche" selected={rhythm === 1} onPress={() => setRhythm(1)} />
-            <Chip label="Jede zweite Woche" selected={rhythm === 2} onPress={() => setRhythm(2)} />
-          </ChipGroup>
-        </FieldGroup>
-      ) : null}
-      {days.length && rhythm === 2 ? (
-        <FieldGroup label="Ab welcher Woche?">
-          <ChipGroup>
-            <Chip label={t('Diese Woche · ab {date}', { date: dayMonth(thisMonday) })} selected={!startsNext} onPress={() => setStartsNext(false)} />
-            <Chip label={t('Nächste Woche · ab {date}', { date: dayMonth(nextMonday) })} selected={startsNext} onPress={() => setStartsNext(true)} />
-          </ChipGroup>
-        </FieldGroup>
-      ) : null}
+      {/* Maria Arkadieff, 2026-12-30: Uhrzeit vor „Dieser Zeitplan gilt …“ */}
       {days.length ? (
         <NudgeArea nudge={timesField}>
           <View style={styles.times}>
@@ -177,6 +161,23 @@ function Form({ place, done }: { place: TravelPlace | null; done: () => void }) 
             </View>
           </View>
         </NudgeArea>
+      ) : null}
+      {/* Maria Arkadieff, 2026-12-30: „Dieser Zeitplan gilt …“ ersetzt „Wie oft?“ */}
+      {days.length ? (
+        <FieldGroup label="Dieser Zeitplan gilt …">
+          <ChipGroup>
+            <Chip label="Jede Woche" selected={rhythm === 1} onPress={() => setRhythm(1)} />
+            <Chip label="Jede zweite Woche" selected={rhythm === 2} onPress={() => setRhythm(2)} />
+          </ChipGroup>
+        </FieldGroup>
+      ) : null}
+      {days.length && rhythm === 2 ? (
+        <FieldGroup label="Ab welcher Woche?">
+          <ChipGroup>
+            <Chip label={t('Diese Woche · ab {date}', { date: dayMonth(thisMonday) })} selected={!startsNext} onPress={() => setStartsNext(false)} />
+            <Chip label={t('Nächste Woche · ab {date}', { date: dayMonth(nextMonday) })} selected={startsNext} onPress={() => setStartsNext(true)} />
+          </ChipGroup>
+        </FieldGroup>
       ) : null}
       <Button label="Speichern" disabled={!ready} whyDisabled={whyDisabled} busy={busy} onPress={() => void save()} />
       {place ? <Button label="Ort entfernen" variant="secondary" onPress={() => void remove()} /> : null}
