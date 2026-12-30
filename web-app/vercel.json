@@ -296,6 +296,11 @@
       "permanent": true
     },
     {
+      "source": "/kalender/",
+      "destination": "/calendar/",
+      "permanent": true
+    },
+    {
       "source": "/kalender/:path*",
       "destination": "/calendar/:path*",
       "permanent": true
