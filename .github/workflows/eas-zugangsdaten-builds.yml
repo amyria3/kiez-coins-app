@@ -1,0 +1,137 @@
+# Einmalig (2026-12-30, vor den Builds von Kalender 6 und Detox 1): ordnet den neuen App-IDs das vorhandene
+# Verteilungszertifikat zu und legt je ein Profil für den App Store an. Ohne das bricht `eas build --non-interactive`
+# in store.yml mit „Credentials are not set up“ ab (so am 2026-12-29 beim Kalender, Läufe 52486690807/52488863651).
+# Schaltet an jeder App-ID genau die Fähigkeiten aus ihren Entitlements ein. Bricht ab, sobald ein neues Zertifikat,
+# eine Rückfrage oder das Löschen von Zertifikat oder Schlüssel nötig wäre. Gibt nie Zertifikat oder Schlüssel aus.
+# Ordnet Kalender und Detox außerdem den vorhandenen Push-Schlüssel des Teams zu (push_outbox 2026-12-30 07:00 UTC:
+# „Could not find APNs credentials for de.kiezcoins.calendar“), legt nie einen neuen an.
+# Wird nach dem Lauf wieder gelöscht. Vorbild: eas-kalender-zugangsdaten.yml (bdcace0e).
+name: EAS Zugangsdaten für die Builds (einmalig)
+on:
+  push:
+    branches: [claude/zugangsdaten-builds]
+    paths: [.github/workflows/eas-zugangsdaten-builds.yml]
+permissions:
+  contents: read
+jobs:
+  einrichten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm i -g eas-cli@27.10.0 --silent
+      - name: Schlüssel bereitlegen
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -eu
+          printf '%s\n' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          {
+            echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc.p8"
+            echo "EXPO_ASC_KEY_ID=$ASC_KEY_ID"
+            echo "EXPO_ASC_ISSUER_ID=$ASC_ISSUER_ID"
+            echo "EXPO_APPLE_TEAM_ID=$APPLE_TEAM_ID"
+            echo "EXPO_APPLE_TEAM_TYPE=INDIVIDUAL"
+          } >> "$GITHUB_ENV"
+      - name: Zuordnen
+        run: |
+          cat > "$RUNNER_TEMP/zuordnen.cjs" <<'JS'
+          const root = require('child_process').execSync('npm root -g').toString().trim() + '/eas-cli/build';
+          const r = (p) => require(`${root}/${p}`);
+          const { createGraphqlClient } = r('commandUtils/context/contextUtils/createGraphqlClient');
+          const { AppQuery } = r('graphql/queries/AppQuery');
+          const { CredentialsContext } = r('credentials/context');
+          const { SetUpTargetBuildCredentials } = r('credentials/ios/actions/SetUpTargetBuildCredentials');
+          const { SetUpDistributionCertificate } = r('credentials/ios/actions/SetUpDistributionCertificate');
+          const { SetUpPushKey } = r('credentials/ios/actions/SetUpPushKey');
+          const { CreatePushKey } = r('credentials/ios/actions/CreatePushKey');
+          const prompts = r('prompts');
+          const Ios = r('credentials/ios/api/GraphqlClient');
+          const { getRequestContext } = r('credentials/ios/appstore/authenticate');
+          const { BundleId } = require(require.resolve('@expo/apple-utils', { paths: [root] }));
+
+          const SERIAL = '5184B8E237DF6E3BCAF41C080F91E40';
+          const GROUP_DETOX = ['group.de.kiezcoins.detox'];
+          const FC = { 'com.apple.developer.family-controls': true, 'com.apple.security.application-groups': GROUP_DETOX };
+          // Entitlements wie `expo config --type prebuild` (extra.eas.build.experimental.ios.appExtensions) und prebuild
+          const JOBS = [
+            { project: 'c138d08b-6610-4f20-a769-d3df6572c134', slug: 'kiezcoins-detox', name: 'KiezCoins Digital Detox', bundle: 'de.kiezcoins.detox', targetName: 'KiezCoinsDigitalDetox',
+              entitlements: { 'aps-environment': 'production', 'com.apple.developer.associated-domains': ['applinks:app.kiezcoins.de'], ...FC } },
+            { project: 'c138d08b-6610-4f20-a769-d3df6572c134', slug: 'kiezcoins-detox', name: 'KiezCoins Digital Detox', bundle: 'de.kiezcoins.detox.ShieldConfiguration', targetName: 'ShieldConfiguration', parent: 'de.kiezcoins.detox', entitlements: FC },
+            { project: 'c138d08b-6610-4f20-a769-d3df6572c134', slug: 'kiezcoins-detox', name: 'KiezCoins Digital Detox', bundle: 'de.kiezcoins.detox.ShieldAction', targetName: 'ShieldAction', parent: 'de.kiezcoins.detox', entitlements: FC },
+            { project: 'c138d08b-6610-4f20-a769-d3df6572c134', slug: 'kiezcoins-detox', name: 'KiezCoins Digital Detox', bundle: 'de.kiezcoins.detox.ActivityMonitorExtension', targetName: 'ActivityMonitorExtension', parent: 'de.kiezcoins.detox', entitlements: FC },
+            { project: 'bb4758e8-f8ec-420c-af4a-2ed0d358f874', slug: 'kiezcoins-calendar', name: 'KiezCoins Calendar', bundle: 'de.kiezcoins.calendar.share-extension', targetName: 'ShareExtension', parent: 'de.kiezcoins.calendar',
+              entitlements: { 'com.apple.security.application-groups': ['group.de.kiezcoins.calendar'] } },
+            // Kalender selbst: Zertifikat und Profil gibt es, die neuen Gruppen richtet der Build ein; hier nur der Push-Schlüssel
+            { project: 'bb4758e8-f8ec-420c-af4a-2ed0d358f874', slug: 'kiezcoins-calendar', name: 'KiezCoins Calendar', bundle: 'de.kiezcoins.calendar', pushOnly: true },
+          ];
+          const stop = (why) => { throw new Error('Abbruch: ' + why); };
+
+          // Sicherungen: keine Rückfrage, kein neues Zertifikat, Zertifikat und Schlüssel nie löschen
+          for (const k of ['promptAsync', 'confirmAsync', 'selectAsync', 'toggleConfirmAsync', 'pressAnyKeyToContinueAsync']) {
+            if (prompts[k]) prompts[k] = async () => stop('eas-cli wollte eine Rückfrage stellen (' + k + ')');
+          }
+          SetUpDistributionCertificate.prototype.createNewDistCertAsync = async () => stop('eas-cli wollte ein neues Zertifikat anlegen');
+          SetUpDistributionCertificate.prototype.reuseDistCertAsync = async () => stop('Auswahl eines anderen Zertifikats');
+          const valid = SetUpDistributionCertificate.prototype.getValidDistCertsAsync;
+          SetUpDistributionCertificate.prototype.getValidDistCertsAsync = async function (ctx) {
+            const list = await valid.call(this, ctx);
+            if (list.length !== 1 || list[0].serialNumber !== SERIAL) stop('nicht genau das eine bekannte Zertifikat (' + list.map((c) => c.serialNumber).join(', ') + ')');
+            return list;
+          };
+          CreatePushKey.prototype.runAsync = async () => stop('eas-cli wollte einen neuen Push-Schlüssel anlegen');
+          for (const k of ['deleteDistributionCertificateAsync', 'deletePushKeyAsync', 'deleteAscApiKeyAsync']) {
+            Ios[k] = async () => stop('eas-cli wollte etwas löschen (' + k + ')');
+          }
+
+          (async () => {
+            const graphqlClient = createGraphqlClient({ accessToken: process.env.EXPO_TOKEN, sessionSecret: null });
+            for (const job of JOBS) {
+              console.log('— ' + job.bundle);
+              const project = await AppQuery.byIdAsync(graphqlClient, job.project);
+              const account = project.ownerAccount;
+              const ctx = new CredentialsContext({
+                projectInfo: { exp: { name: job.name, slug: job.slug, ios: { bundleIdentifier: job.bundle } }, projectId: job.project },
+                nonInteractive: false,
+                autoAcceptCredentialReuse: true,
+                graphqlClient,
+                analytics: { logEvent() {}, setActor() {} },
+                vcsClient: null,
+                user: null,
+                projectDir: process.cwd(),
+              });
+              const app = { account, projectName: job.slug, bundleIdentifier: job.bundle, parentBundleIdentifier: job.parent };
+              const target = { targetName: job.targetName, bundleIdentifier: job.bundle, parentBundleIdentifier: job.parent, entitlements: job.entitlements, buildConfiguration: 'Release' };
+              if (job.pushOnly) {
+                await ctx.bestEffortAppStoreAuthenticateAsync();
+                const pc = await new SetUpPushKey(app).runAsync(ctx);
+                console.log('  Push-Schlüssel:', pc?.pushKey?.keyIdentifier ?? 'keiner');
+                continue;
+              }
+              const creds = await new SetUpTargetBuildCredentials({ app, target, distribution: 'store', entitlements: job.entitlements }).runAsync(ctx);
+              const p = creds.provisioningProfile;
+              const plist = p?.provisioningProfile ? Buffer.from(p.provisioningProfile, 'base64').toString('latin1') : '';
+              const ent = (plist.match(/<key>Entitlements<\/key>\s*<dict>([\s\S]*?)<\/dict>/) || [])[1] || '';
+              const keys = [...ent.matchAll(/<key>([^<]+)<\/key>/g)].map((m) => m[1]).filter((k) => !k.includes('team-identifier') && k !== 'application-identifier');
+              console.log('  Zertifikat', creds.distributionCertificate?.serialNumber, '| Profil', p?.developerPortalIdentifier, p?.status, 'bis', p?.expiration);
+              console.log('  Rechte im Profil:', keys.join(', '));
+              const bundleId = await BundleId.findAsync(getRequestContext(ctx.appStore.authCtx), { identifier: job.bundle });
+              const caps = await bundleId.getBundleIdCapabilitiesAsync();
+              console.log('  Fähigkeiten der App-ID:', caps.map((c) => c.attributes?.capabilityType).join(', '));
+              if (!job.parent) {
+                const pc = await new SetUpPushKey(app).runAsync(ctx);
+                console.log('  Push-Schlüssel:', pc?.pushKey?.keyIdentifier ?? 'keiner');
+              }
+            }
+          })().catch((e) => { console.error(e.message); process.exit(1); });
+          JS
+          node "$RUNNER_TEMP/zuordnen.cjs"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/asc.p8"
