@@ -268,12 +268,12 @@ function DayHead({ day, today, compact, empty }: { day: string; today: boolean; 
   return (
     <View style={[styles.head, compact && styles.headCompact]}>
       {empty && !compact ? null : (
-        <Text noTranslate numberOfLines={1} style={styles.weekday}>
+        <Text noTranslate numberOfLines={1} adjustsFontSizeToFit style={styles.weekday}>
           {weekday}
         </Text>
       )}
       <View style={today ? styles.todayMark : undefined}>
-        <Text noTranslate style={[styles.date, empty && styles.dateEmpty, today && styles.dateToday]}>{`${d}.`}</Text>
+        <Text noTranslate numberOfLines={1} adjustsFontSizeToFit style={[styles.date, empty && styles.dateEmpty, today && styles.dateToday]}>{`${d}.`}</Text>
       </View>
     </View>
   );
