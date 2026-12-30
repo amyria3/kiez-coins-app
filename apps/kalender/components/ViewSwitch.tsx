@@ -57,6 +57,9 @@ export function useViewSwitch(held = false) {
   return { open: open || desktop, touch };
 }
 
+const DAYS = TABS.filter((tab) => tab.track === 'tage');
+const TOPICS = TABS.filter((tab) => tab.track !== 'tage');
+
 export function ViewSwitch({
   view,
   onChange,
@@ -68,18 +71,30 @@ export function ViewSwitch({
   touch: () => void;
   onFullWidth?: (width: number) => void;
 }) {
+  const [room, setRoom] = useState(0);
+  const [least, setLeast] = useState(0);
+  const [daysWidth, setDaysWidth] = useState(0);
+  const change = (key: CalendarView) => {
+    touch();
+    if (READY.has(key)) onChange(key);
+  };
+  // Passt die Reihe auch gekürzt nicht (größte Systemschrift, sehr schmales Fenster), steht „1 · 3 · 7“ in einer
+  // eigenen Zeile über den übrigen Spuren. Sonst ragte „Feed“ über den Rand (iPhone-Simulator, 2026-12-30). Abstände und
+  // Kürzen bleiben wie immer (Daria, 2026-12-12), die zweite Zeile greift nur, wenn sonst nichts reicht.
+  const split = room > 0 && least > 0 && room < least;
   return (
-    <Segments
-      tabs={TABS}
-      selectedKey={view}
-      accent
-      fitTracks
-      onFullWidth={onFullWidth}
-      onChange={(key) => {
-        touch();
-        if (READY.has(key)) onChange(key);
-      }}
-    />
+    <View style={styles.room} onLayout={(e) => setRoom(Math.floor(e.nativeEvent.layout.width))}>
+      {split ? (
+        <View style={styles.lines}>
+          <View style={{ width: daysWidth || undefined, maxWidth: '100%' }}>
+            <Segments tabs={DAYS} selectedKey={view} accent fitTracks allowNone onChange={change} onFullWidth={setDaysWidth} />
+          </View>
+          <Segments tabs={TOPICS} selectedKey={view} accent fitTracks allowNone onChange={change} />
+        </View>
+      ) : (
+        <Segments tabs={TABS} selectedKey={view} accent fitTracks onChange={change} onFullWidth={onFullWidth} onMinWidth={setLeast} />
+      )}
+    </View>
   );
 }
 
@@ -104,6 +119,8 @@ export function ViewSwitchClosed({ view, onOpen }: { view: CalendarView; onOpen:
 
 const styles = themed(() =>
   StyleSheet.create({
+    room: { alignSelf: 'stretch' },
+    lines: { gap: space[8] },
     closed: { flexDirection: 'row', alignItems: 'center', marginRight: space[8] },
     arrow: { minWidth: size.touchTarget, minHeight: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
   }),
