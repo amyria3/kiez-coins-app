@@ -2799,5 +2799,10 @@
   "{app} ist gesperrt": "{app} is blocked",
   "Deine Zeit für {app} ist für heute um": "Your time for {app} is up for today",
   "{app} ist bis {bis} gesperrt": "{app} is blocked until {bis}",
-  "Ab 0:00 geht es wieder.": "From 0:00 it works again."
+  "Ab 0:00 geht es wieder.": "From 0:00 it works again.",
+  "Zu Deinen Orten": "Go to your places",
+  "Den Ort findet der Kalender nicht auf der Karte. Um die Wahl zu behalten, trag die Minuten ein.": "The calendar can’t find this place on the map. To keep your choice, enter the minutes.",
+  "Geschätzt von zu Hause: ca. {count} Min.": "Estimated from home: about {count} min",
+  "Geschätzt ab „{name}“: ca. {count} Min.": "Estimated from “{name}”: about {count} min",
+  "Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.": "Calculated as the crow flies. Your own minutes replace the estimate."
 }

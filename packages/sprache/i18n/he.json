@@ -2117,5 +2117,10 @@
   "{app} ist gesperrt": "{app} חסומה",
   "Deine Zeit für {app} ist für heute um": "הזמן שלך ב־{app} נגמר להיום",
   "{app} ist bis {bis} gesperrt": "{app} חסומה עד {bis}",
-  "Ab 0:00 geht es wieder.": "מ־0:00 זה שוב עובד."
+  "Ab 0:00 geht es wieder.": "מ־0:00 זה שוב עובד.",
+  "Zu Deinen Orten": "למקומות שלך",
+  "Den Ort findet der Kalender nicht auf der Karte. Um die Wahl zu behalten, trag die Minuten ein.": "היומן לא מוצא את המקום הזה במפה. כדי לשמור את הבחירה, הזן את הדקות.",
+  "Geschätzt von zu Hause: ca. {count} Min.": "הערכה מהבית: כ-{count} דק׳.",
+  "Geschätzt ab „{name}“: ca. {count} Min.": "הערכה מ„{name}“: כ-{count} דק׳.",
+  "Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.": "חושב בקו אווירי. הדקות שלך מחליפות את ההערכה."
 }

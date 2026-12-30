@@ -2124,5 +2124,10 @@
   "{app} ist gesperrt": "{app} est bloquée",
   "Deine Zeit für {app} ist für heute um": "Ton temps pour {app} est écoulé pour aujourd’hui",
   "{app} ist bis {bis} gesperrt": "{app} est bloquée jusqu’à {bis}",
-  "Ab 0:00 geht es wieder.": "À partir de 0:00, ça remarche."
+  "Ab 0:00 geht es wieder.": "À partir de 0:00, ça remarche.",
+  "Zu Deinen Orten": "Vers tes lieux",
+  "Den Ort findet der Kalender nicht auf der Karte. Um die Wahl zu behalten, trag die Minuten ein.": "Le calendrier ne trouve pas ce lieu sur la carte. Pour garder ton choix, indique les minutes.",
+  "Geschätzt von zu Hause: ca. {count} Min.": "Estimé depuis chez toi : env. {count} min.",
+  "Geschätzt ab „{name}“: ca. {count} Min.": "Estimé depuis « {name} » : env. {count} min.",
+  "Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.": "Calculé à vol d’oiseau. Tes propres minutes remplacent l’estimation."
 }
