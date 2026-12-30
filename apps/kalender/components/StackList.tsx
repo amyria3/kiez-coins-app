@@ -17,7 +17,7 @@ import { useHoldMenu } from '@kiezcoins/ui/lib/holdMenu';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLiftDrag } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
-import { color, palette, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { useSwipeOn } from '../lib/swipeSetting';
 import { Sign, SwipeFields } from './DayList';
 import { LeftLine, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type Selection } from './Pick';
@@ -323,7 +323,7 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
           accessibilityLabel={t(r.doneToday ? '{name}: erledigt, tippen nimmt es zurück' : '{name}: erledigt', { name: capitalize(r.want) })}
           style={styles.signCol}
         >
-          {r.doneToday ? <View style={styles.doneDot} /> : <Sign sign="aufgabe" quiet={quiet} />}
+          <Sign sign={r.doneToday ? 'aufgabeDone' : 'aufgabe'} quiet={quiet && !r.doneToday} />
         </Tap>
       )}
       <View pointerEvents="none" style={styles.body}>
@@ -408,8 +408,6 @@ const styles = themed(() =>
     sub: { ...text.small, color: color.text.secondary },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
     emptyStack: { ...text.small, color: color.text.secondary, paddingVertical: space[12], paddingHorizontal: ROW_INSET },
-    // Abgehakt: grün wie das geschaffte Habit, rund wie die Aufgabe (wie `aufgabeDone` im Tag)
-    doneDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.green },
     // Wie ••• in der Zeile des Tags (DayList)
     more: { width: 34, height: text.bodyLarge.lineHeight, marginLeft: space[8], alignItems: 'center', justifyContent: 'center' },
     moreHidden: { opacity: 0 },

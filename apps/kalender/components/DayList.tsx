@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 
 import type { DayRow, DaySign, DayView } from '@kiezcoins/daten/data/dayRows';
@@ -11,13 +11,14 @@ import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { splitEdit } from '@kiezcoins/ui/lib/actions';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
-import { Pill } from '@kiezcoins/ui/components/Pill';
+import { Pill, pillLine } from '@kiezcoins/ui/components/Pill';
+import { HandOutline } from '@kiezcoins/ui/components/HandOutline';
 import { Tap } from '@kiezcoins/ui/components/Tap';
 import { useHoldMenu } from '@kiezcoins/ui/lib/holdMenu';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLiftDrag, type DragTrack } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
-import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { color, fields, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
 import { PICK_COL, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type LeftHow, type Selection } from './Pick';
 import { useSwipeOn } from '../lib/swipeSetting';
@@ -107,6 +108,22 @@ export function DayList({
 
 /** Wohin ein gegriffener Vorschlag darf und was beim Ablegen geschieht (Uhrzeit in Minuten seit Mitternacht) */
 export type { LeftHow, Selection } from './Pick';
+
+/**
+ * Abhaken als Knöpfe (Maria Arkadieff, 2026-12-30: „On Hover muss es sich in einen Button oder so (oder in mehrere)
+ * verwandeln, und das zeigt die wichtigsten Optionen“, Fassung 2: „ohne den 3D Effekt, gern animiert und der Kasten
+ * … gleiche Linienstärke, wie die Linien des Buttons“). Höchstens eine Zeile zeigt ihre Knöpfe; ihr Platz in der Liste
+ * liegt dann über den folgenden, damit der Kasten darüber steht, ohne sie zu verschieben.
+ */
+type TickPopState = { open: string | null; show: (key: string) => void; hide: (key: string) => void; touch: () => void };
+const TickPop = createContext<TickPopState | null>(null);
+
+/** So lange bleibt der Kasten, wenn die Maus vom Zeichen zu den Knöpfen wandert */
+const POP_GRACE = 250;
+
+/** Zweiter Knopf neben „Heute geschafft“: der nächste Schritt, wenn es heute nicht klappt */
+const secondOf = (row: DayRow) => (row.suggestion ? 'notToday' : row.sign === 'habit' ? 'pauseDay' : 'tomorrow');
+const SECOND_LABEL = { notToday: 'Heute nicht', pauseDay: 'Pausentag', tomorrow: 'Auf morgen' } as const;
 
 /** Was einer hineingeschobenen Aufgabe Platz gemacht hat; „Rückgängig“ bringt alle gemeinsam zurück */
 export type Yielded = { keys: string[]; by: string; undo: () => void };
@@ -309,18 +326,29 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
   const nudgeOf = (row: DayRow) =>
     place?.can(row) && row.time ? (by: number) => place.at(row, Math.min(Math.max(minutesOf(row.time as string) + by, place.from), place.end - DROP_MIN)) : undefined;
 
+  const [popKey, setPopKey] = useState<string | null>(null);
+  const inside = useRef(false);
+  const pop = useMemo<TickPopState>(() => ({ open: popKey, show: setPopKey, hide: (key) => setPopKey((k) => (k === key ? null : k)), touch: () => (inside.current = true) }), [popKey]);
   return (
-    <View>
+    <TickPop.Provider value={pop}>
+    {/* Mit dem Finger schließt ein Tipp daneben die offenen Knöpfe; Tipps auf Zeichen und Knöpfe melden sich vorher */}
+    <View
+      onTouchStart={() => {
+        if (!inside.current) setPopKey(null);
+        inside.current = false;
+      }}
+    >
       {blocks.map((b) => (
         <Animated.View
           key={b.key}
           onLayout={(e: LayoutChangeEvent) => heights.set(b.key, e.nativeEvent.layout.height)}
-          style={[{ transform: [{ translateY: shiftOf(b.key).value }] }, b.kind === 'now' && styles.nowSlot, live?.key === b.key && styles.liftedSlot, !!live?.yieldKeys?.includes(b.key) && styles.yielding]}
+          style={[{ transform: [{ translateY: shiftOf(b.key).value }] }, b.kind === 'now' && styles.nowSlot, live?.key === b.key && styles.liftedSlot, popKey === b.key && styles.popSlot, !!live?.yieldKeys?.includes(b.key) && styles.yielding]}
         >
           {typeof b.node === 'function' ? b.node(b.row ? trackOf(b.row) : undefined, live?.key === b.key ? live : undefined, b.row ? nudgeOf(b.row) : undefined) : b.node}
         </Animated.View>
       ))}
     </View>
+    </TickPop.Provider>
   );
 }
 
@@ -494,7 +522,7 @@ function Row(props: RowProps) {
  * Halten vorsieht: Halten zeigt das Menü, Ziehen nimmt das Element mit. Ein Vorschlag öffnet seine Wahl ohnehin schon
  * beim Tippen. Wischen ohne Halten bleibt frei fürs Abhaken (Plan Wischen im Tag).
  */
-function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu, track, live, nudge, selected, pick, picking, edit, yielded }: RowProps & { openMenu?: () => void }) {
+function RowBody({ row, line, dashed, onOpen, onJoin, onTick, menu, desktop, opened, afterWay, openMenu, track, live, nudge, selected, pick, picking, edit, yielded }: RowProps & { openMenu?: () => void }) {
   const pickCol = useContext(PickColumn);
   const stacked = useStacked();
   // Bei großer Schrift füllt die Zeit den Rest der Zeile neben dem Kästchen statt die ganze Breite
@@ -521,6 +549,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
   const hovered = hover || hoverMore || hoverEdit || hoverPick;
   const boxShown = !!desktop && !!pick && (hovered || !!picking || !!selected);
   const [hoverSign, setHoverSign] = useState(false);
+  const tick = useTickPop(row, onTick, menu, reduce);
   // Gedrückt wie bisher: die ganze Zeile wird blasser
   const [down, setDown] = useState(false);
   const quiet = row.past || !!row.waiting;
@@ -628,16 +657,12 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           es hakt ab wie der Kreis an jeder anderen Aufgabe, beim Darüberfahren wird sein Ring dunkler */}
       {row.suggestion && onTick ? (
         <Tap
-          onPress={() => onTick(row)}
-          onHoverIn={() => setHoverSign(true)}
-          onHoverOut={() => setHoverSign(false)}
+          {...tick.sign(desktop, setHoverSign)}
           hitSlop={12}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: false }}
           accessibilityLabel={t('{name}: erledigt', { name: row.title })}
           style={styles.signCol}
         >
-          <SuggestSign hot={hoverSign} />
+          <SuggestSign hot={hoverSign || tick.open} />
         </Tap>
       ) : row.suggestion ? (
         <View pointerEvents="none" style={styles.signCol}>
@@ -645,20 +670,19 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         </View>
       ) : onTick && tickable(row) ? (
         <Tap
-          onPress={() => onTick(row)}
+          {...tick.sign(desktop, setHoverSign)}
           hitSlop={12}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: !!row.done }}
           accessibilityLabel={t(row.done ? '{name}: erledigt, tippen nimmt es zurück' : '{name}: erledigt', { name: row.title })}
           style={styles.signCol}
         >
-          <Sign sign={row.done && row.sign === 'aufgabe' ? 'aufgabeDone' : row.sign} quiet={quiet && !row.done} important={row.important} />
+          {(hoverSign || tick.open) && !row.done ? <HotSign sign={row.sign} /> : <Sign sign={row.done && row.sign === 'aufgabe' ? 'aufgabeDone' : row.sign} quiet={quiet && !row.done} important={row.important} />}
         </Tap>
       ) : (
         <View pointerEvents="none" style={styles.signCol}>
           <Sign sign={row.sign} quiet={quiet} important={row.important} />
         </View>
       )}
+      {tick.node}
       <View pointerEvents="none" style={styles.body}>
         <Text noTranslate numberOfLines={3} maxFontSizeMultiplier={TITLE_SCALE} style={[styles.title, { color: ink }, row.cancelled && styles.struck]}>
           {capitalize(row.title)}
@@ -851,6 +875,8 @@ function subOf(row: DayRow, yieldedBy?: string): string {
 }
 
 const SIGN = 10;
+/** Erledigt und offen zum Abhaken: groß genug für den Haken, passt in die Spalte der Zeichen (18) */
+const DONE = 16;
 
 /** Linie zwischen den Zeilen: Tinte mit 10 % wie im Raster (Blatt G), in Looks ohne Hex-Farbe die Zeilenlinie */
 export const LINE = () => (/^#[0-9a-f]{6}$/i.test(color.text.primary) ? withAlpha(color.text.primary, 0.1) : color.line.row);
@@ -874,10 +900,144 @@ export function Sign({ sign, quiet, important }: { sign: DaySign | 'aufgabeDone'
   // Gemerkt: in der Farbe der Schaufenster-Karten, mit Rand, damit es auf hellem Grund steht
   if (sign === 'saved') return <View style={[styles.dot, styles.ring, { borderColor: ink, backgroundColor: color.routine.showcase }]} />;
   if (sign === 'linked') return <View style={[styles.dot, styles.ring, styles.dashed, { borderColor: ink }]} />;
-  // Abgehakte Aufgabe: grün wie das geschaffte Habit, rund wie die Aufgabe
-  if (sign === 'aufgabeDone') return <View style={[styles.dot, { backgroundColor: palette.green }]} />;
-  if (sign === 'habitDone') return <View style={[styles.square, { backgroundColor: palette.green }]} />;
+  // Erledigt: grün mit Haken, rund wie die Aufgabe, eckig wie das Habit (Maria Arkadieff, 2026-12-30, Fassung 1: „gut“)
+  if (sign === 'aufgabeDone' || sign === 'habitDone')
+    return (
+      <View style={[styles.done, sign === 'habitDone' && styles.doneSquare]}>
+        <Icon name="check" size={11} color={color.text.primary} />
+      </View>
+    );
   return <View style={[styles.square, styles.ring, { borderColor: ink }]} />;
+}
+
+/** Zeichen, solange die Knöpfe zum Abhaken offen sind oder die Maus darauf steht: Ring, rund oder eckig wie das Zeichen */
+function HotSign({ sign }: { sign: DaySign }) {
+  return <View style={[styles.hot, sign === 'habit' && styles.hotSquare]} />;
+}
+
+/**
+ * Zeichen und Knöpfe zum Abhaken. Maus: Darüberfahren öffnet, Klick aufs Zeichen hakt ab wie bisher. Finger: Tippen aufs
+ * Zeichen öffnet und schließt, Tippen daneben schließt. Tastatur: Fokus auf dem Zeichen öffnet, Tab führt zu den
+ * Knöpfen, Escape schließt. Die Knöpfe sind dieselben bei jeder Breite (Regel „Bedienung nach Zeigegerät“).
+ */
+function useTickPop(row: DayRow, onTick: ((row: DayRow) => void) | undefined, menu: ActionItem[], reduce: boolean) {
+  const pop = useContext(TickPop);
+  const can = !!onTick && !!pop && (!!row.suggestion || tickable(row));
+  const open = can && pop!.open === row.key;
+  const later = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const box = useRef<View>(null);
+  const signRef = useRef<View>(null);
+  const quiet = useRef(false);
+  const [left, setLeft] = useState(0);
+  const stop = () => {
+    if (later.current) clearTimeout(later.current);
+    later.current = null;
+  };
+  const show = () => {
+    stop();
+    pop?.show(row.key);
+  };
+  const hide = (wait = 0) => {
+    stop();
+    if (!wait) pop?.hide(row.key);
+    else later.current = setTimeout(() => pop?.hide(row.key), wait);
+  };
+  useEffect(() => stop, []);
+  const mark = () => pop?.touch();
+  // Fokus verlässt Zeichen und Knöpfe: zu
+  const blur = (e: unknown) => {
+    const next = (e as { nativeEvent?: { relatedTarget?: Node | null } }).nativeEvent?.relatedTarget;
+    const inBox = (r: { current: unknown }) => !!next && !!(r.current as { contains?: (n: Node) => boolean } | null)?.contains?.(next);
+    if (!inBox(box) && !inBox(signRef)) hide();
+  };
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      hide();
+      // Zurück aufs Zeichen, ohne dass dessen Fokus die Knöpfe wieder öffnet
+      quiet.current = true;
+      (signRef.current as unknown as HTMLElement | null)?.focus?.();
+      quiet.current = false;
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  });
+  // Ein- und Ausblenden: Deckkraft und 4 nach oben, ohne Bewegung bei „Bewegung reduzieren“
+  const fade = useRef(new Animated.Value(0)).current;
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (open) setShown(true);
+    if (reduce) {
+      fade.setValue(open ? 1 : 0);
+      if (!open) setShown(false);
+      return;
+    }
+    Animated.timing(fade, {
+      toValue: open ? 1 : 0,
+      duration: open ? 160 : 120,
+      easing: open ? Easing.out(Easing.cubic) : Easing.in(Easing.quad),
+      useNativeDriver: Platform.OS !== 'web',
+    }).start(({ finished }) => {
+      if (finished && !open) setShown(false);
+    });
+  }, [open, reduce, fade]);
+  const want = secondOf(row);
+  const second = row.done ? undefined : menu.find((m) => m.id === want);
+  const sign = (mouse: boolean, setHover: (on: boolean) => void) => ({
+    ref: signRef,
+    onLayout: (e: LayoutChangeEvent) => setLeft(e.nativeEvent.layout.x),
+    // Maus: Klick hakt ab; Finger: Tippen zeigt die Knöpfe
+    onPress: () => (mouse || !can ? onTick?.(row) : open ? hide() : show()),
+    onHoverIn: mouse ? () => (setHover(true), can && show()) : undefined,
+    onHoverOut: mouse ? () => (setHover(false), can && hide(POP_GRACE)) : undefined,
+    onFocus: (e: unknown) => {
+      if (can && !quiet.current && (e as { target?: { matches?: (q: string) => boolean } }).target?.matches?.(':focus-visible')) show();
+    },
+    onBlur: can ? blur : undefined,
+    onTouchStart: mark,
+    accessibilityRole: mouse || !can ? ('checkbox' as const) : ('button' as const),
+    accessibilityState: mouse || !can ? { checked: !!row.done } : { expanded: open },
+  });
+  const node =
+    can && shown ? (
+      <Pressable
+        ref={box}
+        // Nur eine Fläche für Maus und Fokus, kein eigener Halt für Tab: der führt gleich zu den Knöpfen
+        tabIndex={-1}
+        accessible={false}
+        onHoverIn={() => show()}
+        onHoverOut={() => hide(POP_GRACE)}
+        onBlur={blur}
+        onTouchStart={mark}
+        pointerEvents={open ? 'box-none' : 'none'}
+        style={[styles.pop, { left }]}
+      >
+        <Animated.View style={[styles.popBox, { opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [-space[4], 0] }) }] }]}>
+          <HandOutline line={pillLine()} width={fields.line} fill={color.bg.screen} />
+          <Pill
+            label={row.done ? 'Haken zurücknehmen' : 'Heute geschafft'}
+            icon={row.done ? undefined : 'check'}
+            small
+            onPress={() => {
+              hide();
+              onTick?.(row);
+            }}
+          />
+          {second ? (
+            <Pill
+              label={SECOND_LABEL[want]}
+              small
+              onPress={() => {
+                hide();
+                second.onPress();
+              }}
+            />
+          ) : null}
+        </Animated.View>
+      </Pressable>
+    ) : null;
+  return { open, sign, node };
 }
 
 const styles = themed(() =>
@@ -908,6 +1068,7 @@ const styles = themed(() =>
       elevation: 6,
     },
     liftedSlot: { zIndex: 2, elevation: 6 },
+    popSlot: { zIndex: 3 },
     // Wischen: Die Zeile liegt auf dem Grund der Seite über der Fläche, die sie freigibt
     swiping: { backgroundColor: color.bg.screen },
     swipeClip: { overflow: 'hidden' },
@@ -953,6 +1114,13 @@ const styles = themed(() =>
     // Die ausgewählte Zeile greift 8 nach links aus (`selected`), das Kästchen bleibt an seinem Platz
     dot: { width: SIGN, height: SIGN, borderRadius: SIGN / 2 },
     square: { width: SIGN, height: SIGN, borderRadius: 2 },
+    done: { width: DONE, height: DONE, borderRadius: DONE / 2, backgroundColor: palette.green, alignItems: 'center', justifyContent: 'center' },
+    doneSquare: { borderRadius: 3 },
+    hot: { width: DONE, height: DONE, borderRadius: DONE / 2, borderWidth: 1.5, borderColor: color.text.primary, backgroundColor: withAlpha(color.text.primary, 0.08) },
+    hotSquare: { borderRadius: 3 },
+    // Kasten der Knöpfe unter der Zeile, über den folgenden (echte Überlagerung wie ein Menü, deshalb absolut)
+    pop: { position: 'absolute', top: '100%', zIndex: 1 },
+    popBox: { flexDirection: 'row', gap: space[8], padding: space[8], borderRadius: radius.full, backgroundColor: color.bg.screen },
     ring: { borderWidth: 1.5 },
     // Macht beim Ziehen Platz: blass wie Vergangenes, bleibt aber lesbar
     yielding: { opacity: 0.35 },

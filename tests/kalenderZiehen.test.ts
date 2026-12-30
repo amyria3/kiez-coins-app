@@ -99,9 +99,9 @@ describe('Abhaken am Vorschlag', () => {
   it('„Heute geschafft“ steht zuerst im Menü des Vorschlags', () => {
     assert.match(read('packages/ui/lib/actions.ts'), /SUGGESTION_MENU: ActionId\[\] = \['done',/);
   });
-  it('Das Fragezeichen bleibt und hakt ab', () => {
+  it('Das Fragezeichen bleibt und hakt ab (mit der Maus per Klick, mit dem Finger über „Heute geschafft“)', () => {
     const list = read('apps/kalender/components/DayList.tsx');
-    assert.match(list, /row\.suggestion && onTick \? \(\s*<Tap\s*onPress=\{\(\) => onTick\(row\)\}/);
-    assert.match(list, /<SuggestSign hot=\{hoverSign\} \/>/);
+    assert.match(list, /row\.suggestion && onTick \? \(\s*<Tap\s*\{\.\.\.tick\.sign\(desktop, setHoverSign\)\}/);
+    assert.match(list, /<SuggestSign hot=\{hoverSign \|\| tick\.open\} \/>/);
   });
 });
