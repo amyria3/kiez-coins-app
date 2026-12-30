@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 
 import type { DayRow, DaySign, DayView } from '@kiezcoins/daten/data/dayRows';
@@ -96,7 +96,11 @@ export function DayList({
     });
   });
   if (nowAt !== null && nowAt >= rows.length) blocks.push({ key: 'now', kind: 'now', node: <NowLine time={now} /> });
-  return <Blocks blocks={blocks} place={place} />;
+  return (
+    <PickColumn.Provider value={!!desktop && !!selection}>
+      <Blocks blocks={blocks} place={place} />
+    </PickColumn.Provider>
+  );
 }
 
 /** Wohin ein gegriffener Vorschlag darf und was beim Ablegen geschieht (Uhrzeit in Minuten seit Mitternacht) */
@@ -390,9 +394,21 @@ function TravelLine({ time, travel, line, dashed, opened }: { time: string; trav
  */
 function useTimeCol() {
   const { fontScale } = useWindowDimensions();
-  if (fontScale >= STACK_FROM) return [styles.timeCol, styles.timeStacked];
-  return [styles.timeCol, fontScale > 1 && { width: Math.ceil(TIME_COL * fontScale) }];
+  const pickCol = useContext(PickColumn);
+  if (fontScale >= STACK_FROM) return [styles.timeCol, styles.timeStacked, pickCol && { paddingLeft: PICK_COL }];
+  const width = fontScale > 1 ? Math.ceil(TIME_COL * fontScale) : TIME_COL;
+  return [styles.timeCol, fontScale > 1 && { width }, pickCol && { width: width + PICK_COL, paddingLeft: PICK_COL }];
 }
+
+/**
+ * Kästchen zum Auswählen am Desktop in einer eigenen Spalte am Anfang jeder Zeile, an der Kante der Überschriften;
+ * die Uhrzeit rückt dauerhaft dahinter, damit beim Drüberfahren nichts springt (Maria Arkadieff, 2026-12-30: „Die
+ * Checkbox ist außerhalb des Grids“, Wahl „Eigene Spalte vorn“ statt Kästchen in der Uhrzeit-Spalte). Ohne Auswählen
+ * (Handy, Stapel) keine Spalte.
+ */
+const PickColumn = createContext(false);
+/** Kästchen 24 breit und 8 Luft bis zur Uhrzeit */
+const PICK_COL = space[24] + space[8];
 
 /**
  * Ab den Größen der Bedienungshilfen (über „Sehr groß“, RN-fontScale 1,35) steht die Uhrzeit über dem Titel, nicht
@@ -419,8 +435,9 @@ function NowLine({ time }: { time: string }) {
   // Bei großer Schrift ist die Uhrzeit höher als die 16 der Linie: Die Zeile wächst dann mit, statt dass die nächste
   // Uhrzeit sie verdeckt (iPhone-Simulator, 2026-12-30)
   const grow = fontScale > 1 ? { height: Math.ceil(16 * Math.min(fontScale, TIME_SCALE)) } : null;
+  const pickCol = useContext(PickColumn);
   return (
-    <View style={[styles.now, grow]} accessibilityLabel={t('Jetzt, {time}', { time })}>
+    <View style={[styles.now, grow, pickCol && { paddingLeft: PICK_COL }]} accessibilityLabel={t('Jetzt, {time}', { time })}>
       <Text noTranslate maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.nowTime]}>
         {time}
       </Text>
@@ -507,7 +524,9 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
   const [hoverEdit, setHoverEdit] = useState(false);
   const [hoverPick, setHoverPick] = useState(false);
   const [focusPick, setFocusPick] = useState(false);
+  const [keyFocus, setKeyFocus] = useState(false);
   const hovered = hover || hoverMore || hoverEdit || hoverPick;
+  const boxShown = !!desktop && !!pick && (hovered || !!picking || focusPick || !!selected);
   const [hoverSign, setHoverSign] = useState(false);
   // Gedrückt wie bisher: die ganze Zeile wird blasser
   const [down, setDown] = useState(false);
@@ -579,10 +598,21 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         disabled={!press}
         accessibilityRole={press ? 'button' : undefined}
         accessibilityLabel={press ? capitalize(row.title) : undefined}
-        style={StyleSheet.absoluteFill}
+        // Fokus im Browser: Nach einem Mausklick zeigte der Browser einen dunklen eckigen Rahmen auf den Trennlinien
+        // (Maria Arkadieff, 2026-12-30, Bild der Zeile). Jetzt nur bei Tastatur (:focus-visible), mit runden Ecken genau
+        // um die Fläche der Zeile samt Kästchen-Spalte, also dieselbe Fläche wie Auswahl und offener Eintrag.
+        // Die allgemeine Fokus-Linie aus index.html (2 außerhalb) läge hier neben der Fläche und doppelt auf den
+        // Trennlinien, deshalb schaltet die Zeile sie für sich ab (Inline-Stil, die Regel in index.html gewinnt sonst).
+        onFocus={Platform.OS === 'web' ? (e) => {
+          const el = e.target as unknown as HTMLElement;
+          el.style.outline = 'none';
+          setKeyFocus(!!el.matches?.(':focus-visible'));
+        } : undefined}
+        onBlur={Platform.OS === 'web' ? () => setKeyFocus(false) : undefined}
+        style={[StyleSheet.absoluteFill, keyFocus && styles.focusRing]}
       />
-      {/* Auswählen am Desktop (Maria Arkadieff, 2026-12-30: „Checkbox beim Drüberfahren passt“): links vor der Uhrzeit,
-          außerhalb der Zeile, damit sie nicht mit dem Zeichen zum Abhaken verwechselt wird. Erscheint beim Darüberfahren
+      {/* Auswählen am Desktop (Maria Arkadieff, 2026-12-30: „Checkbox beim Drüberfahren passt“): in der eigenen Spalte
+          vor der Uhrzeit (PickColumn), weit weg vom Zeichen zum Abhaken. Erscheint beim Darüberfahren
           und mit Tastatur-Fokus, steht, solange etwas ausgewählt ist. Ausgewählt in der Textmarker-Farbe der Zeile. */}
       {desktop && pick ? (
         <Pressable
@@ -595,7 +625,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           accessibilityRole="checkbox"
           accessibilityState={{ checked: !!selected }}
           accessibilityLabel={t('{name} auswählen', { name: capitalize(row.title) })}
-          style={[styles.pick, selected && styles.pickSelected, !hovered && !picking && !focusPick && styles.moreHidden]}
+          style={[styles.pick, selected && styles.pickSelected, !boxShown && styles.moreHidden]}
         >
           <View style={[styles.pickBox, selected && styles.pickBoxOn]}>{selected ? <Icon name="check" color={color.text.primary} size={12} /> : null}</View>
         </Pressable>
@@ -932,9 +962,11 @@ const styles = themed(() =>
     // Stift und ••• liegen aneinander wie in `ActionSet`
     moreAfterEdit: { marginLeft: 0 },
     // Im Rand links neben der Liste, auf Höhe der ersten Textzeile
-    pick: { position: 'absolute', left: -space[32], top: space[12], width: space[24], height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
+    // Am Anfang der Zeile, in der Spalte des Kästchens oder der Uhrzeit, auf der Mittellinie der ersten Zeile
+    pick: { position: 'absolute', left: 0, top: space[12], width: space[24], height: text.bodyLarge.lineHeight, alignItems: 'flex-start', justifyContent: 'center', zIndex: 1 },
     // Die ausgewählte Zeile greift 8 nach links aus (`selected`), das Kästchen bleibt an seinem Platz
-    pickSelected: { left: -space[32] + space[8] },
+    pickSelected: { left: space[8] },
+    focusRing: { borderRadius: radius.sm, borderWidth: 2, borderColor: color.text.primary },
     pickBox: { width: 16, height: 16, borderRadius: 4, borderWidth: 1.5, borderColor: color.text.secondary, alignItems: 'center', justifyContent: 'center' },
     pickBoxOn: { backgroundColor: color.selection.fill, borderColor: color.text.primary },
     dot: { width: SIGN, height: SIGN, borderRadius: SIGN / 2 },
