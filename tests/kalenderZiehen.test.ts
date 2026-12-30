@@ -2,6 +2,8 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
+import { yieldingRow } from '../packages/daten/data/dropTime';
+import { titleMinutes } from '../packages/daten/data/urgency';
 import { dragTap } from '../packages/ui/lib/tapGuard';
 
 /**
@@ -52,5 +54,54 @@ describe('Die Wege zum Ziehen sind verdrahtet', () => {
   });
   it('Stapel neben dem Raster: Aufgaben hineinziehen', () => {
     assert.match(read('apps/kalender/app/index.tsx'), /<StackList[^\n]*onDrag=\{dragTask\}/);
+  });
+});
+
+describe('Hineinschieben in den vollen Tag', () => {
+  const rows = [
+    { key: 'termin', time: '19:30' },
+    { key: 'spazieren', time: '20:30', suggestion: { length: 30 } },
+    { key: 'lesen', time: '21:30' },
+  ];
+  it('Der Vorschlag, auf dem die Aufgabe liegt, macht Platz', () => {
+    assert.equal(yieldingRow(rows, 20 * 60, 60)?.key, 'spazieren');
+  });
+  it('Termine und Habits weichen nie', () => {
+    assert.equal(yieldingRow(rows, 19 * 60 + 30, 30), undefined);
+  });
+  it('Ohne Überschneidung weicht nichts', () => {
+    assert.equal(yieldingRow(rows, 20 * 60, 30), undefined);
+    assert.equal(yieldingRow(rows, 21 * 60, 30), undefined);
+  });
+  it('Aufgaben ohne Uhrzeit lassen sich greifen', () => {
+    assert.match(read('apps/kalender/app/index.tsx'), /can: \(row\) => [^\n]*!!row\.unplanned/);
+  });
+});
+
+describe('Dauer aus dem Titel', () => {
+  it('liest Stunden und Minuten', () => {
+    assert.equal(titleMinutes('Klavier 1h'), 60);
+    assert.equal(titleMinutes('Lesen 45 Min.'), 45);
+    assert.equal(titleMinutes('Putzen 1,5 Std.'), 90);
+    assert.equal(titleMinutes('15 min Joga jeden Tag'), 15);
+    assert.equal(titleMinutes('Walk 2 hours'), 120);
+  });
+  it('liest keine Uhrzeiten, Mengen oder Unmögliches', () => {
+    assert.equal(titleMinutes('Klavier üben'), null);
+    assert.equal(titleMinutes('Um 14 Uhr anrufen'), null);
+    assert.equal(titleMinutes('2 Hühner kaufen'), null);
+    assert.equal(titleMinutes('iPhone 16h'), null);
+    assert.equal(titleMinutes('Treffen 14:30'), null);
+  });
+});
+
+describe('Abhaken am Vorschlag', () => {
+  it('„Heute geschafft“ steht zuerst im Menü des Vorschlags', () => {
+    assert.match(read('packages/ui/lib/actions.ts'), /SUGGESTION_MENU: ActionId\[\] = \['done',/);
+  });
+  it('Das Fragezeichen bleibt und hakt ab', () => {
+    const list = read('apps/kalender/components/DayList.tsx');
+    assert.match(list, /row\.suggestion && onTick \? \(\s*<Tap\s*onPress=\{\(\) => onTick\(row\)\}/);
+    assert.match(list, /<SuggestSign hot=\{hoverSign\} \/>/);
   });
 });

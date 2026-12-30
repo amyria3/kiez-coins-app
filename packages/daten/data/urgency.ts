@@ -63,6 +63,17 @@ export function titleTime(title: string): number | null {
   return m ? Number(m[1]) * 60 + Number(m[2] ?? 0) : null;
 }
 
+/**
+ * Dauer im Titel („Klavier 1h“, „Lesen 45 Min.“, „Putzen 1,5 Std.“), wenn keine Dauer eingetragen ist (Maria,
+ * 2026-12-30: „Klavier 1h“ wurde mit 30 Min. vorgeschlagen). Zwischen 5 Minuten und 8 Stunden, sonst nichts.
+ */
+export function titleMinutes(title: string): number | null {
+  const h = title.match(/(?<![\d.,:])(\d{1,2}(?:[.,]\d)?)\s*(?:h|std\.?|stunden?|hours?|hrs?)(?![\p{L}])/iu);
+  const m = title.match(/(?<![\d.,:])(\d{1,3})\s*(?:min\.?|minuten|minutes?|mins?)(?![\p{L}])/iu);
+  const value = h ? Math.round(Number(h[1].replace(',', '.')) * 60) : m ? Number(m[1]) : null;
+  return value !== null && value >= 5 && value <= 8 * 60 ? value : null;
+}
+
 /** Ohne Ende gilt ein Termin eine Stunde lang */
 const DEFAULT_LENGTH = 60 * 60 * 1000;
 
