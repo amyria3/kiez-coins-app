@@ -93,7 +93,7 @@ export function PlaceField({
     <View style={styles.wrap}>
       <TextField
         label="Ort"
-        placeholder="Adresse oder Name des Orts"
+        placeholder="Adresse oder Name"
         value={value}
         onChangeText={(place) => {
           setTyped(true);

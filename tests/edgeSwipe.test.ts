@@ -18,6 +18,6 @@ describe('Zurückwischen vom Rand (Zelle fürs Bearbeiten am iPhone)', () => {
   it('die Zelle am Handy hängt daran', () => {
     const day = readFileSync('apps/kalender/app/index.tsx', 'utf8');
     assert.match(day, /useEdgeSwipeBack\(opened/);
-    assert.match(day, /\{\.\.\.edgeBack\}/);
+    assert.match(day, /<View style=\{styles\.edgeStrip\} \{\.\.\.edgeBack\} \/>/);
   });
 });
