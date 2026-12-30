@@ -2745,8 +2745,8 @@ ${th.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}
     </div>
   </section>
 ${(() => {
-  // Zwei Listen nach App (Maria, 30.12.2026: „Auch in KiezCoins Calendar“ und „In KiezCoins Network“): Seiten, deren
-  // Knöpfe in den Kalender führen (`app`), gehören zu KiezCoins Calendar, alle übrigen zu KiezCoins Network. Die Liste
+  // Zwei Listen nach App (Maria, 30.12.2026: „Auch in KiezCoins Calendar“ und „In KiezCoins Social“): Seiten, deren
+  // Knöpfe in den Kalender führen (`app`), gehören zu KiezCoins Calendar, alle übrigen zu KiezCoins Social. Die Liste
   // der eigenen App steht zuerst und heißt „Auch in …“.
   const link = ([k, o]) => `<a href="${o.pfad[n]}" data-klick="mehr-${k}">${esc(o.kurz[n])}</a>`;
   const zeile = th.mehrZeile;
@@ -2763,7 +2763,7 @@ ${(() => {
   const imKalender = ([, o]) => Boolean(o.app);
   const gruppen = [
     { id: 'calendar', name: 'KiezCoins Calendar', seiten: andere.filter(imKalender), eigen: Boolean(th.app) },
-    { id: 'network', name: 'KiezCoins Network', seiten: andere.filter((e) => !imKalender(e)), eigen: !th.app },
+    { id: 'social', name: 'KiezCoins Social', seiten: andere.filter((e) => !imKalender(e)), eigen: !th.app },
   ]
     .filter((g) => g.seiten.length)
     .sort((a, b) => Number(b.eigen) - Number(a.eigen));
