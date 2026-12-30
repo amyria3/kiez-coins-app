@@ -119,8 +119,8 @@ export const fragen = [
   {
     q: ['Kommen die gemeinsamen Termine in meinen Google Kalender?', 'Do shared events show up in my Google Calendar?'],
     a: [
-      'Noch nicht. Deine eigenen Termine aus KiezCoins Calendar erscheinen über einen Abo-Link in Google Kalender. Mehr zum Kalender steht auf der Seite <a href="{kalender}">Kalender-App</a>.',
-      'Not yet. Your own KiezCoins Calendar events appear in Google Calendar through a subscription link. You can read more on the <a href="{kalender}">calendar app</a> page.',
+      'Ja. Über Deinen Abo-Link erscheinen in Google Kalender Deine eigenen Termine und die gemeinsamen Einträge Deiner Gruppen. Mehr zum Kalender steht auf der Seite <a href="{kalender}">Kalender-App</a>.',
+      'Yes. Your subscription link brings your own events and the shared entries of your groups into Google Calendar. You can read more on the <a href="{kalender}">calendar app</a> page.',
     ],
   },
 ];
