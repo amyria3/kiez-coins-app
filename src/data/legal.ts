@@ -7,7 +7,7 @@
  */
 
 /** Stand aller Texte (TT.MM.JJJJ). */
-export const LEGAL_STAND = '23.12.2026';
+export const LEGAL_STAND = '30.12.2026';
 
 /** Angaben zur Anbieterin. Leere Felder erscheinen in der App als „[offen: …]“. */
 export const OPERATOR = {
@@ -103,6 +103,8 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'In der Web-App fragt Dein Browser Kiez und Straße bei OpenStreetMap ab (Dienst Nominatim der OpenStreetMap Foundation, Vereinigtes Königreich). Er sendet dafür nur den auf etwa 100 Meter gerundeten Punkt, technisch bedingt auch Deine IP-Adresse. Grundlage ist Deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO) und der Angemessenheitsbeschluss der EU für das Vereinigte Königreich.',
           'Die Freigabe ist freiwillig und lässt sich jederzeit in den Einstellungen Deines Handys oder Browsers zurücknehmen. Ohne Freigabe trägst Du Deinen Kiez von Hand ein.',
           'Tippst Du bei einer Erinnerung einen Ort ein, schlägt die App passende Orte vor. Dafür sendet sie den getippten Text an Photon, einen Suchdienst der komoot GmbH (Deutschland) mit Daten von OpenStreetMap. Damit nahe Orte oben stehen, sendet sie einen auf etwa 10 Kilometer gerundeten Punkt mit: Deinen Standort, wenn Du ihn freigegeben hast, sonst Deinen Kiez. Technisch bedingt erhält der Dienst auch Deine IP-Adresse. Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).',
+          // Wegzeit vom Standort im Kalender (Maria Arkadieff, 2026-12-30: per Karte freigegeben)
+          'Um im Kalender die Wegzeit zu einem Termin schätzen zu können, fragt die App Deinen Standort nur ab, wenn Du in einem geöffneten Termin „Von hier schätzen“ antippst. Die Schätzung rechnet Dein Gerät selbst aus der Luftlinie zum Ort des Termins. Dein Standort verlässt dabei Dein Gerät nicht und wird nicht gespeichert. Den Ort des Termins sucht die App bei Photon, wie oben beschrieben. Trägst Du ein Zuhause ein, speichern wir davon nur einen auf etwa 100 Meter gerundeten Punkt, keine Adresse. Fahrzeiten speichern wir je Termin. Beides siehst nur Du.',
         ],
       },
       // Nachrichten, Routine, Kalender und Weiterposten (Daria, 2026-11-14: fehlten bisher)

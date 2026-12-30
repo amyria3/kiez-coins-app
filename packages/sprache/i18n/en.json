@@ -2403,5 +2403,15 @@
   "Gerade kein Netz – Du siehst den letzten gespeicherten Stand!": "No connection right now – you’re seeing the last saved state!",
   "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "A photo that was waiting for a connection is no longer on this device. The post will appear without it.",
   "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "The server didn’t accept a photo that was waiting for a connection.",
-  "Wartet auf Netz": "Waiting for a connection"
+  "Wartet auf Netz": "Waiting for a connection",
+  "Deine Kalender ausfahren": "Show your calendars",
+  "Deine Kalender einfahren": "Hide your calendars",
+  "Calendar": "Calendar",
+  "Aus einer Nachricht übernehmen": "Take from a message",
+  "Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst.": "To suggest a suitable time for tasks and habits without a time, the app remembers when you usually do similar tasks.",
+  "Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.": "It then appears in the KiezCoins feed. Here in the calendar you only see what’s just for you.",
+  "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "To remind you of events, tasks or habits, the app needs your permission for notifications. You can also allow them later in Settings.",
+  "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "Your posts that only you see appear here. Create the first one with “New post”.",
+  "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "No stack yet. Create one under “Stacks”, for example for everything about a move.",
+  "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "No stack yet. Create one with “New stack”, for example for everything about a move."
 }

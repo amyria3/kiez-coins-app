@@ -440,7 +440,8 @@ function Day({ me }: { me: string }) {
 
   const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : view === 'feed' ? 'Neuer Post' : 'Neuer Termin';
   // Im Feed legt der Knopf einen Post an (Blatt H, Seite „Neuer Post“), sonst einen Termin, eine Aufgabe oder ein Habit
-  const create = () => router.push(view === 'feed' ? '/post' : '/neu');
+  // Das Formular heißt wie der Knopf: „Neue Aufgabe“ aus Stapel, „Neues Habit“ aus Habits und Stats (2026-12-30)
+  const create = () => router.push(view === 'feed' ? '/post' : view === 'stapel' ? '/neu?art=aufgabe' : view === 'habits' || view === 'stats' ? '/neu?art=habit' : '/neu');
   return (
     <CalendarFrame
       desktop={desktop}
@@ -484,7 +485,7 @@ function Day({ me }: { me: string }) {
           />
         ) : span > 1 && !themed && stackShown && stackRoom && data ? (
           <StackAside onHide={() => setStackShown(false)} barHeight={barHeight}>
-            <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop onDrag={dragTask} />
+            <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop onDrag={dragTask} aside />
           </StackAside>
         ) : null
       }
