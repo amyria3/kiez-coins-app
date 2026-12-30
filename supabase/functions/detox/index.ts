@@ -211,8 +211,9 @@ Deno.serve(async (req) => {
       return reply({ bitten: (rows ?? []).map((r) => ({ id: r.id, person: r.device, name: name(r.device), plan: r.plan_name, seit: r.created_at })) });
     }
     case 'antworten': {
-      const { data: r } = await db.from('detox_releases').select('device, status').eq('id', text(input.id, 36)).maybeSingle();
-      if (!r || r.status !== 'offen') return reply({ error: 'abgelaufen' }, 410);
+      const { data: r } = await db.from('detox_releases').select('device, status, expires_at').eq('id', text(input.id, 36)).maybeSingle();
+      // Abgelaufene Bitten nicht mehr freigeben: Die Person hat sie schon als „abgelaufen“ vergessen (Prüfung 2026-12-30)
+      if (!r || r.status !== 'offen' || new Date(r.expires_at) < new Date()) return reply({ error: 'abgelaufen' }, 410);
       const { data: trust } = await db.from('detox_trust').select('trusted').eq('device', r.device).maybeSingle();
       if (!trust || trust.trusted !== device) return reply({ error: 'auth' }, 403);
       const yes = input.ja === true;
