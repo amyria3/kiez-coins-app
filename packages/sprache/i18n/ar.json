@@ -2124,11 +2124,11 @@
   "Termin im Kalender bearbeiten": "تعديل الموعد في التقويم",
   "Aufgabe im Kalender bearbeiten": "تعديل المهمة في التقويم",
   "Gemerkte Events aus {social}": "الفعاليات المحفوظة من {social}",
-  "Gemerkte Events aus {social}": "الفعاليات المحفوظة من {social}",
   "Heute nicht erledigt / verschoben": "لم يُنجز اليوم / مؤجَّل",
   "{count} Einträge machen Platz": "{count} إدخالات تُفسح المجال",
   "In dieser Zeit Apps sperren": "حظر التطبيقات في هذا الوقت",
   "Apps sperren": "حظر التطبيقات",
   "Bis Feierabend": "حتى نهاية العمل",
-  "Ab Feierabend": "بعد نهاية العمل"
+  "Ab Feierabend": "بعد نهاية العمل",
+  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "أدخل البداية والنهاية، مثلًا 22:00 و7:00."
 }

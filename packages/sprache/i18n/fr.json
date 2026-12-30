@@ -2106,11 +2106,11 @@
   "Termin im Kalender bearbeiten": "Modifier le rendez-vous dans le calendrier",
   "Aufgabe im Kalender bearbeiten": "Modifier la tâche dans le calendrier",
   "Gemerkte Events aus {social}": "Événements enregistrés depuis {social}",
-  "Gemerkte Events aus {social}": "Événements enregistrés depuis {social}",
   "Heute nicht erledigt / verschoben": "Pas fait aujourd’hui / reporté",
   "{count} Einträge machen Platz": "{count} entrées font de la place",
   "In dieser Zeit Apps sperren": "Bloquer des apps pendant ce temps",
   "Apps sperren": "Bloquer des apps",
   "Bis Feierabend": "Jusqu’à la fin de journée",
-  "Ab Feierabend": "Après la fin de journée"
+  "Ab Feierabend": "Après la fin de journée",
+  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "Indique un début et une fin, p. ex. 22:00 et 7:00."
 }
