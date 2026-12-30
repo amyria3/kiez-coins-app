@@ -17,7 +17,9 @@ public class VoiceDecodeModule: Module {
 
     AsyncFunction("appleSpeechAvailable") { () async -> Bool in
       if #available(iOS 26.0, *) {
-        return SpeechTranscriber.isAvailable || !DictationTranscriber.supportedLocales.isEmpty
+        // supportedLocales ist async und darf nicht rechts von || stehen (Xcode: autoclosure ohne Concurrency)
+        let locales = await DictationTranscriber.supportedLocales
+        return SpeechTranscriber.isAvailable || !locales.isEmpty
       }
       return false
     }
