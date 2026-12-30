@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 
 import type { DayRow, DaySign, DayView } from '@kiezcoins/daten/data/dayRows';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
@@ -300,9 +300,10 @@ const MODE: Record<Travel['mode'], string> = { transit: 'mit Öffentlichen', bik
 
 /** „12:12 Losfahren · 18 Min. mit Öffentlichen“ (Blatt F): leise Zeile direkt über dem Termin */
 function TravelLine({ time, travel, line, dashed, opened }: { time: string; travel: Travel; line: boolean; dashed?: boolean; opened?: boolean }) {
+  const timeCol = useTimeCol();
   return (
     <View style={[styles.way, line && styles.rowLine, dashed && styles.dashedLine, opened && styles.opened, opened && styles.wayOpened]}>
-      <View style={styles.timeCol}>
+      <View style={timeCol}>
         <Text noTranslate style={[styles.time, styles.wayText]}>
           {leaveAt(time, travel.minutes)}
         </Text>
@@ -318,9 +319,23 @@ function TravelLine({ time, travel, line, dashed, opened }: { time: string; trav
   );
 }
 
+/**
+ * Spalte der Uhrzeiten wächst mit der Systemschrift: 64 passt „07:30“ bei normaler Schrift. Bei sehr großer Schrift
+ * brach die Zeit sonst in „07:“ und „30“ um (iPhone-Simulator, 2026-12-30).
+ */
+function useTimeCol() {
+  const { fontScale } = useWindowDimensions();
+  return [styles.timeCol, fontScale > 1 && { width: Math.ceil(TIME_COL * fontScale) }];
+}
+const TIME_COL = 64;
+
 function NowLine({ time }: { time: string }) {
+  const { fontScale } = useWindowDimensions();
+  // Bei großer Schrift ist die Uhrzeit höher als die 16 der Linie: Die Zeile wächst dann mit, statt dass die nächste
+  // Uhrzeit sie verdeckt (iPhone-Simulator, 2026-12-30)
+  const grow = fontScale > 1 ? { height: Math.ceil(16 * fontScale) } : null;
   return (
-    <View style={styles.now} accessibilityLabel={t('Jetzt, {time}', { time })}>
+    <View style={[styles.now, grow]} accessibilityLabel={t('Jetzt, {time}', { time })}>
       <Text noTranslate style={[styles.time, styles.nowTime]}>
         {time}
       </Text>
@@ -381,6 +396,7 @@ function Row(props: RowProps) {
  * beim Tippen. Wischen ohne Halten bleibt frei fürs Abhaken (Plan Wischen im Tag).
  */
 function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu, track, live, nudge, selected, pick, picking }: RowProps & { openMenu?: () => void }) {
+  const timeCol = useTimeCol();
   // Angehoben und ohne Ziehen losgelassen: zurück an den Platz, dann das Menü
   const still = () => {
     track?.cancel?.();
@@ -465,7 +481,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         accessibilityLabel={press ? capitalize(row.title) : undefined}
         style={StyleSheet.absoluteFill}
       />
-      <View pointerEvents="none" style={styles.timeCol}>
+      <View pointerEvents="none" style={timeCol}>
         {row.until ? (
           <Text style={[styles.time, styles.until]}>bis</Text>
         ) : null}
@@ -573,9 +589,10 @@ type Swipe = { label: string; run: () => void };
  */
 function LeftRow({ how, title, time, until, line, onUndo }: { how: LeftHow; title: string; time?: string; until: boolean; line: boolean; onUndo: () => void }) {
   const name = capitalize(title);
+  const timeCol = useTimeCol();
   return (
     <View style={[styles.row, styles.goneRow, line && styles.rowLine]}>
-      <View style={[styles.timeCol, styles.goneTime]}>
+      <View style={[timeCol, styles.goneTime]}>
         {time ? (
           <Text noTranslate style={[styles.time, styles.until]}>
             {until ? `bis ${time}` : time}
@@ -725,7 +742,7 @@ const styles = themed(() =>
     goneRow: { alignItems: 'center' },
     goneTime: { paddingTop: 0 },
     goneTitle: { color: color.text.secondary },
-    timeCol: { width: 64, paddingTop: 2 },
+    timeCol: { width: TIME_COL, paddingTop: 2 },
     time: { ...text.meta, color: color.text.primary },
     timeFixed: { fontFamily: font.metaStrong },
     until: { color: color.text.secondary },
