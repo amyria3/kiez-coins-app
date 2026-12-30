@@ -19,7 +19,7 @@ import { useLiftDrag } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { useSwipeOn } from '../lib/swipeSetting';
-import { HotSign, LIFTED, TickPopScope, useTickOpen, useTickPop } from './TickPop';
+import { HotSign, TickPopScope, useTickPop } from './TickPop';
 import { Sign, SwipeFields } from './DayList';
 import { LeftLine, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type Selection } from './Pick';
 
@@ -66,8 +66,6 @@ export function StackList(props: ShelfProps) {
 }
 
 function Shelf({ shelf, now, stackMenuOf, onAdd, aside = false, swipeDelete, pick, ...actions }: ShelfProps) {
-  // Zeile mit offenem Kasten zum Abhaken: sie und ihr Stapel liegen über den folgenden
-  const tickOpen = useTickOpen();
   // Gelöscht, aber noch zurückzuholen: steht an ihrem Platz, bis die Liste neu lädt
   const [gone, setGone] = useState<Record<string, true>>({});
   const swipeOn = useSwipeOn();
@@ -138,7 +136,7 @@ function Shelf({ shelf, now, stackMenuOf, onAdd, aside = false, swipeDelete, pic
         goneStacks[stack.id] ? (
           <GoneStack key={stack.id} stack={stack} onUndo={() => restoreStack(stack)} />
         ) : (
-        <View key={stack.id} style={cards.some((c) => c.id === tickOpen) ? LIFTED : undefined}>
+        <View key={stack.id}>
           <View style={styles.head}>
             <Text noTranslate numberOfLines={1} style={styles.name}>
               {stack.name}
@@ -173,7 +171,6 @@ function Shelf({ shelf, now, stackMenuOf, onAdd, aside = false, swipeDelete, pic
                   <ManageButton
                     key={r.id}
                     items={menu}
-                    style={tickOpen === r.id ? LIFTED : undefined}
                     label="Mehr zu dieser Aufgabe"
                     trigger={(openMenu) => (
                       <Row
@@ -342,8 +339,9 @@ function Row({ r, now, line, openMenu, menu, onOpen, onTick, desktop, onDrag, on
           {(hoverSign || tick.open) && !r.doneToday ? <HotSign /> : <Sign sign={r.doneToday ? 'aufgabeDone' : 'aufgabe'} quiet={quiet && !r.doneToday} />}
         </Tap>
       )}
-      {tick.node}
-      <View pointerEvents="none" style={styles.body}>
+      <View pointerEvents="box-none" style={styles.body}>
+        {/* Text liest nur, die Fläche dahinter öffnet; darunter die Knöpfe zum Abhaken, die zur Zeile gehören */}
+        <View pointerEvents="none" style={styles.words}>
         <Text noTranslate style={[styles.title, quiet && styles.quiet]}>
           {capitalize(r.want)}
         </Text>
@@ -352,6 +350,8 @@ function Row({ r, now, line, openMenu, menu, onOpen, onTick, desktop, onDrag, on
             {sub}
           </Text>
         ) : null}
+        </View>
+        {tick.node}
       </View>
       {desktop && edit ? (
         <Pressable
@@ -420,6 +420,7 @@ const styles = themed(() =>
     grab: { cursor: 'grab' } as object,
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
+    words: { gap: space[4] },
     title: { ...text.bodyLarge, color: color.text.primary },
     quiet: { color: color.text.secondary },
     sub: { ...text.small, color: color.text.secondary },

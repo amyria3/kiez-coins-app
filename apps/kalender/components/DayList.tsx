@@ -19,7 +19,7 @@ import { useLiftDrag, type DragTrack } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
-import { DONE, HotSign, LIFTED, TickPopScope, useTickOpen, useTickPop } from './TickPop';
+import { DONE, HotSign, TickPopScope, useTickPop } from './TickPop';
 import { PICK_COL, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type LeftHow, type Selection } from './Pick';
 import { useSwipeOn } from '../lib/swipeSetting';
 import { swipeKinds, tickable, type SwipeKind } from '../lib/rowSwipe';
@@ -313,23 +313,16 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
   return (
     <TickPopScope>
       {blocks.map((b) => (
-        <LiftSlot
-          id={b.key}
+        <Animated.View
           key={b.key}
           onLayout={(e: LayoutChangeEvent) => heights.set(b.key, e.nativeEvent.layout.height)}
           style={[{ transform: [{ translateY: shiftOf(b.key).value }] }, b.kind === 'now' && styles.nowSlot, live?.key === b.key && styles.liftedSlot, !!live?.yieldKeys?.includes(b.key) && styles.yielding]}
         >
           {typeof b.node === 'function' ? b.node(b.row ? trackOf(b.row) : undefined, live?.key === b.key ? live : undefined, b.row ? nudgeOf(b.row) : undefined) : b.node}
-        </LiftSlot>
+        </Animated.View>
       ))}
     </TickPopScope>
   );
-}
-
-/** Platz einer Zeile in der Liste; zeigt sie ihren Kasten zum Abhaken, liegt er über den folgenden */
-function LiftSlot({ id, style, ...rest }: { id: string; style: object; onLayout: (e: LayoutChangeEvent) => void; children: ReactNode }) {
-  const open = useTickOpen();
-  return <Animated.View {...rest} style={[style, open === id && LIFTED]} />;
 }
 
 const SECTION: Record<NonNullable<DayView['section']>['kind'], (from: string) => string> = {
@@ -672,8 +665,9 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, menu, desktop, ope
           <Sign sign={row.sign} quiet={quiet} important={row.important} />
         </View>
       )}
-      {tick.node}
-      <View pointerEvents="none" style={styles.body}>
+      <View pointerEvents="box-none" style={styles.body}>
+        {/* Text liest nur, die Fläche dahinter öffnet; darunter die Knöpfe zum Abhaken, die zur Zeile gehören */}
+        <View pointerEvents="none" style={styles.words}>
         <Text noTranslate numberOfLines={3} maxFontSizeMultiplier={TITLE_SCALE} style={[styles.title, { color: ink }, row.cancelled && styles.struck]}>
           {capitalize(row.title)}
         </Text>
@@ -683,6 +677,8 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, menu, desktop, ope
             {live ? liveSub(row, live) : subOf(row, yielded?.by)}
           </Text>
         ) : null}
+        </View>
+        {tick.node}
       </View>
       {/* Ist dabei (Blatt F): Dein Profilkreis wie in Deine Kalender */}
       {row.group?.me && !quiet ? (
@@ -959,6 +955,7 @@ const styles = themed(() =>
     until: { color: color.text.secondary },
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
+    words: { gap: space[4] },
     title: { ...text.bodyLarge },
     struck: { textDecorationLine: 'line-through' },
     sub: { ...text.small, color: color.text.secondary },

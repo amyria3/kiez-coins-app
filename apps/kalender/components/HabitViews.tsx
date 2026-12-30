@@ -18,7 +18,7 @@ import { useHoldMenu } from '@kiezcoins/ui/lib/holdMenu';
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
-import { HotSign, LIFTED, TickPopScope, useTickOpen, useTickPop } from './TickPop';
+import { HotSign, TickPopScope, useTickPop } from './TickPop';
 import { LeftLine, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type Selection } from './Pick';
 
 /** Zusatz in der Zeile, wenn heute krank, Reise oder Besuch ist */
@@ -44,10 +44,8 @@ export function HabitList({ list, now, ...props }: { list: Reminder[]; now: Date
 
 function Section({ title, items, ...props }: { title: string; items: Reminder[] } & TickProps) {
   const open = items.filter((r) => !r.doneToday && !pausedToday(r)).length;
-  // Zeile mit offenem Kasten zum Abhaken: sie und ihr Abschnitt liegen über den folgenden
-  const tickOpen = useTickOpen();
   return (
-    <View style={items.some((r) => r.id === tickOpen) ? LIFTED : undefined}>
+    <View>
       <View style={styles.head}>
         <Text style={styles.name}>{title}</Text>
         <Text style={styles.count}>{t('{n} offen', { n: open })}</Text>
@@ -58,7 +56,7 @@ function Section({ title, items, ...props }: { title: string; items: Reminder[] 
           if (how) return <LeftLine key={r.id} how={how} name={capitalize(r.want)} line={i > 0} indent={props.desktop} onUndo={() => props.pick!.restore({ key: r.id, id: r.id })} />;
           // Am Desktop steht „Bearbeiten“ als Stift neben ••• wie im Tag (`splitEdit`), nicht noch einmal im Menü
           const { edit, menu } = props.desktop ? splitEdit(props.menuOf(r)) : { edit: undefined, menu: props.menuOf(r) };
-          return <ManageButton key={r.id} items={menu} style={tickOpen === r.id ? LIFTED : undefined} label="Mehr zu diesem Habit" trigger={(openMenu) => <HabitRow r={r} line={i > 0} openMenu={openMenu} edit={edit} menu={menu} {...props} />} />;
+          return <ManageButton key={r.id} items={menu} label="Mehr zu diesem Habit" trigger={(openMenu) => <HabitRow r={r} line={i > 0} openMenu={openMenu} edit={edit} menu={menu} {...props} />} />;
         })}
       </View>
     </View>
@@ -123,14 +121,17 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop, pick, edit, menu
       >
         {(hoverSign || tick.open) && !r.doneToday && !paused ? <HotSign square /> : <Sign sign={r.doneToday ? 'habitDone' : 'habit'} quiet={paused} />}
       </Tap>
-      {tick.node}
-      <View pointerEvents="none" style={styles.body}>
+      <View pointerEvents="box-none" style={styles.body}>
+        {/* Text liest nur, die Fläche dahinter öffnet; darunter die Knöpfe zum Abhaken, die zur Zeile gehören */}
+        <View pointerEvents="none" style={styles.words}>
         <Text noTranslate style={[styles.title, quiet && styles.quiet]}>
           {capitalize(r.want)}
         </Text>
         <Text noTranslate style={styles.sub}>
           {sub}
         </Text>
+        </View>
+        {tick.node}
       </View>
       {desktop && edit ? (
         <Pressable
@@ -350,6 +351,7 @@ const styles = themed(() =>
     pressed: { opacity: 0.6 },
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
+    words: { gap: space[4] },
     statBody: { flex: 1, minWidth: 0, gap: space[4] },
     title: { ...text.bodyLarge, color: color.text.primary },
     quiet: { color: color.text.secondary },
