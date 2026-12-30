@@ -3,7 +3,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { senderOf, type Found, type FoundEvent } from '@kiezcoins/daten/data/messageEvents';
-import type { Outgoing } from '@kiezcoins/daten/data/messagePrivacy';
+import { phonesIn, placeQuery, type Outgoing } from '@kiezcoins/daten/data/messagePrivacy';
 import { searchPlaces } from '@kiezcoins/daten/data/placeSearch';
 import { useAccount } from '@kiezcoins/daten/lib/account';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
@@ -112,8 +112,25 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
 
   const openPreview = async () => setPreview({ consent: !(await loadClaudeOk()) });
 
-  const store = async (events: FoundEvent[], which: number[]) => {
+  /**
+   * Vor dem Speichern auf dem Gerät ergänzen (Maria Arkadieff, 2026-12-30): die Telefonnummer aus der Nachricht und
+   * für einen Ort ohne Adresse den ersten Treffer aus OpenStreetMap („Physiotherapie bei Dr. Weber“). Antwortet die
+   * Ortssuche nicht binnen 2,5 Sekunden, bleibt der Ort, wie er in der Nachricht steht.
+   */
+  const withDetails = async (e: FoundEvent): Promise<FoundEvent> => {
+    const phone = e.phone ?? phonesIn(e.text)[0];
+    const query = placeQuery(e.place);
+    const hit = query
+      ? await Promise.race([searchPlaces(query, kiez).then((list) => list[0]).catch(() => undefined), new Promise<undefined>((done) => setTimeout(() => done(undefined), 2500))])
+      : undefined;
+    return { ...e, ...(hit ? { place: hit } : {}), ...(phone ? { phone } : {}) };
+  };
+
+  const store = async (found: FoundEvent[], which: number[]) => {
+    const events = [...found];
+    await Promise.all(which.map(async (i) => (events[i] = await withDetails(found[i]))));
     const ids = await Promise.all(which.map((i) => saveFound(events[i]).catch(() => null)));
+    setEdited((prev) => ({ ...prev, ...Object.fromEntries(which.map((i) => [i, events[i]])) }));
     setSaved((s) => ({ ...s, ...Object.fromEntries(which.map((i, n) => [i, ids[n]])) }));
     const failed = ids.filter((id) => !id).length;
     if (failed) Alert.alert(t('Hat nicht geklappt'), failed === 1 ? t('Ein Termin ist nicht gespeichert.') : t('{n} Termine sind nicht gespeichert.', { n: failed }));
@@ -126,7 +143,7 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   const saveEdited = async (i: number, e: FoundEvent) => {
     setStoring(i);
     const old = saved[i];
-    const id = await saveFound(e).catch(() => null);
+    const id = await saveFound({ ...e, phone: e.phone ?? phonesIn(e.text)[0] }).catch(() => null);
     if (id && old) await undoSaved(old);
     setStoring(null);
     if (!id) return Alert.alert(t('Hat nicht geklappt'), t('Ein Termin ist nicht gespeichert.'));
@@ -301,7 +318,7 @@ function FoundCard({ event: e, state, onSave, onEdit, onUndo }: { event: FoundEv
     <View style={[styles.card, state === 'undone' && styles.cardUndone]}>
       <Text style={styles.title}>{e.title}</Text>
       <Text style={styles.when}>{capitalize(whenText(e))}</Text>
-      {e.place || e.link ? <ReminderExtrasRow place={e.place} link={e.link} ink={color.text.secondary} /> : null}
+      {e.place || e.link || e.phone ? <ReminderExtrasRow place={e.place} phone={e.phone} link={e.link} ink={color.text.secondary} /> : null}
       {state === 'ask' ? (
         <View style={styles.actions}>
           <Button label="Speichern" variant="secondary" onPress={onSave} />

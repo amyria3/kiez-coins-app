@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { outgoing, piecesOf, restore, toggle } from '../packages/daten/data/messagePrivacy';
+import { outgoing, phonesIn, piecesOf, placeQuery, restore, toggle } from '../packages/daten/data/messagePrivacy';
 
 const LABELS = { person: 'Person', phone: 'Telefon', mail: 'Mail', link: 'Link', word: 'Wort' };
 const out = (msg: string) => outgoing(piecesOf(msg), LABELS);
@@ -52,5 +52,15 @@ describe('Keine Namen erfinden', () => {
     assert.equal(out('Morgen 9 Uhr.\nLiebe Grüße, Ali Yilmaz').text, 'Morgen 9 Uhr.\nLiebe Grüße, [Person 1]');
     assert.equal(out('Liebe Nachbarn, Hoffest am 3.1.2027').text, 'Liebe Nachbarn, Hoffest am 3.1.2027');
     assert.equal(out('Morgen 9 Uhr. Bis dann Tom').text, 'Morgen 9 Uhr. Bis dann [Person 1]');
+  });
+});
+
+describe('Nummer und Ort für den Termin', () => {
+  it('Telefon aus der Nachricht', () => {
+    assert.deepEqual(phonesIn('Ruf mich an: 0341 1234567. LG Esra'), ['0341 1234567']);
+  });
+  it('Ort als Suchtext ohne „bei“, Adresse bleibt wie sie ist', () => {
+    assert.equal(placeQuery('Physiotherapie bei Dr. Weber'), 'Physiotherapie Dr. Weber');
+    assert.equal(placeQuery('Schillerstraße 12'), undefined);
   });
 });

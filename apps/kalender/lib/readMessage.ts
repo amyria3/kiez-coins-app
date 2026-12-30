@@ -67,7 +67,7 @@ export async function saveFound(e: FoundEvent): Promise<string | null> {
     atTime: e.atTime,
     untilTime: e.untilTime,
     place: e.place ?? '',
-    phone: '',
+    phone: e.phone ?? '',
     link: e.link ?? '',
   });
 }

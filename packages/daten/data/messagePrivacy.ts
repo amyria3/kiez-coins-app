@@ -171,3 +171,18 @@ export function restore(s: string | undefined, back: Record<string, string>): st
 export function hiddenCount(pieces: Piece[]): number {
   return pieces.filter((p) => p.hide).length;
 }
+
+/** Telefonnummern in einer Nachricht, für das Feld „Telefon“ des Termins (Maria Arkadieff, 2026-12-30) */
+export function phonesIn(message: string): string[] {
+  return [...message.matchAll(PHONE)].map((m) => m[0].trim());
+}
+
+/**
+ * Ort aus der Nachricht als Suchtext für OpenStreetMap: ohne Wörter wie „bei“, „im“, „nach der“
+ * („Physiotherapie bei Dr. Weber“ → „Physiotherapie Dr. Weber“). Mit Hausnummer ist es schon eine Adresse: `undefined`.
+ */
+export function placeQuery(place: string | undefined): string | undefined {
+  if (!place?.trim() || /\d/.test(place)) return undefined;
+  const q = place.replace(/(?<![\p{L}])(?:bei|beim|im|in der|in dem|in|nach der|nach dem|nach|zur|zum|at|in the)(?![\p{L}])/giu, ' ').replace(/\s+/g, ' ').trim();
+  return q.length > 2 ? q : undefined;
+}
