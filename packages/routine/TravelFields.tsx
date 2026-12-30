@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { estimateMinutes, type Point, type Travel, type TravelKind, type TravelMode, TRAVEL_MODES } from '@kiezcoins/daten/data/travel';
-import { loadHome, loadTravelFor, saveTravel } from '@kiezcoins/daten/data/travelTimes';
+import { loadHome, loadPlaces, loadTravelFor, saveTravel } from '@kiezcoins/daten/data/travelTimes';
+import { startFor, type TravelPlace } from '@kiezcoins/daten/data/travelStart';
 import { placePoint } from '@kiezcoins/daten/data/placeSearch';
 import { t } from '@kiezcoins/sprache/texts';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
@@ -25,21 +26,42 @@ export type TravelState = ReturnType<typeof useTravel>;
  * das Feld leer und Speichern schlägt still fehl, der Termin selbst ist davon nicht berührt.
  * `id`: beim Bearbeiten; dann speichert jede Änderung sofort. Beim Anlegen speichert `save(id)` nach dem Termin.
  * `kind`: auch an geöffneten Terminen verbundener Kalender (`calendar`, Blatt G „Nur für Dich“).
+ * `startsAt` und `before`: Beginn und Termin davor. Damit rechnet die Schätzung vom Ort, an dem die Person vorher ist
+ * (Deine Orte, Maria Arkadieff, 2026-12-30): Termin davor, Ort für diese Zeit, sonst Zuhause (`startFor`).
  */
-export function useTravel({ id, place, live, kind = 'reminder' }: { id?: string; place: string; live: boolean; kind?: TravelKind }) {
+export function useTravel({
+  id,
+  place,
+  live,
+  kind = 'reminder',
+  startsAt,
+  before,
+}: {
+  id?: string;
+  place: string;
+  live: boolean;
+  kind?: TravelKind;
+  startsAt?: Date;
+  before?: { title: string; place: string; endsAt: Date } | null;
+}) {
   const [mode, setMode] = useState<TravelMode | null>(null);
   const [minutes, setMinutes] = useState('');
   const [home, setHome] = useState<Point | null | undefined>(undefined);
+  const [places, setPlaces] = useState<TravelPlace[]>([]);
   const [target, setTarget] = useState<Point | null>(null);
+  const [beforePoint, setBeforePoint] = useState<Point | null>(null);
   const loaded = useRef(!id);
+  const stored = useRef<Travel | null>(null);
 
   useEffect(() => {
     let alive = true;
     loadHome().then((p) => alive && setHome(p), () => alive && setHome(null));
+    loadPlaces().then((p) => alive && setPlaces(p));
     if (id)
       loadTravelFor(kind, id).then((tr) => {
         if (!alive) return;
         loaded.current = true;
+        stored.current = tr;
         if (!tr) return;
         setMode(tr.mode);
         if (!tr.estimated) setMinutes(String(tr.minutes));
@@ -49,9 +71,30 @@ export function useTravel({ id, place, live, kind = 'reminder' }: { id?: string;
     };
   }, [id, kind]);
 
-  // Punkt des Orts erst nach einer Pause im Tippen und nur, wenn es ein Zuhause gibt
+  // Ort des Termins davor, nur wenn es ihn gibt
+  const beforePlace = before?.place.trim() ?? '';
   useEffect(() => {
-    if (!home || place.trim().length < 3) return setTarget(null);
+    if (beforePlace.length < 3) return setBeforePoint(null);
+    let alive = true;
+    placePoint(beforePlace).then((p) => alive && setBeforePoint(p), () => alive && setBeforePoint(null));
+    return () => {
+      alive = false;
+    };
+  }, [beforePlace]);
+
+  const at = startsAt?.getTime();
+  const start =
+    at !== undefined
+      ? startFor({ at: new Date(at), before: before && beforePoint ? { title: before.title, point: beforePoint, endsAt: before.endsAt } : null, places, home: home ?? null })
+      : home
+        ? { kind: 'home' as const, name: 'Zuhause', point: home }
+        : null;
+  const from = start?.point ?? null;
+
+  // Punkt des Orts erst nach einer Pause im Tippen und nur, wenn es einen Startpunkt gibt
+  const canStart = !!home || places.length > 0 || !!beforePoint;
+  useEffect(() => {
+    if (!canStart || place.trim().length < 3) return setTarget(null);
     let alive = true;
     const timer = setTimeout(() => {
       placePoint(place).then((p) => alive && setTarget(p), () => alive && setTarget(null));
@@ -60,10 +103,10 @@ export function useTravel({ id, place, live, kind = 'reminder' }: { id?: string;
       alive = false;
       clearTimeout(timer);
     };
-  }, [home, place]);
+  }, [canStart, place]);
 
   const typed = typedMinutes(minutes);
-  const estimateFor = (m: TravelMode | null) => (m && home && target ? estimateMinutes(home, target, m) : null);
+  const estimateFor = (m: TravelMode | null) => (m && from && target ? estimateMinutes(from, target, m) : null);
   const estimate = estimateFor(mode);
   /** Was gespeichert wird: eigene Minuten, sonst die Schätzung, ohne beides nichts */
   const valueFor = (m: TravelMode | null): Travel | null => {
@@ -76,17 +119,21 @@ export function useTravel({ id, place, live, kind = 'reminder' }: { id?: string;
 
   const save = (entryId: string, v: Travel | null = value) => saveTravel(kind, entryId, v, place);
 
-  // Beim Bearbeiten: ein anderer Ort ersetzt die alte Schätzung, eigene Minuten bleiben
-  const lastTarget = useRef<Point | null>(null);
+  // Beim Bearbeiten: ein anderer Ort oder ein anderer Startpunkt ersetzt die alte Schätzung, eigene Minuten bleiben
+  const pointKey = (p: Point | null) => (p ? `${p.latitude},${p.longitude}` : '');
+  const routeKey = target && from ? `${pointKey(from)}>${pointKey(target)}` : '';
+  const lastRoute = useRef('');
   useEffect(() => {
-    const before = lastTarget.current;
-    lastTarget.current = target;
-    if (!before || !target || !live || !id || !loaded.current || typed || !mode) return;
+    const earlier = lastRoute.current;
+    lastRoute.current = routeKey;
+    if (!routeKey || !live || !id || !loaded.current || typed || !mode) return;
+    // Beim ersten Mal nur, wenn die gespeicherte Schätzung von der neuen abweicht
+    if (!earlier && stored.current?.estimated && stored.current.minutes === value?.minutes) return;
     void save(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target]);
+  }, [routeKey]);
 
-  return { mode, setMode, minutes, setMinutes, home, target, estimate, value, valueFor, save };
+  return { mode, setMode, minutes, setMinutes, home, places, start, target, estimate, value, valueFor, save };
 }
 
 /** „Wie kommst Du hin?“ und „Fahrzeit“; Chips wie die übrigen Wahlen im Formular, nochmal tippen nimmt die Wahl weg */
@@ -123,10 +170,10 @@ export function TravelFields({
       ? t('Leer lassen für die Schätzung aus der Luftlinie.')
       : typedMinutes(minutes)
         ? undefined
-        : home === null
+        : home === null && !travel.places.length
           ? walk
-            ? t('Um die Wahl zu behalten, trag die Minuten ein. Mit Deinem Zuhause im Konto schlägt der Kalender eine Wegzeit vor.')
-            : t('Um die Wahl zu behalten, trag die Minuten ein. Mit Deinem Zuhause im Konto schlägt der Kalender eine Fahrzeit vor.')
+            ? t('Um die Wahl zu behalten, trag die Minuten ein. Mit Deinen Orten im Konto schlägt der Kalender eine Wegzeit vor.')
+            : t('Um die Wahl zu behalten, trag die Minuten ein. Mit Deinen Orten im Konto schlägt der Kalender eine Fahrzeit vor.')
           : !hasPlace
             ? walk
               ? t('Um die Wahl zu behalten, trag die Minuten ein. Mit einem Ort schlägt der Kalender eine Wegzeit vor.')

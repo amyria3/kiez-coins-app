@@ -37,8 +37,8 @@ export default function Account() {
           <NavRow label="Dein Tag" onPress={() => router.push('/dein-tag')} />
           {/* Vorschläge für Aufgaben ohne Uhrzeit (Blatt I); neben „Dein Tag“, weil beide den Tag ordnen */}
           <NavRow label="Passende Zeiten" onPress={() => router.push('/passende-zeiten')} />
-          {/* Für die geschätzte Fahrzeit (Blatt G), nur ein gerundeter Punkt, nur für Dich */}
-          <NavRow label="Zuhause" onPress={() => router.push('/zuhause')} />
+          {/* Zuhause und weitere Orte für die geschätzte Wegzeit (Maria Arkadieff, 2026-12-30), je ein gerundeter Punkt, nur für Dich */}
+          <NavRow label="Deine Orte" onPress={() => router.push('/orte')} />
           {/* Kiez oder Mono, hell oder dunkel: dieselbe Auswahl wie in KiezCoins (Maria, 2026-12-29) */}
           <NavRow label="Look" value={lookName(appLook.look)} onPress={() => router.push('/look')} />
         </View>
