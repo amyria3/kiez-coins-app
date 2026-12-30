@@ -43,6 +43,32 @@ jobs:
             for (const x of g.data ?? []) console.log(name, 'Gruppe', x.attributes.name, 'intern=' + x.attributes.isInternalGroup, 'alleBuilds=' + x.attributes.hasAccessToAllBuilds);
             if (!g.data?.length) console.log(name, 'keine Testgruppe', JSON.stringify(g.errors?.map(e => e.detail) ?? ''));
           }
+          // Detox hat noch keine interne Testgruppe (Upload ohne EAS Submit, das sie sonst anlegt).
+          // Wie beim Kalender: interne Gruppe „Team (Expo)“ mit Zugriff auf alle Builds, dieselben Tester:innen.
+          const api = async (path, opt = {}) => {
+            const r = await fetch(`https://api.appstoreconnect.apple.com${path}`, { ...opt, headers: { Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' } });
+            const t = await r.text(); const j = t ? JSON.parse(t) : {};
+            if (!r.ok) throw new Error(`${path} ${r.status} ${JSON.stringify(j.errors?.map(e => e.detail))}`);
+            return j;
+          };
+          const gruppen = async (id) => (await api(`/v1/apps/${id}/betaGroups?limit=20`)).data;
+          const kal = (await gruppen('6853542510')).find(x => x.attributes.isInternalGroup);
+          const tester = (await api(`/v1/betaGroups/${kal.id}/betaTesters?limit=50`)).data;
+          console.log('Kalender-Gruppe hat', tester.length, 'Tester:innen');
+          let det = (await gruppen('6854088616')).find(x => x.attributes.isInternalGroup);
+          if (!det) {
+            det = (await api('/v1/betaGroups', { method: 'POST', body: JSON.stringify({ data: { type: 'betaGroups',
+              attributes: { name: 'Team (Expo)', isInternalGroup: true, hasAccessToAllBuilds: true },
+              relationships: { app: { data: { type: 'apps', id: '6854088616' } } } } }) })).data;
+            console.log('Detox: interne Gruppe angelegt');
+          }
+          if (tester.length) {
+            await api(`/v1/betaGroups/${det.id}/relationships/betaTesters`, { method: 'POST', body: JSON.stringify({ data: tester.map(t => ({ type: 'betaTesters', id: t.id })) }) });
+          }
+          console.log('Detox-Gruppe hat', (await api(`/v1/betaGroups/${det.id}/betaTesters?limit=50`)).data.length, 'Tester:innen');
+          await new Promise(r => setTimeout(r, 20000));
+          const b = await api('/v1/builds?filter[app]=6854088616&filter[version]=2&include=buildBetaDetail');
+          console.log('Detox Build 2 jetzt', b.included?.find(x => x.type === 'buildBetaDetails')?.attributes.internalBuildState);
           process.exit(fertig ? 0 : 3);
           JS
           for i in $(seq 1 40); do
