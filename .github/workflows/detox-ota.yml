@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: 9b92258f3d9eb3717b6dd97762c37621f3edd900   # main, Prüfen grün
+          ref: 6eb1ffef53232e8e4c817034a3d450b0de14d1e3   # main mit #1534, Prüfen grün
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
@@ -37,4 +37,6 @@ jobs:
           [ "$WANT" = "$HAVE" ] || { echo "::error::Fingerabdruck passt nicht zum Build, nichts veröffentlicht"; exit 1; }
           if [ -f ../../scripts/native-module-check.mjs ]; then node ../../scripts/native-module-check.mjs ios; fi
       - name: Update veröffentlichen
-        run: npx eas-cli@$EAS_CLI update --channel production --platform ios --non-interactive --message "main 9b92258: Titelraster als Vorlage (#1518) und Folgendes"
+        env:
+          MESSAGE: "Detox-Update aus main (#1518, #1534)"
+        run: npx eas-cli@$EAS_CLI update --channel production --platform ios --non-interactive --message "$MESSAGE"
