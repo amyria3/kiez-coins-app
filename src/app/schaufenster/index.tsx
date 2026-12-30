@@ -10,7 +10,7 @@ import { SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { LoginForm, Standby, useLoginForm } from '@kiezcoins/ui/components/LoginForm';
 import { NavigationBar, useHeadGrid } from '@kiezcoins/ui/components/NavigationBar';
 import { NavList, NavRow } from '@kiezcoins/ui/components/Rows';
-import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
+import { SubScreen, titleOnRowTwo } from '@kiezcoins/ui/components/SubScreen';
 import { useSectionHeading } from '@kiezcoins/ui/components/SectionIndex';
 import { Text } from '@kiezcoins/ui/components/T';
 import { BusinessCard } from '../../components/showcase/BusinessCard';
@@ -31,7 +31,6 @@ import { APP_NAME } from '@kiezcoins/sprache/appNames';
 import { LEVEL_WORD, showcaseLevelText } from '../../data/privacy';
 import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
-import { xHeightTop } from '@kiezcoins/ui/theme/fontMetrics';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { useSettingsWidth } from '@kiezcoins/ui/components/desktopColumns';
 
@@ -87,7 +86,7 @@ export default function ShowcaseHub() {
         {/* Am Desktop mit den Kleinbuchstaben auf Zeile 2 (Maria, 2026-12-21, UX_UI_Regeln „Ausrichten“): Die Kopfzeile
             endet dort, wo ein Titel im Rang `pageTitle` beginnt (NavigationBar `barWide`), der Rang `display` rückt um
             den Unterschied der x-Höhen nach. */}
-        <View style={[styles.header, { paddingHorizontal: gutter }, grid && { paddingTop: stroke.thin + xHeightTop(text.pageTitle) - xHeightTop(text.display) }]}>
+        <View style={[styles.header, { paddingHorizontal: gutter }, grid && { paddingTop: space[16] + stroke.thin + titleOnRowTwo(text.display) }]}>
           <Text style={styles.headline}>Schaufenster</Text>
         </View>
       </View>
@@ -622,7 +621,7 @@ function ShowcaseName({ name }: { name: string }) {
   // (Maria, 2026-12-21, UX_UI_Regeln „Ausrichten“). Dieselbe Rechnung wie im PageHead, nur im Rang `display`.
   const grid = useHeadGrid();
   return (
-    <Text ref={ref} style={[styles.showcaseName, grid && { marginTop: -space[16] + xHeightTop(text.pageTitle) - xHeightTop(text.display) }]} accessibilityRole="header" noTranslate>
+    <Text ref={ref} style={[styles.showcaseName, grid && { marginTop: titleOnRowTwo(text.display) }]} accessibilityRole="header" noTranslate>
       {name}
     </Text>
   );

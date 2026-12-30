@@ -13,6 +13,7 @@ import { DesktopAside } from '@kiezcoins/ui/components/DesktopAside';
 import { CrownIcon } from '@kiezcoins/ui/components/icons/Brand';
 import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
 import { NavigationBar, useHeadGrid } from '@kiezcoins/ui/components/NavigationBar';
+import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
 import { Icon, type IconName } from '@kiezcoins/ui/components/icons/Icon';
 import { KaterCircle } from '@kiezcoins/ui/components/icons/KaterCircle';
 import { HEADING_SCALE, Text } from '@kiezcoins/ui/components/T';
@@ -116,6 +117,24 @@ function PageHeadAside({ motif }: { motif?: PageMotif }) {
  */
 export const pageHeadDeskTop = (style: { fontFamily?: string; fontSize?: number; lineHeight?: number } = text.pageTitle) => -xHeightTop(style);
 
+type TitleStyle = { fontFamily?: string; fontSize?: number; lineHeight?: number };
+/**
+ * Titelraster für alle Seiten an einer Stelle (Maria Arkadieff, 2026-12-30: „Und das kann man nicht als Varianten
+ * entsprechender Vorlagen abdecken?“). Keine Seite rechnet mehr selbst mit `ROW_TWO` oder den x-Höhen.
+ *
+ * `titleOnRowTwo`: Ein Titel im Rang `style` direkt unter der Kopfzeile (`NavigationBar`) rückt um diesen Wert
+ * (marginTop), damit seine Kleinbuchstaben auf Zeile 2 stehen. Gilt, wo `useHeadGrid()` wahr ist. `PageHead` nutzt es
+ * für seine drei Ränge, das Schaufenster für seinen Namen im Rang `display`.
+ */
+export const titleOnRowTwo = (style: TitleStyle = text.pageTitle) => -space[16] + xHeightTop(text.pageTitle) - xHeightTop(style);
+/**
+ * `titleTopWithoutBar`: Spalten und Seiten ohne Kopfzeile darüber (Chats & Freund:innen, Gespräch daneben, Kater,
+ * „Was Du so machst“). Abstand vom Anfang der Spalte bis zur Oberkante der Titelzeile, am ganzen Desktop. Mit
+ * `rowHeight` steht ein Element dieser Höhe (Avatar 36) mittig auf der Titelzeile.
+ */
+export const titleTopWithoutBar = (style: TitleStyle & { lineHeight: number } = text.pageTitle, rowHeight?: number) =>
+  ROW_TWO + pageHeadDeskTop(style) + (rowHeight == null ? 0 : (style.lineHeight - rowHeight) / 2);
+
 /**
  * `asideMinWidth`: So schmal darf das Element neben der Überschrift höchstens werden. Bleibt neben der Überschrift
  * weniger Platz, steht es darunter (große Systemschrift, Maria Arkadieff, 2026-12-23: „auch wenn jemand die Schriftart
@@ -166,7 +185,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   const asideBelow = !!aside && fit.space > 0 && lineFit.widths[rank] !== undefined && fit.space - inset * 2 - lineFit.widths[rank] - space[16] < asideMinWidth;
   const titleStyle = [styles.pageHeadTitle, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong];
   return (
-    <View onLayout={(e) => { fit.onSpace(e); single.onSpace(e); }} style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, grid && [styles.pageHeadNoArt, { marginTop: -space[16] + xHeightTop(text.pageTitle) - xHeightTop(veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle) }]]}>
+    <View onLayout={(e) => { fit.onSpace(e); single.onSpace(e); }} style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, grid && [styles.pageHeadNoArt, { marginTop: titleOnRowTwo(veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle) }]]}>
       {fit.probe}
       {desktop ? single.probe : null}
       {aside ? lineFit.probe : null}
