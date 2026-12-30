@@ -2121,5 +2121,6 @@
   "Das System konnte in diesem Satz keinen Ort erkennen.": "لم يتعرّف النظام على مكان في هذه الجملة.",
   "„{title}“ steht im Kalender: {when}, {place}.": "«{title}» في التقويم: {when}، {place}.",
   "Termin im Kalender bearbeiten": "تعديل الموعد في التقويم",
-  "Aufgabe im Kalender bearbeiten": "تعديل المهمة في التقويم"
+  "Aufgabe im Kalender bearbeiten": "تعديل المهمة في التقويم",
+  "Gemerkte Events aus {social}": "الفعاليات المحفوظة من {social}"
 }

@@ -2,8 +2,9 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 
 import type { DayRow, DaySign, DayView } from '@kiezcoins/daten/data/dayRows';
-import { capitalize } from '@kiezcoins/daten/data/reminderDates';
+import { capitalize, isoWeekday, localDate } from '@kiezcoins/daten/data/reminderDates';
 import { dropTime, yieldingRow } from '@kiezcoins/daten/data/dropTime';
+import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { clockOf, minutesOf, SUGGEST_DEFAULT_MINUTES } from '@kiezcoins/daten/data/suggestTimes';
 import { leaveAt, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { t } from '@kiezcoins/sprache/texts';
@@ -687,12 +688,22 @@ function liveSub(row: DayRow, live: Live): string {
   return [row.suggestion ? t('Vorschlag') : t('eingeschoben'), t('{count} Min.', { count: length }), free].filter(Boolean).join(' · ');
 }
 
+/** Heute kein Platz: „Vorschlag morgen · 09:30 · 60 Min.“, weiter weg „Vorschlag Sa. 2.1. · …“ */
+function laterText(l: NonNullable<DayRow['later']>): string {
+  const [y, m, d] = l.day.split('-').map(Number);
+  const n = new Date();
+  const tomorrow = localDate(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1)) === l.day;
+  const when = tomorrow ? t('morgen') : `${weekdayShort(isoWeekday(new Date(y, m - 1, d)))} ${d}.${m}.`;
+  return [t('Vorschlag {when}', { when }), clockOf(l.start), t('{count} Min.', { count: l.length })].join(' · ');
+}
+
 /** Zweite Zeile: woher und wo, Ende, Art */
 function subOf(row: DayRow, yieldedBy?: string): string {
   // Vorschlag (Blatt I): „Vorschlag · 15 Min. · frei bis 15:00“
   if (row.suggestion) return [t('Vorschlag'), t('{count} Min.', { count: row.suggestion.length }), t('frei bis {time}', { time: clockOf(row.suggestion.freeUntil) })].join(' · ');
   // Hat einer hineingeschobenen Aufgabe Platz gemacht (Maria Arkadieff, 2026-12-30)
   if (row.unplanned && yieldedBy) return t('Hat Platz gemacht für „{name}“', { name: capitalize(yieldedBy) });
+  if (row.unplanned && row.later) return laterText(row.later);
   if (row.unplanned) return t('kein Vorschlag');
   const parts: string[] = [];
   if (row.cancelled) parts.push(t('Abgesagt'));

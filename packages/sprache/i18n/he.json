@@ -2096,5 +2096,6 @@
   "Das System konnte in diesem Satz keinen Ort erkennen.": "המערכת לא זיהתה מקום במשפט הזה.",
   "„{title}“ steht im Kalender: {when}, {place}.": "„{title}“ בלוח השנה: {when}, {place}.",
   "Termin im Kalender bearbeiten": "עריכת האירוע בלוח השנה",
-  "Aufgabe im Kalender bearbeiten": "עריכת המשימה בלוח השנה"
+  "Aufgabe im Kalender bearbeiten": "עריכת המשימה בלוח השנה",
+  "Gemerkte Events aus {social}": "אירועים שמורים מ־{social}"
 }

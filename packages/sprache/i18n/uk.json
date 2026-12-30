@@ -2098,5 +2098,6 @@
   "Das System konnte in diesem Satz keinen Ort erkennen.": "Система не розпізнала місце в цьому реченні.",
   "„{title}“ steht im Kalender: {when}, {place}.": "«{title}» є в календарі: {when}, {place}.",
   "Termin im Kalender bearbeiten": "Редагувати подію в календарі",
-  "Aufgabe im Kalender bearbeiten": "Редагувати завдання в календарі"
+  "Aufgabe im Kalender bearbeiten": "Редагувати завдання в календарі",
+  "Gemerkte Events aus {social}": "Збережені події з {social}"
 }

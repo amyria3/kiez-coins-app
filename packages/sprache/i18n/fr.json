@@ -2103,5 +2103,6 @@
   "Das System konnte in diesem Satz keinen Ort erkennen.": "Le système n’a pas reconnu de lieu dans cette phrase.",
   "„{title}“ steht im Kalender: {when}, {place}.": "« {title} » est dans le calendrier : {when}, {place}.",
   "Termin im Kalender bearbeiten": "Modifier le rendez-vous dans le calendrier",
-  "Aufgabe im Kalender bearbeiten": "Modifier la tâche dans le calendrier"
+  "Aufgabe im Kalender bearbeiten": "Modifier la tâche dans le calendrier",
+  "Gemerkte Events aus {social}": "Événements enregistrés depuis {social}"
 }

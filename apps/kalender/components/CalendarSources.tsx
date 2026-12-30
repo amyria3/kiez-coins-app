@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 
 import { loadLinkedCalendars, setLinkedCalendarShown, type LinkedCalendar } from '@kiezcoins/daten/data/calendar';
 import type { OwnSource } from '@kiezcoins/daten/data/calendarSources';
+import { loadSavedEvents } from '@kiezcoins/daten/data/savedEvents';
 import { loadSharedCalendars, setCalendarPrefs, type SharedCalendar } from '@kiezcoins/daten/data/groupCalendar';
 import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { setCalendarShown, useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
@@ -29,7 +30,8 @@ const NETWORK_GROUPS = 'https://app.kiezcoins.de/network/groups';
 const OWN: { source: OwnSource; label: string; sign: 'termin' | 'aufgabe' | 'saved' }[] = [
   { source: 'termine', label: 'Meine Termine', sign: 'termin' },
   { source: 'aufgaben', label: 'Aufgaben', sign: 'aufgabe' },
-  { source: 'gemerkt', label: 'Gemerkt', sign: 'saved' },
+  // Maria Arkadieff, 2026-12-30: „Gemerkte Events aus KiezCoins“ statt „Gemerkt“ (englisch kam „Noted“ heraus)
+  { source: 'gemerkt', label: 'Gemerkte Events aus {social}', sign: 'saved' },
 ];
 
 /**
@@ -41,9 +43,12 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
   const hidden = useHiddenCalendars();
   const [linked, setLinked] = useState<LinkedCalendar[]>([]);
   const [shared, setShared] = useState<SharedCalendar[]>([]);
+  // Gemerktes aus KiezCoins Social: Die Zeile steht nur, wenn etwas gemerkt ist oder ihr Schalter aus ist
+  const [anySaved, setAnySaved] = useState(false);
   const load = useCallback(() => {
     loadLinkedCalendars().then((l) => setLinked(l ?? []));
     loadSharedCalendars(me).then(setShared);
+    loadSavedEvents(me).then((l) => setAnySaved(l.length > 0));
   }, [me]);
   useFocusEffect(load);
   useEffect(load, [load]);
@@ -112,13 +117,14 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
       {part(
         'Nur für Dich',
         <>
-          {OWN.map((o) => (
+          {OWN.filter((o) => o.source !== 'gemerkt' || anySaved || hidden.has(o.source)).map((o) => (
             <Row
               key={o.source}
               compact={compact}
               lead={<Sign sign={o.sign} quiet={false} />}
               leadStyle={lead}
-              label={o.label}
+              label={t(o.label, { social: APP_NAME.social })}
+              translated
               value={!hidden.has(o.source)}
               onChange={(v) => {
                 setCalendarShown(o.source, v);
@@ -185,6 +191,7 @@ function Row({
   label,
   note,
   own,
+  translated,
   value,
   onChange,
   compact,
@@ -197,8 +204,10 @@ function Row({
   leadStyle?: { width: number };
   label: string;
   note?: string;
-  /** Name, den jemand selbst vergeben hat: nicht übersetzen */
+  /** Name, den jemand selbst vergeben hat: nicht übersetzen, eine Zeile */
   own?: boolean;
+  /** Schon übersetzt (Text mit Platzhalter); bricht um wie jeder Text */
+  translated?: boolean;
   value: boolean;
   onChange: (v: boolean) => void;
   compact?: boolean;
@@ -211,7 +220,7 @@ function Row({
       <Pressable style={({ pressed }) => [styles.open, compact && styles.openCompact, pressed && !!onOpen && styles.pressed]} onPress={onOpen} disabled={!onOpen} accessibilityRole={onOpen ? 'button' : undefined}>
         <View style={[styles.lead, leadStyle]}>{lead}</View>
         <View style={styles.texts}>
-          <Text noTranslate={own} numberOfLines={1} style={compact ? styles.labelCompact : styles.label}>
+          <Text noTranslate={own} translated={translated} numberOfLines={own ? 1 : undefined} style={compact ? styles.labelCompact : styles.label}>
             {label}
           </Text>
           {note ? <Text style={styles.note}>{note}</Text> : null}
