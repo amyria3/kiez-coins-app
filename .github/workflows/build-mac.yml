@@ -1,9 +1,10 @@
-# Probe für den nächsten nativen Build von Kalender und Detox (2026-12-30): main + #1562 + #1568, Xcode 27.
+# Nächster nativer Build von Kalender und Detox (2026-12-30): main + #1562 + #1568, Xcode 27.
 # Signiert mit den vorhandenen Zertifikaten und Profilen (--freeze-credentials: EAS ändert nichts daran),
-# lädt NICHT hoch. Meldet die neuen Fingerabdrücke für kalender-update.yml und detox-update.yml.
+# lädt direkt bei Apple zu TestFlight hoch (altool, kein EAS Submit). Meldet die neuen Fingerabdrücke für
+# kalender-update.yml und detox-update.yml.
 # Zweig nur für den Build, wird nicht nach main gemergt.
 
-name: Nächster nativer Build (Probe)
+name: Nächster nativer Build
 
 on:
   push:
@@ -113,6 +114,12 @@ jobs:
           test "$RV" = "$FP" || { echo "::error::Build trägt $RV, erwartet $FP"; exit 1; }
           echo "$CH" | grep -q '<string>production</string>' || { echo "::error::Kanal nicht production"; exit 1; }
           codesign -dv "$APP" 2>&1 | grep -E 'Identifier|TeamIdentifier|Authority' || true
+
+      - name: Zu TestFlight hochladen (direkt bei Apple)
+        run: |
+          set -eu
+          xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/${{ matrix.app }}.ipa" \
+            --apiKey "$EXPO_ASC_KEY_ID" --apiIssuer "$EXPO_ASC_ISSUER_ID"
 
       - name: Schlüssel wieder entfernen
         if: always()
