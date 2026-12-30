@@ -142,6 +142,10 @@ function Day({ me }: { me: string }) {
   // Switch und Profilkreis in der zweiten Zeile: Der Profilkreis rückt an den rechten Rand (Maria Arkadieff, 2026-12-30,
   // Pin zwischen Feed und Profilkreis: „dieser gap darf wachsen“, „hier ist ja platz“)
   const [controlsWrapped, setControlsWrapped] = useState(false);
+  // Zweite Zeile auf der Linie des Plus links (beide von oben im Fenster gemessen): Verschiebung nach unten
+  const [actionMid, setActionMid] = useState(0);
+  // Oberkante der zweiten Zeile in der Kopfleiste ohne Verschiebung, und ihre Höhe
+  const [controlsBox, setControlsBox] = useState<{ top: number; height: number } | null>(null);
   const [deskHeadHeight, setDeskHeadHeight] = useState(0);
   // Seitenleiste am Desktop eingefahren: Icon-Leiste mit Zeichen und „+“ (Maria, 2026-12-29), das Gerät merkt es sich
   const [railed, setRailed, railKnown] = useRailChoice('kalender.seitenleiste.eingefahren');
@@ -645,6 +649,10 @@ function Day({ me }: { me: string }) {
   // Im Feed legt der Knopf einen Post an (Blatt H, Seite „Neuer Post“), sonst einen Termin, eine Aufgabe oder ein Habit
   // Das Formular heißt wie der Knopf: „Neue Aufgabe“ aus Stapel, „Neues Habit“ aus Habits und Stats (2026-12-30)
   const rowOneHeight = rowOneMid ? 2 * rowOneMid : barHeight;
+  // Die Kopfleiste beginnt wie die Seitenleiste bei `insets.top + ROW_ONE`; die Mitte des Plus meldet die Seitenleiste
+  // von ihrer Oberkante aus. Die zweite Zeile rückt so weit nach unten, dass ihre Mitte auf derselben Linie liegt.
+  const controlsShift =
+    controlsWrapped && controlsBox && actionMid ? Math.max(0, Math.round(actionMid - insets.top - ROW_ONE - controlsBox.height / 2 - controlsBox.top)) : 0;
   const asideHeadHeight = barHeight && deskHeadHeight ? Math.round(ROW_ONE + barHeight + GRID + (deskHeadHeight - space[16]) / 2 - text.headline.lineHeight / 2 - CALENDAR_ROW_ONE - space[16]) : undefined;
   const entryAside = (phone: boolean) =>
     opened ? (
@@ -677,6 +685,7 @@ function Day({ me }: { me: string }) {
           ready={railKnown}
           onRail={setRailed}
           barHeight={rowOneHeight}
+          onActionMid={setActionMid}
           top={insets.top + ROW_ONE}
           action={{ label: newLabel, onPress: create }}
           railLabels={{ open: 'Deine Kalender ausfahren', close: 'Deine Kalender einfahren' }}
@@ -764,11 +773,18 @@ function Day({ me }: { me: string }) {
                   Profilkreis oben rechts und die Switch hat die zweite Zeile für sich. */}
               {deskNarrow ? profileButton : null}
               <View
-                onLayout={(e) => setControlsWrapped(rowOneMid > 0 && e.nativeEvent.layout.y > rowOneMid)}
+                onLayout={(e) => {
+                  const { y, height } = e.nativeEvent.layout;
+                  setControlsWrapped(rowOneMid > 0 && y > rowOneMid);
+                  const top = Math.round(y - controlsShift);
+                  setControlsBox((b) => (b && b.top === top && b.height === Math.round(height) ? b : { top, height: Math.round(height) }));
+                }}
                 style={[
                   styles.deskControls,
                   deskNarrow ? styles.deskControlsAlone : switchFull ? { flexBasis: switchFull + space[4] + size.touchTarget } : null,
                   controlsWrapped && !deskNarrow ? styles.deskControlsWrapped : null,
+                  // Zweite Zeile auf der Linie des Plus links: Mitte so weit unter der ersten Zeile wie das Plus unter der Kopfzeile
+                  controlsWrapped && !deskNarrow ? { marginTop: controlsShift } : null,
                 ]}
               >
                 <View style={[styles.deskSwitch, controlsWrapped && !deskNarrow ? styles.deskSwitchWrapped : null]}>
