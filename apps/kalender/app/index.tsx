@@ -42,7 +42,7 @@ import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
-import { useLook } from '@kiezcoins/ui/theme/look';
+import { appLook, useLook } from '@kiezcoins/ui/theme/look';
 import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { DESKTOP_DAY_WIDTH, DESKTOP_SIDE_WIDTH, DESKTOP_SWITCH_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { GRID } from '@kiezcoins/ui/components/desktopColumns';
@@ -101,6 +101,10 @@ function Onboarded({ me }: { me: string }) {
   if (!ok) return <Redirect href="/verbinden" />;
   return <Day me={me} />;
 }
+
+// Profilkreis auf kleinen Handys (unter 390 pt) ein Viertel kleiner, Druckfläche bleibt 44 (Maria, 2026-12-30, Pin im
+// Simulatorbild: „Das kann auf kleinen Bildschirmen etwas kleiner sein“)
+const SMALL_PHONE = 390;
 
 function Day({ me }: { me: string }) {
   const { session } = useSession();
@@ -629,7 +633,7 @@ function Day({ me }: { me: string }) {
                   )}
                   {barOpen ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
                   {/* Profilkreis heißt in beiden Apps „Dein Konto“, oben rechts in jeder Ansicht */}
-                  <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
+                  <IconButton icon="profile-circle" iconSize={windowWidth < SMALL_PHONE ? (appLook.isMono ? 16 : 26) : undefined} accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
                 </View>
               )}
             </View>
