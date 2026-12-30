@@ -6,7 +6,8 @@ import { checkGuess, claudeRequest, type Candidate, type Guess, type Intent, typ
 /**
  * Sprechen mit Claude (Maria Arkadieff, 2026-12-30: „Ja.“ auf die Frage, ob der gesprochene Satz mit Titel und Zeit
  * passender Termine nach einmaliger Zustimmung der Person an Anthropic gehen darf). Ohne Zustimmung geht nichts weg;
- * das Fenster fragt erst, wenn ein Satz auf dem Gerät offen bleibt (der günstige Moment, nie von selbst).
+ * das Fenster fragt erst, wenn ein Satz auf dem Gerät offen bleibt (der günstige Moment, nie von selbst). Auch nach der
+ * Zustimmung geht ein Satz nur mit dem Knopf „Von Claude auswerten lassen“ weg (2026-12-30).
  */
 
 /** Einmal zugestimmt, auf diesem Gerät; Widerruf unter Dein Konto › Sprechen */

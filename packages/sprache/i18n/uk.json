@@ -2057,11 +2057,10 @@
   "Von „{name}“": "З «{name}»",
   "sofort": "зараз",
   "7 Tage": "7 днів",
-  "Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell herunterladen ({size}, am besten im WLAN). Deine Eingaben werden in der App auf Deinem Telefon verarbeitet und nicht weitergesendet.": "Щоб змінювати події голосом, календар має завантажити мовну модель ({size}, краще через Wi-Fi). Сказане обробляється в застосунку на твоєму телефоні й нікуди не надсилається.",
+  "Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell herunterladen ({size}, am besten im WLAN). Die Aufnahme verlässt Dein Gerät nicht. Ist das lokale Sprachmodell zu schwach, kannst Du den erkannten Satz mit Titel und Zeit passender Termine per Knopfdruck an unseren Claude-Account senden.": "Щоб змінювати події голосом, календар має завантажити мовну модель ({size}, краще через Wi-Fi). Запис не залишає твій пристрій. Якщо локальної мовної моделі не вистачає, ти можеш одним натисканням надіслати розпізнане речення з назвою та часом відповідних подій до нашого облікового запису Claude.",
   "Eingeschaltet, das Sprachmodell liegt auf diesem Handy ({size}).": "Увімкнено, мовна модель на цьому телефоні ({size}).",
   "Die App konnte das Sprachmodell nicht laden: {reason}": "Застосунку не вдалося завантажити мовну модель: {reason}",
   "Beim Aufschreiben ging etwas schief: {reason}": "Під час розпізнавання щось пішло не так: {reason}",
-  "Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell herunterladen ({size}, am besten im WLAN). Deine Eingaben werden im Browser auf Deinem Gerät verarbeitet und nicht weitergesendet.": "Щоб змінювати події голосом, календар має завантажити мовну модель ({size}, краще через Wi-Fi). Сказане обробляється в браузері на твоєму пристрої й нікуди не надсилається.",
   "Eingeschaltet, das Sprachmodell liegt in diesem Browser ({size}).": "Увімкнено, мовна модель у цьому браузері ({size}).",
   "Das System konnte in Deinem Satz nichts erkennen.": "Система нічого не розпізнала у твоєму реченні.",
   "Was soll sich ändern?": "Що має змінитися?",
@@ -2120,5 +2119,10 @@
   "{app} ist gesperrt": "{app} заблоковано",
   "Deine Zeit für {app} ist für heute um": "Твій час для {app} на сьогодні вичерпано",
   "{app} ist bis {bis} gesperrt": "{app} заблоковано до {bis}",
-  "Ab 0:00 geht es wieder.": "З 0:00 знову можна."
+  "Ab 0:00 geht es wieder.": "З 0:00 знову можна.",
+  "Zu Deinen Orten": "До твоїх місць",
+  "Den Ort findet der Kalender nicht auf der Karte. Um die Wahl zu behalten, trag die Minuten ein.": "Календар не знаходить це місце на карті. Щоб зберегти вибір, введи хвилини.",
+  "Geschätzt von zu Hause: ca. {count} Min.": "Оцінка з дому: бл. {count} хв.",
+  "Geschätzt ab „{name}“: ca. {count} Min.": "Оцінка від «{name}»: бл. {count} хв.",
+  "Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.": "Розраховано по прямій. Твої хвилини замінюють оцінку."
 }

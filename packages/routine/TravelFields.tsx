@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 
 import { estimateMinutes, type Point, type Travel, type TravelKind, type TravelMode, TRAVEL_MODES } from '@kiezcoins/daten/data/travel';
 import { loadHome, loadPlaces, loadTravelFor, saveTravel } from '@kiezcoins/daten/data/travelTimes';
@@ -9,6 +11,8 @@ import { t } from '@kiezcoins/sprache/texts';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup, TextField } from '@kiezcoins/ui/components/Form';
 import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
+import { Text } from '@kiezcoins/ui/components/T';
+import { color, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /** Gibt das Ergebnis weiter und meldet, wenn die Wegzeit nicht gespeichert ist */
 export const reported = (ok: boolean): boolean => {
@@ -56,14 +60,26 @@ export function useTravel({
   const [home, setHome] = useState<Point | null | undefined>(undefined);
   const [places, setPlaces] = useState<TravelPlace[]>([]);
   const [target, setTarget] = useState<Point | null>(null);
+  // Für welchen Ort die Suche fertig ist: so unterscheidet der Hinweis „sucht noch“ von „nicht gefunden“
+  const [lookedUp, setLookedUp] = useState('');
   const [beforePoint, setBeforePoint] = useState<Point | null>(null);
   const loaded = useRef(!id);
   const stored = useRef<Travel | null>(null);
 
+  // Zuhause und Orte bei jedem Zurückkommen neu, etwa aus „Deine Orte“: Das Formular behält dabei alles Eingetragene
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      loadHome().then((p) => alive && setHome(p), () => alive && setHome(null));
+      loadPlaces().then((p) => alive && setPlaces(p));
+      return () => {
+        alive = false;
+      };
+    }, []),
+  );
+
   useEffect(() => {
     let alive = true;
-    loadHome().then((p) => alive && setHome(p), () => alive && setHome(null));
-    loadPlaces().then((p) => alive && setPlaces(p));
     if (id)
       loadTravelFor(kind, id).then((tr) => {
         if (!alive) return;
@@ -103,8 +119,13 @@ export function useTravel({
   useEffect(() => {
     if (!canStart || place.trim().length < 3) return setTarget(null);
     let alive = true;
+    const done = (p: Point | null) => {
+      if (!alive) return;
+      setTarget(p);
+      setLookedUp(place.trim());
+    };
     const timer = setTimeout(() => {
-      placePoint(place).then((p) => alive && setTarget(p), () => alive && setTarget(null));
+      placePoint(place).then(done, () => done(null));
     }, 600);
     return () => {
       alive = false;
@@ -140,7 +161,9 @@ export function useTravel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
 
-  return { mode, setMode, minutes, setMinutes, home, places, start, target, estimate, value, valueFor, save };
+  const notFound = canStart && !target && place.trim().length >= 3 && lookedUp === place.trim();
+
+  return { mode, setMode, minutes, setMinutes, home, places, start, target, notFound, estimate, value, valueFor, save };
 }
 
 /** „Wie kommst Du hin?“ und „Fahrzeit“; Chips wie die übrigen Wahlen im Formular, nochmal tippen nimmt die Wahl weg */
@@ -161,7 +184,8 @@ export function TravelFields({
   /** Unter der Überschrift „Nur für Dich“ ohne den Zusatz */
   label?: string;
 }) {
-  const { mode, setMode, minutes, setMinutes, home, estimate } = travel;
+  const router = useRouter();
+  const { mode, setMode, minutes, setMinutes, estimate, start } = travel;
   // Scheitert es, sagt es die App (Maria, 30.12.2026)
   const persist = (key: string, v: Travel | null) => id && track?.(key, travel.save(id, v).catch(() => false).then(reported));
   const pick = (m: TravelMode) => {
@@ -171,14 +195,22 @@ export function TravelFields({
   };
   // Zu Fuß heißt es Wegzeit, wie „Losgehen“ im Tag (Kalender-Test 2026-12-30)
   const walk = mode === 'walk';
-  // Ohne Minuten und ohne Schätzung speichert `travel_times` nichts (minutes not null): das sagt der Hinweis
+  const typed = typedMinutes(minutes);
+  // Ohne Startpunkt fehlt die Schätzung: dann ein Weg zu „Deine Orte“, das Formular bleibt beim Zurückkommen, wie es war
+  const noStart = !start && travel.home !== undefined && !travel.places.length;
+  /**
+   * Die Schätzung steht ausdrücklich als solche da, mit dem Ort, von dem sie ausgeht (Maria Arkadieff, 2026-12-30:
+   * „Falls die 15 min schon eine Schätzung sind, so schreiben“). OpenStreetMap liefert nur den Punkt des Orts, die
+   * Minuten rechnet die App aus der Luftlinie. Ohne Minuten und ohne Schätzung speichert `travel_times` nichts
+   * (minutes not null): das sagt der Hinweis.
+   */
   const helper = !mode
     ? undefined
-    : estimate
-      ? t('Leer lassen für die Schätzung aus der Luftlinie.')
-      : typedMinutes(minutes)
+    : estimate && start
+      ? `${estimateText(start, estimate)}\n${t('Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.')}`
+      : typed
         ? undefined
-        : home === null && !travel.places.length
+        : noStart
           ? walk
             ? t('Um die Wahl zu behalten, trag die Minuten ein. Mit Deinen Orten im Konto schlägt der Kalender eine Wegzeit vor.')
             : t('Um die Wahl zu behalten, trag die Minuten ein. Mit Deinen Orten im Konto schlägt der Kalender eine Fahrzeit vor.')
@@ -186,7 +218,19 @@ export function TravelFields({
             ? walk
               ? t('Um die Wahl zu behalten, trag die Minuten ein. Mit einem Ort schlägt der Kalender eine Wegzeit vor.')
               : t('Um die Wahl zu behalten, trag die Minuten ein. Mit einem Ort schlägt der Kalender eine Fahrzeit vor.')
-            : undefined;
+            : travel.notFound
+              ? t('Den Ort findet der Kalender nicht auf der Karte. Um die Wahl zu behalten, trag die Minuten ein.')
+              : undefined;
+  // Wie „In den Einstellungen“ in der Frage nach Mitteilungen: die Worte selbst führen hin
+  const helperNode =
+    helper && noStart && !typed ? (
+      <Text noTranslate style={styles.helper}>
+        {helper}{' '}
+        <Text noTranslate accessibilityRole="link" onPress={() => router.push('/orte')} style={styles.link}>
+          {t('Zu Deinen Orten')}
+        </Text>
+      </Text>
+    ) : undefined;
   return (
     <>
       <FieldGroup label={label} saveState={mark?.('travelMode')}>
@@ -199,16 +243,47 @@ export function TravelFields({
       {mode ? (
         <TextField
           label={walk ? 'Wegzeit in Minuten' : 'Fahrzeit in Minuten'}
-          placeholder={estimate ? t('ca. {count}', { count: estimate }) : t('z. B. 15')}
+          // Ohne Schätzung kein Beispiel: Eine Zahl im Feld sah wie ein Wert aus (Maria Arkadieff, 2026-12-30)
+          placeholder={estimate ? t('ca. {count}', { count: estimate }) : undefined}
           value={minutes}
           onChangeText={(v) => setMinutes(v.replace(/[^0-9]/g, '').slice(0, 3))}
           onBlur={() => persist('travelMinutes', travel.value)}
           saveState={mark?.('travelMinutes')}
           keyboardType="number-pad"
           maxLength={3}
-          helperText={helper}
+          helperText={helperNode ? undefined : helper}
+          helper={helperNode}
         />
       ) : null}
     </>
   );
 }
+
+/**
+ * Wovon der Weg rechnet (Deine Orte, Maria Arkadieff, 2026-12-30): „Von zu Hause“, „Von der Arbeit“, beim Termin davor
+ * „Nach „Zahnarzt““. Eigene Namen stehen in „…“, weil der Artikel fehlt. Dieselben Worte im Formular und im Termin.
+ */
+const PLACE_TEXT: Record<string, string> = { arbeit: 'Von der Arbeit', uni: 'Von der Uni', schule: 'Von der Schule', 'büro': 'Vom Büro', kita: 'Von der Kita' };
+export function startText(start: TravelState['start']): string {
+  if (!start || start.kind === 'home') return t('Von zu Hause');
+  if (start.kind === 'before') return t('Nach „{name}“', { name: start.name });
+  const known = PLACE_TEXT[start.name.trim().toLowerCase()];
+  return known ? t(known) : t('Von „{name}“', { name: start.name });
+}
+
+/**
+ * „Geschätzt von zu Hause: ca. 15 Min.“, sonst „Geschätzt ab „Arbeit“: …“ (Ort oder Termin davor), wie Maria Arkadieff
+ * es am 2026-12-30 für den Kiez bestätigt hat („Geschätzt ab Lindenau: ca. 15 Min.“)
+ */
+function estimateText(start: NonNullable<TravelState['start']>, count: number): string {
+  if (start.kind === 'home') return t('Geschätzt von zu Hause: ca. {count} Min.', { count });
+  return t('Geschätzt ab „{name}“: ca. {count} Min.', { name: start.name, count });
+}
+
+const styles = themed(() =>
+  StyleSheet.create({
+    // Wie der Hinweis unter jedem Feld (`TextField`)
+    helper: { ...text.caption, color: color.text.secondary },
+    link: { textDecorationLine: 'underline', color: color.text.primary },
+  }),
+);

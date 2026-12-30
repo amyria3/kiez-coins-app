@@ -22,11 +22,29 @@ export async function loadTravelFor(kind: TravelKind, id: string): Promise<Trave
   return { mode: r.mode, minutes: r.minutes, estimated: r.estimated };
 }
 
+const saved = new Set<() => void>();
+
+/**
+ * Meldet jede gespeicherte oder entfernte Fahrzeit. Der Tag zeigt „Losgehen“ so gleich nach dem Speichern, auch wenn
+ * das Formular am Desktop daneben offen bleibt und live speichert (Maria Arkadieff, 2026-12-30: „Sehe hier immer
+ * noch keine Schätzung“). Gibt das Abmelden zurück.
+ */
+export function onTravelSaved(listener: () => void): () => void {
+  saved.add(listener);
+  return () => {
+    saved.delete(listener);
+  };
+}
+const announce = (ok: boolean) => {
+  if (ok) saved.forEach((l) => l());
+  return ok;
+};
+
 /** Speichert oder entfernt (`null`) die Fahrzeit eines Eintrags. Nur die Person selbst liest sie (RLS). */
 export async function saveTravel(kind: TravelKind, id: string, travel: Travel | null, place?: string): Promise<boolean> {
   if (!travel) {
     const { error } = await supabase.from('travel_times').delete().eq('entry_kind', kind).eq('entry_id', id);
-    return !error;
+    return announce(!error);
   }
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return false;
@@ -36,7 +54,7 @@ export async function saveTravel(kind: TravelKind, id: string, travel: Travel | 
       { user_id: auth.user.id, entry_kind: kind, entry_id: id, place: place?.trim() || null, mode: travel.mode, minutes: travel.minutes, estimated: travel.estimated },
       { onConflict: 'user_id,entry_kind,entry_id' },
     );
-  return !error;
+  return announce(!error);
 }
 
 /** Zuhause als gerundeter Punkt (etwa 100 m); `null` ohne Eintrag oder Tabelle */

@@ -3,7 +3,7 @@ import { Platform, StyleSheet } from 'react-native';
 
 import { canAskHere, hereNow } from '@kiezcoins/daten/data/hereNow';
 import { estimateMinutes, leaveAt, type Point, type Travel } from '@kiezcoins/daten/data/travel';
-import type { TravelState } from '@kiezcoins/routine/TravelFields';
+import { startText, type TravelState } from '@kiezcoins/routine/TravelFields';
 import { t } from '@kiezcoins/sprache/texts';
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
@@ -77,18 +77,6 @@ export function TravelFromHere({ travel, start, startsAt }: { travel: TravelStat
       {note ? <Text style={styles.note}>{note}</Text> : null}
     </Section>
   );
-}
-
-/**
- * Wovon der Weg rechnet (Deine Orte, Maria Arkadieff, 2026-12-30): „Von zu Hause“, „Von der Arbeit“, beim Termin davor
- * „Nach „Zahnarzt““. Eigene Namen stehen in „…“, weil der Artikel fehlt.
- */
-const PLACE_TEXT: Record<string, string> = { arbeit: 'Von der Arbeit', uni: 'Von der Uni', schule: 'Von der Schule', 'büro': 'Vom Büro', kita: 'Von der Kita' };
-function startText(start: TravelState['start']): string {
-  if (!start || start.kind === 'home') return t('Von zu Hause');
-  if (start.kind === 'before') return t('Nach „{name}“', { name: start.name });
-  const known = PLACE_TEXT[start.name.trim().toLowerCase()];
-  return known ? t(known) : t('Von „{name}“', { name: start.name });
 }
 
 /** „um 15:35“, ist die Zeit schon vorbei „sofort“ */

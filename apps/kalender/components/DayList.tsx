@@ -554,6 +554,8 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, menu, desktop, ope
   const [down, setDown] = useState(false);
   const quiet = row.past || !!row.waiting;
   const ink = quiet ? color.text.secondary : color.text.primary;
+  // Frist mit Uhrzeit wie im Raster (`gridDays`: until && time)
+  const frist = !!row.until && !!row.time;
   // Verbundene und gemerkte Termine lassen sich hier nur lesen
   const opens = row.source === 'reminder' || row.source === 'group' || row.source === 'event';
   // Ein Vorschlag öffnet die Wahl, nicht das Formular (Blatt I: „Vorschlag antippen · von selbst ändert sich nichts“)
@@ -578,7 +580,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, menu, desktop, ope
   const timeView = (
     <View pointerEvents="none" style={timeCol}>
       {row.until ? (
-        <Text maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.until]}>bis</Text>
+        <Text maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.until, frist && !quiet && { color: color.text.primary }]}>bis</Text>
       ) : null}
       {time ? (
         <Text noTranslate maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, fixed(row) && styles.timeFixed, { color: (quiet || row.suggestion) && !live ? color.text.secondary : color.text.primary }]}>
@@ -597,6 +599,8 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, menu, desktop, ope
         stacked && styles.wrap,
         line && styles.rowLine,
         line && dashed && styles.dashedLine,
+        // Frist: dieselbe Linie wie im Raster (2, bei „Sehr wichtig“ rot), „bis 18:00“ bleibt daneben lesbar
+        frist && [styles.fristLine, { borderTopColor: row.important && !quiet ? palette.red : ink }],
         opened && styles.opened,
         selected && styles.selected,
         // ⇧-Klick markiert sonst im Browser den Text dazwischen
@@ -1055,6 +1059,8 @@ const styles = themed(() =>
     // Linien so kräftig wie im Raster und in Blatt F (Tinte mit 10 %)
     rowLine: { borderTopWidth: 1, borderTopColor: LINE() },
     dashedLine: { borderStyle: 'dashed', borderTopWidth: 1 },
+    // Linie der Frist wie `deadlineLine` im Raster
+    fristLine: { borderStyle: 'solid', borderTopWidth: 2 },
     pressed: { opacity: 0.6 },
     // Angehoben (Greifen): Papier mit Schatten wie die angehobene Karte in KiezCoins, so breit wie die geöffnete Zeile
     lifted: {

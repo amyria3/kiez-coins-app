@@ -15,4 +15,29 @@ select format('drop policy if exists %I on %I.%I;', policyname, schemaname, tabl
               (select string_agg(case when r = 'public' then 'public' else quote_ident(r) end, ', ') from unnest(roles) r))
        || coalesce(' using (' || qual || ')', '') || coalesce(' with check (' || with_check || ')', '') || ';'
   from pg_policies
- where schemaname in ('auth', 'storage');
+ where schemaname in ('auth', 'storage')
+-- Nur für die Testdatenbank (2026-12-30): Die frische lokale Supabase gibt jeder neu angelegten Funktion in public
+-- automatisch execute an anon und authenticated. Hat live eine Migration das entzogen (z. B.
+-- routine_feed_group_entries), stellt der Abzug es nicht wieder her, und der Test dazu scheitert. Darum hier entziehen,
+-- was live fehlt.
+union all
+select format('revoke execute on function %s from %s;', p.oid::regprocedure, r)
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  cross join unnest(array['anon', 'authenticated']) r
+ where n.nspname = 'public' and p.prokind = 'f' and not has_function_privilege(r, p.oid, 'execute')
+-- Dasselbe für Tabellen und Sichten (z. B. routine_day ohne Rechte für anon)
+union all
+select format('revoke %s on table %s from %s;', a, c.oid::regclass, r)
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  cross join unnest(array['anon', 'authenticated']) r
+  cross join unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) a
+ where n.nspname = 'public' and c.relkind in ('r', 'v', 'm', 'p', 'f') and not has_table_privilege(r, c.oid, a);
+-- Das Entziehen auf Tabellenebene nimmt auch Rechte an einzelnen Spalten (z. B. profiles). Darum danach, in eigener
+-- Abfrage, die Spaltenrechte von live wieder vergeben.
+select format('grant %s (%s) on table %s to %s;', p, string_agg(quote_ident(a.attname), ', ' order by a.attnum), a.attrelid::regclass, r)
+  from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+  cross join unnest(array['anon', 'authenticated']) r
+  cross join unnest(array['select', 'insert', 'update', 'references']) p
+ where n.nspname = 'public' and a.attnum > 0 and not a.attisdropped and a.attacl is not null
+   and has_column_privilege(r, a.attrelid, a.attnum, p) and not has_table_privilege(r, a.attrelid, p)
+ group by a.attrelid, r, p;

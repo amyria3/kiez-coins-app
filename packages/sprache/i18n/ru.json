@@ -2039,11 +2039,10 @@
   "Von „{name}“": "Из «{name}»",
   "sofort": "сейчас",
   "7 Tage": "7 дней",
-  "Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell herunterladen ({size}, am besten im WLAN). Deine Eingaben werden in der App auf Deinem Telefon verarbeitet und nicht weitergesendet.": "Чтобы менять события голосом, календарь должен загрузить речевую модель ({size}, лучше по Wi-Fi). Сказанное обрабатывается в приложении на твоём телефоне и никуда не отправляется.",
+  "Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell herunterladen ({size}, am besten im WLAN). Die Aufnahme verlässt Dein Gerät nicht. Ist das lokale Sprachmodell zu schwach, kannst Du den erkannten Satz mit Titel und Zeit passender Termine per Knopfdruck an unseren Claude-Account senden.": "Чтобы менять события голосом, календарь должен загрузить речевую модель ({size}, лучше по Wi-Fi). Запись не покидает твоё устройство. Если локальной речевой модели не хватает, ты можешь одним нажатием отправить распознанную фразу с названием и временем подходящих событий в наш аккаунт Claude.",
   "Eingeschaltet, das Sprachmodell liegt auf diesem Handy ({size}).": "Включено, речевая модель на этом телефоне ({size}).",
   "Die App konnte das Sprachmodell nicht laden: {reason}": "Приложению не удалось загрузить речевую модель: {reason}",
   "Beim Aufschreiben ging etwas schief: {reason}": "При распознавании что-то пошло не так: {reason}",
-  "Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell herunterladen ({size}, am besten im WLAN). Deine Eingaben werden im Browser auf Deinem Gerät verarbeitet und nicht weitergesendet.": "Чтобы менять события голосом, календарь должен загрузить речевую модель ({size}, лучше по Wi-Fi). Сказанное обрабатывается в браузере на твоём устройстве и никуда не отправляется.",
   "Eingeschaltet, das Sprachmodell liegt in diesem Browser ({size}).": "Включено, речевая модель в этом браузере ({size}).",
   "Das System konnte in Deinem Satz nichts erkennen.": "Система ничего не распознала в твоём предложении.",
   "Was soll sich ändern?": "Что должно измениться?",
@@ -2102,5 +2101,10 @@
   "{app} ist gesperrt": "{app} заблокировано",
   "Deine Zeit für {app} ist für heute um": "Твоё время для {app} на сегодня закончилось",
   "{app} ist bis {bis} gesperrt": "{app} заблокировано до {bis}",
-  "Ab 0:00 geht es wieder.": "С 0:00 снова можно."
+  "Ab 0:00 geht es wieder.": "С 0:00 снова можно.",
+  "Zu Deinen Orten": "К твоим местам",
+  "Den Ort findet der Kalender nicht auf der Karte. Um die Wahl zu behalten, trag die Minuten ein.": "Календарь не находит это место на карте. Чтобы сохранить выбор, введи минуты.",
+  "Geschätzt von zu Hause: ca. {count} Min.": "Оценка из дома: ок. {count} мин.",
+  "Geschätzt ab „{name}“: ca. {count} Min.": "Оценка от «{name}»: ок. {count} мин.",
+  "Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.": "Рассчитано по прямой. Твои минуты заменяют оценку."
 }
