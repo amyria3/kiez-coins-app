@@ -11,6 +11,10 @@ public enum Server {
   public struct Identity: Codable, Equatable, Sendable {
     public var geraet: String
     public var geheimnis: String
+    public init(geraet: String, geheimnis: String) {
+      self.geraet = geraet
+      self.geheimnis = geheimnis
+    }
   }
 
   public static let identityFile = Paths.support.appendingPathComponent("geraet.json")
