@@ -55,6 +55,8 @@ export const ACTIONS = {
   // „Schließen“ in der Signalfarbe: beendet die Challenge mit Abrechnung (Post-Ansicht)
   close: { label: 'Schließen', role: 'state', tone: 'signal' },
   move: { label: 'Verschieben …', role: 'state' },
+  // Mehrere Einträge auswählen (Kalender am Desktop, Entwurf 2026-12-30)
+  select: { label: 'Auswählen', role: 'state' },
   limitLocal: { label: 'Auf 5 km begrenzen', role: 'state' },
   showEverywhere: { label: 'Auch in „Überall“ zeigen', role: 'state' },
   restore: { label: 'Wiederherstellen', role: 'state' },
@@ -253,7 +255,8 @@ export function savedEventMenu(): ActionId[] {
  * Vorschlag einer passenden Zeit (Blatt I, „Vorschlag antippen · von selbst ändert sich nichts“): einschieben, andere
  * Zeit, heute nicht, warum. Erst Einschieben macht ihn zu einem gewöhnlichen Eintrag.
  */
-export const SUGGESTION_MENU: ActionId[] = ['insertAt', 'otherTime', 'notToday', 'whyTime'];
+// „Löschen“ zuletzt (Maria, 2026-12-30: Aufgaben eines gelöschten Stapels standen als Vorschläge im Tag, ohne Löschen)
+export const SUGGESTION_MENU: ActionId[] = ['insertAt', 'otherTime', 'notToday', 'whyTime', 'delete'];
 
 /** Termin im Schaufenster, fürs Team: Absagen, solange er weder abgesagt noch vorbei ist, dann Löschen */
 export function showcaseEventMenu(e: { cancelled: boolean; past: boolean }): ActionId[] {

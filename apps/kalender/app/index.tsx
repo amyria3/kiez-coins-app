@@ -24,11 +24,11 @@ import { loadHabitDays, loadMonth } from '@kiezcoins/daten/data/habitDays';
 import { monthDays } from '@kiezcoins/daten/data/monthStats';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
 import { endBreakToday, startBreak } from '@kiezcoins/daten/data/habitBreaks';
-import { archiveReminder, canSkip, loadDoneTimes, loadSuggestTimes, markReminderDone, moveReminder, pausesLeft, postponeReminder, restoreReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
-import { capitalize } from '@kiezcoins/daten/data/reminderDates';
+import { archiveReminder, canPostpone, canSkip, loadDoneTimes, loadSuggestTimes, markReminderDone, moveReminder, pausesLeft, postponeReminder, restoreReminder, setReminderDate, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
+import { capitalize, kindOf } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
-import { STACK_MENU, SUGGESTION_MENU, habitMenu } from '@kiezcoins/ui/lib/actions';
+import { STACK_MENU, SUGGESTION_MENU, actionRole, habitMenu } from '@kiezcoins/ui/lib/actions';
 import { DragLock } from '@kiezcoins/ui/lib/liftDrag';
 import { askStack, askStackName, StackDialogHost } from '@kiezcoins/routine/StackDialog';
 import { stackIdOf } from '@kiezcoins/routine/StackChoice';
@@ -41,6 +41,7 @@ import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
@@ -49,7 +50,7 @@ import { GRID } from '@kiezcoins/ui/components/desktopColumns';
 import { CALENDAR_MAIN_MAX, CALENDAR_MAIN_PAD, CALENDAR_ROW_ONE, CalendarFrame } from '@kiezcoins/ui/components/CalendarFrame';
 import { DesktopSide, useRailChoice } from '@kiezcoins/ui/components/DesktopSide';
 import { CalendarSources } from '../components/CalendarSources';
-import { DayList, type Place } from '../components/DayList';
+import { DayList, type LeftHow, type Place } from '../components/DayList';
 import { AskPush } from '../components/AskPush';
 import { ENTRY_ASIDE_WIDTH, EntryAside, type OpenEntry } from '../components/EntryAside';
 import { STACK_ASIDE_WIDTH, StackAside } from '../components/StackAside';
@@ -268,6 +269,106 @@ function Day({ me }: { me: string }) {
         load();
       })
       .catch(() => Alert.alert(t('Hat nicht geklappt'), t(r.doneToday ? 'Der Haken ist noch da, das Zurücknehmen ist nicht gespeichert.' : 'Der Haken ist nicht gespeichert, der Eintrag ist noch offen.')));
+  // Mehrere auswählen am Desktop (Maria Arkadieff, 2026-12-30: „amazing“ zum Mockup; Anlass: Aufgaben eines gelöschten
+  // Stapels standen noch im Tag und ließen sich nur einzeln löschen). ⌘- oder Strg-Klick wählt, ⇧-Klick wählt alles
+  // dazwischen, „Auswählen“ im Menü ist der sichtbare Weg; danach wählt ein einfacher Klick weiter. „Löschen“ und
+  // „Auf morgen“ (Maria, 2026-12-30: „zweiter Knopf morgen Planen“) ohne Rückfrage wie im Stapel: an jeder Stelle bleibt
+  // die Zeile mit „Rückgängig“ stehen, bis die Ansicht neu lädt. Nur eigene Aufgaben (auch Vorschläge): Habits nicht,
+  // deren Verlauf ginge beim Löschen mit; Termine nicht, die sagt man ab statt sie zu löschen (`appointmentMenu`).
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [left, setLeft] = useState<Map<string, LeftHow>>(new Map());
+  const anchor = useRef<string | null>(null);
+  const canPick = (row: DayRow) => {
+    const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
+    return !!r && !isHabit(r) && kindOf(r) !== 'termin';
+  };
+  // Mit Auswahl oder „Rückgängig“ steht die Leiste rechts im Kopf; das Datum macht ihr Platz
+  const barShown = () => !!selection && (picked.size > 0 || leftRows.length > 0);
+  const dayList = list?.rows ?? [];
+  const leftRows = dayList.filter((r) => left.has(r.key));
+  const pick = (row: DayRow, how: 'toggle' | 'range') => {
+    const rows = dayList.filter((r) => canPick(r) && !left.has(r.key));
+    setPicked((old) => {
+      const next = new Set(old);
+      const from = anchor.current ? rows.findIndex((r) => r.key === anchor.current) : -1;
+      const to = rows.findIndex((r) => r.key === row.key);
+      if (how === 'range' && from >= 0 && to >= 0) rows.slice(Math.min(from, to), Math.max(from, to) + 1).forEach((r) => next.add(r.key));
+      else if (next.has(row.key)) next.delete(row.key);
+      else next.add(row.key);
+      return next;
+    });
+    anchor.current = row.key;
+  };
+  const unpick = () => {
+    setPicked(new Set());
+    anchor.current = null;
+  };
+  // Ein Termin über mehrere Zeilen ist eine Erinnerung: je Erinnerung einmal
+  const idsOf = (rows: DayRow[]) => [...new Set(rows.map((r) => r.id))];
+  const keysOf = (ids: string[]) => dayList.filter((r) => ids.includes(r.id)).map((r) => r.key);
+  const pickedRows = dayList.filter((r) => picked.has(r.key));
+  const reminderOf = (id: string) => data?.list.find((x) => x.id === id);
+  // Auf morgen geht nur, was es auch einzeln im Menü kann (`canPostpone`); der Rest bleibt ausgewählt
+  const movable = offset === 0 ? idsOf(pickedRows).filter((id) => { const r = reminderOf(id); return !!r && canPostpone(r, now); }) : [];
+  const leave = (ids: string[], how: LeftHow, run: (id: string) => Promise<boolean>) => {
+    const keys = keysOf(ids);
+    setLeft((m) => new Map([...m, ...keys.map((k) => [k, how] as const)]));
+    setPicked((p) => new Set([...p].filter((k) => !keys.includes(k))));
+    void Promise.all(ids.map((id) => run(id).then((ok) => (ok ? null : id)))).then((res) => {
+      const failed = res.filter((id): id is string => !!id);
+      if (!failed.length) return;
+      const back = keysOf(failed);
+      setLeft((m) => new Map([...m].filter(([k]) => !back.includes(k))));
+      Alert.alert(t('Hat nicht geklappt'), t('Das ist nicht gespeichert, der Eintrag ist noch da.'));
+    });
+  };
+  const deletePicked = () => {
+    leave(idsOf(pickedRows), 'deleted', (id) => archiveReminder(id, 'deleted'));
+    anchor.current = null;
+  };
+  // Alter Tag für „Rückgängig“: `postponeReminder` setzt bei Aufgaben mit Datum den Tag auf morgen
+  const before = useRef(new Map<string, string | null>());
+  const movePicked = () => {
+    movable.forEach((id) => before.current.set(id, reminderOf(id)?.onDate ?? null));
+    leave(movable, 'moved', (id) => { const r = reminderOf(id); return r ? postponeReminder(r) : Promise.resolve(false); });
+  };
+  const bringBack = (rows: DayRow[]) => {
+    const ids = idsOf(rows);
+    void Promise.all(
+      ids.map((id) => {
+        const how = left.get(rows.find((r) => r.id === id)!.key);
+        const onDate = before.current.get(id);
+        const run = how === 'deleted' ? restoreReminder(id) : onDate ? setReminderDate(id, onDate) : undoPostpone(id);
+        return run.then((ok) => (ok ? id : null));
+      }),
+    ).then((res) => {
+      const back = keysOf(res.filter((id): id is string => !!id));
+      setLeft((m) => new Map([...m].filter(([k]) => !back.includes(k))));
+      if (back.length < keysOf(ids).length) Alert.alert(t('Hat nicht geklappt'), t('Das ist nicht gespeichert.'));
+    });
+  };
+  const leftCount = (how: LeftHow) => idsOf(leftRows.filter((r) => left.get(r.key) === how)).length;
+  const selection = desktop && span === 1 && !themed ? { keys: picked, can: canPick, pick, left, restore: (row: DayRow) => bringBack([row]) } : undefined;
+  // Anderer Tag oder andere Ansicht: Auswahl und Gelöschtes gelten nur hier
+  useEffect(() => {
+    unpick();
+    setLeft(new Map());
+  }, [offset, view]);
+  // Esc hebt die Auswahl auf, Rückschritt oder Entf löscht, nur wenn gerade nicht in ein Feld geschrieben wird
+  useEffect(() => {
+    if (!selection || typeof window === 'undefined' || !picked.size) return;
+    const key = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (e.key === 'Escape') unpick();
+      else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        deletePicked();
+      }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
   const tickRow = (row: DayRow) => {
     if (row.source === 'group')
       return setGroupEntryDone(row.id, days[0], !row.done)
@@ -334,6 +435,7 @@ function Day({ me }: { me: string }) {
   });
   const suggestionMenuOf = (row: DayRow): ActionItem[] => {
     const time = row.time ?? '';
+    const mine = data?.list.find((x) => x.id === row.id);
     return resolveActions(
       SUGGESTION_MENU,
       {
@@ -345,15 +447,23 @@ function Day({ me }: { me: string }) {
         },
         notToday: remember((s) => ({ ...s, notToday: [...new Set([...s.notToday, row.key])] })),
         whyTime: () => router.push(`/warum?key=${encodeURIComponent(row.key)}`),
+        // Wie „Löschen“ an jeder anderen Aufgabe im Tag; ein Habit löscht man nicht aus einem Vorschlag
+        delete: mine && !isHabit(mine) ? () => confirmEnd(mine, 'deleted', saved('Das ist nicht gespeichert, der Eintrag ist noch da.')) : undefined,
       },
       { time },
     );
   };
   const menuOf = (row: DayRow): ActionItem[] => {
-    if (row.suggestion) return suggestionMenuOf(row);
+    // „Auswählen“ am Desktop vor Löschen: Löschen bleibt die letzte Handlung im Menü
+    const choose = selection && canPick(row) ? resolveActions(['select'], { select: () => pick(row, 'toggle') }) : [];
+    const withChoose = (items: ActionItem[]) => {
+      const at = items.findIndex((i) => actionRole(i.id) === 'destructive');
+      return at < 0 ? [...items, ...choose] : [...items.slice(0, at), ...choose, ...items.slice(at)];
+    };
+    if (row.suggestion) return withChoose(suggestionMenuOf(row));
     // Eingeschoben: wieder zurück unter „Ohne Uhrzeit“ bzw. zum Vorschlag
     const unplace = data?.suggest.placed[row.key] ? resolveActions(['uninsert'], { uninsert: remember((s) => ({ ...s, placed: Object.fromEntries(Object.entries(s.placed).filter(([k]) => k !== row.key)) })) }) : [];
-    return [...unplace, ...menuOfEntry(row)];
+    return withChoose([...unplace, ...menuOfEntry(row)]);
   };
   const menuOfEntry = (row: DayRow): ActionItem[] => {
     const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
@@ -605,9 +715,11 @@ function Day({ me }: { me: string }) {
                     <Text style={styles.title} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
                       {offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}
                     </Text>
-                    <Text noTranslate style={styles.date}>
-                      {dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))}
-                    </Text>
+                    {barShown() ? null : (
+                      <Text noTranslate style={styles.date}>
+                        {dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))}
+                      </Text>
+                    )}
                   </>
                 ) : (
                   <Text noTranslate style={styles.title} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
@@ -615,6 +727,25 @@ function Day({ me }: { me: string }) {
                   </Text>
                 )}
               </View>
+              {barShown() ? (
+                <View style={styles.picked}>
+                  {picked.size ? (
+                    <>
+                      <Text style={styles.pickedCount}>{t('{count} ausgewählt', { count: idsOf(pickedRows).length })}</Text>
+                      {movable.length ? <Pill label="Auf morgen" small onPress={movePicked} /> : null}
+                      <Pill label="Löschen" small onPress={deletePicked} />
+                      <IconButton icon="close" accessibilityLabel={t('Auswahl aufheben')} onPress={unpick} />
+                    </>
+                  ) : (
+                    <>
+                      <Text style={styles.pickedCount}>
+                        {[leftCount('deleted') ? t('{count} gelöscht', { count: leftCount('deleted') }) : '', leftCount('moved') ? t('{count} auf morgen', { count: leftCount('moved') }) : ''].filter(Boolean).join(' · ')}
+                      </Text>
+                      <Pill label="Alle zurückholen" small onPress={() => bringBack(leftRows)} />
+                    </>
+                  )}
+                </View>
+              ) : null}
               {desktop ? null : (
                 <View style={styles.headControls}>
                   {view === 'stats' ? monthArrows : null}
@@ -678,7 +809,7 @@ function Day({ me }: { me: string }) {
                     ) : (
                       'An diesem Tag steht nichts im Kalender.'
                     )}</Text> : null}
-                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} /> : null}
+                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} selection={selection} /> : null}
               </View>
             ) : grid ? (
               <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
@@ -799,6 +930,9 @@ const styles = themed(() =>
     head: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[16] },
     pending: { marginTop: -space[12] },
     pendingDesk: { marginTop: -space[8] },
+    // Liegt über dem Kopf, ohne ihn höher zu machen: Titel und Liste springen nicht, wenn die Auswahl beginnt
+    picked: { position: 'absolute', right: 0, top: 0, bottom: space[16], flexDirection: 'row', alignItems: 'center', gap: space[12] },
+    pickedCount: { ...text.body, color: color.text.secondary },
     heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
     // Handy: Kopf und Titelblock brechen um statt sich zu überdecken (Titel bleibt, Datum rückt darunter)
     headPhone: { flexWrap: 'wrap', rowGap: space[4] },
