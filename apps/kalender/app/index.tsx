@@ -397,7 +397,10 @@ function Day({ me }: { me: string }) {
   const pickWhere = !pointer ? null : span === 1 && !themed ? 'day' : view === 'stapel' ? 'stack' : view === 'habits' ? 'habits' : null;
   const canPick = (item: PickItem) => {
     const r = !item.source || item.source === 'reminder' ? data?.list.find((x) => x.id === item.id) : undefined;
-    return !!r && kindOf(r) !== 'termin';
+    // Was im Tag mit dem gefüllten Punkt als Termin erscheint, ist nicht wählbar: auch „von … bis“ mit Datum ohne Stapel
+    // (`dayRows`: Zeichen „termin“), sonst trug „Blutabnahme 9:30 bis 10:15“ ein Kästchen, „Zahnarzt 12:30“ nicht
+    // (Prüfung des Koordinators am Mockup, 2026-12-30)
+    return !!r && kindOf(r) !== 'termin' && !(r.onDate && r.atTime && r.untilTime && !r.stackId) && !(item.source && 'sign' in item && item.sign === 'termin');
   };
   // Mit Auswahl oder „Rückgängig“ steht die Leiste rechts im Kopf; das Datum macht ihr Platz
   const barShown = () => !!selection && (picked.size > 0 || leftRows.length > 0);
