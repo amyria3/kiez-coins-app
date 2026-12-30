@@ -2745,9 +2745,9 @@ ${th.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}
     </div>
   </section>
 ${(() => {
-  // Zwei Listen nach App (Maria, 30.12.2026: „Auch in KiezCoins Calendar“ und „In KiezCoins Social“): Seiten, deren
-  // Knöpfe in den Kalender führen (`app`), gehören zu KiezCoins Calendar, alle übrigen zu KiezCoins Social. Die Liste
-  // der eigenen App steht zuerst und heißt „Auch in …“.
+  // Listen nach App (Maria, 30.12.2026): Seiten, deren Knöpfe in den Kalender führen (`app`), gehören zu KiezCoins
+  // Calendar, Schaufenster und Visitenkarte zu KiezCoins Network, alle übrigen zu KiezCoins Social. Die Liste der
+  // eigenen App steht zuerst und heißt „Auch in …“, die übrigen behalten ihre Reihenfolge.
   const link = ([k, o]) => `<a href="${o.pfad[n]}" data-klick="mehr-${k}">${esc(o.kurz[n])}</a>`;
   const zeile = th.mehrZeile;
   const punkte = (liste) => {
@@ -2760,11 +2760,16 @@ ${(() => {
     }
     return einzeln.join('\n');
   };
-  const imKalender = ([, o]) => Boolean(o.app);
+  // KiezCoins Network: Schaufenster und Digitale Visitenkarte (Maria, 30.12.2026: „Ergänze um KiezCoins Network“)
+  const NETWORK = ['visitenkarte', 'cafe'];
+  const appVon = (k, o) => (o.app ? 'calendar' : NETWORK.includes(k) ? 'network' : 'social');
+  const eigene = appVon(key, th);
   const gruppen = [
-    { id: 'calendar', name: 'KiezCoins Calendar', seiten: andere.filter(imKalender), eigen: Boolean(th.app) },
-    { id: 'social', name: 'KiezCoins Social', seiten: andere.filter((e) => !imKalender(e)), eigen: !th.app },
+    { id: 'calendar', name: 'KiezCoins Calendar' },
+    { id: 'social', name: 'KiezCoins Social' },
+    { id: 'network', name: 'KiezCoins Network' },
   ]
+    .map((g) => ({ ...g, seiten: andere.filter(([k, o]) => appVon(k, o) === g.id), eigen: g.id === eigene }))
     .filter((g) => g.seiten.length)
     .sort((a, b) => Number(b.eigen) - Number(a.eigen));
   return gruppen
