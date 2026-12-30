@@ -13,12 +13,12 @@ import { MAX_VOICE_SECONDS } from '../lib/voiceMessage';
 
 /**
  * Satz vor dem Laden des Sprachmodells, wenn jemand eine Sprachnachricht teilt. Nach Marias Wortlaut für das Sprechen
- * (2026-12-29); der Ton bleibt auf dem Gerät. Erst der aufgeschriebene Text kann später, mit Vorschau, an Claude gehen.
+ * (2026-12-29); die Aufnahme bleibt auf dem Gerät (Wort „Aufnahme“: Maria, 2026-12-30). Erst der aufgeschriebene Text kann später, mit Vorschau, an Claude gehen.
  */
 const ASK =
   Platform.OS === 'web'
-    ? 'Um Sprachnachrichten aufzuschreiben, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Der Ton bleibt im Browser auf Deinem Gerät und wird nicht weitergesendet.'
-    : 'Um Sprachnachrichten aufzuschreiben, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Der Ton bleibt in der App auf Deinem Telefon und wird nicht weitergesendet.';
+    ? 'Um Sprachnachrichten aufzuschreiben, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Die Aufnahme bleibt im Browser auf Deinem Gerät und wird nicht weitergesendet.'
+    : 'Um Sprachnachrichten aufzuschreiben, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Die Aufnahme bleibt in der App auf Deinem Telefon und wird nicht weitergesendet.';
 
 type Step =
   | { step: 'start' }
