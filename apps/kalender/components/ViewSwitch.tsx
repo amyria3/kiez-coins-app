@@ -29,15 +29,24 @@ const READY = new Set<CalendarView>(['1', '3', '7', 'stapel', 'habits', 'stats',
 const HIDE_AFTER = 12_000;
 
 /** Offen: die ganze Switch. Zu: nur der gewählte Reiter, daneben der Pfeil nach unten, der sie zurückholt. */
-export function useViewSwitch() {
+export function useViewSwitch(held = false) {
   const { desktop } = useDesktop();
   const [open, setOpen] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Solange ein Eintrag gegriffen ist, geht die Switch nicht weg: Sonst rückte der Tag unter dem Finger nach oben
+  const hold = useRef({ held, due: false });
+  hold.current.held = held;
   const touch = useCallback(() => {
     setOpen(true);
+    hold.current.due = false;
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(false), HIDE_AFTER);
+    timer.current = setTimeout(() => (hold.current.held ? (hold.current.due = true) : setOpen(false)), HIDE_AFTER);
   }, []);
+  useEffect(() => {
+    if (held || !hold.current.due) return;
+    hold.current.due = false;
+    setOpen(false);
+  }, [held]);
   useEffect(() => {
     touch();
     return () => {

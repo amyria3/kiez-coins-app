@@ -254,12 +254,23 @@ function titleOf(line: string, spans: Span[]): string {
 
 const GREETING = re(`^(hallo|hi|hey|hej|moin|servus|liebe[rs]?|guten (morgen|tag|abend)|hello|dear)${R}[^.!?\\n]*?[,!.:]\\s*`, 'iu');
 const PREP = re(`\\s(?:in der|in dem|im|in|bei|beim|at|@)\\s+(?=[\\p{Lu}\\d])`, 'u');
+/** Einladung ohne eigenes Thema („Treffen wir uns …?“, „Lass uns …“, „Sehen wir uns …“): Der Titel kommt aus dem Zweck */
+const INVITE = re(`^\\s*(?:(?:treffen|sehen|hören|machen|gehen)\\s+wir\\s+uns|wollen\\s+wir|lass(?:t)?\\s+uns|let'?s|shall\\s+we)${R}`, 'iu');
+/** Zweck am Ende: „… zum Kaffee“, „… zum Essen“, „… for coffee“ */
+const PURPOSE = re(`\\s(?:zum|zur|auf\\s+(?:einen|ein|eine)|for(?:\\s+a)?)\\s+(\\p{L}[\\p{L}-]*)\\s*[.!?]?\\s*$`, 'iu');
+/** Gruß am Schluss mit Namen: „LG Sam“, „Liebe Grüße, Ali“, „Cheers, Mira“ */
+const SIGNATURE = re(`(?:^|\\s)(?:lg|vg|liebe\\s+grüße|viele\\s+grüße|grüße|gruß|bis\\s+dann|cheers|best|xx|xoxo)[,!.:]?\\s+(\\p{Lu}[\\p{L}-]{1,20})\\s*[.!]?\\s*$`, 'iu');
+
+/** Wer schreibt: Kopfzeile, sonst der Gruß am Schluss */
+function writerOf(message: string): string | undefined {
+  return senderOf(message) ?? message.trim().match(SIGNATURE)?.[1];
+}
 
 /**
  * Titel und Ort aus der Zeile eines Termins: nur der Satz mit dem Tag, ohne Gruß; was nach „in der“, „im“, „bei“
  * steht, ist der Ort („Elternabend in der Aula, Schillerstraße 12“ → „Elternabend“, Ort „Aula, Schillerstraße 12“).
  */
-function splitTitle(line: string, spans: Span[]): { title: string; place?: string } {
+function splitTitle(line: string, spans: Span[], writer?: string): { title: string; place?: string } {
   // Satz mit dem ersten Tag oder der ersten Uhrzeit
   const at = spans.length ? Math.min(...spans.map((sp) => sp.start)) : 0;
   // Satzende, aber nicht nach Abkürzungen („Dr. Weber“, „Str. 5“) oder einzelnen Buchstaben
@@ -272,17 +283,26 @@ function splitTitle(line: string, spans: Span[]): { title: string; place?: strin
   let sentence = line.slice(from, to);
   for (const sp of [...local].sort((a, b) => b.start - a.start)) sentence = sentence.slice(0, sp.start) + ' '.repeat(sp.end - sp.start) + sentence.slice(sp.end);
   sentence = sentence.replace(GREETING, (g) => ' '.repeat(g.length));
+  // Einladung ohne Thema: Zweck („zum Kaffee“) wird der Titel, mit wem, wenn bekannt („Kaffee mit Sam“)
+  const invite = INVITE.test(sentence.replace(/^\s+/, ''));
+  const purpose = invite ? sentence.match(PURPOSE) : null;
+  if (purpose?.index !== undefined) sentence = sentence.slice(0, purpose.index);
+  const topic = invite ? upperFirst(purpose?.[1] ?? 'Treffen') + (writer ? ` mit ${writer}` : '') : undefined;
   const prep = sentence.match(PREP);
   if (prep && prep.index !== undefined) {
-    const before = titleOf(sentence.slice(0, prep.index), []);
+    const before = topic ?? titleOf(sentence.slice(0, prep.index), []);
     // Ort bis zum Satzende; nach einem Komma nur weiter, wenn eine Adresse folgt
-    const rest = sentence.slice(prep.index + prep[0].length).replace(/[.!?]\s*$/, '');
+    // Ein klein geschriebenes Wort beendet den Ort („bei Ali was essen“ → „Ali“), außer Artikel und Verbindungen
+    const rest = sentence
+      .slice(prep.index + prep[0].length)
+      .replace(/[.!?]\s*$/, '')
+      .replace(/\s+(?!(?:der|die|das|des|dem|den|am|an|von|vom|zum|zur|und|de|la|le|of|the)(?:\s|$))\p{Ll}[^,]*$/u, '');
     const parts = rest.split(/,\s*/);
     const kept = [parts[0], ...parts.slice(1).filter((x, i) => i === 0 && STREET.test(x))];
     const place = titleOf(kept.join(', '), []);
     if (meaningful(before)) return { title: before, ...(meaningful(place) ? { place } : {}) };
   }
-  return { title: titleOf(sentence, []) };
+  return { title: topic ?? titleOf(sentence, []) };
 }
 
 const meaningful = (s: string) => (s.match(/\p{L}/gu) ?? []).length >= 3;
@@ -341,6 +361,7 @@ export function senderOf(message: string): string | undefined {
 export function findEvents(message: string, now: Date = new Date()): Found {
   const { text, ref } = stripHeaders(message, now);
   const today = isoDay(now);
+  const writer = writerOf(message);
   const blocks = text.split(/\n\s*\n/).map((b) => b.split('\n').filter((l) => l.trim()));
   const firstHeader = text.split('\n').find((l) => l.trim() && !datesIn(l, ref).length && meaningful(titleOf(l, timesIn(l))));
   const all: FoundEvent[] = [];
@@ -369,7 +390,7 @@ export function findEvents(message: string, now: Date = new Date()): Found {
         row.times[0] ??
         (next && !next.dates.length ? next.times[0] : undefined) ??
         (dated.length === 1 && blockTimes.length === 1 ? blockTimes[0] : undefined);
-      const split = splitTitle(row.line, [...row.dates, ...row.times]);
+      const split = splitTitle(row.line, [...row.dates, ...row.times], writer);
       const own = split.title;
       const title = meaningful(own) ? own : header ? titleOf(header.line, header.times) : firstHeader ? titleOf(firstHeader, timesIn(firstHeader)) : '';
       // Eine Adresse oder ein „Ort:“ geht vor; sonst der Ort aus dem Satz
