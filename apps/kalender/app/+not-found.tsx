@@ -2,6 +2,7 @@ import { Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { t } from '@kiezcoins/sprache/texts';
+import { APP_NAME } from '@kiezcoins/sprache/appNames';
 import { NotFound, linked } from '@kiezcoins/ui/components/NotFound';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
@@ -24,12 +25,12 @@ export default function KalenderNotFound() {
           feed: { label: t('Feed'), onPress: () => router.replace('/?ansicht=feed') },
           neu: { label: t('Neuer Termin'), onPress: () => router.replace('/neu') },
           konto: { label: t('Dein Konto'), onPress: () => router.replace('/konto') },
-          kiezcoins: { label: 'KiezCoins', onPress: openKiezCoins },
+          kiezcoins: { label: APP_NAME.social, onPress: openKiezCoins },
         }),
         t('Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf im Kalender hierher, liegt der Fehler bei uns.'),
       ]}
       home={{ path: '/', label: t('Zu Heute'), backLabel: t('Zurück zu Heute') }}
-      secondary={{ label: t('KiezCoins öffnen'), onPress: openKiezCoins }}
+      secondary={{ label: t('{social} öffnen', { social: APP_NAME.social }), onPress: openKiezCoins }}
     />
   );
 }
