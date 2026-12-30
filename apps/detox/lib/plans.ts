@@ -362,3 +362,23 @@ export function nextStarts(s: Schedule, now: Date, count: number): Date[] {
   }
   return out.sort((a, b) => a.getTime() - b.getTime()).slice(0, count);
 }
+
+/** Platzhalter, den Apples Sperrfläche durch den Namen der gesperrten App oder Webseite ersetzt */
+export const APP_NAME = '{applicationOrDomainDisplayName}';
+
+/**
+ * Texte der Sperrfläche (Entwurf, Maria Arkadieff, 2026-12-28 „sieht gut aus“): oben der Name der App und bis wann,
+ * darunter der Name der Sperrzeit und einer der drei Sätze (Wahl des Koordinators 2026-12-30). Den App-Namen setzt
+ * erst die Sperrfläche ein, nur sie kennt ihn.
+ */
+export function shieldTexts(plan: Plan, day: DayTimes, t: Translate, line: number): { title: string; subtitle: string } {
+  const w = window(plan, day);
+  const title =
+    plan.mode === 'always'
+      ? t('{app} ist gesperrt', { app: APP_NAME })
+      : plan.mode === 'limit'
+        ? t('Deine Zeit für {app} ist für heute um', { app: APP_NAME })
+        : t('{app} ist bis {bis} gesperrt', { app: APP_NAME, bis: fromMinutes(w ? w.from + length(w) : 0) });
+  const lines = [plan.name.trim(), plan.mode === 'limit' ? t('Ab 0:00 geht es wieder.') : '', t(WARNING_LINES[line % WARNING_LINES.length])].filter(Boolean);
+  return { title, subtitle: lines.join('\n') };
+}

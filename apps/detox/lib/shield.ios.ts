@@ -12,7 +12,7 @@ import * as RNDA from 'react-native-device-activity';
 
 import { t } from '@kiezcoins/sprache/texts';
 
-import { WARNING_LINES, fromMinutes, isRunning, lineIndex, nextStarts, warningHead, type Schedule, length, limitStartNotBefore, moments, reblockAt, releaseEnd, schedules, window, type DayTimes, type Plan } from './plans';
+import { WARNING_LINES, shieldTexts, isRunning, lineIndex, nextStarts, warningHead, type Schedule, length, limitStartNotBefore, moments, reblockAt, releaseEnd, schedules, window, type DayTimes, type Plan } from './plans';
 
 export type Access = 'approved' | 'denied' | 'notDetermined' | 'unavailable';
 
@@ -55,20 +55,18 @@ const INK = { red: 13, green: 14, blue: 25 };
 const PAPER = { red: 237, green: 235, blue: 226 };
 const AUFSCHUB = 'aufschub';
 
-/** Sperrfläche je Sperrzeit: ihr Name, wann sie endet, „Schließen“ und, wenn gewählt, „Noch 5 Minuten“ */
+/**
+ * Sperrfläche je Sperrzeit: App und Ende, Name der Sperrzeit und einer von Marias Sätzen, „Schließen“ und, wenn gewählt,
+ * „Noch 5 Minuten“. Der Satz wechselt mit jedem neuen Planen (beim Öffnen von Detox).
+ */
 function shieldFor(plan: Plan, day: DayTimes) {
   const w = window(plan, day);
-  const subtitle =
-    plan.mode === 'always'
-      ? t('Diese App ist gesperrt.')
-      : plan.mode === 'limit'
-        ? t('Deine Zeit für heute ist um. Ab 0:00 geht es wieder.')
-        : t('Gesperrt bis {bis}.', { bis: fromMinutes(w ? w.from + length(w) : 0) });
+  const { title, subtitle } = shieldTexts(plan, day, t, lineIndex(plan, new Date()));
   const delay = plan.delayMinutes;
   const periodMs = (w ? length(w) : 1440) * 60_000;
   RNDA.updateShieldWithId(
     {
-      title: plan.name,
+      title,
       subtitle,
       backgroundColor: PAPER,
       titleColor: INK,
