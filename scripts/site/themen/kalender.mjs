@@ -66,7 +66,7 @@ export const abschnitte = [
           ['Für Aufgaben ohne Uhrzeit schlägt die App eine <strong>passende Zeit</strong> vor, in der Du frei bist.', 'For tasks without a time, the app suggests a <strong>good time</strong> when you’re free.'],
           ['Passt Dir die Zeit nicht, <strong>schiebst Du die Aufgabe dorthin, wo sie besser passt</strong>.', 'If the time doesn’t work, <strong>move the task to where it fits better</strong>.'],
           // Maria Arkadieff, 2026-12-30, 12:46: Fahrzeit „geht bitte zu excellent organised - und kürzen“; Standort steht daneben
-          ['Du siehst, <strong>wann Du losgehen musst</strong> – mit Rad, Bahn, Auto oder zu Fuß.', 'See <strong>when to leave</strong>, by bike, transit, car or on foot.'],
+          ['Du siehst, <strong>wann Du losgehen musst</strong>&nbsp;– mit Rad, Bahn, Auto oder zu Fuß.', 'See <strong>when to leave</strong>, by bike, transit, car or on foot.'],
           // Maria Arkadieff, 2026-12-30, 12:47: „The app will estimate the travel time from your current location, if you want so.“ (gekürzt)
           ['Wenn Du möchtest, wird die App die Wegzeit <strong>von Deinem Standort aus</strong> schätzen.', 'If you like, the app estimates travel time <strong>from your current location</strong>.'],
         ],
