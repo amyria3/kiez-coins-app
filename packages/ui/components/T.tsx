@@ -31,10 +31,21 @@ type Props = TextProps & {
  * die gezeichnete, und in Mono wurde der gewählte Reiter gekürzt).
  */
 const KARLA_SPACING = -0.4;
+/**
+ * Ersatzschrift im Web (2026-12-30): Die App meldet jede Schrift nur per @font-face an und der Browser lädt sie erst,
+ * wenn sie gebraucht wird (theme/fonts.ts). Bis dahin, und wenn eine Datei nicht ankommt, nahm er seine
+ * Standardschrift, eine Serifenschrift. Auf der Digitalen Visitenkarte standen „Webseiten“ und „Soziale Netzwerke“ so
+ * in Times. Jetzt steht dahinter die Systemschrift (`System`, von react-native-web ersetzt), bei Space Mono `monospace`.
+ */
+const webFallback = (family: string) => `${family}, ${family.startsWith('SpaceMono') ? 'monospace' : 'System'}`;
 export function withKarlaSpacing<S>(style: S): S {
   const flat = StyleSheet.flatten(style as TextProps['style']);
-  if (!flat?.fontFamily?.startsWith('Karla') || flat.letterSpacing != null) return style;
-  return [style, { letterSpacing: KARLA_SPACING }] as S;
+  const family = flat?.fontFamily;
+  if (!family) return style;
+  const karla = family.startsWith('Karla') && flat.letterSpacing == null;
+  const web = Platform.OS === 'web' && !family.includes(',');
+  if (!karla && !web) return style;
+  return [style, { ...(karla ? { letterSpacing: KARLA_SPACING } : null), ...(web ? { fontFamily: webFallback(family) } : null) }] as S;
 }
 
 /**
