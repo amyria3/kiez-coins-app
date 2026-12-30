@@ -1,54 +1,29 @@
-# Fehlersuche Absturz beim Start, Kalender Build 5 (2026-12-29): holt TestFlight-Absturzberichte über die App Store
-# Connect API (nur lesen) und startet den Release-Build im iOS-Simulator mit Log. Wird danach wieder entfernt.
+# Probe für den nächsten Kalender-Build (2026-12-30), ohne Expo-Guthaben: Stand claude/sprachnachricht-1798628593
+# (47b93e2: #1326, main bis #1473, #1404, Sprachnachrichten) plus .github/build6/vorbereitung.patch (drei Pakete,
+# Kalender-Icon Senf). Baut Release für den Simulator (Swift von on-device-model, voice-decode, ShareExtension) und
+# startet die App mit Log. Signiert nichts, lädt nichts hoch. Wird vor dem Merge wieder entfernt.
 name: Kalender iOS Start
 on:
   push:
     branches: [claude/project-thread-989xf6]
-    paths: ['.github/workflows/kalender-ios-start.yml']
+    paths: ['.github/workflows/kalender-ios-start.yml', '.github/build6/**']
   workflow_dispatch:
 
 jobs:
-  crashes:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Absturzberichte aus TestFlight (nur lesen)
-        env:
-          P8: ${{ secrets.ASC_API_KEY_P8 }}
-          KID: ${{ secrets.ASC_KEY_ID }}
-          ISS: ${{ secrets.ASC_ISSUER_ID }}
-        run: |
-          pip install -q pyjwt cryptography requests
-          python3 - <<'PY'
-          import os, time, jwt, requests
-          tok = jwt.encode({'iss': os.environ['ISS'], 'iat': int(time.time()), 'exp': int(time.time()) + 900, 'aud': 'appstoreconnect-v1'},
-                           os.environ['P8'], algorithm='ES256', headers={'kid': os.environ['KID'], 'typ': 'JWT'})
-          H = {'Authorization': f'Bearer {tok}'}
-          base = 'https://api.appstoreconnect.apple.com/v1'
-          r = requests.get(f'{base}/apps/6853542510/betaFeedbackCrashSubmissions?limit=10&sort=-createdDate', headers=H)
-          print('Status', r.status_code)
-          data = r.json()
-          if r.status_code != 200: print(data); raise SystemExit
-          print(len(data.get('data', [])), 'Absturzmeldungen')
-          for s in data.get('data', []):
-              a = s['attributes']
-              print('---', s['id'], a.get('createdDate'), a.get('deviceModel'), a.get('osVersion'), a.get('appPlatform'), 'Kommentar:', a.get('comment'))
-              log = requests.get(f"{base}/betaFeedbackCrashSubmissions/{s['id']}/crashLog", headers=H)
-              if log.status_code == 200:
-                  text = log.json().get('data', {}).get('attributes', {}).get('logText', '')
-                  print(text[:12000])
-              else:
-                  print('crashLog', log.status_code, log.text[:500])
-          PY
-
-  simulator:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, macos-15]
-    runs-on: ${{ matrix.os }}
+  start:
+    runs-on: macos-26
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Stand für den Build
+        run: |
+          cp .github/build6/vorbereitung.patch /tmp/vorbereitung.patch
+          git fetch origin claude/sprachnachricht-1798628593
+          git checkout --detach 47b93e2
+          git apply --binary /tmp/vorbereitung.patch
+          git status --short | head -30
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -56,10 +31,14 @@ jobs:
       - run: npm ci
       - name: Neuestes Xcode
         run: |
-          ls -d /Applications/Xcode*.app
           X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
           xcodebuild -version
+      - name: Native Module und Fingerabdruck
+        working-directory: apps/kalender
+        run: |
+          node ../../scripts/native-module-check.mjs ios
+          npx expo-updates runtimeversion:resolve --platform ios
       - name: Prebuild
         working-directory: apps/kalender
         run: npx expo prebuild -p ios --no-install
@@ -73,17 +52,16 @@ jobs:
           WS=$(ls -d *.xcworkspace | head -1)
           SCHEME=$(basename "$WS" .xcworkspace)
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 \
+            | tee xcode.txt | grep -E "error:|warning: .*(VoiceDecode|OnDeviceModel|ShareExtension)|BUILD (SUCCEEDED|FAILED)|\\*\\* " | head -80
+          ls build/Build/Products/Release-iphonesimulator/*.app/PlugIns 2>/dev/null || echo "keine PlugIns"
       - name: Starten und Log
         working-directory: apps/kalender/ios
         run: |
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
-          echo "App: $APP"
           BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
           EXE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Info.plist")
-          xcrun simctl list runtimes
           DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']][-1])")
-          echo "Gerät: $DEV"
           xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
           xcrun simctl install "$DEV" "$APP"
           xcrun simctl spawn "$DEV" log stream --level debug --predicate "process == \"$EXE\"" > applog.txt 2>&1 &
@@ -92,20 +70,13 @@ jobs:
           sleep 45
           echo "=== läuft noch?"; xcrun simctl spawn "$DEV" launchctl list | grep -i "$BID" || echo "NICHT MEHR"
           xcrun simctl io "$DEV" screenshot start.png || true
-          echo "=== Zweiter Start über den Siri-Einstieg (kiezcoinscalendar://sprechen)"
-          xcrun simctl terminate "$DEV" "$BID" || true
-          xcrun simctl openurl "$DEV" "kiezcoinscalendar://sprechen" || true
-          sleep 30
-          xcrun simctl spawn "$DEV" launchctl list | grep -i "$BID" || echo "NICHT MEHR"
-          xcrun simctl io "$DEV" screenshot sprechen.png || true
-          echo "=== Log (Fehler)"; grep -iE "error|fatal|exception|terminat|abort|crash|signal|Unhandled|JS" applog.txt | head -150
-          echo "=== Log (Ende)"; tail -80 applog.txt
-          echo "=== Absturzberichte"; ls -t ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*"$EXE"* 2>/dev/null | head -2); do head -c 15000 "$f"; done
+          echo "=== Log (Fehler)"; grep -iE "fatal|exception|terminat|abort|crash|Unhandled|Cannot find native module" applog.txt | head -80
+          echo "=== Absturzberichte"; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*"$EXE"* 2>/dev/null | head -2); do head -c 15000 "$f"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: start-${{ matrix.os }}
+          name: probe-build6
           path: |
             apps/kalender/ios/applog.txt
+            apps/kalender/ios/xcode.txt
             apps/kalender/ios/start.png
-            apps/kalender/ios/sprechen.png
