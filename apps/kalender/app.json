@@ -78,7 +78,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "KiezCoins Calendar hört nur zu, wenn Du „Sprechen“ wählst. Was Du sagst, wird auf Deinem Handy verstanden und verlässt es nicht.",
+          "microphonePermission": "KiezCoins Calendar hört nur zu, wenn Du „Sprechen“ wählst. Die Aufnahme bleibt auf Deinem Handy. Nur wenn Du es auswählst, geht der erkannte Satz als Text an Claude von Anthropic.",
           "enableBackgroundRecording": false,
           "enableBackgroundPlayback": false
         }

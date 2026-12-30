@@ -1,7 +1,7 @@
 {
   "NSCalendarsUsageDescription": "يعرض KiezCoins Calendar المواعيد من التقويمات التي تختارها على هاتفك. لا تغادر المواعيد هاتفك.",
   "NSCalendarsFullAccessUsageDescription": "يعرض KiezCoins Calendar المواعيد من التقويمات التي تختارها على هاتفك. لا تغادر المواعيد هاتفك.",
-  "NSMicrophoneUsageDescription": "لا يستمع KiezCoins Calendar إلا عندما تختار «التحدث». يُفهم ما تقوله على هاتفك ولا يغادره.",
+  "NSMicrophoneUsageDescription": "لا يستمع KiezCoins Calendar إلا عندما تختار «التحدث». يبقى التسجيل على هاتفك. ولا تُرسل الجملة المتعرَّف عليها نصًا إلى Claude من Anthropic إلا إذا اخترت ذلك.",
   "NSPhotoLibraryUsageDescription": "يحتاج KiezCoins Calendar إلى الوصول إلى صورك لتتمكن من إضافة صور إلى منشوراتك.",
   "NSCameraUsageDescription": "يحتاج KiezCoins Calendar إلى الكاميرا لتتمكن من التقاط صور لمنشوراتك.",
   "NSLocationWhenInUseUsageDescription": "لا يطلب KiezCoins Calendar موقعك إلا عندما تنقر على «التقدير من هنا». يحسب هاتفك مدة الطريق بنفسه، ولا يُحفظ موقعك ولا يُرسل.",

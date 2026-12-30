@@ -1,7 +1,7 @@
 {
   "NSCalendarsUsageDescription": "KiezCoins Calendar shows events from the calendars on your phone that you choose. The events never leave your phone.",
   "NSCalendarsFullAccessUsageDescription": "KiezCoins Calendar shows events from the calendars on your phone that you choose. The events never leave your phone.",
-  "NSMicrophoneUsageDescription": "KiezCoins Calendar only listens when you choose “Speak”. What you say is understood on your phone and never leaves it.",
+  "NSMicrophoneUsageDescription": "KiezCoins Calendar only listens when you choose “Speak”. The recording stays on your phone. Only if you choose to does the recognised sentence go to Claude by Anthropic as text.",
   "NSPhotoLibraryUsageDescription": "KiezCoins Calendar needs access to your photos so you can add pictures to your posts.",
   "NSCameraUsageDescription": "KiezCoins Calendar needs the camera so you can take photos for your posts.",
   "NSLocationWhenInUseUsageDescription": "KiezCoins Calendar only asks for your location when you tap “Estimate from here”. Your phone works out the travel time itself; your location is neither stored nor sent.",

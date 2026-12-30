@@ -1,7 +1,7 @@
 {
   "NSCalendarsUsageDescription": "KiezCoins Calendar מציגה אירועים מלוחות השנה בטלפון שבחרת. האירועים לא יוצאים מהטלפון.",
   "NSCalendarsFullAccessUsageDescription": "KiezCoins Calendar מציגה אירועים מלוחות השנה בטלפון שבחרת. האירועים לא יוצאים מהטלפון.",
-  "NSMicrophoneUsageDescription": "KiezCoins Calendar מקשיבה רק כשבוחרים „דיבור“. מה שנאמר מובן בטלפון ולא יוצא ממנו.",
+  "NSMicrophoneUsageDescription": "KiezCoins Calendar מקשיבה רק כשבוחרים „דיבור“. ההקלטה נשארת בטלפון. רק אם בוחרים בכך, המשפט שזוהה נשלח כטקסט אל Claude של Anthropic.",
   "NSPhotoLibraryUsageDescription": "KiezCoins Calendar צריכה גישה לתמונות כדי שאפשר יהיה להוסיף תמונות לפוסטים.",
   "NSCameraUsageDescription": "KiezCoins Calendar צריכה את המצלמה כדי שאפשר יהיה לצלם תמונות לפוסטים.",
   "NSLocationWhenInUseUsageDescription": "KiezCoins Calendar מבקשת את המיקום רק כשמקישים על „הערכה מכאן“. הטלפון מחשב בעצמו את זמן הדרך, והמיקום לא נשמר ולא נשלח.",

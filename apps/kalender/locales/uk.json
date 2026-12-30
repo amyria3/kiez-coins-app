@@ -1,7 +1,7 @@
 {
   "NSCalendarsUsageDescription": "KiezCoins Calendar показує події з календарів на твоєму телефоні, які ти обереш. Події не залишають твій телефон.",
   "NSCalendarsFullAccessUsageDescription": "KiezCoins Calendar показує події з календарів на твоєму телефоні, які ти обереш. Події не залишають твій телефон.",
-  "NSMicrophoneUsageDescription": "KiezCoins Calendar слухає лише тоді, коли ти обираєш «Говорити». Сказане розпізнається на твоєму телефоні й не залишає його.",
+  "NSMicrophoneUsageDescription": "KiezCoins Calendar слухає лише тоді, коли ти обираєш «Говорити». Запис залишається на твоєму телефоні. Лише якщо ти це обереш, розпізнане речення надсилається текстом до Claude від Anthropic.",
   "NSPhotoLibraryUsageDescription": "KiezCoins Calendar потрібен доступ до твоїх фото, щоб ти міг(-ла) додавати зображення до своїх дописів.",
   "NSCameraUsageDescription": "KiezCoins Calendar потрібна камера, щоб ти міг(-ла) знімати фото для своїх дописів.",
   "NSLocationWhenInUseUsageDescription": "KiezCoins Calendar запитує твоє місцезнаходження лише тоді, коли ти торкаєшся «Оцінити звідси». Час у дорозі рахує сам телефон, місцезнаходження не зберігається й не надсилається.",
