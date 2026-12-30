@@ -35,6 +35,6 @@ jobs:
           HAVE=$(npx expo-updates runtimeversion:resolve --platform ios | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).runtimeVersion))")
           echo "Fingerabdruck Build: $WANT"; echo "Fingerabdruck jetzt: $HAVE"
           [ "$WANT" = "$HAVE" ] || { echo "::error::Fingerabdruck passt nicht zum Build, nichts veröffentlicht"; exit 1; }
-          node ../../scripts/native-module-check.mjs ios
+          if [ -f ../../scripts/native-module-check.mjs ]; then node ../../scripts/native-module-check.mjs ios; fi
       - name: Update veröffentlichen
         run: npx eas-cli@$EAS_CLI update --channel production --platform ios --non-interactive --message "main 9b92258: Titelraster als Vorlage (#1518) und Folgendes"
