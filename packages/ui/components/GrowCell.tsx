@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
+import { color, stroke, themed } from '@kiezcoins/ui/theme/tokens';
 
 /** So lange wie das Ein- und Ausfahren der Seitenleiste (`sideRail.ts`), damit beide Bewegungen gleich schwer wirken */
 export const GROW_MS = 240;
@@ -18,6 +19,7 @@ export function GrowCell({
   size,
   axis,
   onFrame,
+  split = false,
   children,
 }: {
   open: boolean;
@@ -25,6 +27,11 @@ export function GrowCell({
   size: number;
   axis: 'height' | 'width';
   onFrame?: (px: number) => void;
+  /**
+   * Steht über der Zelle anderer Inhalt: dieselbe leise Linie wie zwischen den Zellen der rechten Spalte in KiezCoins
+   * (`dockSplit` in DesktopFrame, Maria 2026-12-21), nur solange die Zelle da ist
+   */
+  split?: boolean;
   children: ReactNode;
 }) {
   const reduce = useReduceMotion();
@@ -52,9 +59,13 @@ export function GrowCell({
   }, [open, reduce, value]);
   const grown = value.interpolate({ inputRange: [0, 1], outputRange: [0, size] });
   return (
-    <Animated.View style={[{ overflow: 'hidden' }, axis === 'height' ? { height: grown } : { width: grown }]} aria-hidden={!open}>
+    <Animated.View style={[{ overflow: 'hidden' }, split && kept ? styles.split : null, axis === 'height' ? { height: grown } : { width: grown }]} aria-hidden={!open}>
       {/* Innen feste Größe: der Inhalt wird beim Wachsen aufgedeckt, nicht gestaucht */}
       <View style={axis === 'height' ? { height: size } : { width: size, flex: 1 }}>{kept}</View>
     </Animated.View>
   );
 }
+
+const styles = themed(() => StyleSheet.create({
+  split: { borderTopWidth: stroke.thin, borderTopColor: color.line.hairline },
+}));

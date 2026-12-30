@@ -136,6 +136,10 @@ function Day({ me }: { me: string }) {
   const [offset, setOffset] = useState(0);
   // Höhe der Kopfleiste am Desktop: Der Name links steht auf ihrer Mittellinie
   const [barHeight, setBarHeight] = useState(0);
+  // Rechte Spalte im Raster der Mitte (Maria, 2026-12-30: „Layout ?“): „Schließen“ auf der ersten Zeile der Kopfleiste,
+  // auch wenn die Ansichtswahl in eine zweite Zeile rückt; der Titel auf der Mittellinie des Titels links
+  const [rowOneMid, setRowOneMid] = useState(0);
+  const [deskHeadHeight, setDeskHeadHeight] = useState(0);
   // Seitenleiste am Desktop eingefahren: Icon-Leiste mit Zeichen und „+“ (Maria, 2026-12-29), das Gerät merkt es sich
   const [railed, setRailed, railKnown] = useRailChoice('kalender.seitenleiste.eingefahren');
   // Aus einer Mitteilung (Tagesplan): /?tag=JJJJ-MM-TT öffnet diesen Tag, solange er in den geladenen 14 Tagen liegt
@@ -637,12 +641,15 @@ function Day({ me }: { me: string }) {
   const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : view === 'feed' ? 'Neuer Post' : 'Neuer Termin';
   // Im Feed legt der Knopf einen Post an (Blatt H, Seite „Neuer Post“), sonst einen Termin, eine Aufgabe oder ein Habit
   // Das Formular heißt wie der Knopf: „Neue Aufgabe“ aus Stapel, „Neues Habit“ aus Habits und Stats (2026-12-30)
+  const rowOneHeight = rowOneMid ? 2 * rowOneMid : barHeight;
+  const asideHeadHeight = barHeight && deskHeadHeight ? Math.round(ROW_ONE + barHeight + GRID + (deskHeadHeight - space[16]) / 2 - text.headline.lineHeight / 2 - CALENDAR_ROW_ONE - space[16]) : undefined;
   const entryAside = (phone: boolean) =>
     opened ? (
       <EntryAside
         fill
         contentStyle={phone ? { paddingLeft: 0, paddingRight: 0, paddingTop: insets.top + space[24], paddingBottom: insets.bottom + space[32] } : undefined}
-        barHeight={phone ? undefined : barHeight}
+        barHeight={phone ? undefined : rowOneHeight}
+        headHeight={phone ? undefined : asideHeadHeight}
         myEmail={session?.user.email}
         entry={opened}
         groupEntry={opened.view ? data?.group.find((x) => x.id === opened.id) : undefined}
@@ -666,7 +673,7 @@ function Day({ me }: { me: string }) {
           railed={rail}
           ready={railKnown}
           onRail={setRailed}
-          barHeight={barHeight}
+          barHeight={rowOneHeight}
           top={insets.top + ROW_ONE}
           action={{ label: newLabel, onPress: create }}
           railLabels={{ open: 'Deine Kalender ausfahren', close: 'Deine Kalender einfahren' }}
@@ -692,7 +699,7 @@ function Day({ me }: { me: string }) {
                 </StackAside>
               </View>
             ) : null}
-            <GrowCell axis="height" size={asideHeight} open={!!opened} onFrame={followAside}>
+            <GrowCell axis="height" size={asideHeight} open={!!opened} onFrame={followAside} split={stackSide}>
               {entryAside(false)}
             </GrowCell>
           </ScrollView>
@@ -741,7 +748,8 @@ function Day({ me }: { me: string }) {
                   </Text>
                 </>
               )}
-              <View style={styles.deskBarGap} />
+              {/* Ohne Höhe steht die Lücke mitten in der ersten Zeile: daran misst die rechte Spalte ihre erste Zeile */}
+              <View style={styles.deskBarGap} onLayout={(e) => setRowOneMid(Math.round(e.nativeEvent.layout.y))} />
               {span > 1 && !themed && !stackShown && !opened && stackRoom ? (
                 <Text style={styles.today} accessibilityRole="button" onPress={() => setStackShown(true)}>
                   Stapel daneben
@@ -770,7 +778,7 @@ function Day({ me }: { me: string }) {
             </View>
           ) : null}
           <View style={desktop ? [styles.deskInner, (span > 1 && !themed) || opened ? styles.deskInnerWide : null] : undefined}>
-            <View style={[styles.head, !desktop && styles.headPhone]} onLayout={desktop ? undefined : (e) => setHeadWidth(Math.floor(e.nativeEvent.layout.width))}>
+            <View style={[styles.head, !desktop && styles.headPhone]} onLayout={(e) => (desktop ? setDeskHeadHeight(Math.round(e.nativeEvent.layout.height)) : setHeadWidth(Math.floor(e.nativeEvent.layout.width)))}>
               {/* Am Handy (Maria, 2026-12-30: „Layoutproblem“, der Pfeil lag auf dem Datum): Titel, Pfeile, Ansichtswahl und
                   Profilkreis überdecken sich nie. Fehlt Platz, rückt zuerst das Datum unter den Titel, erst dann die
                   Knöpfe in eine eigene Zeile rechts. Dafür hält der Titelblock mindestens die Breite des Titels. */}

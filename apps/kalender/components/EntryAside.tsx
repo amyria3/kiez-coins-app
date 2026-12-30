@@ -51,6 +51,7 @@ export function EntryAside({
   onChanged,
   myEmail,
   barHeight,
+  headHeight,
   fill,
   contentStyle,
 }: {
@@ -62,30 +63,33 @@ export function EntryAside({
   onEdit?: () => void;
   onChanged?: () => void;
   myEmail?: string;
-  /** Höhe der Kopfleiste links daneben: „Schließen“ steht auf ihrer Mittellinie */
+  /** Höhe der ersten Zeile der Kopfleiste links daneben: „Schließen“ steht auf ihrer Mittellinie */
   barHeight?: number;
+  /** So hoch ist der Kopf über dem Titel, damit der Titel auf der Linie des Titels links steht (Maria, 2026-12-30: „Layout ?“) */
+  headHeight?: number;
   /** In der Zelle fürs Bearbeiten (`GrowCell`): ohne eigene Spalte, füllt die Zelle; Ränder aus `contentStyle` */
   fill?: boolean;
   contentStyle?: object;
 }) {
   const bar = barHeight ? { height: barHeight } : null;
+  const lead = headHeight ? { height: headHeight } : null;
   const Column = fill ? FillColumn : CalendarAside;
   const content = [calendarAside.content, contentStyle];
-  if (entry.habit) return <HabitAside id={entry.id} Column={Column} content={content} bar={bar} onClose={onClose} onEdit={onEdit} onChanged={onChanged} />;
+  if (entry.habit) return <HabitAside id={entry.id} Column={Column} content={content} bar={bar} lead={lead} onClose={onClose} onEdit={onEdit} onChanged={onChanged} />;
   // Eintrag eines gemeinsamen Kalenders (Blatt E, Desktop): „Schließen“ links, „Bearbeiten“ rechts, unten die Antwort
   if (entry.view && groupEntry) {
     const day = entry.day ?? localDate();
     return (
       <Column width={ENTRY_ASIDE_WIDTH}>
         <ScrollView contentContainerStyle={content}>
-          <View style={[styles.head, bar]}>
+          <Head bar={bar} lead={lead}>
             <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
               Schließen
             </Text>
             <Text style={styles.close} accessibilityRole="button" onPress={onEdit}>
               {ACTIONS.edit.label}
             </Text>
-          </View>
+          </Head>
           <View>
             <Text noTranslate style={styles.title} accessibilityRole="header">
               {capitalize(groupEntry.want)}
@@ -107,11 +111,11 @@ export function EntryAside({
     return (
       <Column width={ENTRY_ASIDE_WIDTH}>
         <ScrollView contentContainerStyle={content}>
-          <View style={[styles.head, bar]}>
+          <Head bar={bar} lead={lead}>
             <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
               Schließen
             </Text>
-          </View>
+          </Head>
           <View>
             <Text noTranslate style={styles.title} accessibilityRole="header">
               {entry.event.title}
@@ -136,11 +140,11 @@ export function EntryAside({
         onSaved={onSaved}
         shell={({ fields, save, entryKind }) => (
           <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled">
-            <View style={[styles.head, bar]}>
+            <Head bar={bar} lead={lead}>
               <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
                 Schließen
               </Text>
-            </View>
+            </Head>
             <Text style={styles.title} accessibilityRole="header">
               {entry.group ? 'Eintrag bearbeiten' : (entryKind ? EDIT_TITLE[entryKind] : '')}
             </Text>
@@ -153,18 +157,27 @@ export function EntryAside({
   );
 }
 
+/** Kopf der Zelle: erste Zeile auf der Mittellinie der Kopfzeile links, darunter Luft bis zur Titelzeile links */
+function Head({ bar, lead, children }: { bar: object | null; lead: object | null; children: ReactNode }) {
+  return (
+    <View style={lead}>
+      <View style={[styles.head, bar]}>{children}</View>
+    </View>
+  );
+}
+
 function FillColumn({ children }: { width: number; children: ReactNode }) {
   return <View style={styles.fill}>{children}</View>;
 }
 
 /** Habit in der Zelle: wie die Seite `/habit`, oben „Schließen“ und „Bearbeiten“, unten „Heute geschafft“ */
-function HabitAside({ id, Column, content, bar, onClose, onEdit, onChanged }: { id: string; Column: (p: { width: number; children: ReactNode }) => ReactNode; content: (object | undefined)[]; bar: object | null; onClose: () => void; onEdit?: () => void; onChanged?: () => void }) {
+function HabitAside({ id, Column, content, bar, lead, onClose, onEdit, onChanged }: { id: string; Column: (p: { width: number; children: ReactNode }) => ReactNode; content: (object | undefined)[]; bar: object | null; lead: object | null; onClose: () => void; onEdit?: () => void; onChanged?: () => void }) {
   const habit = useHabitDetail(id);
   const r = habit.r;
   return (
     <Column width={ENTRY_ASIDE_WIDTH}>
       <ScrollView contentContainerStyle={content}>
-        <View style={[styles.head, bar]}>
+        <Head bar={bar} lead={lead}>
           <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
             Schließen
           </Text>
@@ -173,7 +186,7 @@ function HabitAside({ id, Column, content, bar, onClose, onEdit, onChanged }: { 
               {ACTIONS.edit.label}
             </Text>
           ) : null}
-        </View>
+        </Head>
         {r ? (
           <View>
             <Text noTranslate style={styles.title} accessibilityRole="header">
