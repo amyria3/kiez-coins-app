@@ -16,7 +16,7 @@ import { DaytimeField, DurationField, NO_PLAN } from './PlanFields';
 import { useAccount } from '@kiezcoins/daten/lib/account';
 import { WEEKDAYS, weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { addDays, type Daytime, type ReminderPlan, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '@kiezcoins/daten/data/reminders';
-import { endAfter, maxOf } from '@kiezcoins/daten/data/reminderPlan';
+import { endAfter, maxOf, planWithMax } from '@kiezcoins/daten/data/reminderPlan';
 import { loadStacks, type Stack } from '@kiezcoins/daten/data/stacks';
 import { useDayAgendaText } from './dayAgendaText';
 import { atLocal, useEntryBefore } from './entryBefore';
@@ -62,6 +62,7 @@ export function ReminderForm({
   shell,
   autoFocus = true,
   belowTimes,
+  estimateDuration,
 }: {
   editId?: string;
   /**
@@ -99,6 +100,12 @@ export function ReminderForm({
    * 2026-12-28). `days`: Wochentage 1 Montag bis 7 Sonntag, einmalig der Tag des Datums. KiezCoins gibt nichts mit.
    */
   belowTimes?: (entry: { want: string; from: string; until: string; days: number[] }) => ReactNode;
+  /**
+   * Dauer mit Claude schätzen (Kalender, Maria Arkadieff, 2026-12-30): nur gesetzt, wenn die Person es eingeschaltet
+   * hat. Beim Anlegen wählt das Formular nach einer Pause im Titel die geschätzte Dauer vor, solange die Person keine
+   * Dauer selbst gewählt hat. `null`: keine Schätzung, das Feld bleibt, wie es ist. KiezCoins gibt nichts mit.
+   */
+  estimateDuration?: (title: string) => Promise<number | null>;
   /** „Ich will …“ beim Öffnen im Fokus. Die Spalte am Desktop setzt ihn selbst, wenn das Formular angekommen ist. */
   autoFocus?: boolean;
   /** Rahmen um das Formular: Seite mit Leiste unten oder Spalte am Desktop */
@@ -370,6 +377,32 @@ export function ReminderForm({
   // Tageszeit nur ohne feste Uhrzeit: Mit „um“ oder „von … bis“ steht die Zeit schon fest
   const daytimeShown = !calendarOf && (mode === 'week' || someday || timeKind === 'none' || timeKind === 'until');
   const durationShown = !calendarOf;
+  // Selbst gewählte Dauer bleibt: Danach schätzt Claude nicht mehr
+  const planTouched = useRef(false);
+  const pickPlan = (next: ReminderPlan) => {
+    planTouched.current = true;
+    choose('duration', setPlan)(next);
+  };
+  useEffect(() => {
+    if (!estimateDuration || editing || copyOf || !durationShown || planTouched.current) return;
+    const title = want.trim();
+    if (title.length < 3) return;
+    let gone = false;
+    // Erst nach einer Pause beim Tippen fragen: eine Anfrage je Titel, nicht je Buchstabe
+    const timer = setTimeout(() => {
+      estimateDuration(title).then(
+        (minutes) => {
+          if (gone || planTouched.current || minutes === null) return;
+          setPlan((p) => planWithMax(p, minutes));
+        },
+        () => {},
+      );
+    }, 1200);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, [want, estimateDuration, editing, copyOf, durationShown]);
   // „Sehr wichtig“ gibt es nur für Fristen („bis“), wie der rote Punkt in Blatt F
   const importantShown = !calendarOf && mode === 'once' && !someday && timeKind === 'until';
   // Unter „Von“ und „Bis“, wenn beide Uhrzeiten lesbar sind. Bei „Feste Uhrzeit“ mit geschätzter Dauer unter der Dauer,
@@ -646,7 +679,7 @@ export function ReminderForm({
               {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
               {importantShown ? <SwitchRow label="Sehr wichtig" description="Im Kalender mit rotem Punkt" value={important} onValueChange={choose('important', setImportant)} /> : null}
               {daytimeShown ? <DaytimeField plan={plan} onChange={choose('daytime', setPlan)} saveState={saves.mark('daytime')} /> : null}
-              {durationShown ? <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} /> : null}
+              {durationShown ? <DurationField plan={plan} onChange={pickPlan} saveState={saves.mark('duration')} /> : null}
               {belowDuration}
               {calendarOf ? null : (
                 <FieldGroup label="Wie verbindlich?" saveState={saves.mark('required')}>
@@ -661,7 +694,7 @@ export function ReminderForm({
           {someday && durationShown ? (
             <>
               <DaytimeField plan={plan} onChange={choose('daytime', setPlan)} saveState={saves.mark('daytime')} />
-              <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} />
+              <DurationField plan={plan} onChange={pickPlan} saveState={saves.mark('duration')} />
             </>
           ) : null}
           {/* Stapel (Daria, 2026-11-30): nur einmalige, freiwillig */}
@@ -697,7 +730,7 @@ export function ReminderForm({
             </ChipGroup>
           </FieldGroup>
           {daytimeShown ? <DaytimeField plan={plan} onChange={choose('daytime', setPlan)} saveState={saves.mark('daytime')} /> : null}
-          {durationShown ? <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} /> : null}
+          {durationShown ? <DurationField plan={plan} onChange={pickPlan} saveState={saves.mark('duration')} /> : null}
         </>
       ) : (
         <>
@@ -728,7 +761,7 @@ export function ReminderForm({
           {belowRange}
           {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
           {daytimeShown ? <DaytimeField plan={plan} onChange={choose('daytime', setPlan)} saveState={saves.mark('daytime')} /> : null}
-          {durationShown ? <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} /> : null}
+          {durationShown ? <DurationField plan={plan} onChange={pickPlan} saveState={saves.mark('duration')} /> : null}
           {belowDuration}
         </>
       )}
