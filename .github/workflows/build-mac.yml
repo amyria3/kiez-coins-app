@@ -1,0 +1,131 @@
+# Kalender (Build 6) und Digital Detox (erster Build) ohne Expo-Cloud bauen (Maria Arkadieff, 2026-12-30).
+#
+# Expo-Kontingent für Dezember ist aufgebraucht. `eas build --local` läuft hier auf einem Mac von GitHub
+# (öffentliches Repo: Standard-Runner kostenlos) und zählt laut Expo-Doku nicht zum Kontingent
+# (billing/faq: „upgrade to the Starter plan or run builds locally“). EAS liefert nur Zertifikat und Profile.
+# Hochladen zu TestFlight direkt bei Apple mit dem App-Store-Connect-Schlüssel (altool), nicht über EAS Submit.
+#
+# Gebaut wird genau der Commit, der geprüft ist; dieser Zweig trägt nur die Workflow-Datei.
+# Vor dem Hochladen: Fingerabdruck im fertigen Build = Fingerabdruck des Commits, Kanal production.
+# Temporär: nach den Builds wird der Zweig nicht gemergt.
+
+name: Build ohne Expo-Cloud
+
+on:
+  push:
+    branches: [claude/project-thread-v3wybs]
+    paths: ['.github/workflows/build-mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: kalender
+            ref: 07d6f5743cab957b8edee23c577189e851329ba9   # claude/kalender-build6
+            fingerprint: f77d9204
+          - app: detox
+            ref: 44b8695bc087c4e76b2a242d33525db38eeff90e   # main, #1519
+            fingerprint: 08273bb4
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_CLI: 27.10.0
+      APP_DIR: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ matrix.ref }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Werkzeuge
+        run: |
+          set -eu
+          xcodebuild -version
+          command -v pod >/dev/null || sudo gem install cocoapods
+          command -v fastlane >/dev/null || brew install fastlane
+          pod --version; fastlane --version | tail -1
+          git log -1 --format='Stand %H %s'
+
+      - run: npm ci
+
+      - name: Fingerabdruck und Pakete prüfen
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          set -eu
+          H=$(npx expo-updates fingerprint:generate --platform ios | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).hash))")
+          echo "Fingerabdruck $H"
+          case "$H" in ${{ matrix.fingerprint }}*) ;; *) echo "::error::Fingerabdruck $H statt ${{ matrix.fingerprint }}…"; exit 1;; esac
+          echo "FP=$H" >> "$GITHUB_ENV"
+          if [ -f ../../scripts/native-module-check.mjs ]; then node ../../scripts/native-module-check.mjs ios; fi
+
+      - name: Schlüssel für App Store Connect bereitlegen
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -eu
+          for NAME in EXPO_TOKEN ASC_API_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID; do
+            if [ -z "$(printenv $NAME)" ]; then echo "::error::Secret $NAME fehlt."; exit 1; fi
+          done
+          # *.p8 steht in .gitignore, kommt also nicht ins Archiv, das eas build --local kopiert
+          printf '%s\n' "$ASC_API_KEY_P8" > asc-api-key.p8
+          mkdir -p ~/.appstoreconnect/private_keys
+          cp asc-api-key.p8 ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          {
+            echo "EXPO_ASC_API_KEY_PATH=$GITHUB_WORKSPACE/asc-api-key.p8"
+            echo "EXPO_ASC_KEY_ID=$ASC_KEY_ID"
+            echo "EXPO_ASC_ISSUER_ID=$ASC_ISSUER_ID"
+            echo "EXPO_APPLE_TEAM_ID=$APPLE_TEAM_ID"
+            echo "EXPO_APPLE_TEAM_TYPE=INDIVIDUAL"
+          } >> "$GITHUB_ENV"
+
+      - name: Bauen (lokal auf diesem Mac)
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          set -eu
+          # Detox: Fähigkeiten pflegt nur das Portal (FAMILY_CONTROLS_DISTRIBUTION), wie in store.yml
+          if [ "${{ matrix.app }}" = "detox" ]; then export EXPO_NO_CAPABILITY_SYNC=1; fi
+          npx eas-cli@$EAS_CLI build --platform ios --profile production --local --non-interactive \
+            --output "$RUNNER_TEMP/${{ matrix.app }}.ipa"
+
+      - name: Fertigen Build prüfen (Fingerabdruck, Kanal, Nummer)
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"; rm -rf x; mkdir x; cd x; unzip -q "../${{ matrix.app }}.ipa"
+          APP=$(ls -d Payload/*.app)
+          RV=$(/usr/libexec/PlistBuddy -c 'Print :EXUpdatesRuntimeVersion' "$APP/Expo.plist")
+          CH=$(plutil -extract EXUpdatesRequestHeaders xml1 -o - "$APP/Expo.plist" | tr -d '\n\t ')
+          echo "Laufzeit $RV"; echo "Kopfzeilen $CH"
+          echo "Version $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"))"
+          test "$RV" = "$FP" || { echo "::error::Build trägt $RV, erwartet $FP"; exit 1; }
+          echo "$CH" | grep -q '<string>production</string>' || { echo "::error::Kanal nicht production"; exit 1; }
+          codesign -dv "$APP" 2>&1 | grep -E 'Identifier|TeamIdentifier|Authority' || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-ipa
+          path: ${{ runner.temp }}/${{ matrix.app }}.ipa
+          retention-days: 7
+
+      - name: Zu TestFlight hochladen (direkt bei Apple)
+        run: |
+          set -eu
+          xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/${{ matrix.app }}.ipa" \
+            --apiKey "$EXPO_ASC_KEY_ID" --apiIssuer "$EXPO_ASC_ISSUER_ID"
+
+      - name: Schlüssel wieder entfernen
+        if: always()
+        run: rm -f asc-api-key.p8 ~/.appstoreconnect/private_keys/AuthKey_*.p8
