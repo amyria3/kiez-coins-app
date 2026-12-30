@@ -1,0 +1,46 @@
+# Verarbeitung der hochgeladenen Builds in App Store Connect abfragen (nur lesen), 2026-12-30.
+# Temporär auf diesem Zweig, wird nicht gemergt.
+name: TestFlight-Stand
+on:
+  push:
+    branches: [claude/project-thread-v3wybs]
+    paths: ['.github/workflows/asc-status.yml']
+permissions:
+  contents: read
+jobs:
+  stand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - name: Builds abfragen, bis beide verarbeitet sind
+        run: |
+          cat > /tmp/asc.mjs <<'JS'
+          import crypto from 'node:crypto';
+          const now = Math.floor(Date.now() / 1000);
+          const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+          const head = b64({ alg: 'ES256', kid: process.env.ASC_KEY_ID, typ: 'JWT' });
+          const body = b64({ iss: process.env.ASC_ISSUER_ID, iat: now, exp: now + 1100, aud: 'appstoreconnect-v1' });
+          const sig = crypto.sign('sha256', Buffer.from(`${head}.${body}`), { key: process.env.ASC_API_KEY_P8, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+          const jwt = `${head}.${body}.${sig}`;
+          const apps = { Kalender: ['6853542510', '7'], Detox: ['6854088616', '2'] };
+          let fertig = true;
+          for (const [name, [id, nr]] of Object.entries(apps)) {
+            const r = await fetch(`https://api.appstoreconnect.apple.com/v1/builds?filter[app]=${id}&filter[version]=${nr}&include=buildBetaDetail&limit=5`, { headers: { Authorization: `Bearer ${jwt}` } });
+            const j = await r.json();
+            if (!r.ok) { console.log(name, r.status, JSON.stringify(j.errors?.map(e => e.detail))); fertig = false; continue; }
+            const b = j.data?.[0];
+            const d = j.included?.find(x => x.type === 'buildBetaDetails');
+            console.log(name, 'Build', nr, b ? `${b.attributes.processingState}, abgelaufen=${b.attributes.expired}, intern=${d?.attributes.internalBuildState}` : 'noch nicht sichtbar');
+            if (b?.attributes.processingState !== 'VALID') fertig = false;
+          }
+          process.exit(fertig ? 0 : 3);
+          JS
+          for i in $(seq 1 40); do
+            date -u +%H:%M; node /tmp/asc.mjs && exit 0 || true
+            sleep 60
+          done
+          exit 1
