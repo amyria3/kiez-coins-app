@@ -19,7 +19,7 @@ public struct DayTimes: Codable, Equatable, Sendable {
     self.start = start
     self.end = end
   }
-  public static let standard = DayTimes(start: "08:00", end: "18:00")
+  public static let standard = DayTimes(start: "08:00", end: "21:00")  // wie der Kalender ohne gespeicherten Tag (#1504)
 }
 
 public struct Plan: Codable, Equatable, Identifiable, Sendable {

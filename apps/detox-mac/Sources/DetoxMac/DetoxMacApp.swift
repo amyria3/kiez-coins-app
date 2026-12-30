@@ -3,7 +3,7 @@ import DetoxCore
 import SwiftUI
 
 /// KiezCoins Digital Detox am Mac (Maria, 2026-12-30: „kleine App oben in der Liste und wie normale App“):
-/// Zeichen oben in der Leiste mit „bis 18:00“, dazu ein normales Fenster für die Sperrzeiten.
+/// Zeichen oben in der Leiste mit „bis 21:00“, dazu ein normales Fenster für die Sperrzeiten.
 @main
 struct DetoxMacApp: App {
   @StateObject private var store: Store
