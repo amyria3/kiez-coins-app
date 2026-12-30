@@ -3,14 +3,13 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import type { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
 import { KaterProfilbild } from './icons/KaterProfilbild';
 import { CHAT_GAP_CHANGE, KATER_AVATAR, KaterCard } from '@kiezcoins/ui/components/Content';
 import { KaterStage } from './KaterStage';
 import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
 import { FieldScrollView } from '@kiezcoins/ui/components/Nudge';
 import { NavigationBar } from '@kiezcoins/ui/components/NavigationBar';
-import { pageHeadDeskTop } from '@kiezcoins/ui/components/SubScreen';
+import { titleTopWithoutBar } from '@kiezcoins/ui/components/SubScreen';
 import { StageColumn } from '@kiezcoins/ui/components/Stage';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useKater } from './useKater';
@@ -269,7 +268,7 @@ const styles = themed(() => StyleSheet.create({
     alignItems: 'center',
     gap: space[8],
     paddingHorizontal: space[16],
-    paddingTop: ROW_TWO + pageHeadDeskTop(text.pageTitleLong) + (text.pageTitleLong.lineHeight - 36) / 2,
+    paddingTop: titleTopWithoutBar(text.pageTitleLong, 36),
     paddingBottom: space[16],
   },
   name: { ...text.cardTitleCompact, color: color.text.primary, flexShrink: 1 },
