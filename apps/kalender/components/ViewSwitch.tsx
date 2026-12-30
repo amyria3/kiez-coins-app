@@ -75,6 +75,8 @@ const GAP = space[8];
 const FRAME = segmentFrame([DAYS.length, TOPICS.length, FEED.length]);
 /** Pfeil neben der eingeklappten Switch, wenn es für „1 Tag“ eng wird: schmaler, die Tippfläche bleibt (`hitSlop`) */
 const ARROW_TIGHT = 24;
+/** Platz der eingeklappten Switch neben ihrer Pille: Pfeil und Abstand rechts */
+export const CLOSED_ARROW = size.touchTarget + space[8];
 export const ARROW_SAVE = size.touchTarget - ARROW_TIGHT;
 
 export function ViewSwitch({
@@ -168,6 +170,7 @@ export function ViewSwitchClosed({
   onOpen,
   wide,
   tight,
+  pillWidth,
 }: {
   view: CalendarView;
   onOpen: () => void;
@@ -175,6 +178,11 @@ export function ViewSwitchClosed({
   wide?: boolean;
   /** Pfeil schmaler (`ARROW_SAVE`), damit „1 Tag“ Platz hat; die Tippfläche bleibt gleich groß */
   tight?: boolean;
+  /**
+   * Breite der Pille, vorab gerechnet (`soloSegmentWidth`). Dann steht sie vom ersten Bild an da. Sonst fehlte sie beim
+   * Zuklappen für ein Bild, und die Pfeile daneben sprangen (Video aus dem Simulator, 2026-12-30).
+   */
+  pillWidth?: number;
 }) {
   const wideLabel = WIDE[view];
   const base = TABS.find((x) => x.key === view) ?? TABS[0];
@@ -183,7 +191,7 @@ export function ViewSwitchClosed({
   const [width, setWidth] = useState(0);
   return (
     <View style={styles.closed}>
-      <View style={{ width: width || size.touchTarget, opacity: width ? 1 : 0 }}>
+      <View style={{ width: pillWidth || width || size.touchTarget, opacity: pillWidth || width ? 1 : 0 }}>
         <Segments tabs={[tab]} selectedKey={view} accent onChange={onOpen} onFullWidth={setWidth} />
       </View>
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={t('Ansichten zeigen')} hitSlop={tight ? ARROW_SLOP : 8} style={[styles.arrow, tight && styles.arrowTight]}>
@@ -253,7 +261,7 @@ const styles = themed(() =>
     probeRow: { width: 4000, flexDirection: 'row', alignItems: 'flex-start' },
     hidden: { opacity: 0 },
     probeText: { ...text.labelSm },
-    closed: { flexDirection: 'row', alignItems: 'center', marginRight: space[8] },
+    closed: { flexDirection: 'row', alignItems: 'center', marginRight: CLOSED_ARROW - size.touchTarget },
     arrow: { minWidth: size.touchTarget, minHeight: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
     arrowTight: { minWidth: ARROW_TIGHT, width: ARROW_TIGHT },
   }),

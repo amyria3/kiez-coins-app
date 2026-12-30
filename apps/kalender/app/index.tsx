@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { retryPendingNow, useOfflinePending, useOfflineSynced } from '@kiezcoins/daten/lib/offline';
 import { PendingHint } from '@kiezcoins/ui/components/PendingHint';
+import { soloSegmentWidth } from '@kiezcoins/ui/components/Segments';
 import { Alert, Animated, BackHandler, Easing, Linking, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { GROW_MS, GrowCell } from '@kiezcoins/ui/components/GrowCell';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
@@ -68,7 +69,7 @@ import { FeedList } from '../components/FeedList';
 import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/suggestStore';
 import { shownSuggestions } from '../lib/shownSuggestions';
 import { setFormSuggestSource } from '../lib/formSuggest';
-import { ARROW_SAVE, ViewSwitch, ViewSwitchClosed, closedWordExtra, useViewSwitch, useWideExtra, type CalendarView } from '../components/ViewSwitch';
+import { ARROW_SAVE, CLOSED_ARROW, ViewSwitch, ViewSwitchClosed, closedWordExtra, useViewSwitch, useWideExtra, type CalendarView } from '../components/ViewSwitch';
 import { shareDayTimes } from '../modules/detox-share';
 
 type Data = {
@@ -216,8 +217,12 @@ function Day({ me }: { me: string }) {
   const closedExtra = closedWordExtra(closedWord.labels);
   // Reicht der Platz knapp nicht, rückt der Pfeil daneben enger an (`ARROW_SAVE`, gleiche Tippfläche). Am iPhone 17e
   // fehlten bei normaler Schrift gut 2 pt (Simulator am Mac, 2026-12-30).
-  const closedWide = !barOpen && closedExtra > 0 && closedRoom >= 0 && closedExtra <= closedRoom + ARROW_SAVE;
-  const closedTight = closedWide && closedExtra > closedRoom;
+  // Schon bei offener Switch gerechnet: Dann steht die eingeklappte vom ersten Bild an richtig, mit Wort oder Zahl
+  const closedFits = closedExtra > 0 && closedRoom >= 0 && closedExtra <= closedRoom + ARROW_SAVE;
+  const closedWide = !barOpen && closedFits;
+  const closedTight = closedFits && closedExtra > closedRoom;
+  // Breite der eingeklappten Switch mit Zahl, solange sie noch nicht im Kopf steht: Pille, Pfeil, Abstand und eine Lücke
+  const closedShort = closedWord.labels ? soloSegmentWidth(closedWord.labels.short) + CLOSED_ARROW + space[4] : 0;
   const { desktop } = useDesktop();
   const { width: windowWidth } = useWindowDimensions();
   // Stapel rechts nur, wenn die Kopfleiste daneben ganz Platz hat (wie die rechte Spalte in KiezCoins erst ab einer Breite)
@@ -895,7 +900,7 @@ function Day({ me }: { me: string }) {
                 </View>
               ) : null}
               {desktop ? null : (
-                <View style={styles.headControls} onLayout={(e) => setControlsShort(Math.ceil(e.nativeEvent.layout.width) - (closedWide ? closedExtra : 0) + (closedTight ? ARROW_SAVE : 0))}>
+                <View style={styles.headControls} onLayout={(e) => setControlsShort(Math.ceil(e.nativeEvent.layout.width) + (barOpen ? closedShort : (closedWide ? -closedExtra : 0) + (closedTight ? ARROW_SAVE : 0)))}>
                   {view === 'stats' ? monthArrows : null}
                   {/* Am Handy blättern ‹ › in jeder Tagesansicht, auch im einzelnen Tag (Maria, 2026-12-30: „ich kann auch
                       nicht zum nächsten Tag gehen“). Kein Wischen dafür: waagerechtes Wischen ist für „Erledigt“ geplant. Der
@@ -906,8 +911,17 @@ function Day({ me }: { me: string }) {
                       <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => Math.min(14 - span, o + span))} />
                     </>
                   )}
-                  {barOpen ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} wide={closedWide} tight={closedTight} />}
-                  {barOpen ? null : closedWord.probe}
+                  {barOpen ? null : (
+                    <ViewSwitchClosed
+                      view={view}
+                      onOpen={switcher.touch}
+                      wide={closedWide}
+                      tight={closedTight}
+                      pillWidth={closedWord.labels ? soloSegmentWidth(closedWide ? closedWord.labels.wide : closedWord.labels.short) : undefined}
+                    />
+                  )}
+                  {/* Misst auch bei offener Switch: Beim Zuklappen steht die Breite schon fest */}
+                  {closedWord.probe}
                   {/* Profilkreis heißt in beiden Apps „Dein Konto“, oben rechts in jeder Ansicht */}
                   <IconButton icon="profile-circle" iconSize={windowWidth < SMALL_PHONE ? (appLook.isMono ? 16 : 26) : undefined} accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
                 </View>

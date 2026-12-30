@@ -317,7 +317,9 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
 
   return (
     <View
-      style={[styles.row, desktop && { maxWidth: DESKTOP_SWITCH_WIDTH }]}
+      // Mit `fitTracks` erst sichtbar, wenn die Breiten der Spuren feststehen: Sonst stand beim Aufklappen der Switch im
+      // Kalender für einen Augenblick „St… Ha… St…“ (Video aus dem Simulator, 2026-12-30)
+      style={[styles.row, desktop && { maxWidth: DESKTOP_SWITCH_WIDTH }, fitTracks && !ready && styles.waiting]}
       accessibilityRole="tablist"
       onLayout={(e) => {
         const rw = e.nativeEvent.layout.width;
@@ -378,6 +380,9 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
                 : L.solo
                   ? styles.trackSolo
                   : { flexBasis: 0, flexGrow: members.length },
+              // Ein einzelner Reiter (eingeklappte Switch im Kalender) zeigt seine Spur schon, bevor sie gezeichnet ist: Sonst
+              // kam der helle Rand um die Pille beim Zuklappen ein Bild später (2026-12-30)
+              single && !ready && { backgroundColor: trackFill, borderRadius: radius.full },
             ]}
             onLayout={(e) => {
               const { x, width: w, height: h } = e.nativeEvent.layout;
@@ -631,6 +636,7 @@ const styles = themed(() => StyleSheet.create({
   // Breite nach Inhalt, damit vier Reiter neben die Kamera passen
   segment: { flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: SEGMENT_MIN, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   segmentSolo: { flexGrow: 0, minWidth: SEGMENT_MIN },
+  waiting: { opacity: 0 },
   segmentSoloFit: { flexGrow: 1, minWidth: SEGMENT_MIN },
   segmentSelected: { backgroundColor: color.segmentSelected },
   label: { ...text.bodySm, color: color.text.secondary },
