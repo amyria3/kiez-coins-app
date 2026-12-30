@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet, TextInput, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Alert, AppState, StyleSheet, TextInput, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 
 import { ComposerFrame, ComposerSend, composerStyles, useGrowingInput } from '@kiezcoins/posts/components/Composer';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
@@ -9,8 +10,8 @@ import { color, space, themed } from '@kiezcoins/ui/theme/tokens';
 
 import { errorText, messages, write, type Message } from '../lib/notfall';
 
-/** Wie oft nachgesehen wird, solange die Unterhaltung offen ist */
-const POLL_MS = 5000;
+/** Wie oft nachgesehen wird, solange die Seite offen und die App im Vordergrund ist (Aufrufgrenze, 2026-12-30) */
+const POLL_MS = 10_000;
 
 /**
  * Unterhaltung zwischen Person und Vertrauensperson (Maria Arkadieff, 2026-12-30: „Ich sollte mit ihm / ihr schreiben
@@ -27,11 +28,15 @@ export function Conversation({ mit, name }: { mit?: string; name: string }) {
   const load = useCallback(() => {
     messages(mit).then((r) => setList(r.nachrichten), () => {});
   }, [mit]);
-  useEffect(() => {
-    load();
-    const timer = setInterval(load, POLL_MS);
-    return () => clearInterval(timer);
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+      const timer = setInterval(() => {
+        if (AppState.currentState === 'active') load();
+      }, POLL_MS);
+      return () => clearInterval(timer);
+    }, [load]),
+  );
 
   const send = async () => {
     const body = draft.trim();
