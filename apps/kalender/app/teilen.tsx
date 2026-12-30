@@ -66,7 +66,7 @@ export default function ShareCalendar() {
       }
       const id = await createSharedCalendar(name);
       calendarGroupsChanged();
-      router.replace(`/gruppe?id=${id}`);
+      router.replace(`/gruppe?id=${id}&neu=1`);
     } catch (error) {
       setFailure(errorText(error));
     } finally {

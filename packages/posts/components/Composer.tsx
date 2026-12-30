@@ -70,30 +70,37 @@ export const composerInput = themed(() => ({ ...text.body, flex: 1, color: color
  * wieder eine Zeile.
  *
  * Wächst es, rückt es ins Bild (`revealFocused`): Das aktive Feld steht immer über der Tastatur, auch wenn es nach
- * unten länger wird (UX_UI_Regeln, Daria 2026-11-15). iPhone und Android wachsen selbst bis `maxHeight`; im Browser
- * bleibt ein Textfeld sonst eine Zeile hoch und schneidet ab, dort setzt die Höhe dieser Hook.
+ * unten länger wird (UX_UI_Regeln, Daria 2026-11-15). Die Höhe setzt dieser Hook auf allen Plattformen aus der
+ * gemeldeten Textgröße. Am iPhone wuchs das Feld von selbst nicht mit (Maria Arkadieff, 2026-12-29: „Das Input wächst
+ * nicht mit dem Text“), im Browser bliebe ein Textfeld sonst eine Zeile hoch und schnitte ab.
  */
 /** `border`: Rand oben und unten zusammen, wenn das Feld selbst einen hat */
 export function useGrowingInput(value: string, maxLines: number, border = 0) {
   const [height, setHeight] = useState<number | undefined>(undefined);
   const last = useRef(0);
+  // Ob die gemeldete Größe den Innenabstand enthält, steht nicht fest (Browser und Android ja, iPhone je nach
+  // Version): an der ersten Meldung einer Zeile erkannt, danach gleich gerechnet
+  const padAdd = useRef<number | null>(null);
   const empty = !value;
   useEffect(() => {
     if (empty) setHeight(undefined);
   }, [empty]);
-  const maxHeight = maxLines * text.body.lineHeight + 2 * COMPOSER_PAD + border;
+  const lineHeight = text.body.lineHeight;
+  const maxHeight = maxLines * lineHeight + 2 * COMPOSER_PAD + border;
   return {
-    style: Platform.OS === 'web' && height && !empty ? { maxHeight, height: Math.min(maxHeight, height) } : { maxHeight },
+    style: height && !empty ? { maxHeight, height: Math.min(maxHeight, height) } : { maxHeight },
     // Browser: Ein Textfeld wäre sonst zwei Zeilen hoch und der Platzhalter säße oben (Daria, 2026-11-09)
     webRows: (Platform.OS === 'web' ? { rows: 1 } : {}) as object,
     onContentSizeChange: (e: NativeSyntheticEvent<TextInputContentSizeChangeEventData>) => {
-      const h = Math.ceil(e.nativeEvent.contentSize.height);
+      const reported = Math.ceil(e.nativeEvent.contentSize.height);
+      if (padAdd.current === null) padAdd.current = reported < lineHeight + 2 * COMPOSER_PAD - 2 ? 2 * COMPOSER_PAD : 0;
+      const h = reported + padAdd.current + border;
       // Größer geworden, solange man schreibt: nach dem neuen Layout ins Bild holen
       if (last.current && h > last.current + 1) setTimeout(revealFocused, 0);
       last.current = h;
-      // Ein leeres Feld meldet im Browser noch die alte Höhe (die gemeldete Größe ist nie kleiner als das Feld)
+      // Ein leeres Feld meldet im Browser noch die alte Höhe (die gemeldete Größe ist nie kleiner als das Feld).
       // Rundungen der Pixeldichte (±1–2 px) lösen kein neues Rendern aus
-      if (Platform.OS === 'web' && !empty) setHeight((prev) => (prev && Math.abs(h - prev) <= 2 ? prev : h));
+      if (!empty) setHeight((prev) => (prev && Math.abs(h - prev) <= 2 ? prev : h));
     },
   };
 }

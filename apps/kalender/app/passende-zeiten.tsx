@@ -63,7 +63,7 @@ function Settings({ me }: { me: string }) {
   return (
     <View style={styles.all}>
       <Text style={styles.intro}>
-        Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst. Die App verschiebt nichts von selbst.
+        Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst.
       </Text>
       <SwitchRow
         label="Passende Zeiten vorschlagen"

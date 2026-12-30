@@ -18,6 +18,11 @@ export async function loadClaudeOk(): Promise<boolean> {
   return (await AsyncStorage.getItem(CLAUDE_OK).catch(() => null)) === 'ja';
 }
 
+/** Widerruf in „Dein Konto“: Danach fragt die Seite wieder, bevor eine Nachricht an Claude geht (Art. 7 Abs. 3 DSGVO) */
+export async function clearClaudeOk(): Promise<void> {
+  await AsyncStorage.removeItem(CLAUDE_OK).catch(() => {});
+}
+
 export async function saveClaudeOk(): Promise<void> {
   await AsyncStorage.setItem(CLAUDE_OK, 'ja').catch(() => {});
 }
@@ -32,10 +37,10 @@ export async function readLocally(text: string, now = new Date()): Promise<Found
 
 /** Von Claude ausgewertet: Function `nachricht`, die nichts speichert. Wirft bei Störung oder Grenze. */
 /**
- * Erst auf `true` stellen, wenn die Function `nachricht` ausgerollt ist und antwortet;
- * bis dahin zeigt die Seite „Mit Claude probieren“ nicht (Koordinator, 2026-12-29, 22:54).
+ * „Mit Claude probieren“ zeigen. Function `nachricht` ausgerollt am 2026-12-29 nach Marias Ja (Karte, 23:47);
+ * auf `false` stellen, falls sie abgeschaltet wird (Notaus `nachricht_ki` antwortet 503).
  */
-export const CLAUDE_READY = false;
+export const CLAUDE_READY = true;
 
 export async function readWithClaude(text: string, now = new Date()): Promise<Found> {
   const { data, error } = await supabase.functions.invoke('nachricht', {
