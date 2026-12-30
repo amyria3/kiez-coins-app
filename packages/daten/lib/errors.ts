@@ -1,3 +1,5 @@
+import { Alert } from 'react-native';
+
 import { t } from '@kiezcoins/sprache/texts';
 
 /**
@@ -16,6 +18,15 @@ export function errorDetail(error: unknown): string {
 function withDetail(sentence: string, e: unknown) {
   const detail = errorDetail(e);
   return detail ? `${sentence}\n\n(${detail})` : sentence;
+}
+
+/**
+ * Ein Schalter oder eine Wahl ist nicht gespeichert (Maria Arkadieff, 2026-12-30: „Oh no! Deine Entscheidung konnte
+ * nicht gespeichert werden.“). Der technische Grund steht klein darunter, wenn einer da ist. Den Schalter auf den
+ * gespeicherten Stand zurückzusetzen ist Sache der Seite.
+ */
+export function alertChoiceNotSaved(error?: unknown): void {
+  Alert.alert(t('Oh no!'), withDetail(t('Deine Entscheidung konnte nicht gespeichert werden.'), error));
 }
 
 /**

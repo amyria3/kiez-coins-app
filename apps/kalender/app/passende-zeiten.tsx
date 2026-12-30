@@ -5,6 +5,7 @@ import { Redirect } from 'expo-router';
 import { localDate } from '@kiezcoins/daten/data/reminderDates';
 import { loadSuggestTimes, saveSuggestTimes } from '@kiezcoins/daten/data/reminders';
 import { useSession } from '@kiezcoins/daten/lib/session';
+import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { t } from '@kiezcoins/sprache/texts';
 import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
@@ -44,7 +45,7 @@ function Settings({ me }: { me: string }) {
     saveSuggestTimes(me, next).then((ok) => {
       if (ok) return;
       setOn(!next);
-      Alert.alert(t('Hat nicht geklappt'), t('Der Schalter ist nicht gespeichert und steht wieder wie vorher.'));
+      alertChoiceNotSaved();
     });
   };
   // Gelernt wird aus den Haken auf diesem Gerät: Löschen heißt, sie ab heute neu zu zählen. Die Haken selbst bleiben.
