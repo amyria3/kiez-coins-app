@@ -13,8 +13,8 @@ import { revealFocused } from '@kiezcoins/ui/components/Nudge';
 
 /**
  * Rahmen der Eingabezeile mit Senden (2026-12-08, Bestandsaufnahme Komponenten: vorher in Chat und Kommentaren je
- * selbst gebaut). Fläche, Rand und Fokus kommen von hier, Feld und Knöpfe legt die Seite hinein; `composerInput` ist der
- * Stil des Felds. Aktives Feld mit Rand in der Fokusfarbe wie alle Eingabefelder (Daria, 2026-11-09). Der Rand ist immer
+ * selbst gebaut). Fläche, Rand und Fokus kommen von hier, Feld und Knöpfe legt die Seite hinein; `composerStyles.input`
+ * ist der Stil des Felds. Aktives Feld mit Rand in der Fokusfarbe wie alle Eingabefelder (Daria, 2026-11-09). Der Rand ist immer
  * da, nur unsichtbar, so springt beim Fokus nichts.
  *
  * - `comment`: Pille, Knöpfe mittig zur Zeile, rechts mehr Luft neben dem Senden-Knopf (Daria, 2026-11-09).
@@ -58,10 +58,23 @@ export function ComposerFrame({
   );
 }
 
-/** Innenabstand des Felds oben und unten (`composerInput`) */
+/** Abstand des Felds oben und unten im Rahmen (`composerStyles.input`) */
 const COMPOSER_PAD = space[8];
 
-export const composerInput = themed(() => ({ ...text.body, flex: 1, color: color.text.primary, paddingVertical: COMPOSER_PAD }));
+/**
+ * Stil des Felds im Rahmen. Der Abstand oben und unten liegt außen am Feld (margin), nicht innen (padding): Innen
+ * rollte er beim Scrollen mit dem Text weg, und ein Feld mit mehr Zeilen, als es zeigt, zeigte oben eine halbe Zeile
+ * ohne Abstand (Prüfung im Simulator, 2026-12-30). So zeigt es immer ganze Zeilen mit dem Abstand darum.
+ *
+ * In einem `StyleSheet` gelesen (`composerStyles.input`), nicht als ganzes `themed()`-Objekt: Das ist ein Proxy, und
+ * Entwicklungs-Builds frieren Stile ein. Danach brach jedes Lesen ab („trap result is configurable but target
+ * property is non-configurable“), Debug-Builds stürzten beim ersten Textfeld ab.
+ */
+export const composerStyles = themed(() =>
+  StyleSheet.create({
+    input: { ...text.body, flex: 1, color: color.text.primary, paddingTop: 0, paddingBottom: 0, marginVertical: COMPOSER_PAD },
+  }),
+);
 
 /**
  * Das Feld wächst mit dem Text (Maria Arkadieff, 2026-12-23: „Input kann ruhig wachsen“), bis `maxLines` Zeilen, erst
@@ -80,23 +93,24 @@ export const composerInput = themed(() => ({ ...text.body, flex: 1, color: color
  * - Android und Browser: aus der gemeldeten Textgröße (`onContentSizeChange` kommt dort bei jeder Änderung). Im
  *   Browser bliebe ein Textfeld sonst eine Zeile hoch und schnitte ab.
  *
+ * Die Höhe ist die des Texts, ohne Innenabstand oben und unten (`paddingTop`/`paddingBottom` 0 am Feld, Abstand außen
+ * wie in `composerStyles.input`). Höchstens `maxLines` ganze Zeilen: Rollt der Text innen, steht keine Zeile halb im
+ * Bild.
+ *
  * Gebrauch: `style`, `onLayout`, `onContentSizeChange` und `webRows` ans Feld, `mirror` daneben in denselben Rahmen.
- * `border`: Rand oben und unten zusammen, `side`: Innenabstand und Rand links und rechts zusammen, wenn das Feld sie
- * selbst hat.
+ * `side`: Innenabstand und Rand des Felds links und rechts zusammen, wenn es sie selbst hat.
  */
-export function useGrowingInput(value: string, maxLines: number, border = 0, side = 0) {
+export function useGrowingInput(value: string, maxLines: number, side = 0) {
   const [height, setHeight] = useState<number | undefined>(undefined);
   const [width, setWidth] = useState(0);
   const last = useRef(0);
-  // Ob die gemeldete Größe den Innenabstand enthält, steht nicht fest: an der ersten Meldung einer Zeile erkannt
-  const padAdd = useRef<number | null>(null);
   const empty = !value;
   const ios = Platform.OS === 'ios';
   useEffect(() => {
     if (empty && !ios) setHeight(undefined);
   }, [empty, ios]);
   const lineHeight = text.body.lineHeight;
-  const maxHeight = maxLines * lineHeight + 2 * COMPOSER_PAD + border;
+  const maxHeight = maxLines * lineHeight;
   const grow = (h: number) => {
     // Größer geworden, solange man schreibt: nach dem neuen Layout ins Bild holen
     if (last.current && h > last.current + 1) setTimeout(revealFocused, 0);
@@ -113,10 +127,8 @@ export function useGrowingInput(value: string, maxLines: number, border = 0, sid
     onContentSizeChange: ios
       ? undefined
       : (e: NativeSyntheticEvent<TextInputContentSizeChangeEventData>) => {
-          const reported = Math.ceil(e.nativeEvent.contentSize.height);
-          if (padAdd.current === null) padAdd.current = reported < lineHeight + 2 * COMPOSER_PAD - 2 ? 2 * COMPOSER_PAD : 0;
           // Ein leeres Feld meldet im Browser noch die alte Höhe (die gemeldete Größe ist nie kleiner als das Feld)
-          if (!empty) grow(reported + padAdd.current + border);
+          if (!empty) grow(Math.ceil(e.nativeEvent.contentSize.height));
         },
     // Die Kopie liegt unsichtbar hinter dem Feld und nimmt keinen Platz; ein Zeichen ohne Breite am Ende misst auch
     // eine leere letzte Zeile nach einem Umbruch mit
@@ -126,7 +138,7 @@ export function useGrowingInput(value: string, maxLines: number, border = 0, sid
           aria-hidden
           pointerEvents="none"
           style={[text.body, mirrorStyles.mirror, { width: width - side }]}
-          onLayout={(e) => grow(Math.ceil(e.nativeEvent.layout.height) + 2 * COMPOSER_PAD + border)}
+          onLayout={(e) => grow(Math.ceil(e.nativeEvent.layout.height))}
         >
           {value + '\u200B'}
         </NativeText>

@@ -8,7 +8,7 @@ import { normalizeGuess, RIDDLE_ANSWER_MAX } from '../../data/riddle';
 import { t } from '@kiezcoins/sprache/texts';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { color, radius, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
-import { ComposerFrame, composerInput } from '../Composer';
+import { ComposerFrame, composerStyles } from '../Composer';
 import type { RiddleReward } from '../../data/types';
 import { Notice } from '@kiezcoins/ui/components/Content';
 import { POST_PHOTO_ASPECT } from '../PhotoFields';
@@ -82,7 +82,7 @@ export function RiddleAnswer({
       <ComposerFrame variant="comment" focused={focused}>
         <TextInput
           ref={inputRef}
-          style={composerInput}
+          style={composerStyles.input}
           placeholder={t('Deine Lösung')}
           placeholderTextColor={color.text.placeholder}
           value={value}

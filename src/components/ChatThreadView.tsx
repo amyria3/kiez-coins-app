@@ -35,7 +35,7 @@ import { pageHeadDeskTop } from '@kiezcoins/ui/components/SubScreen';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { useOfflinePendingIds } from '@kiezcoins/daten/lib/offline';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
-import { ComposerFrame, ComposerPhoto, ComposerSend, composerInput, useGrowingInput } from './Composer';
+import { ComposerFrame, ComposerPhoto, ComposerSend, composerStyles, useGrowingInput } from './Composer';
 import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
 import { ChatBubble } from '@kiezcoins/ui/components/ChatBubble';
 import { DOUBLE_ENTER, doubleEnterText } from '../lib/doubleEnter';
@@ -251,7 +251,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           before={<IconButton icon="attach" accessibilityLabel={file ? t('Anhang ändern') : t('Bild oder Datei anhängen')} onPress={attach} iconSize={size.icon} />}
         >
           <TextInput
-            style={[composerInput, grow.style]}
+            style={[composerStyles.input, grow.style]}
             onContentSizeChange={grow.onContentSizeChange}
             onLayout={grow.onLayout}
           {...grow.webRows}
