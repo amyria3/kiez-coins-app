@@ -52,6 +52,7 @@ jobs:
           const { SetUpDistributionCertificate } = r('credentials/ios/actions/SetUpDistributionCertificate');
           const { SetUpPushKey } = r('credentials/ios/actions/SetUpPushKey');
           const { CreatePushKey } = r('credentials/ios/actions/CreatePushKey');
+          const { AssignPushKey } = r('credentials/ios/actions/AssignPushKey');
           const prompts = r('prompts');
           const Ios = r('credentials/ios/api/GraphqlClient');
           const { getRequestContext } = r('credentials/ios/appstore/authenticate');
@@ -115,9 +116,14 @@ jobs:
               const app = { account, projectName: job.slug, bundleIdentifier: job.bundle, parentBundleIdentifier: job.parent };
               const target = { targetName: job.targetName, bundleIdentifier: job.bundle, parentBundleIdentifier: job.parent, entitlements: job.entitlements, buildConfiguration: 'Release' };
               if (job.pushOnly) {
-                await ctx.bestEffortAppStoreAuthenticateAsync();
-                const pc = await new SetUpPushKey(app).runAsync(ctx);
-                console.log('  Push-Schlüssel:', pc?.pushKey?.keyIdentifier ?? 'keiner');
+                // Ohne Apple-Anmeldung: den einen Push-Schlüssel des Teams aus Expo zuordnen (Auflisten bei Apple geht nur mit Passwort)
+                const have = await Ios.getPushKeyForAppAsync(graphqlClient, app);
+                if (have) { console.log('  Push-Schlüssel schon zugeordnet:', have.keyIdentifier); continue; }
+                const keys = (await Ios.getPushKeysForAccountAsync(graphqlClient, account))
+                  .filter((k) => !k.appleTeam || k.appleTeam.appleTeamIdentifier === process.env.EXPO_APPLE_TEAM_ID);
+                console.log('  Push-Schlüssel im Konto:', keys.map((k) => k.keyIdentifier).join(', ') || 'keiner');
+                if (keys.length !== 1) stop('nicht genau ein Push-Schlüssel im Konto');
+                await new AssignPushKey(app).runAsync(ctx, keys[0]);
                 continue;
               }
               const creds = await new SetUpTargetBuildCredentials({ app, target, distribution: 'store', entitlements: job.entitlements }).runAsync(ctx);
