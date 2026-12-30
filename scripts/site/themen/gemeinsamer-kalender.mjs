@@ -1,6 +1,6 @@
-// ENTWURF (Maria Arkadieff, 2026-12-28, Plan „Suchseiten Habit Tracker und Gemeinsamer Kalender“,
+// Seite /de/gemeinsamer-kalender und /en/shared-calendar (Maria Arkadieff, 2026-12-28, Plan „Suchseiten Habit Tracker und Gemeinsamer Kalender“,
 // https://claude.ai/artifact/UmGDgX3AgtRDnZYi49Mrj4; 2026-12-30: „Können wir dafür sorgen, dass Google bei Shared Calendar
-// auf unsere Seite führt?“). Wird nur mit KC_ENTWURF=1 gebaut, nie auf kiezcoins.de. Live erst nach Marias Ja.
+// auf unsere Seite führt?“). Live seit 2026-12-30 (Marias „Danach freigeben“).
 //
 // Suchfragen dahinter (Ahrefs, 2026-12-22): „gemeinsamer kalender (app)“ und „familienkalender (app)“ je über 1.000 im
 // Monat, „kalender app für paare“ und „digitaler familienkalender“ über 100, englisch „shared calendar app“ über 1.000.
@@ -31,8 +31,7 @@
 //   TimeTree zeigt in der kostenlosen Fassung Werbung, Premium nimmt sie weg:
 //   https://support.timetreeapp.com/hc/en-us/articles/360000290802-How-much-does-TimeTree-cost
 
-import { kalenderLink } from '../../kalender-adresse.mjs';
-export const entwurf = true;
+import { kalenderLink } from '../kalender-adresse.mjs';
 export const stand = '2026-12-30';
 export const pfad = ['/de/gemeinsamer-kalender', '/en/shared-calendar'];
 export const kurz = ['Gemeinsamer Kalender', 'Shared calendar'];

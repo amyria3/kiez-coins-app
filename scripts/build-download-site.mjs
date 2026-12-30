@@ -2134,7 +2134,7 @@ ${s.items
 const themen = {
   crossposting: await import('./site/crossposting.mjs'),
   ...Object.fromEntries(
-    await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'visitenkarte', 'nachbarschaft', 'cafe', 'buffer-alternative', 'ki-posten'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
+    await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'gemeinsamer-kalender', 'visitenkarte', 'nachbarschaft', 'cafe', 'buffer-alternative', 'ki-posten'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
   ),
 };
 // Entwürfe (scripts/site/themen/entwuerfe/, Plan „Suchseiten“ vom 28.12.2026) baut nur KC_ENTWURF=1 zum Ansehen, immer
