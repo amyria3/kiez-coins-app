@@ -161,6 +161,16 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Rechtsgrundlage für die Erkennung auf dem Gerät ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO), für das Senden an Claude Deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du widerrufst sie jederzeit im Kalender unter „Dein Konto“ › „Sprechen“. Danach fragt der Kalender wieder, bevor KiezCoins einen Satz an Claude schickt.',
         ],
       },
+      // Dauer mit Claude schätzen (Maria Arkadieff, 2026-12-30): apps/kalender/lib/durationClaude.ts, Edge Function dauer
+      {
+        heading: 'Dauer mit Claude schätzen',
+        paragraphs: [
+          'Im Kalender kann Claude beim Anlegen einer Aufgabe vorschlagen, wie lange sie dauert. Die Funktion ist aus, bis Du sie unter „Dein Konto“ › „Passende Zeiten“ einschaltest. Danach sendet der Kalender den Titel jeder neuen Aufgabe an unseren Claude-Zugang bei Anthropic, sobald Du eine kurze Pause beim Tippen machst.',
+          'Vorher ersetzt die App auf Deinem Gerät Telefonnummern, Mail-Adressen, Links und Namen nach einer Anrede wie „Dr. Weber“ durch Platzhalter. Andere Namen und Gesundheitsangaben im Titel erkennt sie nicht sicher. Schreib sie nicht in den Titel, wenn sie nicht an Anthropic gehen sollen, oder lass die Funktion aus. Beschreibung, Ort, Tag, Dein Name und Dein Konto werden nicht mitgeschickt. Claude schickt eine Dauer zurück, die Du ändern kannst.',
+          'Wir speichern den Titel dafür nicht. Für die Aufrufgrenze speichert unser Server, wann Du gefragt hast, und löscht das nach zwei Tagen. Anthropic löscht Anfragen und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.',
+          'Rechtsgrundlage ist Deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die Du mit dem Schalter gibst. Du widerrufst sie jederzeit mit demselben Schalter.',
+        ],
+      },
       // „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): public/gesicht/, src/data/faceExpression.ts, Function kater
       {
         heading: 'Gesicht zeigen',
@@ -223,7 +233,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Brevo (Sendinblue SAS, Paris, Frankreich) versendet die E-Mails mit Anmeldecodes. Brevo erhält dafür Deine E-Mail-Adresse und den Code.',
           'Vercel Inc. (USA) liefert die Download-Seite und die Web-App aus und verarbeitet dafür Deine IP-Adresse. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.',
           'Cloudflare, Inc. (USA) speichert die Videos aus Posts in Rechenzentren in der EU und löscht sie nach 7 Tagen. Beim Hochladen und Abspielen verbindet sich Dein Gerät direkt mit Cloudflare, das dafür Deine IP-Adresse verarbeitet. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.',
-          'Anthropic PBC (USA) betreibt das Sprachmodell hinter dem KI-Kater und erhält, was Du ihm schreibst, die Aufgaben und Termine, die er dafür braucht, bei „Gesicht zeigen“ den erkannten Gesichtsausdruck, bei „Mit Claude probieren“ die Nachricht, die Du auswerten lässt, und bei „Von Claude auswerten lassen“ den gesprochenen Satz als Text mit Titel und Zeit passender Termine. Grundlage sind EU-Standardvertragsklauseln.',
+          'Anthropic PBC (USA) betreibt das Sprachmodell hinter dem KI-Kater und erhält, was Du ihm schreibst, die Aufgaben und Termine, die er dafür braucht, bei „Gesicht zeigen“ den erkannten Gesichtsausdruck, bei „Mit Claude probieren“ die Nachricht, die Du auswerten lässt, bei „Von Claude auswerten lassen“ den gesprochenen Satz als Text mit Titel und Zeit passender Termine und bei „Dauer mit Claude schätzen“ den Titel neuer Aufgaben. Grundlage sind EU-Standardvertragsklauseln.',
           'Mit diesen Diensten besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.',
         ],
       },
