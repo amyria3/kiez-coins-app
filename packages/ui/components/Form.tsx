@@ -13,6 +13,7 @@ import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from '@kiezcoins/ui/components/ha
 import { nudgeStyles, useNextField, type Nudge } from '@kiezcoins/ui/components/Nudge';
 import { Icon, type IconName } from '@kiezcoins/ui/components/icons/Icon';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { useWordScale } from '@kiezcoins/ui/components/WordFit';
 import { t } from '@kiezcoins/sprache/texts';
 import { SaveMark, type SaveState } from '@kiezcoins/ui/components/SaveMark';
 
@@ -183,6 +184,7 @@ export function TextField({
   };
   const input = (
     <TextInput
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       ref={inputRef}
       returnKeyType={advances ? 'next' : undefined}
       submitBehavior={advances ? 'submit' : undefined}
@@ -517,8 +519,13 @@ export function SwitchRow({
   /** Nur bei eingeschaltetem, wirksamem Schalter darunter: Fragen, Felder, Unter-Schalter */
   children?: ReactNode;
 }) {
+  // Große Systemschrift (2026-12-30, „Nachrichte/nunterbre/chungen“, „exportiere/n“): Der Name wächst nur so weit, dass
+  // sein längstes Wort neben den Schalter passt
+  const words = useWordScale([noTranslate ? label : t(label)], text.body);
+  const labelScale = words.scaleFor(words.space - TOGGLE_ROOM);
   const row = disabled ? (
     <Pressable
+      onLayout={words.onSpace}
       style={[styles.switchRow, styles.switchDisabled, style]}
       onPress={whyDisabled}
       disabled={!whyDisabled}
@@ -527,15 +534,17 @@ export function SwitchRow({
       accessibilityState={{ checked: value, disabled: true }}
     >
       <View style={styles.texts}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[text.body, { color: color.text.primary }]}>{label}</Text>
-        {description ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[text.caption, { color: color.text.secondary }]}>{description}</Text> : null}
+        {words.probe}
+        <Text maxFontSizeMultiplier={labelScale} style={[text.body, { color: color.text.primary }]}>{label}</Text>
+        {description ? <Text style={[text.caption, { color: color.text.secondary }]}>{description}</Text> : null}
       </View>
       <View pointerEvents="none">
         <Toggle label={label} value={value} onValueChange={() => {}} />
       </View>
     </Pressable>
   ) : (
-    <View style={[styles.switchRow, indent && styles.switchNested, style]}>
+    <View onLayout={words.onSpace} style={[styles.switchRow, indent && styles.switchNested, style]}>
+      {words.probe}
       <Pressable
         style={({ pressed }) => [styles.texts, dimmed && styles.switchDimmed, pressed && !!onLabelPress && styles.switchLabelPressed]}
         disabled={!onLabelPress}
@@ -545,7 +554,7 @@ export function SwitchRow({
         onPress={onLabelPress}
       >
         <LabelWithMark saveState={saveState}>
-          <Text noTranslate={noTranslate} style={[text.body, { color: color.text.primary }]}>
+          <Text noTranslate={noTranslate} maxFontSizeMultiplier={labelScale} style={[text.body, { color: color.text.primary }]}>
             {label}
             {required ? <RequiredMark /> : null}
           </Text>
@@ -713,6 +722,8 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
 }
 
 const SWITCH_W = 56;
+/** Platz des Schalters samt Abstand neben dem Namen einer `SwitchRow` */
+const TOGGLE_ROOM = SWITCH_W + space[12];
 const SWITCH_H = 32;
 const KNOB = 26;
 

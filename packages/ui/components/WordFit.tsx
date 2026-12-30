@@ -101,8 +101,9 @@ export function useWordScale(texts: string[], style: StyleProp<TextStyle>) {
     </View>
   ) : null;
   const measured = active && space > 0 && width > 0;
-  const scaleFor = (room: number) => (measured ? Math.max(1, Math.min(MAX_FONT_SCALE, room / width)) : MAX_FONT_SCALE);
-  const fits = (room: number) => !measured || width * Math.min(Math.max(fontScale, 1), MAX_FONT_SCALE) <= room;
+  // 4 % Luft: Laufweite und Rundung wachsen am iPhone nicht ganz linear mit der Schrift
+  const scaleFor = (room: number) => (measured ? Math.max(1, Math.min(MAX_FONT_SCALE, (room * 0.96) / width)) : MAX_FONT_SCALE);
+  const fits = (room: number) => !measured || width * Math.min(Math.max(fontScale, 1), MAX_FONT_SCALE) <= room * 0.96;
   return { probe, onSpace, space, measured, scaleFor, fits };
 }
 

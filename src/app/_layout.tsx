@@ -48,7 +48,7 @@ import { HeartBurst } from '../components/HeartBurst';
 import { markIntroDone } from '../lib/intro';
 import { appLook, paintLookPage, useLook } from '@kiezcoins/ui/theme/look';
 import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
-import { offlineFiles } from '../lib/offlineFiles';
+import { offlineFiles } from '@kiezcoins/daten/lib/offline/files';
 
 SplashScreen.preventAutoHideAsync();
 // Fotos, die ohne Netz warten, liegen in der App im Dokumente-Ordner (im Browser in IndexedDB, offline/index.ts)

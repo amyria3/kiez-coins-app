@@ -1,8 +1,10 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
-import type { Files } from '@kiezcoins/daten/lib/offline/core';
+import type { Files } from './core';
 
 /**
+ * Nur in Apps laden, deren Build das native Modul expo-file-system hat: KiezCoins und Kalender (dort kommt es mit
+ * `expo` selbst, Autolinking, auch in Build 5). Gesetzt im Root-Layout jeder App mit `setOfflineFiles`.
  * Fotos, die ohne Netz auf das Hochladen warten (packages/daten/lib/offline), im Dokumente-Ordner der App: Den leert
  * das System nicht wie den Zwischenspeicher. Nach dem Hochladen und beim Abmelden werden sie gelöscht.
  */

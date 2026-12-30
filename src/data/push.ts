@@ -30,6 +30,8 @@ export type PushCategory =
   | 'mentions'
   | 'reminders'
   | 'kater'
+  // Unter-Schalter von „Erinnerungen und Termine“ (Migration 20261230003000_kalender_mitteilungen)
+  | 'sharedCalendars'
   | 'moderation'
   | 'crosspost'
   | 'news'
@@ -194,6 +196,8 @@ const COLUMNS: Record<PushCategory, string> = {
   reminders: 'push_reminders',
   // Migration 20261223000100_kater_schubser: kein eigener Kanal, die Schubser laufen als Erinnerungen
   kater: 'push_kater',
+  // Migration 20261230003000_kalender_mitteilungen: kein eigener Kanal, läuft als Erinnerungen
+  sharedCalendars: 'push_shared_calendars',
   // Migration 20261222000900_push_moderation_weiterposten
   moderation: 'push_moderation',
   crosspost: 'push_crosspost',
@@ -215,6 +219,7 @@ export const PUSH_DEFAULTS: PushSettings = {
   mentions: false,
   reminders: true,
   kater: true,
+  sharedCalendars: true,
   likes: false,
   challenges: false,
   groups: false,

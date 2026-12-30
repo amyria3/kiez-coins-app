@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { inWeek, isAt, mondayOf, placeWhen, startFor, type TravelPlace } from '../packages/daten/data/travelStart';
+import { entryBefore, inWeek, isAt, mondayOf, placeWhen, startFor, type TravelPlace } from '../packages/daten/data/travelStart';
 
 const home = { latitude: 51.34, longitude: 12.33 };
 const work: TravelPlace = { id: 'w', name: 'Arbeit', point: { latitude: 51.3, longitude: 12.4 }, weekdays: [1, 2, 3, 4, 5], from: '09:00', until: '17:00' };
@@ -48,5 +48,35 @@ describe('Deine Orte: wovon der Kalender rechnet', () => {
     assert.equal(placeWhen({ weekdays: [1, 2, 3, 4, 5, 6, 7] }, short), 'täglich');
     assert.equal(placeWhen({}, short), '');
     assert.equal(placeWhen({ weekdays: [3], from: '10:00', until: '18:00', everyOtherFrom: '2026-12-28' }, short), 'Mi, jede 2. Woche · 10–18 Uhr');
+  });
+});
+
+describe('Termin davor aus allen Terminen (Deine Orte)', () => {
+  const none = { list: [], events: [] };
+  it('eigener Termin mit „von … bis“ zählt, der zuletzt endende gewinnt', () => {
+    const list = [
+      { id: 'a', want: 'Zahnarzt', onDate: '2026-12-30', atTime: '13:00', untilTime: '14:00', place: 'Praxis' },
+      { id: 'b', want: 'Bank', onDate: '2026-12-30', atTime: '14:30', place: 'Sparkasse' },
+    ];
+    const hit = entryBefore(at('16:00'), { ...none, list });
+    assert.equal(hit?.title, 'Bank');
+    assert.equal(hit?.endsAt.getTime(), at('14:30').getTime());
+  });
+  it('verbundene Kalender und gemeinsame Kalender zählen, Absagen nicht', () => {
+    const events = [{ id: 'e', title: 'Chor', start: at('13:00').toISOString(), end: at('15:00').toISOString(), allDay: false, location: 'Kirche' }];
+    const group = [
+      { id: 'g', want: 'Elternabend', weekdays: [3], atTime: '15:00', untilTime: '15:30', place: 'Schule', people: [{ userId: 'me', answer: 'no' }] },
+    ];
+    assert.equal(entryBefore(at('16:00'), { list: [], events, group, me: 'me' })?.title, 'Chor');
+    assert.equal(entryBefore(at('16:00'), { list: [], events, group: [{ ...group[0], people: [] }], me: 'me' })?.title, 'Elternabend');
+  });
+  it('mehr als 2 Stunden vorher, am selben Ort, Fristen und der Termin selbst zählen nicht', () => {
+    const list = [
+      { id: 'x', want: 'Frist', onDate: '2026-12-30', untilTime: '15:00', place: 'Amt' },
+      { id: 'y', want: 'Früh', onDate: '2026-12-30', atTime: '09:00', place: 'Arbeit' },
+      { id: 'z', want: 'Hier', onDate: '2026-12-30', atTime: '15:00', place: 'Café' },
+      { id: 'self', want: 'Selbst', onDate: '2026-12-30', atTime: '15:30', place: 'Park' },
+    ];
+    assert.equal(entryBefore(at('16:00'), { ...none, list }, { id: 'self', place: 'Café' }), null);
   });
 });

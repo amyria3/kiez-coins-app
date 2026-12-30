@@ -2,7 +2,7 @@ import { Children, Fragment, useEffect, useRef, useState, type ReactNode } from 
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
-import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
+import { HEADING_SCALE, MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { useWordScale } from '@kiezcoins/ui/components/WordFit';
 
 import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
@@ -177,7 +177,7 @@ function UserBubble({
   const on = purple && true;
   const glow = useSentGlow(on);
   // Große Systemschrift (2026-12-30, „Vertrauen/spersonen“): wächst nur so weit, dass das längste Wort in die Blase passt
-  const words = useWordScale([children], styles.questionText);
+  const words = useWordScale([children], [styles.questionText, on && styles.questionTextOpen]);
   const maxScale = words.scaleFor(words.space * 0.85 - 28 - 4);
   // Läuft vor dem Einblenden der Antwort, die erst nach dem Prüfen von „Bewegung reduzieren“ ihren Platz bucht
   useEffect(() => {
@@ -223,7 +223,7 @@ function UserBubble({
 export function SectionLabel({ children, first }: { children: string; first?: boolean }) {
   const ref = useSectionHeading(children, true);
   return (
-    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} ref={ref} style={[styles.sectionLabel, !first && styles.sectionLine]} accessibilityRole="header">
+    <Text maxFontSizeMultiplier={HEADING_SCALE} ref={ref} style={[styles.sectionLabel, !first && styles.sectionLine]} accessibilityRole="header">
       {children}
     </Text>
   );
@@ -529,7 +529,9 @@ export function Notice({
   const ink = feed ? tone.feedText : tone.skyText;
   // Große Systemschrift (2026-12-30): Passt das längste Wort neben der Krabbe nicht, steht sie über der Blase. Passt es
   // auch über die volle Breite nicht, wächst die Schrift nur so weit, dass es passt (`useWordScale`)
-  const words = useWordScale([t(message)], styles.noticeText);
+  // Gemessen in derselben Schrift wie der Text (vorher nur `noticeText`, die kleinere Grundschrift: Die Rechnung kam zu
+  // klein heraus und „Datenschutzbeschränk/ungen“ brach trotzdem, Simulator 2026-12-30)
+  const words = useWordScale([t(message)], [styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]);
   const inside = 28 + (variant === 'warning' ? 25 : 0) + (onClose ? KATER_CLOSE_ROOM : 0);
   const beside = Math.min(words.space * 0.88, words.space - (avatarSlot ?? KRABBE_WIDTH) - space[8]) - inside;
   const stacked = words.measured && !words.fits(beside);
@@ -677,7 +679,7 @@ function SkyAnswer({ answer }: { answer: string }) {
   const sky = useMessageIn();
   const tx = useTexts();
   // Große Systemschrift wie bei `Notice`: Krabbe über der Blase, Schrift nur so groß, dass das längste Wort passt
-  const words = useWordScale([tx(answer)], styles.answerText);
+  const words = useWordScale([tx(answer)], [styles.answerText, styles.answerTextSky]);
   const inside = 28;
   const beside = Math.min(words.space * 0.88, words.space - KRABBE_WIDTH - space[8]) - inside;
   const stacked = words.measured && !words.fits(beside);

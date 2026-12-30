@@ -192,6 +192,21 @@ export async function loadMyCards(userId: string): Promise<TeamCardPerson[] | un
   return toPeople(data as unknown as Row[]);
 }
 
+/**
+ * Freie Bezüge für eine neue eigene Karte (V3): '' für ohne Bezug, solange es noch keine solche Karte gibt, dazu jede
+ * Gruppe ohne eigene Karte. K5 (Daria, 02.12.2026): nur Gruppen mit „Etwas exklusiver“, nie mit konspirativem
+ * Schaufenster (Maria, 09.12.2026). Liste „Deine Visitenkarten“ und Formular entscheiden damit gleich.
+ */
+export function freeCardSlots(
+  mine: TeamCardPerson[],
+  groups: { id: string; visibility?: string }[],
+  showcases: Pick<Showcase, 'visibility' | 'groupId'>[] | null | undefined,
+): string[] {
+  const taken = new Set(mine.map((c) => c.groupId ?? ''));
+  const secret = new Set((showcases ?? []).filter((s) => s.visibility === 'hidden').map((s) => s.groupId));
+  return [...(taken.has('') ? [] : ['']), ...groups.filter((g) => !taken.has(g.id) && g.visibility !== 'hidden' && !secret.has(g.id)).map((g) => g.id)];
+}
+
 /** Eine eigene Karte. null: keine (gelöscht oder fremd); undefined: nicht ladbar */
 export async function loadMyCard(cardId: string, userId: string): Promise<TeamCardPerson | null | undefined> {
   const { data, error } = await supabase.from('team_cards').select(OWN_COLUMNS).eq('id', cardId).eq('user_id', userId).maybeSingle();
