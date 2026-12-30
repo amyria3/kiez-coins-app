@@ -109,7 +109,7 @@ function PageHeadAside({ motif }: { motif?: PageMotif }) {
  * die App“ in `onboarding/start`, Maria Arkadieff, 2026-12-20).
  */
 /**
- * Desktop ab 1200 px (ohne Illustration im Kopf): Abstand vom Beginn der Zeile 2 (`ROW_TWO`) bis zur Oberkante der Zeile
+ * Desktop ab 1200 px, darunter ohne Illustration im Kopf: Abstand vom Beginn der Zeile 2 (`ROW_TWO`) bis zur Oberkante der Zeile
  * des Seitentitels. Negativ: Der Titel steht mit seinen Kleinbuchstaben auf Zeile 2 (Maria, 2026-12-21: „bei Text immer
  * die Line-Height so setzen, dass die kleinen Buchstaben die Höhe ausfüllen“). Seiten ohne `SubScreen` (Chats) setzen
  * ihren Titel damit auf dieselbe Höhe wie alle anderen.
@@ -128,6 +128,8 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   const gutter = usePageGutter();
   // Ab 1200 px steht das Bild in der rechten Spalte, nicht im Kopf
   const { desktop, wideNav } = useDesktop();
+  // Titel auf Zeile 2, wie die Kopfzeile (NavigationBar): ab 1200 px immer, darunter ohne Bild im Kopf
+  const grid = wideNav || (desktop && !page.head.illustration);
   const inset = insetProp ?? gutter;
   const whole = !useReachesEdge();
   const words = title.split(' ');
@@ -164,7 +166,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   const asideBelow = !!aside && fit.space > 0 && lineFit.widths[rank] !== undefined && fit.space - inset * 2 - lineFit.widths[rank] - space[16] < asideMinWidth;
   const titleStyle = [styles.pageHeadTitle, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong];
   return (
-    <View onLayout={(e) => { fit.onSpace(e); single.onSpace(e); }} style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, wideNav && [styles.pageHeadNoArt, { marginTop: -space[16] + xHeightTop(text.pageTitle) - xHeightTop(veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle) }]]}>
+    <View onLayout={(e) => { fit.onSpace(e); single.onSpace(e); }} style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, grid && [styles.pageHeadNoArt, { marginTop: -space[16] + xHeightTop(text.pageTitle) - xHeightTop(veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle) }]]}>
       {fit.probe}
       {desktop ? single.probe : null}
       {aside ? lineFit.probe : null}
