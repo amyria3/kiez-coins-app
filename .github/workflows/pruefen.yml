@@ -53,6 +53,12 @@ jobs:
         if: always()
         run: node scripts/test.mjs
 
+      # Alle Migrationen in einen frischen Postgres, dann jeder Test in supabase/tests (30.12.2026: #1503 schrieb
+      # group_push neu und verlor die Grenze aus kalender_schutz, weil nur der Test zur neuen Migration lief)
+      - name: Datenbank-Tests
+        if: always()
+        run: supabase/tests/lokal/pruefen.sh
+
       - name: Website kiezcoins.de bauen
         if: always()
         run: node scripts/build-download-site.mjs
