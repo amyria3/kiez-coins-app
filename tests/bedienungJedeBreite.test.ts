@@ -79,6 +79,14 @@ describe('Habits im Raster wie in der Tagesliste (Koordinator 2026-12-30)', () =
     assert.match(grid, /dx: drag\.oneDay \? 0 : g\.dx/);
     assert.match(grid, /day: drag\.oneDay \? day : drag\.dayAt\(day, g\.dx\)/);
   });
+  it('nicht in die Vergangenheit, wie in der Tagesliste (Place.from)', () => {
+    assert.match(index, /todayFrom=\{data \? Math\.ceil\(placeOf\(data\)\.from \/ 5\) \* 5 : undefined\}/);
+    assert.match(grid, /\? \{ \.\.\.drag, oneDay: true, from: todayFrom \}/);
+    assert.match(grid, /\(drag\?\.from \?\? 0\) - item\.start\)/);
+  });
+  it('halb breit am Handy: Titel statt Uhrzeit auch im niedrigen Kasten', () => {
+    assert.match(grid, /\{narrow \|\| \(phone && item\.lanes > 1\) \? null : <Text/);
+  });
   it('gezogen liegt der Kasten auch im Rahmen des Menüs über den anderen', () => {
     assert.match(grid, /up && styles\.upFrame/);
   });

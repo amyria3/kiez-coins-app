@@ -1091,7 +1091,7 @@ function Day({ me }: { me: string }) {
                 {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={pointer} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} selection={pickWhere === 'day' ? selection : undefined} yielded={offset === 0 ? (yielded ?? undefined) : undefined} /> : null}
               </View>
             ) : grid ? (
-              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} todayOnly={data ? (row: DayRow) => (row.sign === 'habit' || row.sign === 'habitDone') && placeOf(data).can(row) : undefined} menuOf={menuOf} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
+              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} todayOnly={data ? (row: DayRow) => (row.sign === 'habit' || row.sign === 'habitDone') && placeOf(data).can(row) : undefined} todayFrom={data ? Math.ceil(placeOf(data).from / 5) * 5 : undefined} menuOf={menuOf} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
             ) : null}
           </View>
           {desktop ? null : (
