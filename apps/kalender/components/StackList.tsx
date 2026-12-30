@@ -19,6 +19,7 @@ import { useLiftDrag } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { useSwipeOn } from '../lib/swipeSetting';
+import { HotSign, LIFTED, TickPopScope, useTickOpen, useTickPop } from './TickPop';
 import { Sign, SwipeFields } from './DayList';
 import { LeftLine, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type Selection } from './Pick';
 
@@ -54,7 +55,19 @@ type RowPick = { column?: boolean; selected?: boolean; pick?: (how: 'toggle' | '
  * Reihenfolge von KiezCoins (`stackShelf`). Bedienung wie im Tag: das Zeichen antippen hakt ab, der Titel öffnet,
  * Halten (am Desktop ••• beim Darüberfahren) öffnet das Menü der Karte aus KiezCoins. Erledigtes steht grau am Ende.
  */
-export function StackList({ shelf, now, stackMenuOf, onAdd, aside = false, swipeDelete, pick, ...actions }: { shelf: ShelfStack[]; now: Date; stackMenuOf: (s: Stack, onDelete?: () => void) => ActionItem[]; onAdd?: (s: Stack) => void; aside?: boolean; swipeDelete?: SwipeDelete; pick?: Selection } & RowActions) {
+type ShelfProps = { shelf: ShelfStack[]; now: Date; stackMenuOf: (s: Stack, onDelete?: () => void) => ActionItem[]; onAdd?: (s: Stack) => void; aside?: boolean; swipeDelete?: SwipeDelete; pick?: Selection } & RowActions;
+
+export function StackList(props: ShelfProps) {
+  return (
+    <TickPopScope>
+      <Shelf {...props} />
+    </TickPopScope>
+  );
+}
+
+function Shelf({ shelf, now, stackMenuOf, onAdd, aside = false, swipeDelete, pick, ...actions }: ShelfProps) {
+  // Zeile mit offenem Kasten zum Abhaken: sie und ihr Stapel liegen über den folgenden
+  const tickOpen = useTickOpen();
   // Gelöscht, aber noch zurückzuholen: steht an ihrem Platz, bis die Liste neu lädt
   const [gone, setGone] = useState<Record<string, true>>({});
   const swipeOn = useSwipeOn();
@@ -125,7 +138,7 @@ export function StackList({ shelf, now, stackMenuOf, onAdd, aside = false, swipe
         goneStacks[stack.id] ? (
           <GoneStack key={stack.id} stack={stack} onUndo={() => restoreStack(stack)} />
         ) : (
-        <View key={stack.id}>
+        <View key={stack.id} style={cards.some((c) => c.id === tickOpen) ? LIFTED : undefined}>
           <View style={styles.head}>
             <Text noTranslate numberOfLines={1} style={styles.name}>
               {stack.name}
@@ -160,6 +173,7 @@ export function StackList({ shelf, now, stackMenuOf, onAdd, aside = false, swipe
                   <ManageButton
                     key={r.id}
                     items={menu}
+                    style={tickOpen === r.id ? LIFTED : undefined}
                     label="Mehr zu dieser Aufgabe"
                     trigger={(openMenu) => (
                       <Row
@@ -174,6 +188,7 @@ export function StackList({ shelf, now, stackMenuOf, onAdd, aside = false, swipe
                         pick={can ? (how) => pick!.pick(item, how) : undefined}
                         picking={!!pick?.keys.size}
                         edit={edit}
+                        menu={menu}
                         {...actions}
                       />
                     )}
@@ -224,7 +239,8 @@ function Gone({ r, line, onUndo }: { r: Reminder; line: boolean; onUndo: () => v
   );
 }
 
-function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove, leaving, column, selected, pick, picking, edit }: { r: Reminder; now: Date; line: boolean; openMenu: () => void; onRemove?: () => void; leaving?: number } & RowActions & RowPick) {
+function Row({ r, now, line, openMenu, menu, onOpen, onTick, desktop, onDrag, onRemove, leaving, column, selected, pick, picking, edit }: { r: Reminder; now: Date; line: boolean; openMenu: () => void; menu: ActionItem[]; onRemove?: () => void; leaving?: number } & RowActions & RowPick) {
+  const [hoverSign, setHoverSign] = useState(false);
   const [hover, setHover] = useState(false);
   const [hoverMore, setHoverMore] = useState(false);
   const [hoverPick, setHoverPick] = useState(false);
@@ -234,6 +250,8 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
   const [down, setDown] = useState(false);
   const quiet = restingOf(r);
   const termin = !!r.atTime && !r.untilTime;
+  // Abhaken wie im Tag: „Heute geschafft“ und „Auf morgen“, wenn das ••• es anbietet
+  const tick = useTickPop({ id: r.id, done: r.doneToday, onTick: termin ? undefined : () => onTick(r), menu, second: 'tomorrow' });
   // Ziehen ins Raster (Desktop neben 3 Tagen und Woche): erst ab ein paar Punkten Weg, sonst bleibt es ein Klick
   const drag = Platform.OS === 'web' && desktop && onDrag && !quiet ? onDrag : undefined;
   const hold = useHoldMenu(openMenu);
@@ -316,16 +334,15 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
         </View>
       ) : (
         <Tap
-          onPress={() => onTick(r)}
+          {...tick.sign(desktop, setHoverSign)}
           hitSlop={12}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: r.doneToday }}
           accessibilityLabel={t(r.doneToday ? '{name}: erledigt, tippen nimmt es zurück' : '{name}: erledigt', { name: capitalize(r.want) })}
           style={styles.signCol}
         >
-          <Sign sign={r.doneToday ? 'aufgabeDone' : 'aufgabe'} quiet={quiet && !r.doneToday} />
+          {(hoverSign || tick.open) && !r.doneToday ? <HotSign /> : <Sign sign={r.doneToday ? 'aufgabeDone' : 'aufgabe'} quiet={quiet && !r.doneToday} />}
         </Tap>
       )}
+      {tick.node}
       <View pointerEvents="none" style={styles.body}>
         <Text noTranslate style={[styles.title, quiet && styles.quiet]}>
           {capitalize(r.want)}
