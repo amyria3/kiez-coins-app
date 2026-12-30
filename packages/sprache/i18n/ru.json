@@ -2102,5 +2102,10 @@
   "{app} ist gesperrt": "{app} заблокировано",
   "Deine Zeit für {app} ist für heute um": "Твоё время для {app} на сегодня закончилось",
   "{app} ist bis {bis} gesperrt": "{app} заблокировано до {bis}",
-  "Ab 0:00 geht es wieder.": "С 0:00 снова можно."
+  "Ab 0:00 geht es wieder.": "С 0:00 снова можно.",
+  "Zu Deinen Orten": "К твоим местам",
+  "Den Ort findet der Kalender nicht auf der Karte. Um die Wahl zu behalten, trag die Minuten ein.": "Календарь не находит это место на карте. Чтобы сохранить выбор, введи минуты.",
+  "Geschätzt von zu Hause: ca. {count} Min.": "Оценка из дома: ок. {count} мин.",
+  "Geschätzt ab „{name}“: ca. {count} Min.": "Оценка от «{name}»: ок. {count} мин.",
+  "Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.": "Рассчитано по прямой. Твои минуты заменяют оценку."
 }

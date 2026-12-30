@@ -2143,5 +2143,10 @@
   "{app} ist gesperrt": "{app} محظور",
   "Deine Zeit für {app} ist für heute um": "انتهى وقتك في {app} لهذا اليوم",
   "{app} ist bis {bis} gesperrt": "{app} محظور حتى {bis}",
-  "Ab 0:00 geht es wieder.": "من 0:00 يعمل مجددًا."
+  "Ab 0:00 geht es wieder.": "من 0:00 يعمل مجددًا.",
+  "Zu Deinen Orten": "إلى أماكنك",
+  "Den Ort findet der Kalender nicht auf der Karte. Um die Wahl zu behalten, trag die Minuten ein.": "لا يجد التقويم هذا المكان على الخريطة. للاحتفاظ باختيارك، أدخل الدقائق.",
+  "Geschätzt von zu Hause: ca. {count} Min.": "تقدير من المنزل: حوالي {count} دقيقة.",
+  "Geschätzt ab „{name}“: ca. {count} Min.": "تقدير من «{name}»: حوالي {count} دقيقة.",
+  "Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.": "محسوب بخط مستقيم. دقائقك تحل محل التقدير."
 }

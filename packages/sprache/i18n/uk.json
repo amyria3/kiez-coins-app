@@ -2120,5 +2120,10 @@
   "{app} ist gesperrt": "{app} заблоковано",
   "Deine Zeit für {app} ist für heute um": "Твій час для {app} на сьогодні вичерпано",
   "{app} ist bis {bis} gesperrt": "{app} заблоковано до {bis}",
-  "Ab 0:00 geht es wieder.": "З 0:00 знову можна."
+  "Ab 0:00 geht es wieder.": "З 0:00 знову можна.",
+  "Zu Deinen Orten": "До твоїх місць",
+  "Den Ort findet der Kalender nicht auf der Karte. Um die Wahl zu behalten, trag die Minuten ein.": "Календар не знаходить це місце на карті. Щоб зберегти вибір, введи хвилини.",
+  "Geschätzt von zu Hause: ca. {count} Min.": "Оцінка з дому: бл. {count} хв.",
+  "Geschätzt ab „{name}“: ca. {count} Min.": "Оцінка від «{name}»: бл. {count} хв.",
+  "Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.": "Розраховано по прямій. Твої хвилини замінюють оцінку."
 }

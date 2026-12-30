@@ -17,7 +17,7 @@ import { answerGroupEntry, deleteGroupEntry, loadBusy, loadGroupEntries, setGrou
 import type { BusySlot } from '@kiezcoins/daten/data/groupEntryDates';
 import { hideEvent, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, isUndated, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
-import { loadTravelTimes } from '@kiezcoins/daten/data/travelTimes';
+import { loadTravelTimes, onTravelSaved } from '@kiezcoins/daten/data/travelTimes';
 import { travelKey, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
 import { onlyShown } from '@kiezcoins/daten/data/calendarSources';
@@ -272,6 +272,14 @@ function Day({ me }: { me: string }) {
   }, [me]);
   // Beim Öffnen und nach dem Anlegen neu laden
   useFocusEffect(load);
+  // Fahrzeit gespeichert, auch live im offenen Formular daneben: nur die Fahrzeiten neu, „Losgehen“ steht gleich da
+  useEffect(
+    () =>
+      onTravelSaved(() => {
+        void loadTravelTimes().then((travel) => setData((d) => (d ? { ...d, travel } : d)));
+      }),
+    [],
+  );
   // Ohne Netz Eingetragenes ist angekommen: neu laden, damit der Stand der Datenbank dasteht
   useOfflineSynced(load);
   const pending = useOfflinePending(me);
