@@ -39,6 +39,7 @@ export function DayList({
   travel,
   openedId,
   place,
+  selection,
 }: {
   rows: DayRow[];
   nowAt: number | null;
@@ -57,6 +58,8 @@ export function DayList({
   openedId?: string;
   /** Vorschläge greifen und einschieben; nur heute */
   place?: Place;
+  /** Mehrere auswählen am Desktop (Entwurf 2026-12-30): ⌘- oder Strg-Klick, ⇧-Klick, „Auswählen“ im Menü */
+  selection?: Selection;
 }) {
   const blocks: Block[] = [];
   rows.forEach((row, i) => {
@@ -66,6 +69,12 @@ export function DayList({
     const line = i > 0 && i !== nowAt && i !== section?.at;
     // Unter einem Vorschlag ist die Linie gestrichelt: noch nicht fest (Blatt I)
     const dashed = line && !!rows[i - 1]?.suggestion;
+    // Gelöscht: an der Stelle der Zeile der Titel durchgestrichen und „Rückgängig“, wie im Stapel
+    if (selection?.gone.has(row.key)) {
+      blocks.push({ key: row.key, kind: 'gone', node: <GoneRow title={row.title} time={row.time} until={!!row.until} line={line} onUndo={() => selection.restore(row)} /> });
+      return;
+    }
+    const can = !!selection?.can(row);
     blocks.push({
       key: row.key,
       kind: 'row',
@@ -75,7 +84,7 @@ export function DayList({
         <>
           {/* Die Zeile „Losfahren“ gehört zum Termin darunter: Die Linie steht über ihr, nicht zwischen beiden */}
           {way && row.time ? <TravelLine time={row.time} travel={way} line={line} dashed={dashed} opened={!!openedId && row.id === openedId} /> : null}
-          <Row row={row} line={line && !way} dashed={dashed} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} afterWay={!!way} track={track} live={live} nudge={nudge} />
+          <Row row={row} line={line && !way} dashed={dashed} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} afterWay={!!way} track={track} live={live} nudge={nudge} selected={can && selection!.keys.has(row.key)} pick={can ? (how) => selection!.pick(row, how) : undefined} picking={!!selection?.keys.size} />
         </>
       ),
     });
@@ -85,6 +94,15 @@ export function DayList({
 }
 
 /** Wohin ein gegriffener Vorschlag darf und was beim Ablegen geschieht (Uhrzeit in Minuten seit Mitternacht) */
+export type Selection = {
+  keys: ReadonlySet<string>;
+  /** Nur eigene Aufgaben und Termine (Regel: Handlungen an mehreren nur in der eigenen Datenbank) */
+  can: (row: DayRow) => boolean;
+  pick: (row: DayRow, how: 'toggle' | 'range') => void;
+  gone: ReadonlySet<string>;
+  restore: (row: DayRow) => void;
+};
+
 export type Place = {
   can: (row: DayRow) => boolean;
   at: (row: DayRow, minute: number) => void;
@@ -96,7 +114,7 @@ export type Place = {
 
 type Block = {
   key: string;
-  kind: 'row' | 'now' | 'section';
+  kind: 'row' | 'now' | 'section' | 'gone';
   row?: DayRow;
   /** Fahrzeit vor dem Termin, belegt wie der Termin */
   way?: number;
@@ -330,6 +348,10 @@ type RowProps = {
   live?: Live;
   /** Vorleseprogramme: um so viele Minuten früher oder später einschieben */
   nudge?: (by: number) => void;
+  selected?: boolean;
+  pick?: (how: 'toggle' | 'range') => void;
+  /** Es ist schon etwas ausgewählt: ein einfacher Klick wählt weiter aus, statt zu öffnen */
+  picking?: boolean;
 };
 
 /**
@@ -354,7 +376,7 @@ function Row(props: RowProps) {
  * Halten vorsieht: Halten zeigt das Menü, Ziehen nimmt das Element mit. Ein Vorschlag öffnet seine Wahl ohnehin schon
  * beim Tippen. Wischen ohne Halten bleibt frei fürs Abhaken (Plan Wischen im Tag).
  */
-function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu, track, live, nudge }: RowProps & { openMenu?: () => void }) {
+function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu, track, live, nudge, selected, pick, picking }: RowProps & { openMenu?: () => void }) {
   // Angehoben und ohne Ziehen losgelassen: zurück an den Platz, dann das Menü
   const still = () => {
     track?.cancel?.();
@@ -405,6 +427,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         line && styles.rowLine,
         line && dashed && styles.dashedLine,
         opened && styles.opened,
+        selected && styles.selected,
         opened && afterWay && styles.rowAfterWay,
         down && !drag.lifted && !live && styles.pressed,
         ((drag.lifted && !drag.swiping) || live) && styles.lifted,
@@ -414,7 +437,11 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
       ]}
     >
       <Pressable
-        onPress={drag.press(press)}
+        onPress={(e) => {
+          const k = (e?.nativeEvent ?? {}) as { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean };
+          if (desktop && pick && (k.metaKey || k.ctrlKey || k.shiftKey || picking)) return pick(k.shiftKey ? 'range' : 'toggle');
+          drag.press(press)();
+        }}
         onLongPress={track ? undefined : openMenu}
         delayLongPress={400}
         onPressIn={(e) => {
@@ -534,6 +561,30 @@ export function SwipeFields({ drag, right, left, children }: { drag: { pos: { x:
 }
 
 type Swipe = { label: string; run: () => void };
+
+/** An der Stelle der gelöschten Zeile, so hoch wie eine Zeile: Uhrzeit und Titel leise und durchgestrichen, rechts „Rückgängig“ (wie `Gone` im Stapel) */
+function GoneRow({ title, time, until, line, onUndo }: { title: string; time?: string; until: boolean; line: boolean; onUndo: () => void }) {
+  return (
+    <View style={[styles.row, styles.goneRow, line && styles.rowLine]}>
+      <View style={[styles.timeCol, { paddingTop: 0 }]}>
+        {time ? (
+          <Text noTranslate style={[styles.time, styles.until]}>
+            {until ? `bis ${time}` : time}
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.signCol} />
+      <View style={styles.body} accessible accessibilityLiveRegion="polite" accessibilityLabel={t('„{name}“ gelöscht', { name: capitalize(title) })}>
+        <Text noTranslate numberOfLines={1} style={[styles.title, styles.struck, { color: color.text.secondary }]}>
+          {capitalize(title)}
+        </Text>
+      </View>
+      <View style={styles.trail}>
+        <Pill label="Rückgängig" small onPress={onUndo} />
+      </View>
+    </View>
+  );
+}
 
 /** Wörter und Handlungen zu `swipeKinds` (`lib/rowSwipe.ts`) */
 function swipeOf(row: DayRow, on: { onTick?: (row: DayRow) => void; onOpen: (row: DayRow) => void }): { right?: Swipe; left?: Swipe } {
@@ -659,6 +710,9 @@ const styles = themed(() =>
     rowAfterWay: { paddingTop: space[8] },
     // Hell hinterlegt wie im Entwurf (Papier mit 60 % auf dem Grund), etwas breiter als die Zeile
     opened: { backgroundColor: withAlpha(color.paper, 0.6), marginHorizontal: -space[8], paddingHorizontal: space[8] },
+    // Ausgewählt: wie markierter Text (Textmarker, `color.selection`), gleich breit wie die geöffnete Zeile
+    selected: { backgroundColor: color.selection.fill, marginHorizontal: -space[8], paddingHorizontal: space[8] },
+    goneRow: { alignItems: 'center' },
     timeCol: { width: 64, paddingTop: 2 },
     time: { ...text.meta, color: color.text.primary },
     timeFixed: { fontFamily: font.metaStrong },

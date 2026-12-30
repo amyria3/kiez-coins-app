@@ -55,6 +55,8 @@ export const ACTIONS = {
   // „Schließen“ in der Signalfarbe: beendet die Challenge mit Abrechnung (Post-Ansicht)
   close: { label: 'Schließen', role: 'state', tone: 'signal' },
   move: { label: 'Verschieben …', role: 'state' },
+  // Mehrere Einträge auswählen (Kalender am Desktop, Entwurf 2026-12-30)
+  select: { label: 'Auswählen', role: 'state' },
   limitLocal: { label: 'Auf 5 km begrenzen', role: 'state' },
   showEverywhere: { label: 'Auch in „Überall“ zeigen', role: 'state' },
   restore: { label: 'Wiederherstellen', role: 'state' },

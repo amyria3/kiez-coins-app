@@ -41,6 +41,7 @@ import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
@@ -264,6 +265,41 @@ function Day({ me }: { me: string }) {
         load();
       })
       .catch(() => Alert.alert(t('Hat nicht geklappt'), t(r.doneToday ? 'Der Haken ist noch da, das Zurücknehmen ist nicht gespeichert.' : 'Der Haken ist nicht gespeichert, der Eintrag ist noch offen.')));
+  // Mehrere auswählen am Desktop (Entwurf 2026-12-30, Anlass: Aufgaben eines gelöschten Stapels einzeln löschen).
+  // Nur im Entwurf: „Löschen“ blendet die Zeilen aus und zeigt „Rückgängig“, gespeichert wird nichts.
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const anchor = useRef<string | null>(null);
+  const canPick = (row: DayRow) => row.source === 'reminder' && row.sign !== 'habit' && row.sign !== 'habitDone';
+  const pick = (row: DayRow, how: 'toggle' | 'range') => {
+    const rows = (list?.rows ?? []).filter((r) => canPick(r) && !gone.has(r.key));
+    setPicked((old) => {
+      const next = new Set(old);
+      const a = anchor.current ? rows.findIndex((r) => r.key === anchor.current) : -1;
+      const b = rows.findIndex((r) => r.key === row.key);
+      if (how === 'range' && a >= 0 && b >= 0) rows.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((r) => next.add(r.key));
+      else if (next.has(row.key)) next.delete(row.key);
+      else next.add(row.key);
+      return next;
+    });
+    anchor.current = row.key;
+  };
+  const deletePicked = () => {
+    setGone((g) => new Set([...g, ...picked]));
+    setPicked(new Set());
+  };
+  const selection = desktop && span === 1 && !themed
+    ? { keys: picked, can: canPick, pick, gone, restore: (row: DayRow) => setGone((g) => new Set([...g].filter((k) => k !== row.key))) }
+    : undefined;
+  useEffect(() => {
+    if (!desktop || typeof window === 'undefined' || !picked.size) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPicked(new Set());
+      if (e.key === 'Backspace' || e.key === 'Delete') deletePicked();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
   const tickRow = (row: DayRow) => {
     if (row.source === 'group')
       return setGroupEntryDone(row.id, days[0], !row.done)
@@ -346,10 +382,11 @@ function Day({ me }: { me: string }) {
     );
   };
   const menuOf = (row: DayRow): ActionItem[] => {
-    if (row.suggestion) return suggestionMenuOf(row);
+    const choose = desktop && canPick(row) ? resolveActions(['select'], { select: () => pick(row, 'toggle') }) : [];
+    if (row.suggestion) return [...suggestionMenuOf(row), ...choose];
     // Eingeschoben: wieder zurück unter „Ohne Uhrzeit“ bzw. zum Vorschlag
     const unplace = data?.suggest.placed[row.key] ? resolveActions(['uninsert'], { uninsert: remember((s) => ({ ...s, placed: Object.fromEntries(Object.entries(s.placed).filter(([k]) => k !== row.key)) })) }) : [];
-    return [...unplace, ...menuOfEntry(row)];
+    return [...unplace, ...menuOfEntry(row), ...choose];
   };
   const menuOfEntry = (row: DayRow): ActionItem[] => {
     const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
@@ -599,6 +636,22 @@ function Day({ me }: { me: string }) {
                   </Text>
                 )}
               </View>
+              {selection && (picked.size || gone.size) ? (
+                <View style={styles.picked}>
+                  {picked.size ? (
+                    <>
+                      <Text style={styles.pickedCount}>{t('{count} ausgewählt', { count: picked.size })}</Text>
+                      <Pill label="Löschen" small onPress={deletePicked} />
+                      <IconButton icon="close" accessibilityLabel={t('Auswahl aufheben')} onPress={() => setPicked(new Set())} />
+                    </>
+                  ) : (
+                    <>
+                      <Text style={styles.pickedCount}>{t('{count} gelöscht', { count: gone.size })}</Text>
+                      <Pill label="Alle zurückholen" small onPress={() => setGone(new Set())} />
+                    </>
+                  )}
+                </View>
+              ) : null}
               {desktop ? null : (
                 <View style={styles.headControls}>
                   {view === 'stats' ? monthArrows : null}
@@ -662,7 +715,7 @@ function Day({ me }: { me: string }) {
                     ) : (
                       'An diesem Tag steht nichts im Kalender.'
                     )}</Text> : null}
-                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} /> : null}
+                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} selection={selection} /> : null}
               </View>
             ) : grid ? (
               <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
@@ -782,6 +835,9 @@ const styles = themed(() =>
     head: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[16] },
     pending: { marginTop: -space[12] },
     pendingDesk: { marginTop: -space[8] },
+    // Liegt über dem Kopf, ohne ihn höher zu machen: Titel und Liste springen nicht, wenn die Auswahl beginnt
+    picked: { position: 'absolute', right: 0, top: 0, bottom: space[16], flexDirection: 'row', alignItems: 'center', gap: space[12] },
+    pickedCount: { ...text.body, color: color.text.secondary },
     heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
     // Handy: Kopf und Titelblock brechen um statt sich zu überdecken (Titel bleibt, Datum rückt darunter)
     headPhone: { flexWrap: 'wrap', rowGap: space[4] },

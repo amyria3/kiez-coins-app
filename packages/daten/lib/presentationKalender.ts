@@ -92,6 +92,11 @@ export function seed(en = ENGLISH) {
     r('blut', w('Blutabnahme', 'Blood test'), { on_date: today, at_time: '09:30', until_time: '10:15', place: w('Praxis am Lindenauer Markt', 'Practice on the market square') }),
     r('zahnarzt', w('Zahnarzt', 'Dentist'), { on_date: today, at_time: '12:30', place: 'Karl-Heine-Straße 40' }),
     r('steuer', w('Steuer abgeben', 'Send off the tax return'), { on_date: today, until_time: '18:00', required: true, stack_id: 'stapel-arbeit' }),
+    // Entwurf Auswählen (2026-12-30): Aufgaben eines gelöschten Stapels, die im Tag geblieben sind
+    r('kartons', w('Umzugskartons besorgen', 'Get moving boxes'), { on_date: today }),
+    r('nachsende', w('Nachsendeauftrag stellen', 'Set up mail forwarding'), { on_date: today }),
+    r('zaehler', w('Zählerstand ablesen', 'Read the meter'), { on_date: today }),
+    r('sperr', w('Sperrmüll anmelden', 'Book bulky waste pickup'), { on_date: today }),
     r('elternabend', w('Elternabend', 'Parents’ evening'), { on_date: today, at_time: '19:30' }),
     r('kunde', w('Kundengespräch', 'Client call'), { on_date: tomorrow, at_time: '10:00' }),
     r('larisa', w('Larisa anrufen', 'Call Larisa'), { on_date: tomorrow }),
