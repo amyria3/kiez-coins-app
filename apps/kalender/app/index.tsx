@@ -509,16 +509,29 @@ function Day({ me }: { me: string }) {
   const [yielded, setYielded] = useState<Yielded | null>(null);
   const placeOf = (d: Data): Place => ({
     can: (row) => row.source === 'reminder' && !row.done && !row.past && (!!row.suggestion || !!d.suggest.placed[row.key] || !!row.unplanned),
-    // Aufgabe ohne Uhrzeit in den vollen Tag: Der Vorschlag an der Stelle weicht für heute unter „Ohne Uhrzeit“
-    at: (row, minute, yieldKey) => {
-      if (!yieldKey) return insertAt(row, minute);
+    // Heute selbst Eingeschobenes weicht wie ein Vorschlag (Maria, 2026-12-30: zwei Einträge auf 20:45)
+    soft: (row) => !!row.suggestion || !!d.suggest.placed[row.key],
+    // Aufgabe in den vollen Tag: Was an der Stelle weich liegt, weicht für heute unter „Ohne Uhrzeit“, alles zusammen.
+    // „Rückgängig“ stellt den Stand davor wieder her: alte Uhrzeiten des Eingeschobenen, Vorschläge zurück.
+    at: (row, minute, yieldKeys) => {
+      if (!yieldKeys?.length) return insertAt(row, minute);
       const time = clockOf(minute);
+      const keys = [row.key, ...yieldKeys];
+      const before = { placed: Object.fromEntries(keys.flatMap((k) => (d.suggest.placed[k] ? [[k, d.suggest.placed[k]]] : []))), notToday: keys.filter((k) => d.suggest.notToday.includes(k)) };
       const undo = () => {
         setYielded(null);
-        void changeSuggestStore((s) => ({ ...s, placed: Object.fromEntries(Object.entries(s.placed).filter(([k]) => k !== row.key)), notToday: s.notToday.filter((k) => k !== yieldKey) })).then(load);
+        void changeSuggestStore((s) => ({
+          ...s,
+          placed: { ...Object.fromEntries(Object.entries(s.placed).filter(([k]) => !keys.includes(k))), ...before.placed },
+          notToday: [...s.notToday.filter((k) => !keys.includes(k)), ...before.notToday],
+        })).then(load);
       };
-      setYielded({ key: yieldKey, by: row.title, undo });
-      void changeSuggestStore((s) => ({ ...s, placed: { ...s.placed, [row.key]: time }, notToday: [...new Set([...s.notToday, yieldKey])] })).then((next) => {
+      setYielded({ keys: yieldKeys, by: row.title, undo });
+      void changeSuggestStore((s) => ({
+        ...s,
+        placed: { ...Object.fromEntries(Object.entries(s.placed).filter(([k]) => !yieldKeys.includes(k))), [row.key]: time },
+        notToday: [...new Set([...s.notToday.filter((k) => k !== row.key), ...yieldKeys])],
+      })).then((next) => {
         if (next) return load();
         setYielded(null);
         load();

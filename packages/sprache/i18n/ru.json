@@ -2056,5 +2056,6 @@
   "Nachricht an Deine Vertrauensperson": "Сообщение доверенному лицу",
   "Bis": "До",
   "Gemerkte Events aus {social}": "Сохранённые события из {social}",
-  "Heute nicht erledigt / verschoben": "Не сделано сегодня / перенесено"
+  "Heute nicht erledigt / verschoben": "Не сделано сегодня / перенесено",
+  "{count} Einträge machen Platz": "{count} записи освобождают место"
 }
