@@ -1829,5 +1829,7 @@
   "Andere Sprache": "لغة أخرى",
   "Weiß ich nicht": "لا أعرف",
   "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf. Die Aufnahme verlässt Dein Gerät nicht.": "يحوّل التطبيق الرسائل الصوتية حتى 5 دقائق إلى نص مباشرةً على جهازك. لا يغادر التسجيل جهازك.",
-  "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "على iPhone بنظام iOS 26 أو أحدث يستخدم التطبيق لذلك ميزة التعرّف على الكلام من Apple. تكون لغة جهاز iPhone الخاص بك محددة مسبقًا، ويمكنك اختيار لغة أخرى. في المرة الأولى يقوم جهاز iPhone بتنزيل ملفات لغة من Apple لهذا الغرض. وفي جميع الحالات الأخرى يستخدم التطبيق نموذج الكلام الخاص بالتقويم."
+  "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "على iPhone بنظام iOS 26 أو أحدث يستخدم التطبيق لذلك ميزة التعرّف على الكلام من Apple. تكون لغة جهاز iPhone الخاص بك محددة مسبقًا، ويمكنك اختيار لغة أخرى. في المرة الأولى يقوم جهاز iPhone بتنزيل ملفات لغة من Apple لهذا الغرض. وفي جميع الحالات الأخرى يستخدم التطبيق نموذج الكلام الخاص بالتقويم.",
+  "Dein iPhone lädt Sprachdateien von Apple … {percent} %": "يقوم iPhone الخاص بك بتنزيل ملفات اللغة من Apple … {percent} %",
+  "Apples Spracherkennung kann die Sprachnachricht auf {language} nicht aufschreiben.": "لا يستطيع التعرّف على الكلام من Apple تحويل الرسالة الصوتية إلى نص باللغة: {language}."
 }

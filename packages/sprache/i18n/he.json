@@ -1804,5 +1804,7 @@
   "Andere Sprache": "שפה אחרת",
   "Weiß ich nicht": "לא יודע/ת",
   "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf. Die Aufnahme verlässt Dein Gerät nicht.": "האפליקציה מתמללת הודעות קוליות של עד 5 דקות ישירות במכשיר שלך. ההקלטה לא יוצאת מהמכשיר שלך.",
-  "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "באייפון עם iOS 26 ואילך היא משתמשת לשם כך בזיהוי הדיבור של Apple. שפת האייפון שלך נבחרת מראש, ואפשר לבחור שפה אחרת. בפעם הראשונה האייפון שלך מוריד לשם כך קובצי שפה מ-Apple. בכל המקרים האחרים האפליקציה משתמשת במודל הדיבור של היומן."
+  "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "באייפון עם iOS 26 ואילך היא משתמשת לשם כך בזיהוי הדיבור של Apple. שפת האייפון שלך נבחרת מראש, ואפשר לבחור שפה אחרת. בפעם הראשונה האייפון שלך מוריד לשם כך קובצי שפה מ-Apple. בכל המקרים האחרים האפליקציה משתמשת במודל הדיבור של היומן.",
+  "Dein iPhone lädt Sprachdateien von Apple … {percent} %": "ה-iPhone שלך מוריד קובצי שפה מ-Apple … {percent} %",
+  "Apples Spracherkennung kann die Sprachnachricht auf {language} nicht aufschreiben.": "זיהוי הדיבור של Apple לא יכול לתמלל את ההודעה הקולית בשפה: {language}."
 }

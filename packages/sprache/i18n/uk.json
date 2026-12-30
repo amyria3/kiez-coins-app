@@ -1806,5 +1806,7 @@
   "Andere Sprache": "Інша мова",
   "Weiß ich nicht": "Не знаю",
   "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf. Die Aufnahme verlässt Dein Gerät nicht.": "Застосунок розшифровує голосові повідомлення тривалістю до 5 хвилин прямо на твоєму пристрої. Запис не залишає твій пристрій.",
-  "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "На iPhone з iOS 26 і новіших для цього використовується розпізнавання мовлення Apple. Наперед вибрано мову твого iPhone, ти можеш вибрати іншу. Першого разу твій iPhone завантажує для цього мовні файли від Apple. В усіх інших випадках застосунок використовує мовну модель календаря."
+  "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "На iPhone з iOS 26 і новіших для цього використовується розпізнавання мовлення Apple. Наперед вибрано мову твого iPhone, ти можеш вибрати іншу. Першого разу твій iPhone завантажує для цього мовні файли від Apple. В усіх інших випадках застосунок використовує мовну модель календаря.",
+  "Dein iPhone lädt Sprachdateien von Apple … {percent} %": "Твій iPhone завантажує мовні файли від Apple … {percent} %",
+  "Apples Spracherkennung kann die Sprachnachricht auf {language} nicht aufschreiben.": "Розпізнавання мовлення Apple не може розшифрувати голосове повідомлення мовою: {language}."
 }

@@ -26,8 +26,10 @@ const ASK =
 type Step =
   | { step: 'start' }
   | { step: 'language' }
-  | { step: 'apple'; language: string }
-  | { step: 'ask' }
+  // `load`: Anteil der Sprachdateien von Apple, solange sie beim ersten Mal laden
+  | { step: 'apple'; language: string; load?: number }
+  // `appleFailed`: Sprache, in der Apple eben nicht aufschreiben konnte
+  | { step: 'ask'; appleFailed?: string }
   | { step: 'download'; share: number }
   | { step: 'reading'; share: number; long: boolean }
   | { step: 'failed'; why: 'old' | 'unreadable' | 'empty' };
@@ -78,9 +80,9 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
     }
   };
 
-  const withOurModel = async () => {
+  const withOurModel = async (appleFailed?: string) => {
     if (await speechOn()) return run();
-    setView({ step: 'ask' });
+    setView({ step: 'ask', appleFailed });
   };
 
   /**
@@ -94,9 +96,16 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
     const mine = ++round.current;
     setSoFar('');
     setView({ step: 'apple', language });
-    const text = await transcribeApple(sound.current.audio, language, (part) => mine === round.current && setSoFar(part));
+    const text = await transcribeApple(
+      sound.current.audio,
+      language,
+      (part) => mine === round.current && setSoFar(part),
+      // Beim ersten Mal laden Apples Sprachdateien: Fortschritt zeigen, sonst sähe es aus, als hinge die App
+      (share) => mine === round.current && setView({ step: 'apple', language, load: share < 1 ? share : undefined }),
+    );
     if (signal.current.cancelled || mine !== round.current) return;
-    if (text === null) return withOurModel();
+    // Auch dann bleibt „Andere Sprache“ wählbar (Koordinator, 2026-12-30)
+    if (text === null) return withOurModel(language);
     done(text);
   };
 
@@ -136,7 +145,7 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
   };
 
   if (view.step === 'start') return null;
-  const percent = 'share' in view ? Math.round(view.share * 100) : 0;
+  const percent = 'share' in view ? Math.round(view.share * 100) : view.step === 'apple' && view.load !== undefined ? Math.round(view.load * 100) : 0;
   return (
     <View style={styles.chat}>
       {view.step === 'language' ? (
@@ -144,10 +153,21 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
       ) : view.step === 'apple' ? (
         <>
           {sound.current?.long ? <Notice message={t('Die Sprachnachricht ist länger als 5 Minuten. Das System schreibt die ersten 5 Minuten auf.')} /> : null}
-          <Notice message={t('Das System schreibt die Sprachnachricht auf {language} auf …', { language: languageName(view.language) })} />
+          {view.load !== undefined ? (
+            <Notice message={t('Dein iPhone lädt Sprachdateien von Apple … {percent} %', { percent })}>
+              <Bar percent={percent} />
+            </Notice>
+          ) : (
+            <Notice message={t('Das System schreibt die Sprachnachricht auf {language} auf …', { language: languageName(view.language) })} />
+          )}
         </>
       ) : view.step === 'ask' ? (
-        <Notice message={t(ASK, { size: MODEL_SIZE })} />
+        <>
+          {view.appleFailed ? (
+            <Notice message={t('Apples Spracherkennung kann die Sprachnachricht auf {language} nicht aufschreiben.', { language: languageName(view.appleFailed) })} />
+          ) : null}
+          <Notice message={t(ASK, { size: MODEL_SIZE })} />
+        </>
       ) : view.step === 'download' ? (
         <Notice message={t('Die App lädt das Sprachmodell … {percent} %', { percent })}>
           <Bar percent={percent} />
@@ -179,7 +199,7 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
         </View>
       ) : null}
       <View style={styles.reply}>
-        {view.step === 'apple' ? (
+        {view.step === 'apple' || (view.step === 'ask' && view.appleFailed) ? (
           <ChatReply
             label="Andere Sprache"
             sent={false}

@@ -12,6 +12,7 @@ type Native = {
   appleSpeechAvailable?(): Promise<boolean>;
   transcribeApple?(pcm: string, language: string): Promise<string | null>;
   addListener?(event: 'onAppleText', listener: (e: { text: string }) => void): EventSubscription;
+  addListener?(event: 'onAppleLoad', listener: (e: { share: number }) => void): EventSubscription;
 };
 
 // Fehlt in Builds vor dem 01.01.2027 und auf Android: dann gibt es Sprachnachrichten nur im Browser
@@ -57,15 +58,23 @@ export async function appleSpeechReady(): Promise<boolean> {
 /**
  * Sprachnachricht mit Apples Spracherkennung auf dem Gerät aufschreiben (SpeechTranscriber, sonst DictationTranscriber).
  * `null`: Apple kann die Sprache nicht oder die Dateien dafür laden nicht; dann schreibt unser Sprachmodell auf.
+ * `onLoad`: Anteil der Sprachdateien von Apple, nur wenn sie beim ersten Mal laden.
  */
-export async function transcribeApple(audio: Float32Array, language: string, onPart: (soFar: string) => void): Promise<string | null> {
+export async function transcribeApple(
+  audio: Float32Array,
+  language: string,
+  onPart: (soFar: string) => void,
+  onLoad: (share: number) => void,
+): Promise<string | null> {
   if (!native?.transcribeApple) return null;
   const sub = native.addListener?.('onAppleText', (e) => onPart(e.text));
+  const load = native.addListener?.('onAppleLoad', (e) => onLoad(e.share));
   try {
     return await native.transcribeApple(toPcm16(audio), language);
   } catch {
     return null;
   } finally {
     sub?.remove();
+    load?.remove();
   }
 }

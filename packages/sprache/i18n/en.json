@@ -2486,5 +2486,7 @@
   "Andere Sprache": "Other language",
   "Weiß ich nicht": "I don’t know",
   "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf. Die Aufnahme verlässt Dein Gerät nicht.": "The app transcribes voice messages of up to 5 minutes directly on your device. The recording does not leave your device.",
-  "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "On iPhone with iOS 26 or later, it uses Apple’s speech recognition for this. Your iPhone’s language is preselected, and you can choose another one. The first time, your iPhone downloads language files from Apple for this. In all other cases, the app uses the calendar’s speech model."
+  "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "On iPhone with iOS 26 or later, it uses Apple’s speech recognition for this. Your iPhone’s language is preselected, and you can choose another one. The first time, your iPhone downloads language files from Apple for this. In all other cases, the app uses the calendar’s speech model.",
+  "Dein iPhone lädt Sprachdateien von Apple … {percent} %": "Your iPhone is downloading language files from Apple … {percent} %",
+  "Apples Spracherkennung kann die Sprachnachricht auf {language} nicht aufschreiben.": "Apple’s speech recognition can’t transcribe the voice message in {language}."
 }

@@ -13,7 +13,8 @@ public class VoiceDecodeModule: Module {
     Name("VoiceDecode")
 
     // Bisher aufgeschriebener Text von Apples Spracherkennung, damit er Stück für Stück erscheint
-    Events("onAppleText")
+    // und Anteil der Sprachdateien von Apple, die beim ersten Mal laden (0…1)
+    Events("onAppleText", "onAppleLoad")
 
     AsyncFunction("appleSpeechAvailable") { () async -> Bool in
       if #available(iOS 26.0, *) {
@@ -28,9 +29,12 @@ public class VoiceDecodeModule: Module {
     // mit ihrem eigenen Sprachmodell auf (components/VoiceReader.tsx).
     AsyncFunction("transcribeApple") { (pcm: String, language: String) async -> String? in
       guard #available(iOS 26.0, *), let data = Data(base64Encoded: pcm) else { return nil }
-      return try? await appleTranscribe(pcm16: data, language: language) { [weak self] text in
-        self?.sendEvent("onAppleText", ["text": text])
-      }
+      return try? await appleTranscribe(
+        pcm16: data,
+        language: language,
+        onPart: { [weak self] text in self?.sendEvent("onAppleText", ["text": text]) },
+        onLoad: { [weak self] share in self?.sendEvent("onAppleLoad", ["share": share]) }
+      )
     }
 
     AsyncFunction("decodeOpus") { (packets: [String], channels: Int, preSkip: Int) throws -> String in
@@ -141,7 +145,12 @@ func decodeFile(url: URL) throws -> Data {
 /// need to be fetched“, WWDC25 „Bring advanced speech-to-text to your app with SpeechAnalyzer“); übers Netz kommen
 /// nur Apples Sprachdateien, nicht der Ton. Kein `SFSpeechRecognizer`: Der kann Ton an Apples Server schicken.
 @available(iOS 26.0, *)
-func appleTranscribe(pcm16: Data, language: String, onPart: @escaping @Sendable (String) -> Void) async throws -> String? {
+func appleTranscribe(
+  pcm16: Data,
+  language: String,
+  onPart: @escaping @Sendable (String) -> Void,
+  onLoad: @escaping @Sendable (Double) -> Void
+) async throws -> String? {
   let wanted = Locale(identifier: language)
   let module: any SpeechModule
   let texts: AsyncThrowingStream<AttributedString, Error>
@@ -158,8 +167,19 @@ func appleTranscribe(pcm16: Data, language: String, onPart: @escaping @Sendable 
   }
 
   // Sprachdateien von Apple laden, falls noch nicht da. Scheitert das (berichtet für Arabisch), übernimmt unser Modell.
+  // Die App wartet darauf und zeigt den Fortschritt (onLoad), damit die erste Nachricht nicht gleich bei unserem Modell landet.
   if let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
+    onLoad(0)
+    let progress = request.progress
+    let watcher = Task {
+      while !Task.isCancelled {
+        onLoad(progress.fractionCompleted)
+        try? await Task.sleep(nanoseconds: 300_000_000)
+      }
+    }
+    defer { watcher.cancel() }
     try await request.downloadAndInstall()
+    onLoad(1)
   }
 
   // Ton als Datei, die SpeechAnalyzer selbst in sein Format umwandelt; danach gleich gelöscht
