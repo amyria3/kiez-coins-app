@@ -1,0 +1,40 @@
+# Erstes Update für Detox 1.0.0 (2), lokal gebaut, daher ohne EAS-Build-ID (detox-update.yml braucht eine), 2026-12-30.
+# Veröffentlicht nur, wenn der Fingerabdruck des Stands genau dem Build entspricht. Temporär, wird nicht gemergt.
+name: Detox-Update für Build 2
+on:
+  push:
+    branches: [claude/project-thread-v3wybs]
+    paths: ['.github/workflows/detox-ota.yml']
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_CLI: 27.10.0
+      WANT: 08273bb41f016ddac6951ff2fe1d484057c4d07c   # EXUpdates.bundle/fingerprint in Detox 1.0.0 (2)
+    defaults:
+      run:
+        working-directory: apps/detox
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 9b92258f3d9eb3717b6dd97762c37621f3edd900   # main, Prüfen grün
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        working-directory: .
+      - name: Projekt und Fingerabdruck prüfen
+        run: |
+          set -eu
+          SLUG=$(node -p "require('./app.json').expo.slug")
+          [ "$SLUG" = "kiezcoins-detox" ] || { echo "::error::Falsches Projekt $SLUG"; exit 1; }
+          HAVE=$(npx expo-updates runtimeversion:resolve --platform ios | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).runtimeVersion))")
+          echo "Fingerabdruck Build: $WANT"; echo "Fingerabdruck jetzt: $HAVE"
+          [ "$WANT" = "$HAVE" ] || { echo "::error::Fingerabdruck passt nicht zum Build, nichts veröffentlicht"; exit 1; }
+          node ../../scripts/native-module-check.mjs ios
+      - name: Update veröffentlichen
+        run: npx eas-cli@$EAS_CLI update --channel production --platform ios --non-interactive --message "main 9b92258: Titelraster als Vorlage (#1518) und Folgendes"
