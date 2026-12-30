@@ -1,0 +1,28 @@
+# Nur auf dem Zweig für Sprachnachrichten: prüft den Swift-Teil von modules/voice-decode gegen das iOS-26-SDK.
+# Vor dem Merge entfernen.
+name: voice-decode Swift prüfen
+on:
+  push:
+    branches: ['claude/sprachnachricht-apple-*']
+    paths: ['apps/kalender/modules/voice-decode/**', '.github/workflows/voice-decode-swift.yml']
+  workflow_dispatch:
+jobs:
+  swift:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift ohne Expo typprüfen
+        run: |
+          xcodebuild -version
+          python3 - <<'PY'
+          import re
+          s = open('apps/kalender/modules/voice-decode/ios/VoiceDecodeModule.swift').read()
+          s = s.replace('import ExpoModulesCore\n', '')
+          a = s.index('public class VoiceDecodeModule')
+          b = s.index('enum VoiceDecodeError')
+          open('/tmp/voice.swift', 'w').write(s[:a] + s[b:])
+          PY
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun swiftc -typecheck -swift-version 5 -sdk "$SDK" -target arm64-apple-ios16.4 /tmp/voice.swift
+          echo "Swift ok"
