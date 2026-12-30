@@ -54,11 +54,14 @@ jobs:
             xcrun simctl terminate "$DEV" "$BID" 2>/dev/null || true
             xcrun simctl launch "$DEV" "$BID" || true
             sleep 25
+            xcrun simctl io "$DEV" screenshot "start-$size.png" || true
             xcrun simctl openurl "$DEV" "kiezcoinscalendar://probe-switch" || true
             sleep 20
             xcrun simctl io "$DEV" screenshot "probe-$size.png" || true
           done
-          grep -E "SEGPROBE|ExceptionsManager|Error" applog.txt | tail -20
+          grep -E "SEGPROBE|ExceptionsManager" applog.txt | tail -6 | cut -c1-6000
+          # Artefakte sind von außen nicht erreichbar: Bilder verkleinert als Base64 ins Log
+          for f in probe-*.png start-*.png; do sips -Z 1000 "$f" --out "small-$f" >/dev/null; echo "PNG64 $f $(base64 -i "small-$f" | tr -d '\n')"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
