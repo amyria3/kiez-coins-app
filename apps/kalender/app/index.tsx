@@ -119,6 +119,10 @@ function Day({ me }: { me: string }) {
   // Breite des Titels im Kopf (Handy): So schmal wird der Titelblock nie, das Datum rückt vorher darunter
   const [titleWidth, setTitleWidth] = useState(0);
   const [switchFull, setSwitchFull] = useState(0);
+  const [deskWidth, setDeskWidth] = useState(0);
+  const deskNarrow = deskWidth > 0 && switchFull > 0 && deskWidth < switchFull + space[4] + size.touchTarget;
+  /* Profilkreis heißt in beiden Apps „Dein Konto“ */
+  const profileButton = <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />;
   const [view, setView] = useState<CalendarView>('1');
   // Erster Tag im Raster, in Tagen ab heute; zurück nur bis heute, weil die Daten ab heute geladen werden
   const [offset, setOffset] = useState(0);
@@ -536,7 +540,13 @@ function Day({ me }: { me: string }) {
         >
           {desktop ? (
             /* Desktop (Blatt F): oben links Blättern und „Heute“, rechts Switch und Dein Konto; darunter der Titel */
-            <View style={styles.deskBar} onLayout={(e) => setBarHeight(Math.round(e.nativeEvent.layout.height) - GRID)}>
+            <View
+              style={styles.deskBar}
+              onLayout={(e) => {
+                setBarHeight(Math.round(e.nativeEvent.layout.height) - GRID);
+                setDeskWidth(Math.round(e.nativeEvent.layout.width));
+              }}
+            >
               {themed ? (
                 view === 'stats' ? <View style={[styles.arrows, styles.firstArrow]}>{monthArrows}</View> : null
               ) : (
@@ -556,13 +566,19 @@ function Day({ me }: { me: string }) {
               ) : null}
               {/* Switch und Profilkreis rücken zusammen in eine zweite Zeile, wenn die Switch in voller Breite nicht neben
                   Blättern und „Heute“ passt. Gekürzt ragte sie sonst unter den Profilkreis oder über den Rand (Bild von
-                  Maria, Mac, 2026-12-30). */}
-              <View style={[styles.deskControls, switchFull ? { flexBasis: switchFull + space[4] + size.touchTarget } : null]}>
+                  Maria, Mac, 2026-12-30). Passen auch dort Switch und Profilkreis nicht nebeneinander, bleibt der
+                  Profilkreis oben rechts und die Switch hat die zweite Zeile für sich. */}
+              {deskNarrow ? profileButton : null}
+              <View
+                style={[
+                  styles.deskControls,
+                  deskNarrow ? styles.deskControlsAlone : switchFull ? { flexBasis: switchFull + space[4] + size.touchTarget } : null,
+                ]}
+              >
                 <View style={styles.deskSwitch}>
                   <ViewSwitch view={view} onChange={choose} touch={switcher.touch} onFullWidth={setSwitchFull} />
                 </View>
-                {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
-                <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
+                {deskNarrow ? null : profileButton}
               </View>
             </View>
           ) : barOpen ? (
@@ -756,6 +772,7 @@ const styles = themed(() =>
     deskContent: { paddingHorizontal: MAIN_PAD, width: '100%', maxWidth: CALENDAR_MAIN_MAX + 2 * MAIN_PAD },
     deskBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[4], paddingBottom: GRID },
     deskControls: { flexDirection: 'row', alignItems: 'center', gap: space[4], flexGrow: 1, flexShrink: 1, minWidth: 0, justifyContent: 'flex-end' },
+    deskControlsAlone: { flexBasis: '100%' },
     deskSwitch: { flexGrow: 1, flexShrink: 1, alignItems: 'flex-end', maxWidth: DESKTOP_SWITCH_WIDTH },
     deskBarGap: { flex: 1 },
     // Zeichen des ersten Pfeils an der Kante von Titel und Liste, die Tippfläche ragt in den Rand (Blatt F)

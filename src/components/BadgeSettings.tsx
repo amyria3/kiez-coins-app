@@ -6,6 +6,7 @@ import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { RadioOption, SwitchRow } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
 import { BADGES, badgeTitle, useMyBadges } from '../data/badges';
+import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { themed, color, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 
 /**
@@ -16,6 +17,9 @@ import { themed, color, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 export function BadgeSettings() {
   const router = useRouter();
   const { mine, update } = useMyBadges();
+  // Nicht gespeichert: `update` hat den Stand schon zurückgenommen, hier steht, warum (Maria Arkadieff, 2026-12-30)
+  const change = (kind: Parameters<typeof update>[0], patch: Parameters<typeof update>[1]) =>
+    update(kind, patch).catch(alertChoiceNotSaved);
   const earned = BADGES.map((meta) => ({ meta, own: mine?.badges.find((b) => b.badge === meta.kind) })).filter((x) => !!x.own);
   const shown = earned.filter((x) => x.own!.visible);
   // Ohne eigene Wahl zeigt der Avatar das zuletzt erhaltene (wie die Sicht avatar_badges)
@@ -59,7 +63,7 @@ export function BadgeSettings() {
                     label={badgeTitle(meta.kind, own!.number)}
                     description={meta.earned}
                     value={own!.visible}
-                    onValueChange={(visible) => update(meta.kind, { visible }).catch(() => undefined)}
+                    onValueChange={(visible) => change(meta.kind, { visible })}
                   />
                 </View>
               </View>
@@ -73,7 +77,7 @@ export function BadgeSettings() {
                 key={meta.kind}
                 label={badgeTitle(meta.kind, own!.number)}
                 selected={onAvatar === meta.kind}
-                onPress={() => update(meta.kind, { selected: true }).catch(() => undefined)}
+                onPress={() => change(meta.kind, { selected: true })}
               />
             ))}
           </FieldGroup>

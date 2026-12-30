@@ -1625,7 +1625,6 @@
   "Dein Tag": "היום שלך",
   "Zurück zu Dein Konto": "חזרה לחשבון שלך",
   "Die Uhrzeiten sind nicht gespeichert. Es gelten weiter {start} und {end}.": "השעות לא נשמרו. עדיין בתוקף {start} ו־{end}.",
-  "Der Schalter ist nicht gespeichert und steht wieder wie vorher.": "המתג לא נשמר וחזר למצב הקודם.",
   "Vor dem Tagesbeginn und nach dem Feierabend hast Du frei. Was dann noch offen ist, steht unter „Ab {start}“ oder „Morgen zu tun“. Was eine Frist hat oder auch früh oder spät passt, bleibt im Tag.": "לפני תחילת היום ואחרי סוף יום העבודה – זמן חופשי. מה שעוד פתוח אז מופיע תחת „מ־{start}“ או „לעשות מחר“. מה שיש לו מועד אחרון או שמתאים גם מוקדם או מאוחר נשאר ביום.",
   "Uhrzeiten": "שעות",
   "Tagesbeginn": "תחילת היום",
@@ -1775,5 +1774,7 @@
   "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "המערכת לא הצליחה לזהות יום בטקסט הזה. הצעה:",
   "Das System konnte in diesem Text keinen Tag erkennen.": "המערכת לא הצליחה לזהות יום בטקסט הזה.",
   "Das System konnte in diesem Text keinen Ort erkennen.": "המערכת לא הצליחה לזהות מקום בטקסט הזה.",
-  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "המערכת לא הצליחה לזהות במה עוסק הטקסט הזה."
+  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "המערכת לא הצליחה לזהות במה עוסק הטקסט הזה.",
+  "Oh no!": "אוי, לא!",
+  "Deine Entscheidung konnte nicht gespeichert werden.": "לא הצלחנו לשמור את הבחירה שלך."
 }

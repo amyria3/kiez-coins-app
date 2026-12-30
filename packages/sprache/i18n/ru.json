@@ -1608,7 +1608,6 @@
   "Dein Tag": "Твой день",
   "Zurück zu Dein Konto": "Назад к твоему аккаунту",
   "Die Uhrzeiten sind nicht gespeichert. Es gelten weiter {start} und {end}.": "Время не сохранено. По-прежнему действуют {start} и {end}.",
-  "Der Schalter ist nicht gespeichert und steht wieder wie vorher.": "Переключатель не сохранён и снова стоит как раньше.",
   "Vor dem Tagesbeginn und nach dem Feierabend hast Du frei. Was dann noch offen ist, steht unter „Ab {start}“ oder „Morgen zu tun“. Was eine Frist hat oder auch früh oder spät passt, bleibt im Tag.": "До начала дня и после конца рабочего дня у тебя свободное время. Что тогда ещё открыто, стоит в разделе «С {start}» или «Сделать завтра». Что со сроком или подходит и рано, и поздно, остаётся в дне.",
   "Uhrzeiten": "Время",
   "Tagesbeginn": "Начало дня",
@@ -1759,5 +1758,7 @@
   "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "Система не смогла распознать день в этом тексте. Предложение:",
   "Das System konnte in diesem Text keinen Tag erkennen.": "Система не смогла распознать день в этом тексте.",
   "Das System konnte in diesem Text keinen Ort erkennen.": "Система не смогла распознать место в этом тексте.",
-  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "Система не смогла распознать, о чём идёт речь в этом тексте."
+  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "Система не смогла распознать, о чём идёт речь в этом тексте.",
+  "Oh no!": "Ой, нет!",
+  "Deine Entscheidung konnte nicht gespeichert werden.": "Твой выбор не удалось сохранить."
 }
