@@ -85,7 +85,6 @@ export const abschnitte = [
     h: ['Was die anderen von Dir sehen', 'What others see of your calendar'],
     punkte: [
       ['Das legst Du für jeden gemeinsamen Kalender selbst fest: „Nichts“, „Nur, wann Du Zeit hast“ oder „Alle Termine mit Titel“.', 'You decide for each shared calendar: “Nothing”, “Only when you’re free” or “All events with title”.'],
-      ['Bei „Nur, wann Du Zeit hast“ sehen die anderen zum Beispiel „Kim hat keine Zeit“. Was Kim vorhat, sehen sie nicht.', 'With “Only when you’re free”, others see for example “Kim isn’t free”. They do not see what Kim has planned.'],
     ],
   },
   {
