@@ -11,6 +11,11 @@
     "ios": {
       "bundleIdentifier": "de.kiezcoins.calendar",
       "supportsTablet": false,
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.de.kiezcoins.detox"
+        ]
+      },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIViewControllerBasedStatusBarAppearance": true,

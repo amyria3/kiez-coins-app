@@ -18,6 +18,7 @@ import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { shareDayTimes } from '../modules/detox-share';
 
 const hhmm = (v: string) => v.trim().padStart(5, '0');
 
@@ -65,6 +66,7 @@ function Settings() {
     saveDayTimes(next).then((ok) => {
       if (ok) {
         setTimes(next);
+        shareDayTimes(next);
         setSaveState('saved');
       } else {
         setSaveState(undefined);

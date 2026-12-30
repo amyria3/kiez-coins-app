@@ -65,6 +65,7 @@ import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/
 import { shownSuggestions } from '../lib/shownSuggestions';
 import { setFormSuggestSource } from '../lib/formSuggest';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
+import { shareDayTimes } from '../modules/detox-share';
 
 type Data = {
   list: Reminder[];
@@ -212,6 +213,8 @@ function Day({ me }: { me: string }) {
         // Wann Du Aufgaben ohne Uhrzeit sonst erledigst (Blatt I); ohne Haken schlägt der Kalender nur Lücken vor
         suggestOn ? loadDoneTimes(all.filter((r) => !r.atTime).map((r) => r.id)).catch(() => new Map<string, string[]>()) : new Map<string, string[]>(),
       ]);
+      // Gespeicherte Zeiten an Digital Detox geben; die Vorgabe 08:00–21:00 (ohne Zeile oder Netz) nicht
+      if (times !== DAY_TIMES) shareDayTimes(times);
       setData({ list: all, events, saved, group: group ?? [], busy, stacks: stacks ?? [], habitDays, times, travel, suggest, suggestOn, doneTimes });
     });
   }, [me]);
