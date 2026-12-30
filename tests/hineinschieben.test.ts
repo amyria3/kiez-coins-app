@@ -121,6 +121,15 @@ describe('Aufgaben ohne Uhrzeit lassen sich immer greifen', () => {
     assert.ok(at('haendler') < at('lesen'), 'Händlerstatus 21:22 vor Lesen 21:30');
     assert.ok(at('lesen') < (view.nowAt ?? 0), 'beide vor der Linie');
   });
+  it('eingeschoben und dann erledigt: bleibt zu seiner Uhrzeit, in Liste und Raster gleich (Simulator 30.12., 23:25)', () => {
+    const now = new Date(2026, 11, 30, 23, 30);
+    const key = dayRows('2026-12-30', now, shown).rows.find((x) => x.id === 'klavier')?.key as string;
+    const done = { ...shown, list: shown.list.map((r) => (r.id === 'klavier' ? { ...r, doneToday: true, doneThisWeek: 1 } : r)) };
+    const view = dayRows('2026-12-30', now, { ...done, plan: { on: true, placed: { [key]: '23:25' } } });
+    const r = view.rows.find((x) => x.id === 'klavier');
+    assert.equal(r?.time, '23:25');
+    assert.equal(r?.done, true);
+  });
   const index = readFileSync('apps/kalender/app/index.tsx', 'utf8');
   const dayList = readFileSync('apps/kalender/components/DayList.tsx', 'utf8');
   it('Greifen erlaubt: Vorschlag, Eingeschobenes, ohne Uhrzeit, nach Feierabend Wartendes', () => {

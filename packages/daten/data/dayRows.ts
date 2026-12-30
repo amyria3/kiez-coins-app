@@ -270,10 +270,24 @@ type Parts = { top: DayRow[]; untimed: DayRow[]; timed: DayRow[] };
 type Context = { day: string; today: string; isToday: boolean; nowTime: string; now: Date; times?: DayTimes; source: Map<string, Reminder>; plan?: DayPlan };
 
 /** Ganztägiges oben, dann nach Uhrzeit bis jetzt, die Linie, was ohne Uhrzeit offen ist, der Rest des Tages */
-function arrange({ top, untimed, timed }: Parts, { day, today, isToday, nowTime, now, times, source, plan }: Context): DayView {
+function arrange({ top, untimed: allUntimed, timed: allTimed }: Parts, { day, today, isToday, nowTime, now, times, source, plan }: Context): DayView {
+  let untimed = allUntimed;
+  let timed = allTimed;
   if (!isToday) {
     for (const r of untimed) r.inserted = day > today || undefined;
     return { rows: [...top, ...timed, ...untimed], nowAt: null };
+  }
+  // Heute eingeschoben und dann erledigt: bleibt zu der Uhrzeit, zu der es eingeschoben war, in Liste und Raster gleich.
+  // Vorher stand es in der Liste oben ohne Uhrzeit und im Raster in irgendeiner freien Lücke (Simulator 2026-12-30)
+  const donePlaced = untimed.filter((r) => r.past && !!plan?.placed?.[r.key]);
+  for (const r of donePlaced) {
+    const placedAt = plan?.placed?.[r.key] as string;
+    const end = minutesOf(placedAt) + (r.minutes ?? SUGGEST_DEFAULT_MINUTES);
+    Object.assign(r, { time: placedAt, endTime: end < 24 * 60 ? clockOf(end) : undefined });
+  }
+  if (donePlaced.length) {
+    untimed = untimed.filter((r) => !donePlaced.includes(r));
+    timed = [...timed, ...donePlaced].sort((x, y) => (x.time as string).localeCompare(y.time as string));
   }
   const before = timed.filter((r) => (r.time as string) <= nowTime);
   const after = timed.filter((r) => (r.time as string) > nowTime);
