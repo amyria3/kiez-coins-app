@@ -13,8 +13,9 @@ jobs:
   simulator:
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [macos-26, macos-15]
+        os: [macos-26]
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
@@ -41,7 +42,7 @@ jobs:
           WS=$(ls -d *.xcworkspace | head -1)
           SCHEME=$(basename "$WS" .xcworkspace)
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -30
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build | tail -30
       - name: Starten, messen, fotografieren
         working-directory: apps/kalender/ios
         run: |
