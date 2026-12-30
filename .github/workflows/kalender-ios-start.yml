@@ -1,6 +1,6 @@
-# Probe für den nächsten Kalender-Build (2026-12-30), ohne Expo-Guthaben: Stand claude/sprachnachricht-1798628593
-# (47b93e2: #1326, main bis #1473, #1404, Sprachnachrichten) plus .github/build6/vorbereitung.patch (drei Pakete,
-# Kalender-Icon Senf). Baut Release für den Simulator (Swift von on-device-model, voice-decode, ShareExtension) und
+# Probe für den nächsten Kalender-Build (2026-12-30), ohne Expo-Guthaben: Stand claude/detox-dein-tag (1a670fb, auf claude/sprachnachricht-1798628593)
+# (#1326, main bis #1473, #1404, Sprachnachrichten, Detox-Tageszeiten) plus .github/build6/vorbereitung.patch (drei Pakete,
+# Kalender-Icon Senf). Baut Release für den Simulator (Swift von on-device-model, voice-decode, detox-share, ShareExtension) und
 # startet die App mit Log. Signiert nichts, lädt nichts hoch. Wird vor dem Merge wieder entfernt.
 name: Kalender iOS Start
 on:
@@ -20,8 +20,8 @@ jobs:
       - name: Stand für den Build
         run: |
           cp .github/build6/vorbereitung.patch /tmp/vorbereitung.patch
-          git fetch origin claude/sprachnachricht-1798628593
-          git checkout --detach 47b93e2
+          git fetch origin claude/detox-dein-tag
+          git checkout --detach 1a670fb
           git apply --binary /tmp/vorbereitung.patch
           git status --short | head -30
       - uses: actions/setup-node@v4
@@ -53,7 +53,7 @@ jobs:
           SCHEME=$(basename "$WS" .xcworkspace)
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 \
-            | tee xcode.txt | grep -E "error:|warning: .*(VoiceDecode|OnDeviceModel|ShareExtension)|BUILD (SUCCEEDED|FAILED)|\\*\\* " | head -80
+            | tee xcode.txt | grep -E "error:|warning: .*(VoiceDecode|OnDeviceModel|DetoxShare|ShareExtension)|BUILD (SUCCEEDED|FAILED)|\\*\\* " | head -80
           ls build/Build/Products/Release-iphonesimulator/*.app/PlugIns 2>/dev/null || echo "keine PlugIns"
       - name: Starten und Log
         working-directory: apps/kalender/ios

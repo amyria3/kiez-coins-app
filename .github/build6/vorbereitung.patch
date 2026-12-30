@@ -1,8 +1,8 @@
 diff --git a/apps/kalender/app.json b/apps/kalender/app.json
-index ff60569..dc46f2e 100644
+index 470c57e..ac0dc6b 100644
 --- a/apps/kalender/app.json
 +++ b/apps/kalender/app.json
-@@ -31,7 +31,7 @@
+@@ -36,7 +36,7 @@
        "predictiveBackGestureEnabled": false,
        "adaptiveIcon": {
          "foregroundImage": "./assets/app-icon/android-icon-foreground.png",
@@ -11,7 +11,7 @@ index ff60569..dc46f2e 100644
          "monochromeImage": "./assets/app-icon/android-icon-monochrome.png"
        }
      },
-@@ -91,6 +91,24 @@
+@@ -96,6 +96,24 @@
            ]
          }
        ],
