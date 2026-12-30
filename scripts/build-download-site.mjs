@@ -268,7 +268,8 @@ const tokens = await (async () => {
 const tokenCss = `
 /* Aus packages/ui/theme/tokens.ts beim Bauen (scripts/build-download-site.mjs), nicht von Hand ändern */
 :root { --suchfeld-ecke: ${tokens.radius.sm}px; --suchfeld-rand: ${tokens.stroke.primary}px; --suchfeld-fokus: ${tokens.color.accent.focus};
-  --suchfeld-flaeche: ${tokens.color.bg.surface}; --suchfeld-platzhalter: ${tokens.color.text.placeholder}; }
+  --suchfeld-flaeche: ${tokens.color.bg.surface}; --suchfeld-platzhalter: ${tokens.color.text.placeholder};
+  --anhang-groesse: 96px; --anhang-ecke: ${tokens.radius.md}px; --anhang-kreuz-flaeche: rgba(0, 0, 0, .5); }
 `;
 const seiteCss = readFileSync(join(siteDir, 'seite.css'), 'utf8') + tokenCss;
 
@@ -2122,6 +2123,211 @@ ${s.items
 `;
 };
 
+// ---------- Wunsch-Seite: /de/wunsch und /en/feature-request (Maria Arkadieff, 2026-12-30) ----------
+// „einfache Seite hierfür. Sehr simpel“ für „Feature missing? We will very probably implement it for you on request.“
+// auf der Kalender-Seite (scripts/site/themen/kalender.mjs), dazu „mit der Möglichkeit von Screenshot“. Aufbau wie
+// „Eigene Frage stellen“ auf /faq: Karte mit Feldern, Knöpfe der Seite. Anhängen wie im Chat der App
+// (src/components/ChatThreadView.tsx): Büroklammer „attach“, Vorschau 96 × 96 mit rundem Kreuz oben rechts wie
+// ComposerPhoto (packages/posts/components/Composer.tsx). Speichern über die Edge Function `wunsch`
+// (Migration 20261230004000_wuensche.sql). Nur zum Absenden da, darum noindex und nicht in der Sitemap.
+const wunschSprachen = ['de', 'en'];
+const wunschPfad = (L) => (L === 'de' ? '/de/wunsch' : '/en/feature-request');
+const wunschKlammer = sized(icon('attach', M.ink), 20);
+const wunschKreuz = sized(icon('close', '#FFFFFF'), 14);
+const wunschSeite = (L) => {
+  const t = uebersetzer(L);
+  const titel = t('Fehlt eine Funktion?', 'Feature missing?');
+  return `<!doctype html>
+<html lang="${L}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#EDEBE2">
+<meta name="robots" content="noindex">
+<title>${esc(titel)} – KiezCoins</title>
+<link rel="icon" href="/favicon.png">
+<link rel="canonical" href="https://kiezcoins.de${wunschPfad(L)}">
+<link rel="preload" href="/fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="${pfad(L)}" aria-label="${t('KiezCoins, Startseite', 'KiezCoins, home')}">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
+  <details class="sprachwahl"><summary aria-label="${t('Sprache', 'Language')}: ${sprachen.find((l) => l.code === L).name}">${L.toUpperCase()}</summary><ul>${wunschSprachen
+    .map((c) => `<li><a href="${wunschPfad(c)}" hreflang="${c}" lang="${c}"${c === L ? ' aria-current="true"' : ''}>${sprachen.find((l) => l.code === c).name}</a></li>`)
+    .join('')}</ul></details>
+</header>
+<main>
+<section class="faq wunsch" aria-labelledby="wunsch-titel">
+  <h2 id="wunsch-titel">${esc(titel)}</h2>
+  <p>${t('Beschreib uns die Funktion, die Dir fehlt. Ein Screenshot hilft uns, Deinen Wunsch zu verstehen.', 'Describe the feature you’re missing. A screenshot helps us understand your request.')}</p>
+  <div class="card">
+    <form id="wunsch-form" novalidate>
+      <label for="wunsch-text">${t('Welche Funktion fehlt Dir?', 'Which feature is missing?')}</label>
+      <textarea id="wunsch-text" name="wunsch" rows="4" maxlength="2000" required></textarea>
+      <div class="anhaenge" id="wunsch-bilder" hidden></div>
+      <input id="wunsch-datei" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+      <button type="button" class="button-zweit anhaengen" id="wunsch-anhaengen">${wunschKlammer}<span>${t('Screenshot anhängen', 'Attach screenshot')}</span></button>
+      <p class="klein">${t('Bis zu 3 Bilder. Du kannst einen Screenshot auch in das Textfeld einfügen.', 'Up to 3 images. You can also paste a screenshot into the text field.')}</p>
+      <label for="wunsch-mail">${t('Deine E-Mail-Adresse, wenn Du eine Antwort möchtest', 'Your email address, if you’d like an answer')}</label>
+      <input id="wunsch-mail" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
+      <p class="error" id="wunsch-fehler" role="alert" hidden></p>
+      <button type="submit">${t('Wunsch senden', 'Send request')}</button>
+    </form>
+    <p class="faq-danke" id="wunsch-danke" role="status" hidden></p>
+    <noscript><p class="error">${t('Ohne JavaScript schick uns Deinen Wunsch bitte an <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.', 'Without JavaScript, please send your request to <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.')}</p></noscript>
+    <p class="klein">${t('Deinen Wunsch und die Screenshots sehen nur wir. Das System löscht beides nach 180 Tagen. Die Adresse nutzen wir nur für die Antwort. Mehr dazu im <a href="/datenschutz">Datenschutz</a>.', 'Only we see your request and the screenshots. The system deletes both after 180 days. We only use the address to answer you. More in our <a href="/datenschutz">privacy policy</a>.')}</p>
+  </div>
+  <footer>
+    <a href="${pfad(L)}">${t('Start', 'Home')}</a>
+    <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
+    <a href="/datenschutz">${t('Datenschutz', 'Privacy')}</a>
+    <a href="/nutzungsbedingungen">${t('Nutzungsbedingungen', 'Terms of use')}</a>
+  </footer>
+</section>
+</main>
+</div>
+<script>
+  (function () {
+    var texte = ${JSON.stringify({
+      kurz: t('Bitte beschreib die Funktion in ein paar Worten.', 'Please describe the feature in a few words.'),
+      mail: t('Das sieht nicht nach einer E-Mail-Adresse aus. Prüf sie bitte oder lass das Feld leer.', 'That doesn’t look like an email address. Please check it or leave the field empty.'),
+      viele: t('Du kannst bis zu 3 Bilder anhängen.', 'You can attach up to 3 images.'),
+      art: t('Das System nimmt Bilder als PNG, JPEG oder WebP an.', 'The system accepts images as PNG, JPEG or WebP.'),
+      gross: t('Dieses Bild ist zu groß. Bitte hänge einen kleineren Ausschnitt an.', 'This image is too large. Please attach a smaller section.'),
+      zuViele: t('Von Deinem Internetanschluss kamen gerade viele Wünsche. Bitte versuch es in 10 Minuten noch mal.', 'Lots of requests came from your connection just now. Please try again in 10 minutes.'),
+      aus: t('Wünsche nehmen wir gerade nur per Mail an: kontakt@kiezcoins.de.', 'Right now we only take requests by email: kontakt@kiezcoins.de.'),
+      netz: t('Unser Server ist gerade nicht erreichbar. Prüf Deine Verbindung und tipp dann noch mal auf „Wunsch senden“.', 'We can’t reach our server right now. Check your connection, then tap “Send request” again.'),
+      server: t('Unser Server hat den Wunsch nicht angenommen (Fehler {code}). Das liegt an uns. Schreib ihn uns gern an kontakt@kiezcoins.de.', 'Our server didn’t accept the request (error {code}). That’s on us. Feel free to email it to kontakt@kiezcoins.de.'),
+      danke: t('Danke für Deinen Wunsch! Wir lesen ihn bald.', 'Thanks for your request! We’ll read it soon.'),
+      dankeMail: t('Danke für Deinen Wunsch! Die Antwort schicken wir Dir an {mail}.', 'Thanks for your request! We’ll send the answer to {mail}.'),
+      senden: t('Wird gesendet …', 'Sending …'),
+      entfernen: t('Screenshot entfernen', 'Remove screenshot'),
+    })};
+    var api = ${JSON.stringify(config.supabaseUrl + '/functions/v1/wunsch')};
+    var kreuz = ${JSON.stringify(wunschKreuz)};
+    var MAX = 3, MAX_BYTES = 5 * 1024 * 1024, ARTEN = ['image/png', 'image/jpeg', 'image/webp'];
+    var form = document.getElementById('wunsch-form');
+    var text = document.getElementById('wunsch-text');
+    var mail = document.getElementById('wunsch-mail');
+    var datei = document.getElementById('wunsch-datei');
+    var anhaengen = document.getElementById('wunsch-anhaengen');
+    var liste = document.getElementById('wunsch-bilder');
+    var fehler = document.getElementById('wunsch-fehler');
+    var knopf = form.querySelector('button[type="submit"]');
+    var knopfText = knopf.textContent;
+    // Von welcher Seite der Wunsch kommt (?von=kalender-app), nur Kleinbuchstaben, Ziffern und Bindestrich
+    var von = (new URLSearchParams(location.search).get('von') || '').toLowerCase();
+    if (!/^[a-z0-9-]{1,40}$/.test(von)) von = '';
+    var bilder = [];
+    function zeigeFehler(t, f) { fehler.textContent = t; fehler.hidden = false; if (f) { f.setAttribute('aria-invalid', 'true'); f.focus(); } }
+    [text, mail].forEach(function (f) { f.addEventListener('input', function () { fehler.hidden = true; f.removeAttribute('aria-invalid'); }); });
+
+    function zeichnen() {
+      liste.innerHTML = '';
+      bilder.forEach(function (b, i) {
+        var el = document.createElement('div');
+        el.className = 'anhang';
+        var img = document.createElement('img');
+        img.src = b.url; img.alt = '';
+        var weg = document.createElement('button');
+        weg.type = 'button'; weg.className = 'anhang-weg'; weg.setAttribute('aria-label', texte.entfernen); weg.innerHTML = kreuz;
+        weg.addEventListener('click', function () { URL.revokeObjectURL(b.url); bilder.splice(i, 1); zeichnen(); anhaengen.focus(); });
+        el.appendChild(img); el.appendChild(weg); liste.appendChild(el);
+      });
+      liste.hidden = !bilder.length;
+      anhaengen.hidden = bilder.length >= MAX;
+    }
+    // Große Bildschirmfotos (Retina, 5K) werden verkleinert statt abgelehnt: längste Seite 2560, JPEG
+    function verkleinern(f) {
+      return new Promise(function (ok) {
+        var img = new Image();
+        img.onload = function () {
+          var s = Math.min(1, 2560 / Math.max(img.naturalWidth, img.naturalHeight));
+          var c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(img.src);
+          c.toBlob(function (b) { ok(b && b.size <= MAX_BYTES ? b : null); }, 'image/jpeg', 0.9);
+        };
+        img.onerror = function () { ok(null); };
+        img.src = URL.createObjectURL(f);
+      });
+    }
+    function hinzu(dateien) {
+      fehler.hidden = true;
+      var neu = [].slice.call(dateien || []);
+      if (!neu.length) return;
+      if (bilder.length + neu.length > MAX) { zeigeFehler(texte.viele); neu = neu.slice(0, MAX - bilder.length); }
+      neu.reduce(function (p, f) {
+        return p.then(function () {
+          if (ARTEN.indexOf(f.type) === -1) return zeigeFehler(texte.art);
+          return (f.size > MAX_BYTES ? verkleinern(f) : Promise.resolve(f)).then(function (b) {
+            if (!b) return zeigeFehler(texte.gross);
+            if (bilder.length < MAX) bilder.push({ blob: b, url: URL.createObjectURL(b) });
+          });
+        });
+      }, Promise.resolve()).then(zeichnen);
+    }
+    anhaengen.addEventListener('click', function () { datei.click(); });
+    datei.addEventListener('change', function () { hinzu(datei.files); datei.value = ''; });
+    // Einfügen (Cmd/Strg+V) und Hineinziehen: Bilder werden angehängt, Text bleibt Text
+    text.addEventListener('paste', function (e) {
+      var f = [].slice.call((e.clipboardData && e.clipboardData.files) || []).filter(function (x) { return /^image\\//.test(x.type); });
+      if (f.length) { e.preventDefault(); hinzu(f); }
+    });
+    form.addEventListener('dragover', function (e) { if ([].indexOf.call(e.dataTransfer.types, 'Files') !== -1) e.preventDefault(); });
+    form.addEventListener('drop', function (e) { if (e.dataTransfer.files.length) { e.preventDefault(); hinzu(e.dataTransfer.files); } });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var wunsch = text.value.trim();
+      var adresse = mail.value.trim();
+      if (wunsch.length < 5) return zeigeFehler(texte.kurz, text);
+      if (adresse && !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$/.test(adresse)) return zeigeFehler(texte.mail, mail);
+      var daten = new FormData();
+      daten.append('wunsch', wunsch);
+      if (adresse) daten.append('email', adresse);
+      daten.append('sprache', ${JSON.stringify(L)});
+      if (von) daten.append('von', von);
+      bilder.forEach(function (b, i) { daten.append('bild', b.blob, 'bild-' + (i + 1)); });
+      knopf.disabled = true; knopf.textContent = texte.senden;
+      fetch(api, { method: 'POST', body: daten })
+        .then(function (r) {
+          if (r.ok) {
+            form.hidden = true;
+            var danke = document.getElementById('wunsch-danke');
+            danke.textContent = adresse ? texte.dankeMail.replace('{mail}', adresse) : texte.danke;
+            danke.hidden = false;
+            return;
+          }
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            var m = (j && j.error) || '';
+            if (m === 'zu_kurz') zeigeFehler(texte.kurz, text);
+            else if (m === 'ungueltig') zeigeFehler(texte.mail, mail);
+            else if (m === 'bild_viele') zeigeFehler(texte.viele);
+            else if (m === 'bild_art') zeigeFehler(texte.art);
+            else if (m === 'bild_gross') zeigeFehler(texte.gross);
+            else if (r.status === 429) zeigeFehler(texte.zuViele);
+            else if (m === 'notaus') zeigeFehler(texte.aus);
+            else zeigeFehler(texte.server.replace('{code}', r.status));
+          });
+        })
+        .catch(function () { zeigeFehler(texte.netz); })
+        .then(function () { knopf.disabled = false; knopf.textContent = knopfText; });
+    });
+    // Sprachwahl schließt bei Klick daneben und mit Escape, wie auf der Startseite
+    var sprache = document.querySelector('.sprachwahl');
+    document.addEventListener('click', function (e) { if (sprache.open && !sprache.contains(e.target)) sprache.open = false; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sprache.open) { sprache.open = false; sprache.querySelector('summary').focus(); } });
+  })();
+</script>
+</body>
+</html>
+`;
+};
+
 // ---------- Themenseiten: /de/crossposting, /de/to-do-liste-app, /de/habit-tracker, /de/kalender-app,
 // /de/digitale-visitenkarte, /de/nachbarschafts-app, /de/cafes-und-laeden (26.12.2026) und ihre englischen Gegenstücke
 // (Maria Arkadieff, 22.12.2026) ----------
@@ -3080,6 +3286,7 @@ for (const L of faqSprachen) {
   mkdirSync(join(out, L), { recursive: true });
   writeFileSync(join(out, L, 'faq.html'), faqSeite(L));
 }
+for (const L of wunschSprachen) writeFileSync(join(out, `${wunschPfad(L).slice(1)}.html`), wunschSeite(L));
 for (const key of Object.keys(themen))
   themenSprachen.forEach((L, n) => writeFileSync(join(out, `${themen[key].pfad[n].slice(1)}.html`), themaSeite(key, L)));
 // llms.txt: Kurzfassung für KI-Suchen (Vorschlag llmstxt.org), verweist auf /crossposting und /faq
