@@ -1,7 +1,8 @@
-# Update für den Kalender Build 6 (nur iPhone, Kanal production des Projekts kiezcoins-calendar), 2026-12-30.
-# Build 6 entsteht mit `eas build --local` auf einem Mac von GitHub (build-mac.yml), hat also keine EAS-Build-Nummer.
-# Veröffentlicht nur, wenn der Fingerabdruck genau dem von Build 6 entspricht. KiezCoins (anderes EAS-Projekt im
-# Wurzelordner) wird nicht berührt. Wird vor dem Merge nach main entfernt.
+# Update für den Kalender, Build 7 (1.0.0 (7), nur iPhone, Kanal production des Projekts kiezcoins-calendar), 2026-12-30.
+# Build 7 entstand mit `eas build --local` auf einem Mac von GitHub, hat also keine EAS-Build-Nummer. Deshalb steht sein
+# Fingerabdruck hier fest. Veröffentlicht nur, wenn der Fingerabdruck des Stands genau dem von Build 7 entspricht.
+# KiezCoins (anderes EAS-Projekt im Wurzelordner) wird nicht berührt. Startet nur von Hand (Actions › Kalender Update ›
+# Run workflow). Mit dem nächsten nativen Kalender-Build den Fingerabdruck hier ersetzen.
 name: Kalender Update
 on:
   workflow_dispatch:
@@ -12,7 +13,7 @@ jobs:
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_CLI: 27.10.0
-      BUILD_6: f77d9204309244705afee40a3d9e66caa1447d11
+      BUILD_7: f77d9204309244705afee40a3d9e66caa1447d11
     defaults:
       run:
         working-directory: apps/kalender
@@ -34,8 +35,8 @@ jobs:
           [ "$SLUG" = "kiezcoins-calendar" ] || { echo "::error::Falsches Projekt"; exit 1; }
           CHANNEL=$(node -p "require('./eas.json').build.production.channel")
           HAVE=$(npx expo-updates runtimeversion:resolve --platform ios | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).runtimeVersion))")
-          echo "Fingerabdruck Build 6: $BUILD_6"; echo "Fingerabdruck jetzt:   $HAVE"; echo "Kanal: $CHANNEL"
-          [ "$BUILD_6" = "$HAVE" ] || { echo "::error::Fingerabdruck passt nicht zu Build 6, nichts veröffentlicht"; exit 1; }
+          echo "Fingerabdruck Build 7: $BUILD_7"; echo "Fingerabdruck jetzt:   $HAVE"; echo "Kanal: $CHANNEL"
+          [ "$BUILD_7" = "$HAVE" ] || { echo "::error::Fingerabdruck passt nicht zu Build 7, nichts veröffentlicht"; exit 1; }
           [ "$CHANNEL" = "production" ] || { echo "::error::Unerwarteter Kanal $CHANNEL"; exit 1; }
       - name: Update veröffentlichen
-        run: npx eas-cli@$EAS_CLI update --channel production --platform ios --message "Build 6 - Stand nach dem Build" --non-interactive
+        run: npx eas-cli@$EAS_CLI update --channel production --platform ios --message "Build 7 - Stand nach dem Build" --non-interactive
