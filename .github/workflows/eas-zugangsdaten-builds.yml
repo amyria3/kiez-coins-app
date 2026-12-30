@@ -19,6 +19,10 @@ jobs:
     timeout-minutes: 20
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # Dritter Lauf: Detox. Family Controls (Distribution) und die Gruppe stehen schon im Portal (10:32 Berlin);
+      # Apples Schnittstelle kennt FAMILY_CONTROLS nicht, also kein Abgleich der Fähigkeiten.
+      NUR: detox
+      EXPO_NO_CAPABILITY_SYNC: '1'
     steps:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
