@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Platform, Pressable, StyleSheet, View, type NativeSyntheticEvent, type StyleProp, type TextInputContentSizeChangeEventData, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text as NativeText, View, type LayoutChangeEvent, type NativeSyntheticEvent, type StyleProp, type TextInputContentSizeChangeEventData, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 
 import { appLook } from '@kiezcoins/ui/theme/look';
@@ -70,33 +70,73 @@ export const composerInput = themed(() => ({ ...text.body, flex: 1, color: color
  * wieder eine Zeile.
  *
  * Wächst es, rückt es ins Bild (`revealFocused`): Das aktive Feld steht immer über der Tastatur, auch wenn es nach
- * unten länger wird (UX_UI_Regeln, Daria 2026-11-15). iPhone und Android wachsen selbst bis `maxHeight`; im Browser
- * bleibt ein Textfeld sonst eine Zeile hoch und schneidet ab, dort setzt die Höhe dieser Hook.
+ * unten länger wird (UX_UI_Regeln, Daria 2026-11-15).
+ *
+ * Woher die Höhe kommt:
+ * - iPhone: Eine unsichtbare Kopie des Texts (`mirror`) in derselben Schrift und Breite misst die Höhe bei jedem
+ *   Tastendruck. iOS meldet `onContentSizeChange` nur nach einer Änderung des Layouts (RCTTextInputComponentView,
+ *   `updateLayoutMetrics`), und das Feld wuchs nicht von selbst: Es wurde erst nach dem Abschicken höher (Maria
+ *   Arkadieff, 2026-12-29, 00:14: „Das Input ist vertikal gewachsen, allerdings erst NACHDEM ich abgeschickt habe“).
+ * - Android und Browser: aus der gemeldeten Textgröße (`onContentSizeChange` kommt dort bei jeder Änderung). Im
+ *   Browser bliebe ein Textfeld sonst eine Zeile hoch und schnitte ab.
+ *
+ * Gebrauch: `style`, `onLayout`, `onContentSizeChange` und `webRows` ans Feld, `mirror` daneben in denselben Rahmen.
+ * `border`: Rand oben und unten zusammen, `side`: Innenabstand und Rand links und rechts zusammen, wenn das Feld sie
+ * selbst hat.
  */
-/** `border`: Rand oben und unten zusammen, wenn das Feld selbst einen hat */
-export function useGrowingInput(value: string, maxLines: number, border = 0) {
+export function useGrowingInput(value: string, maxLines: number, border = 0, side = 0) {
   const [height, setHeight] = useState<number | undefined>(undefined);
+  const [width, setWidth] = useState(0);
   const last = useRef(0);
+  // Ob die gemeldete Größe den Innenabstand enthält, steht nicht fest: an der ersten Meldung einer Zeile erkannt
+  const padAdd = useRef<number | null>(null);
   const empty = !value;
+  const ios = Platform.OS === 'ios';
   useEffect(() => {
-    if (empty) setHeight(undefined);
-  }, [empty]);
-  const maxHeight = maxLines * text.body.lineHeight + 2 * COMPOSER_PAD + border;
+    if (empty && !ios) setHeight(undefined);
+  }, [empty, ios]);
+  const lineHeight = text.body.lineHeight;
+  const maxHeight = maxLines * lineHeight + 2 * COMPOSER_PAD + border;
+  const grow = (h: number) => {
+    // Größer geworden, solange man schreibt: nach dem neuen Layout ins Bild holen
+    if (last.current && h > last.current + 1) setTimeout(revealFocused, 0);
+    last.current = h;
+    // Rundungen der Pixeldichte (±1–2 px) lösen kein neues Rendern aus
+    setHeight((prev) => (prev && Math.abs(h - prev) <= 2 ? prev : h));
+  };
+  const shown = ios || !empty ? height : undefined;
   return {
-    style: Platform.OS === 'web' && height && !empty ? { maxHeight, height: Math.min(maxHeight, height) } : { maxHeight },
+    style: shown ? { maxHeight, height: Math.min(maxHeight, shown) } : { maxHeight },
     // Browser: Ein Textfeld wäre sonst zwei Zeilen hoch und der Platzhalter säße oben (Daria, 2026-11-09)
     webRows: (Platform.OS === 'web' ? { rows: 1 } : {}) as object,
-    onContentSizeChange: (e: NativeSyntheticEvent<TextInputContentSizeChangeEventData>) => {
-      const h = Math.ceil(e.nativeEvent.contentSize.height);
-      // Größer geworden, solange man schreibt: nach dem neuen Layout ins Bild holen
-      if (last.current && h > last.current + 1) setTimeout(revealFocused, 0);
-      last.current = h;
-      // Ein leeres Feld meldet im Browser noch die alte Höhe (die gemeldete Größe ist nie kleiner als das Feld)
-      // Rundungen der Pixeldichte (±1–2 px) lösen kein neues Rendern aus
-      if (Platform.OS === 'web' && !empty) setHeight((prev) => (prev && Math.abs(h - prev) <= 2 ? prev : h));
-    },
+    onLayout: ios ? (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width)) : undefined,
+    onContentSizeChange: ios
+      ? undefined
+      : (e: NativeSyntheticEvent<TextInputContentSizeChangeEventData>) => {
+          const reported = Math.ceil(e.nativeEvent.contentSize.height);
+          if (padAdd.current === null) padAdd.current = reported < lineHeight + 2 * COMPOSER_PAD - 2 ? 2 * COMPOSER_PAD : 0;
+          // Ein leeres Feld meldet im Browser noch die alte Höhe (die gemeldete Größe ist nie kleiner als das Feld)
+          if (!empty) grow(reported + padAdd.current + border);
+        },
+    // Die Kopie liegt unsichtbar hinter dem Feld und nimmt keinen Platz; ein Zeichen ohne Breite am Ende misst auch
+    // eine leere letzte Zeile nach einem Umbruch mit
+    mirror:
+      ios && width > side ? (
+        <NativeText
+          aria-hidden
+          pointerEvents="none"
+          style={[text.body, mirrorStyles.mirror, { width: width - side }]}
+          onLayout={(e) => grow(Math.ceil(e.nativeEvent.layout.height) + 2 * COMPOSER_PAD + border)}
+        >
+          {value + '\u200B'}
+        </NativeText>
+      ) : null,
   };
 }
+
+const mirrorStyles = StyleSheet.create({
+  mirror: { position: 'absolute', left: 0, top: 0, opacity: 0 },
+});
 
 /**
  * Senden in der Chat-Eingabe, im Chat mit Menschen und beim Kater: erscheint erst, wenn etwas zu senden ist, dann als

@@ -1,14 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 import { ScrollView } from '@kiezcoins/ui/components/Scroll';
+import { CALENDAR_ENTRY_WIDTH, CalendarAside, calendarAside } from '@kiezcoins/ui/components/CalendarFrame';
 
 import type { CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import type { Travel } from '@kiezcoins/daten/data/travel';
 import { ReminderForm } from '@kiezcoins/routine/ReminderForm';
 import { suggestForForm } from '../lib/formSuggest';
 import { Text } from '@kiezcoins/ui/components/T';
-import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, font, space, text, themed } from '@kiezcoins/ui/theme/tokens';
-import { ASIDE_PAD, GRID } from '@kiezcoins/ui/components/desktopColumns';
 import { EventDetail, eventWhen } from './EventDetail';
 import { GroupEntryActions, GroupEntryDetail, groupEntryWhen } from './GroupEntryDetail';
 import type { GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
@@ -17,7 +16,7 @@ import { ACTIONS } from '@kiezcoins/ui/lib/actions';
 
 /** Was rechts offen ist: eigener Eintrag (`id`) oder Eintrag eines gemeinsamen Kalenders (`group`) */
 /** Feld so breit wie zuvor (Lesebreite Menü ohne 2 × 24), die Ränder nach dem Raster dazu */
-export const ENTRY_ASIDE_WIDTH = DESKTOP_MENU_WIDTH - 2 * space[24] + ASIDE_PAD + GRID;
+export const ENTRY_ASIDE_WIDTH = CALENDAR_ENTRY_WIDTH;
 
 export type OpenEntry = {
   id: string;
@@ -61,8 +60,8 @@ export function EntryAside({
   if (entry.view && groupEntry) {
     const day = entry.day ?? localDate();
     return (
-      <View style={styles.aside}>
-        <ScrollView contentContainerStyle={styles.content}>
+      <CalendarAside width={ENTRY_ASIDE_WIDTH}>
+        <ScrollView contentContainerStyle={calendarAside.content}>
           <View style={[styles.head, bar]}>
             <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
               Schließen
@@ -84,14 +83,14 @@ export function EntryAside({
             <GroupEntryActions e={groupEntry} me={me} day={day} onChanged={onChanged ?? onSaved} split />
           </View>
         </ScrollView>
-      </View>
+      </CalendarAside>
     );
   }
   // Termin aus einem verbundenen Kalender (Blatt G unten): nur ansehen, geändert wird er dort, wo er herkommt
   if (entry.event)
     return (
-      <View style={styles.aside}>
-        <ScrollView contentContainerStyle={styles.content}>
+      <CalendarAside width={ENTRY_ASIDE_WIDTH}>
+        <ScrollView contentContainerStyle={calendarAside.content}>
           <View style={[styles.head, bar]}>
             <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
               Schließen
@@ -107,10 +106,10 @@ export function EntryAside({
           </View>
           <EventDetail e={entry.event} travel={entry.travel} myEmail={myEmail} compact />
         </ScrollView>
-      </View>
+      </CalendarAside>
     );
   return (
-    <View style={styles.aside}>
+    <CalendarAside width={ENTRY_ASIDE_WIDTH}>
       <ReminderForm
         withTravel
         suggestTime={suggestForForm}
@@ -120,7 +119,7 @@ export function EntryAside({
         autoFocus={false}
         onSaved={onSaved}
         shell={({ fields, save }) => (
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={calendarAside.content} keyboardShouldPersistTaps="handled">
             <View style={[styles.head, bar]}>
               <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
                 Schließen
@@ -134,15 +133,12 @@ export function EntryAside({
           </ScrollView>
         )}
       />
-    </View>
+    </CalendarAside>
   );
 }
 
 const styles = themed(() =>
   StyleSheet.create({
-    aside: { width: ENTRY_ASIDE_WIDTH, borderLeftWidth: 1, borderLeftColor: color.line.hairline },
-    // Rechte Spalte wie in KiezCoins (`desktopColumns.ts`): 24 + 16 Luft an der Linie, 48 zum Fenster, Zeile 1 bei 28
-    content: { paddingLeft: ASIDE_PAD, paddingRight: GRID, paddingTop: space[24] + space[4], paddingBottom: space[48], gap: space[16] },
     close: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingVertical: space[12] },
     title: { ...text.headline, color: color.text.primary },
     save: { flexDirection: 'row', justifyContent: 'flex-end' },

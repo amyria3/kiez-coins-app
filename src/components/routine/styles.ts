@@ -137,7 +137,6 @@ export const styles = themed(() => StyleSheet.create({
   swipe: { flex: 1, userSelect: 'none' },
   // Angehoben liegt die Karte über den anderen
   swipeLifted: { zIndex: 2, elevation: 8 },
-  aside: { overflow: 'hidden' },
   dragFace: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.md, overflow: 'hidden' },
   dragFaceLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center', paddingHorizontal: space[24] },
   dragFaceLayerDesk: { paddingHorizontal: space[32] },

@@ -433,6 +433,17 @@ const InSwitch = createContext(false);
 /** Polster oben und unten an jeder Schalterzeile, auch in FeatureSwitches: eine Zeile, ein Maß */
 export const SWITCH_ROW_PADDING = space[4];
 
+/** Name einer Zeile, dahinter „✓ Gespeichert“ (SaveMark), solange `saveState` gesetzt ist; ohne bleibt nur der Name */
+function LabelWithMark({ saveState, style, children }: { saveState?: SaveState; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  if (!saveState) return style ? <View style={style}>{children}</View> : <>{children}</>;
+  return (
+    <View style={[styles.labelWithMark, style]}>
+      {children}
+      <SaveMark state={saveState} />
+    </View>
+  );
+}
+
 export function SwitchRow({
   label,
   description,
@@ -452,6 +463,7 @@ export function SwitchRow({
   indent,
   noTranslate,
   toggleLabel,
+  saveState,
   style,
   children,
 }: {
@@ -493,6 +505,11 @@ export function SwitchRow({
   /** Name für den Screenreader am Schalter, wenn er vom sichtbaren Namen abweicht */
   toggleLabel?: string;
   /**
+   * Live speichern (UX-Regeln › So speichern Formulare): „✓ Gespeichert“ direkt hinter dem Namen, wo der Blick nach dem
+   * Schalten ist (Maria, 2026-12-29: „Hier ist nicht klar, ob der Prozess abgeschlossen wurde“)
+   */
+  saveState?: SaveState;
+  /**
    * Polster und Linie der Zeile, wenn der Container sie anders setzt (2026-12-08: Weiterposten-Karte 8 statt 4 mit
    * Haarlinie, Weiterposten-Dialog ohne Polster)
    */
@@ -527,10 +544,12 @@ export function SwitchRow({
         accessibilityLabel={onLabelPress ? t('{label}: Einstellungen', { label }) : undefined}
         onPress={onLabelPress}
       >
-        <Text noTranslate={noTranslate} style={[text.body, { color: color.text.primary }]}>
-          {label}
-          {required ? <RequiredMark /> : null}
-        </Text>
+        <LabelWithMark saveState={saveState}>
+          <Text noTranslate={noTranslate} style={[text.body, { color: color.text.primary }]}>
+            {label}
+            {required ? <RequiredMark /> : null}
+          </Text>
+        </LabelWithMark>
         {lamp ? <StatusRow caption lit={lamp.lit} label={lamp.label} /> : null}
         {description ? (
           <Text
@@ -578,17 +597,22 @@ export function ChoiceRow({
   description,
   choice,
   showChildren,
+  saveState,
   children,
 }: {
   label: string;
   description?: string;
   choice: ReactNode;
   showChildren?: boolean;
+  /** Live speichern: „✓ Gespeichert“ direkt hinter dem Namen, wie bei `SwitchRow` */
+  saveState?: SaveState;
   children?: ReactNode;
 }) {
   return (
     <View style={styles.switchWithContent}>
-      <Text style={[text.body, styles.choiceLabel, { color: color.text.primary }]}>{label}</Text>
+      <LabelWithMark saveState={saveState} style={styles.choiceLabel}>
+        <Text style={[text.body, { color: color.text.primary }]}>{label}</Text>
+      </LabelWithMark>
       {choice}
       {description ? <Text style={[text.caption, { color: color.text.secondary }]}>{description}</Text> : null}
       {showChildren && children ? (
@@ -890,6 +914,7 @@ const styles = themed(() => StyleSheet.create({
   switchContent: { gap: space[12] },
   switchNested: { paddingLeft: space[16] },
   choiceLabel: { paddingTop: SWITCH_ROW_PADDING },
+  labelWithMark: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[8] },
   switchDisabled: { opacity: 0.45 },
   handTrack: { width: HAND_W, height: HAND_H },
   handKnob: { position: 'absolute', left: 0, top: (HAND_H - HAND_KH) / 2 },

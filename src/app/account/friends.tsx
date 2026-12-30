@@ -50,6 +50,8 @@ export default function Friends() {
   const { mode, users, currentUserId, groups, blockedIds } = useStore();
   // undefined: lädt, null: Fehler
   const [lists, setLists] = useState<FriendLists | null | undefined>(undefined);
+  // Grund, wenn das Laden scheitert, als Satz für die Person (errorText: kein Netz, fehlende Rechte, sonst bei uns)
+  const [loadError, setLoadError] = useState('');
   // undefined: lädt, null: Fehler
   const [inviteCode, setInviteCode] = useState<string | null | undefined>(undefined);
   const [inviteError, setInviteError] = useState<string | null>(null);
@@ -90,7 +92,8 @@ export default function Friends() {
       setLists((l) => l ?? { incoming: others.slice(0, 1), friends: others.slice(1, 3), outgoing: [] });
       return;
     }
-    setLists(await loadFriends(currentUserId));
+    setLoadError('');
+    setLists(await loadFriends(currentUserId, (error) => setLoadError(errorText(error))));
   }, [mode, users, currentUserId]);
 
   useEffect(() => {
@@ -245,9 +248,7 @@ export default function Friends() {
   // Freund:innen: Anfragen, Freund:innen, gesendete Anfragen
   const friendsPage = (
     <>
-      {lists === null ? (
-        <Notice message="Freundschaften sind noch nicht freigeschaltet. Die Datenbank braucht dafür ein Update." />
-      ) : null}
+      {lists === null && loadError ? <Notice message={loadError} /> : null}
       {lists && lists.incoming.length ? (
         <FieldGroup heading label="Anfragen">
           {lists.incoming.map((user) => (

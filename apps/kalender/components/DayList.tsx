@@ -10,7 +10,7 @@ import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMe
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Text } from '@kiezcoins/ui/components/T';
-import { color, palette, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { color, font, palette, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
 
 /**
@@ -81,6 +81,9 @@ function SectionHead({ label }: { label: string }) {
   );
 }
 
+/** „Losgehen“ zu Fuß, sonst „Losfahren“ */
+export const setOffText = (w: Travel) => (w.mode === 'walk' ? t('Losgehen') : t('Losfahren'));
+
 /** Wie man hinkommt, für die Zeile „Losfahren“ und den Pfeil im Raster */
 export const travelText = (w: Travel) => `${w.estimated ? t('ca. {count} Min.', { count: w.minutes }) : t('{count} Min.', { count: w.minutes })} ${t(MODE[w.mode])}`;
 const MODE: Record<Travel['mode'], string> = { transit: 'mit Öffentlichen', bike: 'mit dem Rad', car: 'mit dem Auto', walk: 'zu Fuß' };
@@ -99,7 +102,7 @@ function TravelLine({ time, travel, line, dashed, opened }: { time: string; trav
         <View style={styles.wayHook} />
       </View>
       <Text noTranslate style={[styles.wayLabel, styles.wayText]}>
-        {t('Losfahren')} · {travelText(travel)}
+        {setOffText(travel)} · {travelText(travel)}
       </Text>
     </View>
   );
@@ -115,6 +118,9 @@ function NowLine({ time }: { time: string }) {
     </View>
   );
 }
+
+/** Feste Termine (eigene, verbundene, gemerkte, aus Gruppen) mit Uhrzeit: Zeit fett (Maria Arkadieff, 2026-12-30: „feste termine fett“) */
+const fixed = (row: DayRow) => !!row.time && !row.until && !row.suggestion && (row.sign === 'termin' || row.sign === 'linked' || row.sign === 'saved');
 
 /** Abhakbar: Aufgaben und Habits, eigene und aus Gruppen; Termine, Verbundenes und Gemerktes nicht */
 export const tickable = (row: DayRow) =>
@@ -187,7 +193,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           <Text style={[styles.time, styles.until]}>bis</Text>
         ) : null}
         {row.time ? (
-          <Text noTranslate style={[styles.time, { color: quiet || row.suggestion ? color.text.secondary : color.text.primary }]}>
+          <Text noTranslate style={[styles.time, fixed(row) && styles.timeFixed, { color: quiet || row.suggestion ? color.text.secondary : color.text.primary }]}>
             {row.time}
           </Text>
         ) : null}
@@ -316,9 +322,10 @@ const styles = themed(() =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
     way: { flexDirection: 'row', alignItems: 'baseline', paddingTop: space[12], marginBottom: -space[4] },
-    wayLabel: { ...text.caption, flex: 1, marginLeft: space[12] },
-    wayHook: { width: 12, height: 8, marginTop: 2, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.secondary },
-    wayText: { color: color.text.secondary },
+    // „Losfahren“ dünn und in der Farbe der Schrift (Maria Arkadieff, 2026-12-30), Zeichen in derselben Farbe
+    wayLabel: { ...text.caption, fontFamily: font.light, flex: 1, marginLeft: space[12] },
+    wayHook: { width: 12, height: 8, marginTop: 2, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.primary },
+    wayText: { color: color.text.primary },
     section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: 1, borderBottomColor: LINE() },
     sectionLabel: { ...text.body, color: color.text.primary },
     // Linien so kräftig wie im Raster und in Blatt F (Tinte mit 10 %)
@@ -332,6 +339,7 @@ const styles = themed(() =>
     opened: { backgroundColor: withAlpha(color.paper, 0.6), marginHorizontal: -space[8], paddingHorizontal: space[8] },
     timeCol: { width: 64, paddingTop: 2 },
     time: { ...text.meta, color: color.text.primary },
+    timeFixed: { fontFamily: font.metaStrong },
     until: { color: color.text.secondary },
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
@@ -348,7 +356,9 @@ const styles = themed(() =>
     suggest: { width: SIGN + 4, height: SIGN + 4, borderRadius: (SIGN + 4) / 2, borderWidth: 1, borderColor: color.text.secondary, alignItems: 'center', justifyContent: 'center' },
     dashed: { borderStyle: 'dashed' },
     now: { flexDirection: 'row', alignItems: 'center', height: 16, marginVertical: -8, zIndex: 1 },
-    nowTime: { marginRight: space[8] },
+    // Die Jetzt-Linie liegt auf der Trennlinie darunter (marginVertical -8): Die Uhrzeit deckt sie mit dem Grund ab,
+    // sonst lief die graue Linie durch „00:11“ (Prüfung 2026-12-30). Abstand als Polster, damit auch die Lücke deckt
+    nowTime: { paddingRight: space[8], backgroundColor: color.bg.screen },
     nowLine: { flex: 1, height: 2, backgroundColor: color.text.primary },
   }),
 );

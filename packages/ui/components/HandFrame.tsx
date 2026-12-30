@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 
 import { themed, color, shapes, stroke as strokeWidth } from '@kiezcoins/ui/theme/tokens';
 import { useLook } from '@kiezcoins/ui/theme/look';
@@ -35,6 +35,13 @@ export function handRectPath(width: number, height: number, seed = 0, inset = 0.
     `C${P(b[3], h * 0.6)} ${P(-b[3] * 0.5, h * 0.3)} ${P(0.2, a)}C${P(0.1, a * 0.4)} ${P(a * 0.45, 0.2)} ${P(a, 0.3)}Z`
   );
 }
+
+/**
+ * Rand um die Zeichnung: Die Kanten biegen sich bis gut 1 Punkt über den Kasten hinaus, dazu die halbe Linie. Ein Svg
+ * schneidet ab, was über seine Fläche ragt; ohne diesen Rand fehlte der Blase am iPhone eine Seite (Maria, 2026-12-29:
+ * „Overflow Hidden bitte nur dort, wo auch gescrollt werden muss.“). Die Zeichnung behält Lage und Größe.
+ */
+const BLEED = 3;
 
 /** Strich und Lücke des gestrichelten Rahmens */
 const DASH = [6, 5];
@@ -83,12 +90,19 @@ export const HandFrame = memo(function HandFrame({
       }}
     >
       {box.w ? (
-        <Svg width={box.w} height={box.h} style={tail === 'right' ? styles.mirror : undefined}>
+        <Svg width={box.w + 2 * BLEED} height={box.h + 2 * BLEED} style={[styles.bleed, tail === 'right' && styles.mirror]}>
+          <G transform={`translate(${BLEED} ${BLEED})`}>
           <Path d={handRectPath(box.w, box.h, seed, 0.75, !!tail, corner)} fill={paint} stroke={cardEdge ? cardEdge.color : area ? undefined : line} strokeWidth={cardEdge ? cardEdge.width : area ? 0 : (width ?? strokeWidth.primary)} strokeDasharray={cardEdge ? cardEdge.dash : dashed ? DASH : undefined} strokeLinecap={dashed || cardEdge ? 'round' : undefined} />
+          </G>
         </Svg>
       ) : null}
     </View>
   );
 });
 
-const styles = themed(() => StyleSheet.create({ mirror: { transform: [{ scaleX: -1 }] } }));
+const styles = themed(() =>
+  StyleSheet.create({
+    bleed: { position: 'absolute', left: -BLEED, top: -BLEED },
+    mirror: { transform: [{ scaleX: -1 }] },
+  }),
+);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
 import { loadLinkedCalendars, setLinkedCalendarShown, type LinkedCalendar } from '@kiezcoins/daten/data/calendar';
@@ -10,11 +10,17 @@ import { t } from '@kiezcoins/sprache/texts';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Toggle } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
+import { FieldGroup, SettingsSections } from '@kiezcoins/ui/components/Content';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { color, font, radius, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
 
 /** „Kalender teilen“ legt im Kalender selbst einen gemeinsamen Kalender an (Seite `teilen`, Blatt E) */
 export const shareCalendar = () => router.push('/teilen');
+
+/** Gruppen in KiezCoins Network: dort werden sie gegründet, verlassen und eingestellt */
+const NETWORK_GROUPS = 'https://app.kiezcoins.de/network/groups';
 
 const OWN: { source: OwnSource; label: string; sign: 'termin' | 'aufgabe' | 'saved' }[] = [
   { source: 'termine', label: 'Meine Termine', sign: 'termin' },
@@ -50,61 +56,105 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
   // Raster (Maria, 2026-12-29: „kein sauberes Grid“): Zeichen und Profilkreise stehen in einer Spalte so breit wie der
   // breiteste Stapel, damit alle Namen an einer Kante beginnen
   const lead = { width: Math.max(SIGN_COLUMN, ...shared.map((g) => facesWidth(g.people.length, !!compact))) };
-  return (
-    <View style={compact ? styles.compact : styles.page}>
-      <View>
-        <Text style={[styles.heading, compact && styles.headingCompact]}>Nur für Dich</Text>
-        {OWN.map((o) => (
-          <Row
-            key={o.source}
-            compact={compact}
-            lead={<Sign sign={o.sign} quiet={false} />}
-            leadStyle={lead}
-            label={o.label}
-            value={!hidden.has(o.source)}
-            onChange={(v) => {
-              setCalendarShown(o.source, v);
-              onChange?.();
-            }}
-          />
-        ))}
-        {linked.map((c) => (
-          <Row key={c.id} compact={compact} lead={<Sign sign="linked" quiet={false} />} leadStyle={lead} label={c.name} own value={c.shown} onChange={(v) => flipLinked(c, v)} />
-        ))}
-      </View>
-      <View>
-        <Text style={[styles.heading, compact && styles.headingCompact]}>Gemeinsam</Text>
-        {compact ? null : <Text style={styles.explain}>Ein gemeinsamer Kalender gehört einer Gruppe. Alle darin sehen ihn und tragen ein.</Text>}
-        <View style={!compact && shared.length ? styles.sharedList : undefined}>
-          {shared.map((g) => (
-            <Row
-              key={g.id}
-              compact={compact}
-              lined={!compact}
-              lead={<Faces people={g.people} small={compact} />}
-              leadStyle={lead}
-              label={g.name}
-              own
-              note={compact ? undefined : g.people.length === 1 ? t('1 Person') : t('{count} Personen', { count: g.people.length })}
-              value={g.shown}
-              onChange={(v) => flipShared(g, v)}
-              onOpen={() => router.push(`/gruppe?id=${g.id}`)}
-            />
-          ))}
-        </View>
-        {compact ? (
-          // „+“ in der Spalte der Zeichen, der Text an der Kante der Namen (Blatt F, Desktop)
-          <Pressable style={({ pressed }) => [styles.share, pressed && styles.pressed]} accessibilityRole="button" onPress={shareCalendar}>
-            <View style={[styles.lead, lead]}>
-              <Text style={styles.shareLink}>+</Text>
-            </View>
-            <Text style={styles.shareLink}>Kalender teilen</Text>
-          </Pressable>
-        ) : null}
-      </View>
+  const network = shared.filter((g) => g.createdIn === 'network');
+  const groupRows = (list: SharedCalendar[]) => (
+    <View style={!compact && list.length ? styles.sharedList : undefined}>
+      {list.map((g) => (
+        <Row
+          key={g.id}
+          compact={compact}
+          lined={!compact}
+          lead={<Faces people={g.people} small={compact} />}
+          leadStyle={lead}
+          label={g.name}
+          own
+          note={compact ? undefined : g.people.length === 1 ? t('1 Person') : t('{count} Personen', { count: g.people.length })}
+          value={g.shown}
+          onChange={(v) => flipShared(g, v)}
+          onOpen={() => router.push(`/gruppe?id=${g.id}`)}
+        />
+      ))}
     </View>
   );
+  // Am Handy eine Einstellungsseite: Abschnitte mit der Überschrift aus dem Designsystem (`FieldGroup heading`, wie in
+  // „Dein Konto“; Maria, 2026-12-29: „hatten wir nicht andere Überschriften-Stile … aus dem Design-System?“). In der
+  // schmalen Spalte am Desktop bleibt die kleine graue Überschrift aus Blatt F.
+  const part = (label: string, children: ReactNode, end?: ReactNode) =>
+    compact ? (
+      <View>
+        {end ? (
+          <View style={[styles.headingRow, styles.headingCompact]}>
+            <Text style={[styles.heading, styles.headingFlat]}>{label}</Text>
+            {end}
+          </View>
+        ) : (
+          <Text style={[styles.heading, styles.headingCompact]}>{label}</Text>
+        )}
+        {children}
+      </View>
+    ) : (
+      <FieldGroup heading label={label}>
+        {children}
+      </FieldGroup>
+    );
+  const sections = (
+    <>
+      {part(
+        'Nur für Dich',
+        <>
+          {OWN.map((o) => (
+            <Row
+              key={o.source}
+              compact={compact}
+              lead={<Sign sign={o.sign} quiet={false} />}
+              leadStyle={lead}
+              label={o.label}
+              value={!hidden.has(o.source)}
+              onChange={(v) => {
+                setCalendarShown(o.source, v);
+                onChange?.();
+              }}
+            />
+          ))}
+          {linked.map((c) => (
+            <Row key={c.id} compact={compact} lead={<Sign sign="linked" quiet={false} />} leadStyle={lead} label={c.name} own value={c.shown} onChange={(v) => flipLinked(c, v)} />
+          ))}
+        </>,
+      )}
+      {part(
+        'Geteilte Kalender',
+        <>
+          {compact ? null : <Text style={styles.explain}>Kalender, die Du mit „Kalender teilen“ angelegt hast. Alle darin sehen sie und tragen ein.</Text>}
+          {groupRows(shared.filter((g) => g.createdIn === 'calendar'))}
+          {compact ? (
+            // „+“ in der Spalte der Zeichen, der Text an der Kante der Namen (Blatt F, Desktop)
+            <Pressable style={({ pressed }) => [styles.share, pressed && styles.pressed]} accessibilityRole="button" onPress={shareCalendar}>
+              <View style={[styles.lead, lead]}>
+                <Text style={styles.shareLink}>+</Text>
+              </View>
+              <Text style={styles.shareLink}>Kalender teilen</Text>
+            </Pressable>
+          ) : null}
+        </>,
+      )}
+      {network.length
+        ? part(
+            'Gruppen aus KiezCoins Network',
+            <>
+              {groupRows(network)}
+              {/* Herkunft wie „In KiezCoins einrichten ↗“ in den Einstellungen */}
+              {compact ? null : <NavRow label="Gruppen bearbeiten" value="In KiezCoins" iconEnd="external" onPress={openNetwork} />}
+            </>,
+            // Am Desktop: Pfeil nach draußen am Ende der Überschrift
+            <IconButton icon="external" iconSize={14} iconColor={color.text.secondary} accessibilityLabel={t('Gruppen in KiezCoins bearbeiten')} onPress={openNetwork} style={styles.headingIcon} />,
+          )
+        : null}
+    </>
+  );
+  return compact ? <View style={styles.compact}>{sections}</View> : <SettingsSections>{sections}</SettingsSections>;
 }
+
+const openNetwork = () => void Linking.openURL(NETWORK_GROUPS);
 
 function Row({
   lead,
@@ -184,6 +234,10 @@ const styles = themed(() =>
     compact: { gap: space[24] },
     heading: { ...text.caption, color: color.text.secondary, marginBottom: space[8] },
     headingCompact: { marginBottom: space[4] },
+    headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[8], marginBottom: space[8] },
+    headingFlat: { marginBottom: 0 },
+    // Tippfläche 44 ragt in die Zeile, das Zeichen steht bündig rechts über den Schaltern
+    headingIcon: { marginVertical: -space[16], marginRight: -space[12] },
     explain: { ...text.body, color: color.text.primary, marginBottom: space[8] },
     row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[8] },
     rowCompact: { paddingVertical: space[4], gap: space[8] },

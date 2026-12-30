@@ -126,7 +126,8 @@ export function PushAutoOn() {
         weg: settingsPath(),
       }),
     });
-  return <FloatingConversation items={items} onClose={done} sticker={<BellSticker />} />;
+  // Eingeschaltet ist nichts mehr offen: Die Konversation klappt nach dem Lesen von selbst zu
+  return <FloatingConversation items={items} onClose={done} done={result === 'on'} sticker={<BellSticker />} />;
 }
 
 /** Browser und Betriebssystem, z. B. „Chrome auf Android“; in der App nur das Betriebssystem */

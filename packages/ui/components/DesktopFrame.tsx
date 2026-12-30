@@ -58,6 +58,7 @@ export function DesktopFrame({
   nav: navWanted,
   width,
   side,
+  railed = false,
 }: {
   children: ReactNode;
   /** Seitenleiste und rechte Spalte zeigen */
@@ -66,8 +67,14 @@ export function DesktopFrame({
   width: number;
   /** Seitenleiste der App: `wide` mit Namen, sonst Icon-Leiste; `grow` wächst innen mit sehr breiten Fenstern */
   side: (p: { wide: boolean; grow: number }) => ReactNode;
+  /**
+   * Schalter „eingefahren“ (Vorlage `DesktopSide`, Maria 2026-12-29): Die Seitenleiste ist auch bei genug Platz die
+   * schmale Icon-Leiste. Ohne ihn entscheidet allein die Fensterbreite (KiezCoins).
+   */
+  railed?: boolean;
 }) {
-  const { desktop, wideNav, labels } = useDesktop();
+  const { desktop, wideNav, labels: roomForLabels } = useDesktop();
+  const labels = roomForLabels && !railed;
   const asideUsed = useSyncExternalStore(subscribeAside, readAsideUsed, () => false);
   const extra = useSyncExternalStore(subscribeExtra, readAsideExtra, () => 0);
   const fit = useSyncExternalStore(subscribeFit, readAsideFit, () => 0);

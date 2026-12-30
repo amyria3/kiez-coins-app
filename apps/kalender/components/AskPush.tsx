@@ -65,5 +65,6 @@ export function AskPush({ userId }: { userId: string }) {
   if (result === 'on') items.push({ app: t('Erfolgreich eingeschaltet!') });
   if (result === 'denied') items.push({ app: t('Mitteilungen sind für den Kalender nicht erlaubt. Erlaube sie in den Einstellungen des Handys.') });
   // Über dem Knopf „Neuer Termin“, der unten im selben Abstand steht
-  return <FloatingConversation items={items} onClose={close} bottom={insets.bottom + space[16]} />;
+  // Ist die Erlaubnis da, ist nichts mehr offen: Die Konversation klappt nach dem Lesen von selbst zu
+  return <FloatingConversation items={items} onClose={close} done={result === 'on'} bottom={insets.bottom + space[16]} />;
 }
