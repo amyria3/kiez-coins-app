@@ -10,11 +10,13 @@ import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Pill } from '@kiezcoins/ui/components/Pill';
+import { Tap } from '@kiezcoins/ui/components/Tap';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLiftDrag, type DragTrack } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
+import { useSwipeOn } from '../lib/swipeSetting';
 import { swipeKinds, tickable, type SwipeKind } from '../lib/rowSwipe';
 
 export { tickable };
@@ -359,7 +361,8 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
     openMenu?.();
   };
   const reduce = useReduceMotion();
-  const swipe = desktop ? {} : swipeOf(row, { onTick, onOpen });
+  const swipeOn = useSwipeOn();
+  const swipe = desktop || !swipeOn ? {} : swipeOf(row, { onTick, onOpen });
   const drag = useLiftDrag(
     { right: swipe.right?.run, left: swipe.left?.run },
     { hold: !!track, track: track && { ...track, still }, reduce },
@@ -418,9 +421,9 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           setDown(true);
           drag.pressIn(e);
         }}
-        onPressOut={() => {
+        onPressOut={(e) => {
           setDown(false);
-          drag.pressOut();
+          drag.pressOut(e);
         }}
         accessibilityActions={actions.length ? actions : undefined}
         onAccessibilityAction={actions.length ? (e) => act(e.nativeEvent.actionName) : undefined}
@@ -446,7 +449,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           <SuggestSign />
         </View>
       ) : onTick && tickable(row) ? (
-        <Pressable
+        <Tap
           onPress={() => onTick(row)}
           hitSlop={12}
           accessibilityRole="checkbox"
@@ -455,7 +458,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           style={styles.signCol}
         >
           <Sign sign={row.done && row.sign === 'aufgabe' ? 'aufgabeDone' : row.sign} quiet={quiet && !row.done} important={row.important} />
-        </Pressable>
+        </Tap>
       ) : (
         <View pointerEvents="none" style={styles.signCol}>
           <Sign sign={row.sign} quiet={quiet} important={row.important} />
@@ -498,23 +501,34 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
     </Animated.View>
   );
   if (!swipe.right && !swipe.left) return body;
-  // Hinter der Zeile: rechts gewischt grün mit „Erledigt“, links Tinte mit 10 % und das Wort der Richtung. Die Fläche
-  // erscheint erst mit der Bewegung, die Zeile gibt sie frei (Plan Wischen im Tag, Bild 2026-12-29, Maria: „gut“).
+  return (
+    <SwipeFields drag={drag} right={swipe.right?.label} left={swipe.left?.label}>
+      {body}
+    </SwipeFields>
+  );
+}
+
+/**
+ * Hinter einer wischbaren Zeile: rechts gewischt grün mit „Erledigt“, links Tinte mit 10 % und das Wort der Richtung.
+ * Die Fläche erscheint erst mit der Bewegung, die Zeile gibt sie frei (Plan Wischen im Tag, Bild 2026-12-29, Maria:
+ * „gut“). Auch für den Stapel (`StackList`), damit beide Ansichten gleich wischen.
+ */
+export function SwipeFields({ drag, right, left, children }: { drag: { pos: Animated.ValueXY; swiping: boolean }; right?: string; left?: string; children: ReactNode }) {
   const rightShown = drag.pos.x.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' });
   const leftShown = drag.pos.x.interpolate({ inputRange: [-1, 0], outputRange: [1, 0], extrapolate: 'clamp' });
   return (
     <View style={drag.swiping && styles.swipeClip}>
-      {swipe.right ? (
+      {right ? (
         <Animated.View pointerEvents="none" style={[styles.field, styles.fieldDone, { opacity: rightShown }]}>
-          <Text style={[styles.fieldLabel, styles.fieldLabelDone]}>{swipe.right.label}</Text>
+          <Text style={[styles.fieldLabel, styles.fieldLabelDone]}>{right}</Text>
         </Animated.View>
       ) : null}
-      {swipe.left ? (
+      {left ? (
         <Animated.View pointerEvents="none" style={[styles.field, styles.fieldBack, { opacity: leftShown }]}>
-          <Text style={styles.fieldLabel}>{swipe.left.label}</Text>
+          <Text style={styles.fieldLabel}>{left}</Text>
         </Animated.View>
       ) : null}
-      {body}
+      {children}
     </View>
   );
 }

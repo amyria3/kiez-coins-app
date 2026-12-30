@@ -17,6 +17,10 @@
 # Einmal vorher „nur_einrichten“ laufen lassen: legt das EAS-Projekt an und schreibt die projectId in die
 # Zusammenfassung des Laufs; sie kommt dann in apps/kalender/app.json (extra.eas.projectId). Hochladen braucht
 # zusätzlich den App-Eintrag in App Store Connect und dessen Apple-ID als ascAppId in apps/kalender/eas.json.
+#
+# App „detox“ (KiezCoins Digital Detox, apps/detox, 2026-12-30): genauso, nur iPhone. Vor dem ersten Build die vier
+# App-IDs mit „Family Controls (Distribution)“ und der App-Gruppe group.de.kiezcoins.detox anlegen (Doku
+# `kiez-coins/konzept/Apps_sperren.md`).
 
 name: Store-Build
 
@@ -26,7 +30,7 @@ on:
       app:
         description: App
         type: choice
-        options: [kiezcoins, kalender]
+        options: [kiezcoins, kalender, detox]
         default: kiezcoins
       platform:
         description: Plattform
@@ -42,7 +46,7 @@ on:
         type: boolean
         default: false
       nur_einrichten:
-        description: "Nur Kalender – EAS-Projekt anlegen und projectId zeigen, nichts bauen"
+        description: "Nur Kalender oder Detox – EAS-Projekt anlegen und projectId zeigen, nichts bauen"
         type: boolean
         default: false
 
@@ -60,8 +64,8 @@ jobs:
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_CLI: 27.10.0
-      # Ordner der App: KiezCoins liegt im Wurzelordner, der Kalender in apps/kalender
-      APP_DIR: ${{ inputs.app == 'kalender' && 'apps/kalender' || '.' }}
+      # Ordner der App: KiezCoins liegt im Wurzelordner, Kalender und Detox unter apps/
+      APP_DIR: ${{ inputs.app == 'kalender' && 'apps/kalender' || inputs.app == 'detox' && 'apps/detox' || '.' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -72,25 +76,31 @@ jobs:
 
       - run: npm ci
 
-      - name: Kalender einrichten (EAS-Projekt)
-        if: inputs.app == 'kalender' && inputs.nur_einrichten
-        working-directory: apps/kalender
+      - name: Detox nur für das iPhone
+        if: inputs.app == 'detox' && inputs.platform != 'ios'
+        run: |
+          echo "::error::KiezCoins Digital Detox gibt es nur für das iPhone (Apples Bildschirmzeit)."
+          exit 1
+
+      - name: App einrichten (EAS-Projekt)
+        if: inputs.app != 'kiezcoins' && inputs.nur_einrichten
+        working-directory: ${{ env.APP_DIR }}
         run: |
           set -eu
           npx eas-cli@$EAS_CLI init --non-interactive --force
           ID=$(node -e "console.log(require('./app.json').expo.extra?.eas?.projectId ?? '')")
-          echo "projectId für apps/kalender/app.json (extra.eas.projectId): $ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "projectId für $APP_DIR/app.json (extra.eas.projectId): $ID" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Kalender bereit?
-        if: inputs.app == 'kalender' && !inputs.nur_einrichten
-        working-directory: apps/kalender
+      - name: App bereit?
+        if: inputs.app != 'kiezcoins' && !inputs.nur_einrichten
+        working-directory: ${{ env.APP_DIR }}
         run: |
           set -eu
           ID=$(node -e "console.log(require('./app.json').expo.extra?.eas?.projectId ?? '')")
-          if [ -z "$ID" ]; then echo "::error::apps/kalender/app.json hat noch keine projectId. Erst mit „nur_einrichten“ laufen lassen."; exit 1; fi
+          if [ -z "$ID" ]; then echo "::error::$APP_DIR/app.json hat noch keine projectId. Erst mit „nur_einrichten“ laufen lassen."; exit 1; fi
           if [ "${{ inputs.submit }}" = "true" ] || [ "${{ inputs.nur_hochladen }}" = "true" ]; then
             ASC=$(node -e "console.log(require('./eas.json').submit?.production?.ios?.ascAppId ?? '')")
-            if [ "${{ inputs.platform }}" = "ios" ] && [ -z "$ASC" ]; then echo "::error::apps/kalender/eas.json hat noch keine ascAppId (App-Eintrag in App Store Connect). Ohne Hochladen bauen geht."; exit 1; fi
+            if [ "${{ inputs.platform }}" = "ios" ] && [ -z "$ASC" ]; then echo "::error::$APP_DIR/eas.json hat noch keine ascAppId (App-Eintrag in App Store Connect). Ohne Hochladen bauen geht."; exit 1; fi
           fi
           # Lädt der Code ein Paket, dessen nativer Teil im Build fehlt, stürzt die App beim Start ab (Build 4 und 5)
           node ../../scripts/native-module-check.mjs ${{ inputs.platform }}

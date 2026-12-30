@@ -40,6 +40,8 @@ export const GRENZEN = {
   'fotos-aufraeumen': { einzeln: 60, alle: null },
   'visitenkarte-mail': { einzeln: 20, alle: 300 },
   'konto-ohne-mail': { einzeln: 10, alle: 200 },
+  // Notfall in Digital Detox (2026-12-30): Anmelden, Koppeln, Bitten, Nachsehen, ob freigegeben ist
+  detox: { einzeln: 60, alle: 1500 },
   download: { einzeln: 20, alle: 1000 },
   'linkedin-anmeldung': { einzeln: 20, alle: 500 },
   'meta-anmeldung': { einzeln: 20, alle: 500 },

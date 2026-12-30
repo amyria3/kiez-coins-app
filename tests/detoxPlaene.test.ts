@@ -1,0 +1,79 @@
+// Sperrzeiten von KiezCoins Digital Detox (apps/detox/lib/plans.ts)
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { describe, describeDays, isRunning, newPlan, periodEnd, problem, schedules, type Plan } from '../apps/detox/lib/plans';
+
+const day = { start: '08:00', end: '18:00' };
+const t = (key: string, params?: Record<string, string | number>) => key.replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ''));
+const plan = (p: Partial<Plan>): Plan => ({ ...newPlan('p'), name: 'Test', appCount: 3, ...p });
+// 2026-12-30 ist ein Mittwoch
+const at = (iso: string) => new Date(iso);
+
+test('Tage kurz', () => {
+  assert.equal(describeDays([1, 2, 3, 4, 5], t), 'Mo–Fr');
+  assert.equal(describeDays([6, 0], t), 'Sa, So');
+  assert.equal(describeDays([1, 3, 5], t), 'Mo, Mi, Fr');
+  assert.equal(describeDays([0, 1, 2, 3, 4, 5, 6], t), 'täglich');
+});
+
+test('Unterzeile mit den Wörtern aus „Dein Tag“', () => {
+  assert.equal(describe(plan({}), t), 'Mo–Fr, Tagesbeginn bis Feierabend · 3 Apps');
+  assert.equal(describe(plan({ mode: 'fromEvening', appCount: 1 }), t), 'Mo–Fr, Feierabend bis Tagesbeginn · 1 App');
+  assert.equal(describe(plan({ mode: 'always', appCount: 1 }), t), 'immer · 1 App');
+  assert.equal(describe(plan({ mode: 'limit', days: [0, 1, 2, 3, 4, 5, 6], limitMinutes: 30 }), t), 'höchstens 30 Minuten am Tag · 3 Apps');
+  assert.equal(describe(plan({ mode: 'times', days: [6], from: '00:00', to: '00:00' }), t), 'Sa, ganzer Tag · 3 Apps');
+  assert.equal(describe(plan({ mode: 'times', from: '22:00', to: '07:00' }), t), 'Mo–Fr, 22:00 bis 7:00 · 3 Apps');
+});
+
+test('läuft bis Feierabend nur am Werktag zwischen 8 und 18 Uhr', () => {
+  assert.equal(isRunning(plan({}), at('2026-12-30T10:00:00'), day), true);
+  assert.equal(isRunning(plan({}), at('2026-12-30T18:00:00'), day), false);
+  assert.equal(isRunning(plan({}), at('2027-01-02T10:00:00'), day), false); // Samstag
+});
+
+test('ab Feierabend läuft über Mitternacht in den Folgetag', () => {
+  const p = plan({ mode: 'fromEvening' });
+  assert.equal(isRunning(p, at('2026-12-30T23:00:00'), day), true);
+  assert.equal(isRunning(p, at('2026-12-31T07:59:00'), day), true);
+  // Freitagabend begonnen, Samstag früh noch gesperrt; Samstagabend nicht
+  assert.equal(isRunning(p, at('2027-01-02T07:00:00'), day), true);
+  assert.equal(isRunning(p, at('2027-01-02T20:00:00'), day), false);
+  // Sonntagabend kein Werktag, Montag früh also frei
+  assert.equal(isRunning(p, at('2027-01-04T07:00:00'), day), false);
+});
+
+test('immer: ausgeschaltet gilt bis zum nächsten 0:00', () => {
+  const p = plan({ mode: 'always', on: false, offFrom: '2026-12-31T00:00:00' });
+  assert.equal(isRunning(p, at('2026-12-30T23:30:00'), day), true);
+  assert.equal(isRunning(p, at('2026-12-31T00:01:00'), day), false);
+});
+
+test('Zeitpläne für Apple', () => {
+  assert.deepEqual(schedules(plan({ days: [0, 1, 2, 3, 4, 5, 6] }), day), [{ name: 'p_taeglich', start: { hour: 8, minute: 0 }, end: { hour: 18, minute: 0 } }]);
+  const fri = schedules(plan({ mode: 'fromEvening', days: [5] }), day);
+  assert.deepEqual(fri, [{ name: 'p_6', start: { hour: 18, minute: 0, weekday: 6 }, end: { hour: 8, minute: 0, weekday: 7 } }]);
+  const sat = schedules(plan({ mode: 'times', days: [6], from: '00:00', to: '00:00' }), day);
+  assert.deepEqual(sat, [{ name: 'p_7', start: { hour: 0, minute: 0, weekday: 7 }, end: { hour: 23, minute: 59, weekday: 7 } }]);
+  assert.equal(schedules(plan({ mode: 'always' }), day).length, 0);
+});
+
+test('Prüfung vor dem Speichern', () => {
+  assert.match(problem(plan({ name: ' ' }), day, t)!, /Namen/);
+  assert.match(problem(plan({ appCount: 0 }), day, t)!, /App/);
+  assert.match(problem(plan({ mode: 'times', from: '10:00', to: '10:10' }), day, t)!, /15 Minuten/);
+  assert.equal(problem(plan({}), day, t), null);
+  const many = Array.from({ length: 4 }, (_, i) => plan({ id: `x${i}`, days: [1, 2, 3, 4, 5] }));
+  assert.match(problem(plan({ id: 'neu' }), day, t, many)!, /höchstens 18/);
+});
+
+test('Notfall gibt bis zum Ende der laufenden Sperre frei', () => {
+  const p = plan({ mode: 'fromEvening' });
+  assert.equal(periodEnd(p, at('2026-12-30T23:00:00'), day).toISOString(), at('2026-12-31T08:00:00').toISOString());
+  assert.equal(periodEnd(p, at('2026-12-31T07:00:00'), day).toISOString(), at('2026-12-31T08:00:00').toISOString());
+  assert.equal(periodEnd(plan({}), at('2026-12-30T10:00:00'), day).toISOString(), at('2026-12-30T18:00:00').toISOString());
+  assert.equal(periodEnd(plan({ mode: 'always' }), at('2026-12-30T10:00:00'), day).toISOString(), at('2026-12-31T00:00:00').toISOString());
+  const freed = plan({ releasedUntil: at('2026-12-30T18:00:00').toISOString() });
+  assert.equal(isRunning(freed, at('2026-12-30T10:00:00'), day), false);
+  assert.equal(isRunning(freed, at('2026-12-31T10:00:00'), day), true);
+});

@@ -12,6 +12,7 @@ import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Tap } from '@kiezcoins/ui/components/Tap';
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
@@ -67,7 +68,7 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder;
   const sub = r.doneToday ? `${goal} · ${t('geschafft')}` : paused ? `${goal} · ${t(r.breakToday ? BREAK_TODAY[r.breakToday] : 'heute Pause')}` : goal;
   return (
     <View style={[styles.row, line && styles.rowLine, down && styles.pressed]}>
-      <Pressable
+      <Tap
         onPress={() => onOpen(r)}
         onLongPress={openMenu}
         delayLongPress={400}
@@ -79,7 +80,7 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder;
         accessibilityLabel={capitalize(r.want)}
         style={StyleSheet.absoluteFill}
       />
-      <Pressable
+      <Tap
         // Mit Pause heute öffnet das Quadrat das Menü: dort steht „Pause zurücknehmen“
         onPress={paused ? openMenu : () => onTick(r)}
         hitSlop={12}
@@ -89,7 +90,7 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder;
         style={styles.signCol}
       >
         <Sign sign={r.doneToday ? 'habitDone' : 'habit'} quiet={paused} />
-      </Pressable>
+      </Tap>
       <View pointerEvents="none" style={styles.body}>
         <Text noTranslate style={[styles.title, quiet && styles.quiet]}>
           {capitalize(r.want)}
@@ -139,7 +140,7 @@ export function HabitStats({ habits, days, data, now, onOpen }: { habits: Remind
           const row = habitRow(r, days, data, now);
           const { done, of } = habitCount(r, row);
           return (
-            <Pressable key={r.id} onPress={() => onOpen(r)} accessibilityRole="button" style={({ pressed }) => [styles.row, styles.statRow, i > 0 && styles.rowLine, pressed && styles.pressed]}>
+            <Tap key={r.id} onPress={() => onOpen(r)} accessibilityRole="button" style={({ pressed }) => [styles.row, styles.statRow, i > 0 && styles.rowLine, pressed && styles.pressed]}>
               <View style={styles.statBody}>
                 <Text noTranslate numberOfLines={1} style={styles.title}>
                   {capitalize(r.want)}
@@ -149,7 +150,7 @@ export function HabitStats({ habits, days, data, now, onOpen }: { habits: Remind
                 </Text>
               </View>
               <HabitWeek row={row} days={days} label={t('{done} von {goal}', { done, goal: of })} />
-            </Pressable>
+            </Tap>
           );
         })}
       </View>
@@ -218,7 +219,7 @@ export function MonthStats({
           </View>
           <View style={styles.rows}>
             {bars.map(({ r, bar }, i) => (
-              <Pressable key={r.id} onPress={() => onOpen(r)} accessibilityRole="button" style={({ pressed }) => [styles.barRow, i > 0 && styles.rowLine, pressed && styles.pressed]}>
+              <Tap key={r.id} onPress={() => onOpen(r)} accessibilityRole="button" style={({ pressed }) => [styles.barRow, i > 0 && styles.rowLine, pressed && styles.pressed]}>
                 <View style={styles.barHead}>
                   <Text noTranslate numberOfLines={1} style={[styles.barName, styles.grow]}>
                     {capitalize(r.want)}
@@ -233,7 +234,7 @@ export function MonthStats({
                   <View style={{ flex: bar.pause, backgroundColor: color.line.section }} />
                   <View style={{ flex: Math.max(0, bar.of - bar.done - bar.missed - bar.pause) }} />
                 </View>
-              </Pressable>
+              </Tap>
             ))}
           </View>
         </View>

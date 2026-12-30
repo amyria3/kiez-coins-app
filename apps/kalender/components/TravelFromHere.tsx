@@ -57,7 +57,7 @@ export function TravelFromHere({ travel, start, startsAt }: { travel: TravelStat
     <Section label={value ? setOffText(value) : t('Losfahren')}>
       {value ? (
         <Text noTranslate style={detail.value}>
-          {line(t('Von zu Hause'), value)}
+          {line(startText(travel.start), value)}
         </Text>
       ) : null}
       {fromHere ? (
@@ -77,6 +77,18 @@ export function TravelFromHere({ travel, start, startsAt }: { travel: TravelStat
       {note ? <Text style={styles.note}>{note}</Text> : null}
     </Section>
   );
+}
+
+/**
+ * Wovon der Weg rechnet (Deine Orte, Maria Arkadieff, 2026-12-30): „Von zu Hause“, „Von der Arbeit“, beim Termin davor
+ * „Nach „Zahnarzt““. Eigene Namen stehen in „…“, weil der Artikel fehlt.
+ */
+const PLACE_TEXT: Record<string, string> = { arbeit: 'Von der Arbeit', uni: 'Von der Uni', schule: 'Von der Schule', 'büro': 'Vom Büro', kita: 'Von der Kita' };
+function startText(start: TravelState['start']): string {
+  if (!start || start.kind === 'home') return t('Von zu Hause');
+  if (start.kind === 'before') return t('Nach „{name}“', { name: start.name });
+  const known = PLACE_TEXT[start.name.trim().toLowerCase()];
+  return known ? t(known) : t('Von „{name}“', { name: start.name });
 }
 
 /** „um 15:35“, ist die Zeit schon vorbei „sofort“ */

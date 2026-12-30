@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "KiezCoins Digital Detox",
+    "slug": "kiezcoins-detox",
+    "version": "1.0.0",
+    "scheme": "kiezcoinsdetox",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#EDEBE2",
+    "owner": "kiezcoins",
+    "platforms": ["ios", "web"],
+    "ios": {
+      "bundleIdentifier": "de.kiezcoins.detox",
+      "supportsTablet": false,
+      "appleTeamId": "K53Y3P779Z",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIViewControllerBasedStatusBarAppearance": true,
+        "CFBundleDevelopmentRegion": "de",
+        "CFBundleLocalizations": ["de", "en", "fr", "uk", "ru", "ar", "he"]
+      }
+    },
+    "web": {
+      "output": "single",
+      "name": "KiezCoins Digital Detox",
+      "shortName": "Detox"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-localization",
+      ["expo-build-properties", { "ios": { "deploymentTarget": "16.4" } }],
+      ["react-native-device-activity", { "appleTeamId": "K53Y3P779Z", "appGroup": "group.de.kiezcoins.detox" }]
+    ],
+    "experiments": {
+      "typedRoutes": false,
+      "baseUrl": "/detox"
+    },
+    "extra": {
+      "supportsRTL": true
+    }
+  }
+}

@@ -17,6 +17,9 @@ import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezco
  * - Der erste Treffer ist vorausgewählt und gefüllt. Enter, Tippen auf einen Treffer oder Verlassen des Felds
  *   übernimmt ihn als Text (Daria, 2026-11-16: „Enter tippen oder verlassen“). Ohne Treffer bleibt der getippte Text.
  * - Optik wie das Feld: Rahmen in der Fokusfarbe, Hintergrund wie die Seite, kein Grau.
+ * - Steht schon Text im Feld, aber kein Ort aus OpenStreetMap, kommen die Vorschläge zu diesem Text beim erneuten
+ *   Antippen wieder (Maria, 2026-12-30). Als fest gilt ein Ort, der hier gewählt wurde oder genau einem Treffer
+ *   entspricht. Wer nur hineintippt und wieder geht, behält seinen Text: Übernommen wird dann nur, was man antippt.
  */
 export function PlaceField({
   value,
@@ -41,6 +44,12 @@ export function PlaceField({
   const { kiez } = useAccount();
   const accent = useFocusColor();
   const [typed, setTyped] = useState(false);
+  // Erneutes Antippen fragt noch einmal nach Vorschlägen zum stehenden Text
+  const [again, setAgain] = useState(0);
+  // Seit dem letzten Antippen selbst getippt: nur dann übernimmt das Verlassen den vorausgewählten Treffer
+  const edited = useRef(false);
+  // In diesem Formular schon ein Vorschlag übernommen
+  const settled = useRef(false);
   const [hits, setHits] = useState<string[]>([]);
   const ask = useRef(0);
   // Tippen auf einen Treffer nimmt dem Feld erst den Fokus. Dann soll nicht der vorausgewählte gewinnen.
@@ -52,11 +61,12 @@ export function PlaceField({
     const id = ++ask.current;
     const timer = setTimeout(() => {
       searchPlaces(value, kiez)
-        .then((list) => id === ask.current && setHits(list.filter((x) => x !== value.trim())))
+        // Entspricht der Text genau einem Treffer, ist der Ort schon fest: nichts vorschlagen
+        .then((list) => id === ask.current && setHits(list.includes(value.trim()) ? [] : list))
         .catch(() => id === ask.current && setHits([]));
     }, 450);
     return () => clearTimeout(timer);
-  }, [value, typed, kiez]);
+  }, [value, typed, kiez, again]);
 
   useEffect(() => () => clearTimeout(blurTimer.current), []);
 
@@ -64,12 +74,18 @@ export function PlaceField({
     ask.current++;
     choosing.current = false;
     clearTimeout(blurTimer.current);
+    settled.current = true;
     setTyped(false);
     setHits([]);
     onChange(place);
     onPick?.();
   };
   const shown = typed && hits.length > 0;
+  const close = () => {
+    ask.current++;
+    setTyped(false);
+    setHits([]);
+  };
 
   return (
     <View style={styles.wrap}>
@@ -79,20 +95,34 @@ export function PlaceField({
         value={value}
         onChangeText={(place) => {
           setTyped(true);
+          edited.current = true;
+          settled.current = false;
           choosing.current = false;
           if (place.trim().length < 3) setHits([]);
           onChange(place);
         }}
         onSubmitEditing={() => (shown ? pick(hits[0]) : undefined)}
-        onFocus={onFocus}
+        onFocus={() => {
+          onFocus?.();
+          clearTimeout(blurTimer.current);
+          edited.current = false;
+          if (settled.current || value.trim().length < 3) return;
+          setTyped(true);
+          setAgain((n) => n + 1);
+        }}
         truncate={truncate}
         saveState={saveState}
         onBlur={() => {
           onBlur?.();
-          if (!shown) return;
+          if (!shown) {
+            if (!edited.current) close();
+            return;
+          }
           clearTimeout(blurTimer.current);
           blurTimer.current = setTimeout(() => {
-            if (!choosing.current) pick(hits[0]);
+            if (choosing.current) return;
+            if (edited.current) pick(hits[0]);
+            else close();
           }, 250);
         }}
         returnKeyType={shown ? 'done' : undefined}
