@@ -1771,5 +1771,12 @@
   "Selbst eintragen": "Saisir moi-même",
   "Zurückgenommen": "Annulé",
   "Nachrichten von Claude auswerten lassen": "Faire analyser les messages par Claude",
-  "Um frei formulierte Termine erkennen zu können, schickt KiezCoins die Nachricht an Anthropic, den Anbieter von Claude. Ist der Schalter aus, fragt der Kalender vorher.": "Pour pouvoir reconnaître des rendez-vous formulés librement, KiezCoins envoie le message à Anthropic, le fournisseur de Claude. Si l’interrupteur est désactivé, le calendrier demande avant."
+  "Um frei formulierte Termine erkennen zu können, schickt KiezCoins die Nachricht an Anthropic, den Anbieter von Claude. Ist der Schalter aus, fragt der Kalender vorher.": "Pour pouvoir reconnaître des rendez-vous formulés librement, KiezCoins envoie le message à Anthropic, le fournisseur de Claude. Si l’interrupteur est désactivé, le calendrier demande avant.",
+  "Aufgabe bearbeiten": "Modifier la tâche",
+  "Habit bearbeiten": "Modifier l’habitude",
+  "Alle im Kalender": "Tout le monde dans le calendrier",
+  "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "Tout le monde dans le calendrier voit les entrées communes dans son calendrier.",
+  "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "Tout le monde dans le calendrier peut ajouter des entrées. La personne qui l’a créé règle le calendrier.",
+  "Die gemeinsamen Einträge stehen in Deinem Kalender.": "Les entrées communes figurent dans ton calendrier.",
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "Les entrées communes ne figurent pas dans ton calendrier."
 }

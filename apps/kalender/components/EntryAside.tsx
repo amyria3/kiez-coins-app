@@ -18,6 +18,9 @@ import { ACTIONS } from '@kiezcoins/ui/lib/actions';
 /** Feld so breit wie zuvor (Lesebreite Menü ohne 2 × 24), die Ränder nach dem Raster dazu */
 export const ENTRY_ASIDE_WIDTH = CALENDAR_ENTRY_WIDTH;
 
+/** Titel beim Bearbeiten nach dem, was der Eintrag ist (Koordinator, 2026-12-30: Aufgaben hießen „Termin bearbeiten“) */
+export const EDIT_TITLE = { termin: 'Termin bearbeiten', aufgabe: 'Aufgabe bearbeiten', habit: 'Habit bearbeiten' } as const;
+
 export type OpenEntry = {
   id: string;
   group: boolean;
@@ -118,7 +121,7 @@ export function EntryAside({
         groupEditId={entry.group ? entry.id : undefined}
         autoFocus={false}
         onSaved={onSaved}
-        shell={({ fields, save }) => (
+        shell={({ fields, save, entryKind }) => (
           <ScrollView contentContainerStyle={calendarAside.content} keyboardShouldPersistTaps="handled">
             <View style={[styles.head, bar]}>
               <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
@@ -126,7 +129,7 @@ export function EntryAside({
               </Text>
             </View>
             <Text style={styles.title} accessibilityRole="header">
-              {entry.group ? 'Eintrag bearbeiten' : 'Termin bearbeiten'}
+              {entry.group ? 'Eintrag bearbeiten' : (entryKind ? EDIT_TITLE[entryKind] : '')}
             </Text>
             {fields}
             <View style={styles.save}>{save}</View>

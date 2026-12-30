@@ -1789,5 +1789,12 @@
   "Selbst eintragen": "أدخله بنفسك",
   "Zurückgenommen": "تم التراجع",
   "Nachrichten von Claude auswerten lassen": "تحليل الرسائل بواسطة Claude",
-  "Um frei formulierte Termine erkennen zu können, schickt KiezCoins die Nachricht an Anthropic, den Anbieter von Claude. Ist der Schalter aus, fragt der Kalender vorher.": "للتعرّف على المواعيد المكتوبة بحرية، يرسل KiezCoins الرسالة إلى Anthropic، مزوّد Claude. إذا كان المفتاح مطفأً، يسأل التقويم أولًا."
+  "Um frei formulierte Termine erkennen zu können, schickt KiezCoins die Nachricht an Anthropic, den Anbieter von Claude. Ist der Schalter aus, fragt der Kalender vorher.": "للتعرّف على المواعيد المكتوبة بحرية، يرسل KiezCoins الرسالة إلى Anthropic، مزوّد Claude. إذا كان المفتاح مطفأً، يسأل التقويم أولًا.",
+  "Aufgabe bearbeiten": "تعديل المهمة",
+  "Habit bearbeiten": "تعديل العادة",
+  "Alle im Kalender": "كل من في التقويم",
+  "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "يرى كل من في التقويم الإدخالات المشتركة في تقويمه.",
+  "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "يمكن لكل من في التقويم الإضافة. ومن أسّسه يضبط التقويم.",
+  "Die gemeinsamen Einträge stehen in Deinem Kalender.": "الإدخالات المشتركة موجودة في تقويمك.",
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "الإدخالات المشتركة غير موجودة في تقويمك."
 }

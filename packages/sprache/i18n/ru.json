@@ -1747,5 +1747,13 @@
   "Selbst eintragen": "Внести самому",
   "Zurückgenommen": "Отменено",
   "Nachrichten von Claude auswerten lassen": "Анализировать сообщения с помощью Claude",
-  "Um frei formulierte Termine erkennen zu können, schickt KiezCoins die Nachricht an Anthropic, den Anbieter von Claude. Ist der Schalter aus, fragt der Kalender vorher.": "Чтобы распознавать свободно сформулированные события, KiezCoins отправляет сообщение в Anthropic, поставщику Claude. Если переключатель выключен, календарь сначала спрашивает."
+  "Um frei formulierte Termine erkennen zu können, schickt KiezCoins die Nachricht an Anthropic, den Anbieter von Claude. Ist der Schalter aus, fragt der Kalender vorher.": "Чтобы распознавать свободно сформулированные события, KiezCoins отправляет сообщение в Anthropic, поставщику Claude. Если переключатель выключен, календарь сначала спрашивает.",
+  "Termin bearbeiten": "Изменить событие",
+  "Aufgabe bearbeiten": "Изменить задачу",
+  "Habit bearbeiten": "Изменить привычку",
+  "Alle im Kalender": "Все в календаре",
+  "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "Все в календаре видят общие записи в своём календаре.",
+  "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "Все в календаре могут добавлять записи. Календарь настраивает тот, кто его создал.",
+  "Die gemeinsamen Einträge stehen in Deinem Kalender.": "Общие записи есть в твоём календаре.",
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "Общих записей нет в твоём календаре."
 }

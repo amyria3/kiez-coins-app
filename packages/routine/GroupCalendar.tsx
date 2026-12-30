@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
-import { FieldGroup, Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
+import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
 import { ChoiceRow, RadioGroup, RadioOption, SwitchRow } from '@kiezcoins/ui/components/Form';
 import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { Text } from '@kiezcoins/ui/components/T';
@@ -62,7 +62,9 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
   onShared: (level: ShareLevel) => void;
   /** Kalender an oder aus und wer eintragen darf; jede App aktualisiert danach ihren eigenen Stand der Gruppe */
   setCalendar: (groupId: string, on: boolean, editors?: 'founder' | 'group') => Promise<unknown>;
-  /** In der Kalender-App heißt der Ort der Einträge „Kalender“, in KiezCoins „Routine“ */
+  /** In der Kalender-App heißt der Ort der Einträge „Kalender“, in KiezCoins „Routine“. Auch die Gruppe heißt dort
+   * „Kalender“: „Alle im Kalender“ statt „Alle in der Gruppe“ (Koordinator, 2026-12-30, nach der Trennung geteilter
+   * Kalender von Network-Gruppen in #1427). In KiezCoins bleibt „Gruppe“. */
   inCalendar?: boolean;
 }) {
   const { userId: currentUserId } = useAccount();
@@ -115,7 +117,7 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
           description={
             on
               ? inCalendar
-                ? 'Alle in der Gruppe sehen die gemeinsamen Einträge in ihrem Kalender.'
+                ? 'Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.'
                 : 'Alle in der Gruppe sehen die gemeinsamen Einträge in ihrer Routine.'
               : 'Kein gemeinsamer Kalender. Bestehende Einträge bleiben gespeichert und erscheinen wieder, wenn Du ihn einschaltest.'
           }
@@ -129,7 +131,7 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
               saveState={saves.mark('editors')}
               choice={
                 <RadioGroup>
-                  <RadioOption label="Alle in der Gruppe" selected={editors === 'group'} onPress={() => editors !== 'group' && run('editors', () => setCalendar(group.id, true, 'group'))} />
+                  <RadioOption label={inCalendar ? 'Alle im Kalender' : 'Alle in der Gruppe'} selected={editors === 'group'} onPress={() => editors !== 'group' && run('editors', () => setCalendar(group.id, true, 'group'))} />
                   <RadioOption label="Nur Du" selected={editors === 'founder'} onPress={() => editors !== 'founder' && run('editors', () => setCalendar(group.id, true, 'founder'))} />
                 </RadioGroup>
               }
@@ -143,7 +145,9 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
             ? t('Die Gründer:in hat den gemeinsamen Kalender ausgeschaltet.')
             : editors === 'founder'
               ? t('Eintragen kann nur die Gründer:in. Den Kalender stellt die Gründer:in ein.')
-              : t('Alle in der Gruppe können eintragen. Den Kalender stellt die Gründer:in ein.')}
+              : inCalendar
+                ? t('Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.')
+                : t('Alle in der Gruppe können eintragen. Den Kalender stellt die Gründer:in ein.')}
         </Text>
       )}
       {on ? (
@@ -165,8 +169,8 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
           description={
             inCalendar
               ? prefs.shown
-                ? 'Die Einträge der Gruppe stehen in Deinem Kalender.'
-                : 'Die Einträge der Gruppe stehen nicht in Deinem Kalender.'
+                ? 'Die gemeinsamen Einträge stehen in Deinem Kalender.'
+                : 'Die gemeinsamen Einträge stehen nicht in Deinem Kalender.'
               : prefs.shown
                 ? 'Die Einträge der Gruppe stehen in Deiner Routine.'
                 : 'Die Einträge der Gruppe stehen nicht in Deiner Routine.'
@@ -185,17 +189,6 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
             />
           ) : null}
         </SwitchRow>
-      ) : null}
-      {on ? (
-        // „FAQ muss den Code spiegeln“: `calendar_busy` liest nur Termine mit Uhrzeit aus der Routine
-        <QuestionHint
-          question="Welche Termine sehen die anderen?"
-          answer={
-            inCalendar
-              ? 'Nur Deine eigenen Termine mit Uhrzeit. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle in der Gruppe.'
-              : 'Nur Termine mit Uhrzeit aus Deiner Routine. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle in der Gruppe.'
-          }
-        />
       ) : null}
       {error ? <Notice variant="warning" message={error} onClose={() => setError(null)} /> : null}
     </FieldGroup>

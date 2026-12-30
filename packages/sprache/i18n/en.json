@@ -2448,5 +2448,12 @@
   "Selbst eintragen": "Enter it yourself",
   "Zurückgenommen": "Undone",
   "Nachrichten von Claude auswerten lassen": "Have messages analysed by Claude",
-  "Um frei formulierte Termine erkennen zu können, schickt KiezCoins die Nachricht an Anthropic, den Anbieter von Claude. Ist der Schalter aus, fragt der Kalender vorher.": "To recognise freely worded events, KiezCoins sends the message to Anthropic, the provider of Claude. If the switch is off, the calendar asks first."
+  "Um frei formulierte Termine erkennen zu können, schickt KiezCoins die Nachricht an Anthropic, den Anbieter von Claude. Ist der Schalter aus, fragt der Kalender vorher.": "To recognise freely worded events, KiezCoins sends the message to Anthropic, the provider of Claude. If the switch is off, the calendar asks first.",
+  "Aufgabe bearbeiten": "Edit task",
+  "Habit bearbeiten": "Edit habit",
+  "Alle im Kalender": "Everyone in the calendar",
+  "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "Everyone in the calendar sees the shared entries in their calendar.",
+  "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "Everyone in the calendar can add entries. The founder sets up the calendar.",
+  "Die gemeinsamen Einträge stehen in Deinem Kalender.": "The shared entries are in your calendar.",
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "The shared entries are not in your calendar."
 }
