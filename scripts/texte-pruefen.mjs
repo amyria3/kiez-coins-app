@@ -23,6 +23,12 @@ const REGELN = [
     warum: '„Tippen“ oder „Antippen“ schreiben, nicht „ein Tipp“: Übersetzungen machen daraus „Ratschlag“ (2026-12-23). Texte.md, „Wie Sätze geschrieben sind“.',
   },
   {
+    id: 'herunterladen',
+    // Umgangssprachliches „runterladen“, „runtergeladen“, „lädt … runter“ (nicht „herunterladen“).
+    test: (s) => /(?<![Hh]e)[Rr]unter(laden|geladen|zuladen)\b|\blädt\b[^.]*\brunter\b/.test(s),
+    warum: '„herunterladen“ schreiben, nicht „runterladen“ (Maria Arkadieff, 2026-12-30). Texte.md, „Darias Korrekturen lesen“.',
+  },
+  {
     id: 'fuellwort',
     test: (s) => /\bmomentan\b/i.test(s),
     warum: 'Kein Füllwort „momentan“ (Daria, 2026-11-11). Texte.md, Regel 13.',
