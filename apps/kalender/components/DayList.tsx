@@ -15,6 +15,9 @@ import { useLiftDrag, type DragTrack } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
+import { swipeKinds, tickable, type SwipeKind } from '../lib/rowSwipe';
+
+export { tickable };
 
 /**
  * Tag als gewöhnliche Liste nach Uhrzeit (Blatt F, Maria 2026-12-28): Zeitspalte, feste Zeichenspalte, Titel bündig.
@@ -305,10 +308,6 @@ function NowLine({ time }: { time: string }) {
 /** Feste Termine (eigene, verbundene, gemerkte, aus Gruppen) mit Uhrzeit: Zeit fett (Maria Arkadieff, 2026-12-30: „feste termine fett“) */
 const fixed = (row: DayRow) => !!row.time && !row.until && !row.suggestion && (row.sign === 'termin' || row.sign === 'linked' || row.sign === 'saved');
 
-/** Abhakbar: Aufgaben und Habits, eigene und aus Gruppen; Termine, Verbundenes und Gemerktes nicht */
-export const tickable = (row: DayRow) =>
-  (row.source === 'reminder' || row.source === 'group') && row.sign !== 'termin' && !row.cancelled && row.group?.myAnswer !== 'no';
-
 type RowProps = {
   row: DayRow;
   line: boolean;
@@ -359,7 +358,12 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
     track?.cancel?.();
     openMenu?.();
   };
-  const drag = useLiftDrag({}, { track: track && { ...track, still } });
+  const reduce = useReduceMotion();
+  const swipe = desktop ? {} : swipeOf(row, { onTick, onOpen });
+  const drag = useLiftDrag(
+    { right: swipe.right?.run, left: swipe.left?.run },
+    { hold: !!track, track: track && { ...track, still }, reduce },
+  );
   const [hover, setHover] = useState(false);
   // Über ••• verlässt die Maus die Fläche dahinter; ••• bleibt trotzdem sichtbar
   const [hoverMore, setHoverMore] = useState(false);
@@ -377,7 +381,18 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
   // Angehoben liegt die Zeile wie ein Zettel auf Papier über den anderen, etwas größer (Karten in KiezCoins: 1,04)
   const scale = drag.lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] });
   const time = live ? clockOf(live.start) : row.time;
-  return (
+  // Vorleseprogramme: dasselbe wie Wischen und Einschieben, ohne Geste
+  const actions = [
+    ...(swipe.right ? [{ name: 'swipeRight', label: swipe.right.label }] : []),
+    ...(swipe.left ? [{ name: 'swipeLeft', label: swipe.left.label }] : []),
+    ...(nudge ? [{ name: 'earlier', label: t('15 Minuten früher') }, { name: 'later', label: t('15 Minuten später') }] : []),
+  ];
+  const act = (name: string) => {
+    if (name === 'swipeRight') swipe.right?.run();
+    else if (name === 'swipeLeft') swipe.left?.run();
+    else nudge?.(name === 'earlier' ? -15 : 15);
+  };
+  const body = (
     <Animated.View
       {...(drag.on ? drag.handlers : {})}
       onTouchEnd={drag.on ? drag.touchEnd : undefined}
@@ -389,8 +404,10 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         opened && styles.opened,
         opened && afterWay && styles.rowAfterWay,
         down && !drag.lifted && !live && styles.pressed,
-        (drag.lifted || live) && styles.lifted,
-        drag.on && { transform: [{ translateY: drag.pos.y }, { scale }] },
+        ((drag.lifted && !drag.swiping) || live) && styles.lifted,
+        // Gewischt deckt die Zeile die Fläche dahinter ab, die sie freigibt
+        drag.swiping && styles.swiping,
+        drag.on && { transform: [{ translateX: drag.pos.x }, { translateY: drag.pos.y }, { scale }] },
       ]}
     >
       <Pressable
@@ -405,9 +422,8 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           setDown(false);
           drag.pressOut();
         }}
-        // Vorleseprogramme: dasselbe Einschieben in Viertelstunden, ohne Ziehen
-        accessibilityActions={nudge ? [{ name: 'earlier', label: t('15 Minuten früher') }, { name: 'later', label: t('15 Minuten später') }] : undefined}
-        onAccessibilityAction={nudge ? (e) => nudge(e.nativeEvent.actionName === 'earlier' ? -15 : 15) : undefined}
+        accessibilityActions={actions.length ? actions : undefined}
+        onAccessibilityAction={actions.length ? (e) => act(e.nativeEvent.actionName) : undefined}
         onHoverIn={desktop ? () => setHover(true) : undefined}
         onHoverOut={desktop ? () => setHover(false) : undefined}
         disabled={!press}
@@ -481,6 +497,40 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
       ) : null}
     </Animated.View>
   );
+  if (!swipe.right && !swipe.left) return body;
+  // Hinter der Zeile: rechts gewischt grün mit „Erledigt“, links Tinte mit 10 % und das Wort der Richtung. Die Fläche
+  // erscheint erst mit der Bewegung, die Zeile gibt sie frei (Plan Wischen im Tag, Bild 2026-12-29, Maria: „gut“).
+  const rightShown = drag.pos.x.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' });
+  const leftShown = drag.pos.x.interpolate({ inputRange: [-1, 0], outputRange: [1, 0], extrapolate: 'clamp' });
+  return (
+    <View style={drag.swiping && styles.swipeClip}>
+      {swipe.right ? (
+        <Animated.View pointerEvents="none" style={[styles.field, styles.fieldDone, { opacity: rightShown }]}>
+          <Text style={[styles.fieldLabel, styles.fieldLabelDone]}>{swipe.right.label}</Text>
+        </Animated.View>
+      ) : null}
+      {swipe.left ? (
+        <Animated.View pointerEvents="none" style={[styles.field, styles.fieldBack, { opacity: leftShown }]}>
+          <Text style={styles.fieldLabel}>{swipe.left.label}</Text>
+        </Animated.View>
+      ) : null}
+      {body}
+    </View>
+  );
+}
+
+type Swipe = { label: string; run: () => void };
+
+/** Wörter und Handlungen zu `swipeKinds` (`lib/rowSwipe.ts`) */
+function swipeOf(row: DayRow, on: { onTick?: (row: DayRow) => void; onOpen: (row: DayRow) => void }): { right?: Swipe; left?: Swipe } {
+  const kinds = swipeKinds(row, !!on.onTick);
+  const of = (kind?: SwipeKind): Swipe | undefined =>
+    kind === 'edit'
+      ? { label: t('Bearbeiten'), run: () => on.onOpen(row) }
+      : kind
+        ? { label: t(kind === 'done' ? 'Erledigt' : 'Nicht erledigt'), run: () => on.onTick?.(row) }
+        : undefined;
+  return { right: of(kinds.right), left: of(kinds.left) };
 }
 
 /** Beim Ziehen: „Vorschlag · 30 Min. · frei bis 15:00“ zur Stelle, an der die Zeile gerade liegt */
@@ -580,6 +630,15 @@ const styles = themed(() =>
       elevation: 6,
     },
     liftedSlot: { zIndex: 2, elevation: 6 },
+    // Wischen: Die Zeile liegt auf dem Grund der Seite über der Fläche, die sie freigibt
+    swiping: { backgroundColor: color.bg.screen },
+    swipeClip: { overflow: 'hidden' },
+    field: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center', paddingHorizontal: space[16] },
+    fieldDone: { backgroundColor: palette.green, alignItems: 'flex-start' },
+    fieldBack: { backgroundColor: LINE(), alignItems: 'flex-end' },
+    fieldLabel: { ...text.bodyLarge, fontFamily: font.medium, color: color.text.primary },
+    // Auf Grün immer dunkel, in jedem Look (das Grün ist überall dasselbe)
+    fieldLabelDone: { color: palette.black },
     nowSlot: { zIndex: 1 },
     // „Losfahren“ gehört zum Termin: Ist er geöffnet, liegt die Zeile mit in der hellen Fläche, ohne sich zu überlappen
     wayOpened: { marginBottom: 0 },
