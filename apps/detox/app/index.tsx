@@ -12,6 +12,7 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 import { describe, fromMinutes, isRunning, length, nextMidnight, window, type Plan } from '../lib/plans';
 import { accessStatus, applyPlans, available, limitReached } from '../lib/shield';
 import { knownDevice, state } from '../lib/notfall';
+import { askNotifications } from '../lib/push';
 import { settlePending } from '../lib/release';
 import { loadDayTimes, loadPlans, loadWarning, savePlans, saveWarning } from '../lib/store';
 
@@ -98,6 +99,7 @@ export default function Plans() {
     const next = !warning;
     setWarning(next);
     saveWarning(next);
+    if (next) askNotifications().catch(() => {});
     if (plans) applyPlans(plans, day, next);
   };
 

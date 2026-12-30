@@ -206,7 +206,32 @@ export function schedules(plan: Plan, day: DayTimes): Schedule[] {
   }));
 }
 
-/** Darf der Schalter gerade auf „aus“? Nein, solange die Sperre läuft (Maria, 2026-12-29). */
+/** Die Zeitpunkte der nächsten 7 Tage ab `now`, an denen ein Zeitplan beginnt oder endet (ein täglicher: an jedem Tag) */
+export function moments(s: Schedule, edge: 'start' | 'end', now: Date): Date[] {
+  const at = s[edge];
+  const days = at.weekday ? [at.weekday - 1] : [0, 1, 2, 3, 4, 5, 6];
+  return days.map((d) => {
+    const x = new Date(now);
+    x.setHours(0, 0, 0, 0);
+    x.setDate(x.getDate() + ((d - x.getDay() + 7) % 7));
+    x.setHours(at.hour, at.minute, 0, 0);
+    return x;
+  });
+}
+
+/**
+ * Andere Sperrzeiten, die zu all diesen Zeitpunkten sperren. Apple führt alle gesperrten Apps in einer Liste: Gibt das
+ * Ende einer Sperrzeit ihre Apps frei, wären Apps, die auch eine andere laufende Sperrzeit gewählt hat, zu früh frei
+ * (etwa Instagram in „bis Feierabend“ und in „ab Feierabend“). Diese sperrt das Ende deshalb gleich wieder. Ohne
+ * Nutzungsdauer: ob sie erreicht ist, weiß nur das Gerät. Freigaben im Notfall berücksichtigt erst lib/shield.ios.ts.
+ */
+export function stillRunningAt(at: Date[], self: Plan, plans: Plan[], day: DayTimes): Plan[] {
+  return plans.filter(
+    (o) => o.id !== self.id && o.on && o.mode !== 'limit' && at.length > 0 && at.every((m) => isRunning({ ...o, releasedUntil: undefined }, m, day)),
+  );
+}
+
+/** Darf der Schalter gerade auf „aus“?Nein, solange die Sperre läuft (Maria, 2026-12-29). */
 export const canSwitchOff = (plan: Plan, now: Date, day: DayTimes, limitReached = false) => !isRunning(plan, now, day, limitReached);
 
 /** Neue Sperrzeit mit den Werten, mit denen das Formular öffnet */
