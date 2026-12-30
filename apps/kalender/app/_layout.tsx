@@ -28,6 +28,7 @@ import { KalenderAccount } from '../lib/account';
 import { AppError, PageError } from '../components/ErrorPages';
 import { KALENDER_FILM } from '../lib/startFilm';
 import { useOfflineAlerts } from '@kiezcoins/daten/lib/offline';
+import Probe from './probe-switch';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -77,6 +78,8 @@ export default function Layout() {
     }
   }, [ready]);
   if (!ready) return null;
+  // PROBE (vorübergehend): gleich die Messseite
+  return <Probe />;
   return (
     <SafeAreaProvider>
       <WebSafeArea>

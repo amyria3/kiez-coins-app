@@ -4,7 +4,7 @@ name: Kalender Switch Probe
 on:
   push:
     branches: [claude/project-thread-waatgo]
-    paths: ['.github/workflows/kalender-switch-probe.yml', 'packages/ui/components/Segments.tsx', 'packages/ui/lib/segmentTracks.ts', 'apps/kalender/app/probe-switch.tsx']
+    paths: ['.github/workflows/kalender-switch-probe.yml', 'packages/ui/components/Segments.tsx', 'packages/ui/lib/segmentTracks.ts', 'apps/kalender/app/probe-switch.tsx', 'apps/kalender/app/_layout.tsx']
   workflow_dispatch:
 concurrency:
   group: switch-probe
@@ -55,8 +55,6 @@ jobs:
             xcrun simctl launch "$DEV" "$BID" || true
             sleep 25
             xcrun simctl io "$DEV" screenshot "start-$size.png" || true
-            xcrun simctl openurl "$DEV" "kiezcoinscalendar://probe-switch" || true
-            sleep 20
             xcrun simctl io "$DEV" screenshot "probe-$size.png" || true
           done
           grep -E "SEGPROBE|ExceptionsManager" applog.txt | tail -6 | cut -c1-6000
