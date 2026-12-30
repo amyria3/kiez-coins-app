@@ -51,6 +51,16 @@ type NavigationBarProps =
     };
 
 /**
+ * Kopf im Raster der Seitenleiste: Pfeil auf Zeile 1, Titel auf Zeile 2. Ab 1200 px immer, darunter am Desktop, wenn kein
+ * Bild im Kopf steht (Maria Arkadieff, 2026-12-30, „Deine Visitenkarten“: „Layout Grid“). Jede Seite, die ihren Titel
+ * selbst setzt, fragt hier, damit Kopfzeile und Titel nie verschiedenen Rastern folgen.
+ */
+export function useHeadGrid() {
+  const { desktop, wideNav } = useDesktop();
+  return wideNav || (desktop && !page.head.illustration);
+}
+
+/**
  * Figma „NavigationBar“ (Back, Close, Feed): Kopfzeile von Unterseiten.
  * Hat die Seite mindestens zwei Abschnitte, öffnen das Listen-Icon rechts und ein Tipp auf den Titel den
  * Schnellsprung zu den Abschnitten (SectionIndex.tsx, Daria, 2026-11-18). Ein eigenes `trailing` hat Vorrang vor dem Icon.
@@ -61,11 +71,9 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
   // ein Titel, bliebe für beides kein Platz; der Seitentitel steht dann darunter (`PageHead`).
   const autoLabel = useBackLabel();
   const label = backLabel ?? (variant === 'back' && !title ? autoLabel : undefined);
-  // Ab 1200 px: Kopf in Zeile 1 des Rasters, Titel links, die Abschnitte stehen fest in der rechten Spalte
-  const { desktop, wideNav } = useDesktop();
-  // Zeile 1 des Rasters auch unter 1200 px, wenn kein Bild im Kopf steht: Die Seitenleiste steht dort schon im Raster
-  // (Maria Arkadieff, 2026-12-30, „Deine Visitenkarten“: „Layout Grid“). Pfeil und Profilkreis teilen dann eine Linie.
-  const grid = wideNav || (desktop && !page.head.illustration);
+  // Ab 1200 px stehen die Abschnitte fest in der rechten Spalte; Kopf im Raster: `useHeadGrid`
+  const { wideNav } = useDesktop();
+  const grid = useHeadGrid();
   const gutter = usePageGutter();
   const sections = wideNav || toolWide ? null : found;
   // Der Name des Wegs zurück weicht dem Feld; der Pfeil bleibt und sagt ihn weiter an (`accessibilityLabel`). Auch am
