@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, TextInput, View } from 'react-native';
 
-import { ComposerFrame, ComposerSend, composerInput, useGrowingInput } from '@kiezcoins/posts/components/Composer';
+import { ComposerFrame, ComposerSend, composerStyles, useGrowingInput } from '@kiezcoins/posts/components/Composer';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { ChatBubble } from '@kiezcoins/ui/components/ChatBubble';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
@@ -56,7 +56,7 @@ export function Conversation({ mit, name }: { mit?: string; name: string }) {
       </View>
       <ComposerFrame variant="chat" focused={focused}>
         <TextInput
-          style={[composerInput, grow.style]}
+          style={[composerStyles.input, grow.style]}
           onContentSizeChange={grow.onContentSizeChange}
           onLayout={grow.onLayout}
           {...grow.webRows}
