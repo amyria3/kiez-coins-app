@@ -57,7 +57,8 @@ jobs:
       # group_push neu und verlor die Grenze aus kalender_schutz, weil nur der Test zur neuen Migration lief)
       - name: Datenbank-Tests
         if: always()
-        run: supabase/tests/lokal/pruefen.sh
+        # Der Runner bringt Postgres mit, die Version wechselt mit dem Abbild; die neueste nehmen
+        run: PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1) supabase/tests/lokal/pruefen.sh
 
       - name: Website kiezcoins.de bauen
         if: always()
