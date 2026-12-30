@@ -830,7 +830,7 @@ function Day({ me }: { me: string }) {
         {desktop || view === 'stats' ? null : (
           <View style={[styles.bottom, groundStyle, { paddingBottom: insets.bottom + space[16] }]}>
             <View style={styles.bottomInner}>
-              <Button label={newLabel} icon="plus" onPress={create} />
+              <Button label={newLabel} icon="plus" onPress={create} maxScale={MAX_FONT_SCALE} />
             </View>
           </View>
         )}

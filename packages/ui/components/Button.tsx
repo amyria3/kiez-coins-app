@@ -21,6 +21,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'signal' | 'sign
 
 type ButtonProps = {
   label: string;
+  /** Höchstens so stark wächst die Beschriftung mit der Systemschrift (`maxFontSizeMultiplier`), z. B. `MAX_FONT_SCALE` */
+  maxScale?: number;
   onPress?: () => void;
   /** Sobald der Finger aufliegt, vor dem Loslassen: z. B. eine Animation früher starten (Herzen im Willkommen) */
   onPressIn?: () => void;
@@ -66,7 +68,7 @@ type ButtonProps = {
   aligned?: boolean;
 };
 
-export function Button({ label: original, onPress: press, onPressIn, variant = 'primary', disabled: off, whyDisabled, busy, icon, iconFlip, expanded, iconEnd, style, autoFocus, progress, aligned }: ButtonProps) {
+export function Button({ label: original, onPress: press, onPressIn, variant = 'primary', disabled: off, whyDisabled, busy, icon, iconFlip, expanded, iconEnd, style, autoFocus, progress, aligned, maxScale }: ButtonProps) {
   // Icon immer nach dem Label (Daria, 01.12.2026); nur das gespiegelte („Zurück“) zeigt nach hinten und steht davor
   const iconAfter = !!icon && !iconFlip;
   // Mit Erklärung bleibt der Button tippbar, sieht aber deaktiviert aus
@@ -114,7 +116,7 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
           style={styles.glassInner}
         >
           <View style={styles.row}>
-            <Text style={[g.tint ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, { color: g.label }]}>{label}</Text>
+            <Text maxFontSizeMultiplier={maxScale} style={[g.tint ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, { color: g.label }]}>{label}</Text>
             {iconEnd ? <Icon name={iconEnd} size={20} color={g.label} /> : null}
           </View>
         </Pressable>
@@ -141,6 +143,7 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
           <IconSlot size={22}><Icon name={icon} size={22} color={v.label} flip={iconFlip} /></IconSlot>
         ) : null}
         <Text
+          maxFontSizeMultiplier={maxScale}
           style={[v.filled ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, aligned && styles.labelAligned, { color: v.label }]}
         >
           {label}

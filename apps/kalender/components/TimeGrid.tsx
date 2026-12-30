@@ -8,7 +8,7 @@ import { travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { Tap } from '@kiezcoins/ui/components/Tap';
-import { Text } from '@kiezcoins/ui/components/T';
+import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { LINE, setOffText, travelText } from './DayList';
 import { color, font, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
@@ -75,8 +75,18 @@ export function TimeGrid({
   // Stundenzahlen wachsen mit der Systemschrift: Bei sehr großer Schrift brachen „10“, „11“, „12“ in 28 sonst in zwei
   // Zeilen und lagen übereinander (iPhone-Simulator, 2026-12-30)
   const { fontScale } = useWindowDimensions();
-  const scale = Math.max(1, fontScale);
+  const scale = Math.min(Math.max(1, fontScale), MAX_FONT_SCALE);
   const gutter = Math.ceil(GUTTER * scale);
+  // Kopf der Tage: eine gemeinsame Schriftgröße für alle Spalten, so groß, wie die schmalste Spalte „30.“ und „Mo“
+  // fasst. Vorher setzte jede Spalte ihre Größe selbst, die Spalten waren verschieden groß (Simulator am Mac,
+  // 2026-12-30, xxxl).
+  const [cells, setCells] = useState<Record<string, number>>({});
+  const cell = Math.min(...grid.days.filter((d) => !d.empty).map((d) => cells[d.day] ?? Infinity));
+  const [probe, setProbe] = useState({ date: 0, weekday: 0 });
+  const headScale =
+    fontScale > 1 && cell > 0 && cell < Infinity && probe.date > 0 && probe.weekday > 0
+      ? Math.max(1, Math.min(fontScale, (cell - HEAD_PAD) / probe.date, (cell - HEAD_PAD) / probe.weekday))
+      : undefined;
   // Lage der Tagesspalten, damit Ziehen nach links und rechts den Tag wechselt
   const columns = useRef<Record<string, { x: number; width: number }>>({});
   const dayAt = (fromDay: string, dx: number) => {
@@ -120,10 +130,27 @@ export function TimeGrid({
       <View style={styles.headRow}>
         <View style={{ width: gutter }} />
         {grid.days.map((d) => (
-          <View key={d.day} style={[styles.headCell, widthOf(d, wide)]}>
-            <DayHead day={d.day} today={d.day === today} compact={compact} empty={d.empty} />
+          <View
+            key={d.day}
+            style={[styles.headCell, widthOf(d, wide)]}
+            onLayout={d.empty ? undefined : (e: LayoutChangeEvent) => {
+              const w = Math.floor(e.nativeEvent.layout.width);
+              setCells((c) => (c[d.day] === w ? c : { ...c, [d.day]: w }));
+            }}
+          >
+            <DayHead day={d.day} today={d.day === today} compact={compact} empty={d.empty} scale={headScale} />
           </View>
         ))}
+        {fontScale > 1 ? (
+          <View pointerEvents="none" style={styles.probe} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text noTranslate maxFontSizeMultiplier={1} style={styles.date} onLayout={(e) => setProbe((p) => ({ ...p, date: e.nativeEvent.layout.width }))}>
+              30.
+            </Text>
+            <Text noTranslate maxFontSizeMultiplier={1} style={styles.weekday} onLayout={(e) => setProbe((p) => ({ ...p, weekday: e.nativeEvent.layout.width }))}>
+              Mo
+            </Text>
+          </View>
+        ) : null}
       </View>
       {hasAllDay ? (
         <View style={styles.headRow}>
@@ -147,7 +174,7 @@ export function TimeGrid({
       <View style={[styles.body, { height: height + space[8] }]}>
         <View style={{ width: gutter }}>
           {hours.map((h) => (
-            <Text key={h} noTranslate numberOfLines={1} style={[styles.hour, { top: top(h * 60) - Math.round(7 * scale) }]}>
+            <Text key={h} noTranslate numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hour, { top: top(h * 60) - Math.round(7 * scale) }]}>
               {h}
             </Text>
           ))}
@@ -262,18 +289,21 @@ const HYPHENATE = Platform.OS === 'web' ? ({ hyphens: 'auto', hyphenateLimitChar
 const widthOf = (d: GridDay, wide: boolean) => (d.empty ? { width: wide ? EMPTY_DAY_WIDE : EMPTY_DAY } : { flex: 1, minWidth: 0 });
 
 /** „Mo 28.“; leerer Tag nur die Zahl, Woche am Handy untereinander */
-function DayHead({ day, today, compact, empty }: { day: string; today: boolean; compact: boolean; empty: boolean }) {
+/** Luft neben „30.“ in der Spalte: Polster des Kopfs und der gelben Markierung */
+const HEAD_PAD = 4 * space[4];
+
+function DayHead({ day, today, compact, empty, scale }: { day: string; today: boolean; compact: boolean; empty: boolean; scale?: number }) {
   const [y, m, d] = day.split('-').map(Number);
   const weekday = weekdayShort(isoWeekday(new Date(y, m - 1, d)));
   return (
     <View style={[styles.head, compact && styles.headCompact]}>
       {empty && !compact ? null : (
-        <Text noTranslate numberOfLines={1} adjustsFontSizeToFit style={styles.weekday}>
+        <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={scale} style={styles.weekday}>
           {weekday}
         </Text>
       )}
       <View style={today ? styles.todayMark : undefined}>
-        <Text noTranslate numberOfLines={1} adjustsFontSizeToFit style={[styles.date, empty && styles.dateEmpty, today && styles.dateToday]}>{`${d}.`}</Text>
+        <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={scale} style={[styles.date, empty && styles.dateEmpty, today && styles.dateToday]}>{`${d}.`}</Text>
       </View>
     </View>
   );
@@ -488,6 +518,7 @@ const styles = themed(() =>
     wayHook: { width: 18, height: 10, marginBottom: 1, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.secondary },
     wayLabel: { ...text.meta, fontSize: 11, lineHeight: 13, color: color.text.secondary },
     headRow: { flexDirection: 'row' },
+    probe: { position: 'absolute', opacity: 0, flexDirection: 'row' },
     headCell: { paddingBottom: space[8] },
     head: {
       flexDirection: 'row',
