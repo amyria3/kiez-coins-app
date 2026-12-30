@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text as RNText, StyleSheet, View } from 'react-native';
+import { Alert } from 'react-native';
 import { Redirect } from 'expo-router';
 
 import { localDate } from '@kiezcoins/daten/data/reminderDates';
@@ -7,14 +7,13 @@ import { loadSuggestTimes, saveSuggestTimes } from '@kiezcoins/daten/data/remind
 import { useSession } from '@kiezcoins/daten/lib/session';
 import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { t } from '@kiezcoins/sprache/texts';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { FieldGroup, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
-import { Text } from '@kiezcoins/ui/components/T';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { useLook } from '@kiezcoins/ui/theme/look';
-import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
-import { detail } from '../components/DetailSection';
 import { changeSuggestStore } from '../lib/suggestStore';
 
 /**
@@ -61,26 +60,19 @@ function Settings({ me }: { me: string }) {
           ),
       },
     ]);
+  // Aufbau wie jede Einstellungsseite: Abschnitt mit Überschrift (`FieldGroup heading`), Schalter mit Erklärung darunter,
+  // Handlung als Knopf wie „Abmelden“ in Deinem Konto (Maria Arkadieff, 2026-12-30: „wie sonst strukturiert“)
   return (
-    <View style={styles.all}>
-      <Text style={styles.intro}>
-        Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst.
-      </Text>
-      <SwitchRow
-        label="Passende Zeiten vorschlagen"
-        value={on}
-        onValueChange={toggle}
-      />
-      <Pressable onPress={forget} accessibilityRole="button" style={({ pressed }) => pressed && detail.pressed}>
-        <RNText style={detail.link}>{t('Gelerntes löschen')}</RNText>
-      </Pressable>
-    </View>
+    <SettingsSections>
+      <FieldGroup heading label="Vorschläge">
+        <SwitchRow
+          label="Passende Zeiten vorschlagen"
+          description="Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst."
+          value={on}
+          onValueChange={toggle}
+        />
+        <Button label="Gelerntes löschen" variant="secondary" onPress={forget} />
+      </FieldGroup>
+    </SettingsSections>
   );
 }
-
-const styles = themed(() =>
-  StyleSheet.create({
-    all: { gap: space[24] },
-    intro: { ...text.body, color: color.text.secondary },
-  }),
-);
