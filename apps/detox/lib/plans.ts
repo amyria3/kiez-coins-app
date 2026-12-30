@@ -30,6 +30,8 @@ export type Plan = {
   on: boolean;
   /** Nur bei `always`: ausgeschaltet, gilt aber bis zu diesem Zeitpunkt (ISO) weiter */
   offFrom?: string;
+  /** Im absoluten Notfall freigegeben bis zum Ende der laufenden Sperre (ISO) */
+  releasedUntil?: string;
 };
 
 /** Tagesbeginn und Feierabend aus „Dein Tag“ im Kalender */
@@ -69,6 +71,7 @@ export function length(w: { from: number; to: number }) {
 
 /** Läuft die Sperrzeit gerade? Bei `limit` weiß das nur das Gerät (`limitReached`). */
 export function isRunning(plan: Plan, now: Date, day: DayTimes, limitReached = false): boolean {
+  if (plan.releasedUntil && now < new Date(plan.releasedUntil)) return false;
   if (plan.mode === 'always') return plan.on || (!!plan.offFrom && now < new Date(plan.offFrom));
   if (!plan.on) return false;
   if (plan.mode === 'limit') return limitReached && plan.days.includes(now.getDay() as Weekday);
@@ -82,6 +85,22 @@ export function isRunning(plan: Plan, now: Date, day: DayTimes, limitReached = f
   if (plan.days.includes(today) && minute >= w.from && minute < w.from + len) return true;
   // Gestern begonnen, läuft über Mitternacht
   return plan.days.includes(yesterday) && w.from + len > 1440 && minute < w.from + len - 1440;
+}
+
+/**
+ * Ende der laufenden Sperre: bis dahin gilt eine Freigabe im Notfall. „Immer“ und Nutzungsdauer: bis 0:00. Zeiten:
+ * das Ende des Fensters, in dem `now` liegt.
+ */
+export function periodEnd(plan: Plan, now: Date, day: DayTimes): Date {
+  const w = window(plan, day);
+  if (!w) return nextMidnight(now);
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const end = w.from + length(w);
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  // Fenster von gestern, das über Mitternacht läuft, oder das von heute
+  const base = minute < w.from && end > 1440 && minute < end - 1440 ? -1440 : 0;
+  return new Date(start.getTime() + (base + end) * 60_000);
 }
 
 /** Nächster Tag 0:00: ab dann gilt ein ausgeschaltetes „immer“ nicht mehr */

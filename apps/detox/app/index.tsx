@@ -11,6 +11,7 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 
 import { describe, fromMinutes, isRunning, length, nextMidnight, window, type Plan } from '../lib/plans';
 import { accessStatus, applyPlans, available, limitReached } from '../lib/shield';
+import { knownDevice, state } from '../lib/notfall';
 import { loadDayTimes, loadPlans, loadWarning, savePlans, saveWarning } from '../lib/store';
 
 /**
@@ -22,6 +23,7 @@ export default function Plans() {
   const router = useRouter();
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [warning, setWarning] = useState(true);
+  const [trusted, setTrusted] = useState(false);
   const day = loadDayTimes();
 
   const load = useCallback(() => {
@@ -30,6 +32,10 @@ export default function Plans() {
       setWarning(w);
       applyPlans(p, loadDayTimes(), w);
     });
+    // Ohne Netz bleibt die Antwort einfach ungesendet
+    knownDevice()
+      .then((known) => (known ? state() : null))
+      .then((s) => setTrusted(!!s?.vertrauensperson), () => {});
   }, []);
   useFocusEffect(load);
 
@@ -59,7 +65,11 @@ export default function Plans() {
 
   const toggle = (p: Plan, on: boolean) => {
     if (!plans) return;
-    if (!on && running(p)) return Alert.alert(t('Die Sperre läuft gerade'), untilText(p));
+    if (!on && running(p))
+      return Alert.alert(t('Die Sperre läuft gerade'), untilText(p), [
+        { text: t('Schließen'), style: 'cancel' },
+        { text: t('Notfall'), onPress: () => router.push({ pathname: '/notfall', params: { id: p.id } }) },
+      ]);
     if (on) return save(plans.map((o) => (o.id === p.id ? { ...o, on: true, offFrom: undefined } : o)));
     if (p.mode === 'always') {
       // „Immer“ wirkt erst ab dem nächsten 0:00 (Vorschlag 2026-12-29, bestätigt 2026-12-30)
@@ -121,6 +131,7 @@ export default function Plans() {
           </KaterCard>
         </View>
         <View style={{ marginTop: CHAT_GAP_CHANGE, gap: CHAT_GAP_SAME }}>
+          <ChatReply label={t('Vertrauenspersonen')} sent={trusted} onPress={() => router.push('/vertrauen')} />
           <ChatReply label={t('Löschen der App erschweren')} sent={false} onPress={() => router.push('/loeschen-erschweren')} />
           <ChatReply label={t('Vorwarnung 5 Minuten vor der Sperre')} sent={warning} onPress={toggleWarning} />
         </View>

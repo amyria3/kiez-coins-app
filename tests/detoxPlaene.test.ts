@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { describe, describeDays, isRunning, newPlan, problem, schedules, type Plan } from '../apps/detox/lib/plans';
+import { describe, describeDays, isRunning, newPlan, periodEnd, problem, schedules, type Plan } from '../apps/detox/lib/plans';
 
 const day = { start: '08:00', end: '18:00' };
 const t = (key: string, params?: Record<string, string | number>) => key.replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ''));
@@ -65,4 +65,15 @@ test('Prüfung vor dem Speichern', () => {
   assert.equal(problem(plan({}), day, t), null);
   const many = Array.from({ length: 4 }, (_, i) => plan({ id: `x${i}`, days: [1, 2, 3, 4, 5] }));
   assert.match(problem(plan({ id: 'neu' }), day, t, many)!, /höchstens 18/);
+});
+
+test('Notfall gibt bis zum Ende der laufenden Sperre frei', () => {
+  const p = plan({ mode: 'fromEvening' });
+  assert.equal(periodEnd(p, at('2026-12-30T23:00:00'), day).toISOString(), at('2026-12-31T08:00:00').toISOString());
+  assert.equal(periodEnd(p, at('2026-12-31T07:00:00'), day).toISOString(), at('2026-12-31T08:00:00').toISOString());
+  assert.equal(periodEnd(plan({}), at('2026-12-30T10:00:00'), day).toISOString(), at('2026-12-30T18:00:00').toISOString());
+  assert.equal(periodEnd(plan({ mode: 'always' }), at('2026-12-30T10:00:00'), day).toISOString(), at('2026-12-31T00:00:00').toISOString());
+  const freed = plan({ releasedUntil: at('2026-12-30T18:00:00').toISOString() });
+  assert.equal(isRunning(freed, at('2026-12-30T10:00:00'), day), false);
+  assert.equal(isRunning(freed, at('2026-12-31T10:00:00'), day), true);
 });
