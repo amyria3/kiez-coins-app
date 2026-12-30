@@ -32,7 +32,7 @@ import { STACK_MENU, SUGGESTION_MENU, habitMenu } from '@kiezcoins/ui/lib/action
 import { DragLock } from '@kiezcoins/ui/lib/liftDrag';
 import { askStack, askStackName, StackDialogHost } from '@kiezcoins/routine/StackDialog';
 import { stackIdOf } from '@kiezcoins/routine/StackChoice';
-import { createStack, deleteStack, loadStacks, moveToStack, renameStack, type Stack } from '@kiezcoins/daten/data/stacks';
+import { createStack, deleteStack, deleteStackWithTasks, restoreStackWithTasks, loadStacks, moveToStack, renameStack, type Stack } from '@kiezcoins/daten/data/stacks';
 import { clockOf, minutesOf } from '@kiezcoins/daten/data/suggestTimes';
 import { stackShelf } from '@kiezcoins/daten/data/stackView';
 import { errorText } from '@kiezcoins/daten/lib/errors';
@@ -425,25 +425,33 @@ function Day({ me }: { me: string }) {
   };
   const stackItemMenu = (r: Reminder) => reminderMenuOf(r, true);
   // Im Stapel nach links gewischt: gelöscht wie „Löschen“ im Menü, nur ohne Rückfrage; „Rückgängig“ holt es zurück
-  const swipeDelete: SwipeDelete = { remove: (r) => archiveReminder(r.id, 'deleted'), restore: (r) => restoreReminder(r.id), settle: load };
+  const swipeDelete: SwipeDelete = {
+    remove: (r) => archiveReminder(r.id, 'deleted'),
+    restore: (r) => restoreReminder(r.id),
+    // Stapel löschen nimmt seine Aufgaben mit, auch eingeplante (Maria, 2026-12-30); „Rückgängig“ holt alles zurück
+    removeStack: deleteStackWithTasks,
+    restoreStack: restoreStackWithTasks,
+    settle: load,
+  };
   const newStack = async () => {
     const name = await askStackName('Neuer Stapel', 'Anlegen');
     if (!name) return;
     if (!(await createStack(name))) return Alert.alert(t('Hat nicht geklappt'), t('Der Stapel ist nicht angelegt.'));
     load();
   };
-  const stackMenuOf = (s: Stack): ActionItem[] =>
+  // `onDelete` aus der Liste: löscht mit Animation und „Rückgängig“ statt Rückfrage (Maria, 2026-12-30)
+  const stackMenuOf = (s: Stack, onDelete?: () => void): ActionItem[] =>
     resolveActions(STACK_MENU, {
       addTask: () => router.push(`/neu?stapel=${s.id}`),
       rename: async () => {
         const name = await askStackName('Stapel umbenennen', 'Speichern', s.name);
         if (name && name !== s.name) void renameStack(s.id, name).then(saved('Der neue Name ist nicht gespeichert.'));
       },
-      delete: () =>
+      delete: onDelete ?? (() =>
         Alert.alert(t('Stapel löschen?'), t('„{name}“ verschwindet. Die Aufgaben darauf bleiben als einzelne Karten.', { name: s.name }), [
           { text: t('Zurück'), style: 'cancel' },
           { text: t('Löschen'), style: 'destructive', onPress: () => void deleteStack(s.id).then(saved('Der Stapel ist noch da.')) },
-        ]),
+        ])),
     });
   const join = (row: DayRow) =>
     answerGroupEntry(row.id, 'yes')
@@ -497,7 +505,7 @@ function Day({ me }: { me: string }) {
           />
         ) : span > 1 && !themed && stackShown && stackRoom && data ? (
           <StackAside onHide={() => setStackShown(false)} barHeight={barHeight}>
-            <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={stackItemMenu} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop onDrag={dragTask} aside />
+            <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={stackItemMenu} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop onDrag={dragTask} aside swipeDelete={swipeDelete} />
           </StackAside>
         ) : null
       }
