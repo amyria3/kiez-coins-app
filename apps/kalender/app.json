@@ -82,7 +82,8 @@
         {
           "iosActivationRules": {
             "NSExtensionActivationSupportsText": true,
-            "NSExtensionActivationSupportsWebURLWithMaxCount": 1
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+            "NSExtensionActivationSupportsFileWithMaxCount": 1
           },
           "iosShareExtensionDisplayName": "KiezCoins Calendar",
           "androidIntentFilters": [
