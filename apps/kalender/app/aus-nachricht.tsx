@@ -21,6 +21,7 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
+import { complete, EventEditor, missingOf } from '../components/EventEditor';
 import { MESSAGE_TTL_MS, setMessageDraft } from '../lib/messageDraft';
 import { CLAUDE_READY, loadClaudeOk, readLocally, readWithClaude, saveClaudeOk, saveFound, undoSaved } from '../lib/readMessage';
 
@@ -75,6 +76,10 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
       live = false;
     };
   }, [rawPlace, kiez]);
+  // Index → von Hand geänderte Fassung; Index → Felder offen
+  const [edited, setEdited] = useState<Record<number, FoundEvent>>({});
+  const [editing, setEditing] = useState<Record<number, boolean>>({});
+  const [storing, setStoring] = useState<number | null>(null);
   const guess = found?.guess ? { ...found.guess, ...(guessPlace ? { place: guessPlace } : {}) } : undefined;
   const [choice, setChoice] = useState<'all' | 'single' | null>(null);
   const ran = useRef(false);
@@ -93,6 +98,8 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
       setMessage('');
       setFound(null);
       setSaved({});
+      setEdited({});
+      setEditing({});
       setChoice(null);
     }, MESSAGE_TTL_MS);
     return () => clearTimeout(id);
@@ -122,6 +129,22 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   };
 
   /**
+   * Aus den Feldern speichern: neu anlegen oder die schon gespeicherte Fassung ersetzen (die alte geht ganz weg,
+   * wie bei „Rückgängig“). Klappt es nicht, bleiben die Felder offen.
+   */
+  const saveEdited = async (i: number, e: FoundEvent) => {
+    setStoring(i);
+    const old = saved[i];
+    const id = await saveFound(e).catch(() => null);
+    if (id && old) await undoSaved(old);
+    setStoring(null);
+    if (!id) return Alert.alert(t('Hat nicht geklappt'), t('Ein Termin ist nicht gespeichert.'));
+    setSaved((prev) => ({ ...prev, [i]: id }));
+    setEdited((prev) => ({ ...prev, [i]: e }));
+    setEditing((prev) => ({ ...prev, [i]: false }));
+  };
+
+  /**
    * Kein Termin gefunden: gleich das Formular, vorbelegt mit einer Erinnerung „{Name}?“ ohne Tag und der Nachricht
    * als Beschreibung (Maria, 2026-12-29, 23:04). Der Name kommt aus der Kopfzeile, sonst bleibt der Titel leer.
    * Mit Vorschlag (Uhrzeit ohne Tag) übernimmt das Formular dessen Tag, Uhrzeit und Ort.
@@ -147,13 +170,15 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
       if (by === 'claude' && before.length) await Promise.all(before.map((id) => undoSaved(id)));
       setMessage(text);
       setSaved({});
+      setEdited({});
+      setEditing({});
       setChoice(null);
       // Nichts gefunden und Claude (noch) nicht da: gleich ins Formular
       // Mit Vorschlag zeigt die Seite ihn zum Bestätigen; findet auch Claude nichts, nimmt das Formular den lokalen Vorschlag
       if (!result.events.length && !result.past && !result.guess && (by === 'claude' || !CLAUDE_READY)) return toForm(text, guess);
       setFound({ ...result, by });
-      // Ein Termin: gleich speichern
-      if (result.events.length === 1) await store(result.events, [0]);
+      // Ein vollständiger Termin: gleich speichern; fehlt etwas, sind die Felder gleich offen (Maria, 2026-12-30)
+      if (result.events.length === 1 && complete(result.events[0])) await store(result.events, [0]);
     } catch (e) {
       Alert.alert(t('Hat nicht geklappt'), errorText(e));
     } finally {
@@ -186,14 +211,21 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   }
 
   const events = found.events;
+  // Ohne Termin, aber mit Vorschlag (Uhrzeit ohne Tag): der Vorschlag wie ein Termin
+  const items = events.length ? events : guess ? [guess] : [];
   const many = events.length > 1;
   const savedCount = Object.values(saved).filter(Boolean).length;
   const askLabel = CLAUDE_READY && found.by === 'local' ? 'Mit Claude probieren' : null;
+  const single = items.length === 1 ? (edited[0] ?? items[0]) : undefined;
+  // Felder offen: von Hand geöffnet, oder es fehlt etwas und der Termin ist noch nicht gespeichert
+  const open = (i: number) => editing[i] || (!(i in saved) && !(events.length && complete(items[i])) && (!many || choice === 'single'));
+  // Ein erkannter Termin, dem etwas fehlt: oben steht, was
+  const missing = events.length === 1 && single && open(0) && !editing[0] ? missingOf(single) : [];
 
   return (
     <View style={styles.all}>
       <View style={styles.chat}>
-        {events.length === 0 ? (
+        {events.length === 0 && !(guess && 0 in saved) ? (
           <Notice message={found.past ? t('Der Termin in dieser Nachricht ist schon vorbei.') : guess ? t('Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:') : found.by === 'claude' ? t('Auch Claude konnte in diesem Text keinen Termin erkennen.') : t('Das System konnte in diesem Text keinen Termin erkennen.')} />
         ) : many ? (
           <>
@@ -212,33 +244,42 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
               {choice !== 'all' ? <ChatReply label="Einzeln" sent={choice === 'single'} onPress={() => setChoice('single')} /> : null}
             </View>
           </>
+        ) : missing.length ? (
+          missing.map((m) => <Notice key={m} message={m === 'place' ? t('Das System konnte in diesem Text keinen Ort erkennen.') : t('Das System konnte in diesem Text nicht erkennen, worum es geht.')} />)
         ) : (
           <Notice message={saved[0] ? t('Gespeichert in Deinem Kalender.') : saved[0] === null ? t('Der Termin ist nicht mehr in Deinem Kalender.') : t('Der Termin wird gespeichert …')} />
         )}
         {found.past && events.length ? <Notice message={found.past === 1 ? t('Ein Termin ist schon vorbei und fehlt hier.') : t('{n} Termine sind schon vorbei und fehlen hier.', { n: found.past })} /> : null}
       </View>
 
-      {events.length ? (
+      {items.length ? (
         <View>
-          {events.map((e, i) => (
-            <FoundCard
-              key={`${found.by}-${e.onDate}-${e.atTime ?? ''}-${i}`}
-              event={e}
-              state={i in saved ? (saved[i] ? 'saved' : 'undone') : many && choice === 'single' ? 'ask' : 'open'}
-              onSave={() => void store(events, [i])}
-              onEdit={() => saved[i] && router.push(`/neu?id=${saved[i]}`)}
-              onUndo={() => void undo(i)}
-            />
-          ))}
+          {items.map((item, i) => {
+            const e = edited[i] ?? item;
+            const key = `${found.by}-${item.onDate}-${item.atTime ?? ''}-${i}`;
+            // Felder direkt auf der Seite (Maria, 2026-12-30: „ich sollte direkt hier den Termin bearbeiten können“)
+            return open(i) ? (
+              <View key={key} style={styles.card}>
+                <EventEditor
+                  event={e}
+                  resolvedPlace={!events.length && !(i in edited) ? guessPlace : undefined}
+                  busy={storing === i}
+                  onSave={(next) => void saveEdited(i, next)}
+                  onCancel={editing[i] ? () => setEditing((prev) => ({ ...prev, [i]: false })) : undefined}
+                />
+              </View>
+            ) : (
+              <FoundCard
+                key={key}
+                event={e}
+                state={i in saved ? (saved[i] ? 'saved' : 'undone') : many && choice === 'single' ? 'ask' : 'open'}
+                onSave={() => void store(items, [i])}
+                onEdit={() => setEditing((prev) => ({ ...prev, [i]: true }))}
+                onUndo={() => void undo(i)}
+              />
+            );
+          })}
         </View>
-      ) : guess ? (
-        <FoundCard
-          event={guess}
-          state={0 in saved ? (saved[0] ? 'saved' : 'undone') : 'ask'}
-          onSave={() => void store([guess], [0])}
-          onEdit={() => saved[0] && router.push(`/neu?id=${saved[0]}`)}
-          onUndo={() => void undo(0)}
-        />
       ) : null}
 
       {/* Die Originalnachricht direkt darunter, zum Vergleichen (Maria, 2026-12-29, 22:42) */}

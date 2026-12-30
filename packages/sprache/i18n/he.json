@@ -1773,5 +1773,7 @@
   "Die gemeinsamen Einträge stehen in Deinem Kalender.": "הרשומות המשותפות מופיעות ביומן שלך.",
   "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "הרשומות המשותפות לא מופיעות ביומן שלך.",
   "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "המערכת לא הצליחה לזהות יום בטקסט הזה. הצעה:",
-  "Das System konnte in diesem Text keinen Tag erkennen.": "המערכת לא הצליחה לזהות יום בטקסט הזה."
+  "Das System konnte in diesem Text keinen Tag erkennen.": "המערכת לא הצליחה לזהות יום בטקסט הזה.",
+  "Das System konnte in diesem Text keinen Ort erkennen.": "המערכת לא הצליחה לזהות מקום בטקסט הזה.",
+  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "המערכת לא הצליחה לזהות במה עוסק הטקסט הזה."
 }

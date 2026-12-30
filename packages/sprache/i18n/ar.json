@@ -1798,5 +1798,7 @@
   "Die gemeinsamen Einträge stehen in Deinem Kalender.": "الإدخالات المشتركة موجودة في تقويمك.",
   "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "الإدخالات المشتركة غير موجودة في تقويمك.",
   "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "لم يتمكن النظام من التعرّف على يوم في هذا النص. اقتراح:",
-  "Das System konnte in diesem Text keinen Tag erkennen.": "لم يتمكن النظام من التعرّف على يوم في هذا النص."
+  "Das System konnte in diesem Text keinen Tag erkennen.": "لم يتمكن النظام من التعرّف على يوم في هذا النص.",
+  "Das System konnte in diesem Text keinen Ort erkennen.": "لم يتمكن النظام من التعرّف على مكان في هذا النص.",
+  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "لم يتمكن النظام من التعرّف على موضوع هذا النص."
 }
