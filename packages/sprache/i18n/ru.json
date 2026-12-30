@@ -1757,5 +1757,7 @@
   "Die gemeinsamen Einträge stehen in Deinem Kalender.": "Общие записи есть в твоём календаре.",
   "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "Общих записей нет в твоём календаре.",
   "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "Система не смогла распознать день в этом тексте. Предложение:",
-  "Das System konnte in diesem Text keinen Tag erkennen.": "Система не смогла распознать день в этом тексте."
+  "Das System konnte in diesem Text keinen Tag erkennen.": "Система не смогла распознать день в этом тексте.",
+  "Das System konnte in diesem Text keinen Ort erkennen.": "Система не смогла распознать место в этом тексте.",
+  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "Система не смогла распознать, о чём идёт речь в этом тексте."
 }

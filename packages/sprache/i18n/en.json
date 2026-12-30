@@ -2457,5 +2457,7 @@
   "Die gemeinsamen Einträge stehen in Deinem Kalender.": "The shared entries are in your calendar.",
   "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "The shared entries are not in your calendar.",
   "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "The system couldn't recognise a day in this text. Suggestion:",
-  "Das System konnte in diesem Text keinen Tag erkennen.": "The system couldn't recognise a day in this text."
+  "Das System konnte in diesem Text keinen Tag erkennen.": "The system couldn't recognise a day in this text.",
+  "Das System konnte in diesem Text keinen Ort erkennen.": "The system couldn't recognise a place in this text.",
+  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "The system couldn't recognise what this text is about."
 }
