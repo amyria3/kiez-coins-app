@@ -103,6 +103,16 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
     if (failed) Alert.alert(t('Hat nicht geklappt'), failed === 1 ? t('Ein Termin ist nicht gespeichert.') : t('{n} Termine sind nicht gespeichert.', { n: failed }));
   };
 
+  /**
+   * Kein Termin gefunden: gleich das Formular, vorbelegt mit einer Erinnerung „{Name}?“ ohne Tag und der Nachricht
+   * als Beschreibung (Maria, 2026-12-29, 23:04). Der Name kommt aus der Kopfzeile, sonst bleibt der Titel leer.
+   */
+  const toForm = (text: string) => {
+    const name = senderOf(text);
+    setMessageDraft({ want: name ? t('{name}?', { name }) : '', description: text.trim(), nothingFound: true });
+    router.replace('/neu?aus=nachricht');
+  };
+
   /** Erst immer lokal (Maria, 2026-12-29, 22:42); Claude nur auf Wunsch, wenn das Ergebnis nicht passt */
   const read = async (text: string, by: Reader) => {
     if (!text.trim()) return;
@@ -141,16 +151,6 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
     if (!id) return;
     if (!(await undoSaved(id))) return Alert.alert(t('Hat nicht geklappt'), t('Der Termin ist noch in Deinem Kalender.'));
     setSaved((s) => ({ ...s, [i]: null }));
-  };
-
-  /**
-   * Kein Termin gefunden: gleich das Formular, vorbelegt mit einer Erinnerung „{Name}?“ ohne Tag und der Nachricht
-   * als Beschreibung (Maria, 2026-12-29, 23:04). Der Name kommt aus der Kopfzeile, sonst bleibt der Titel leer.
-   */
-  const toForm = (text: string) => {
-    const name = senderOf(text);
-    setMessageDraft({ want: name ? t('{name}?', { name }) : '', description: text.trim(), nothingFound: true });
-    router.replace('/neu?aus=nachricht');
   };
 
   if (!found) {
