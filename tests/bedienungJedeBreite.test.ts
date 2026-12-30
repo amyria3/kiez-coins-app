@@ -75,7 +75,7 @@ describe('Habits im Raster wie in der Tagesliste (Koordinator 2026-12-30)', () =
   it('heute greifbar, nur für heute eingeschoben, nie an einen anderen Tag', () => {
     assert.match(index, /todayOnly=\{data \? \(row: DayRow\) => \(row\.sign === 'habit' \|\| row\.sign === 'habitDone'\) && placeOf\(data\)\.can\(row\)/);
     assert.match(index, /if \(row\.sign === 'habit' \|\| row\.sign === 'habitDone'\) return;/);
-    assert.match(grid, /d\.day === today && todayOnly\?\.\(item\.row\)\n\s+\? \{ \.\.\.drag, oneDay: true \}/);
+    assert.match(grid, /d\.day === today && todayOnly\?\.\(item\.row\)\n\s+\? \{ \.\.\.drag, oneDay: true, from: todayFrom \}/);
     assert.match(grid, /dx: drag\.oneDay \? 0 : g\.dx/);
     assert.match(grid, /day: drag\.oneDay \? day : drag\.dayAt\(day, g\.dx\)/);
   });
