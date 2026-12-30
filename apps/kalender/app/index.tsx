@@ -70,6 +70,7 @@ import { FeedList } from '../components/FeedList';
 import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/suggestStore';
 import { shownSuggestions } from '../lib/shownSuggestions';
 import { setFormSuggestSource } from '../lib/formSuggest';
+import { WidthProbe } from '../components/WidthProbe';
 import { ARROW_SAVE, CLOSED_ARROW, ViewSwitch, ViewSwitchClosed, closedWordExtra, useViewSwitch, useWideExtra, type CalendarView } from '../components/ViewSwitch';
 import { shareDayTimes } from '../modules/detox-share';
 
@@ -390,6 +391,11 @@ function Day({ me }: { me: string }) {
   };
   // Mit Auswahl oder „Rückgängig“ steht die Leiste rechts im Kopf; das Datum macht ihr Platz
   const barShown = () => !!selection && (picked.size > 0 || leftRows.length > 0);
+  // Titel und Datum im Kopf am Handy, wie sie dort stehen: gemessen von `WidthProbe`
+  const headTitle = themed
+    ? view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : view === 'feed' ? 'Feed' : 'Stats'
+    : span === 1 ? (offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag') : rangeLabel(days);
+  const headDate = () => (!themed && span === 1 && !barShown() ? dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)) : '');
   const dayList = list?.rows ?? [];
   const leftRows = dayList.filter((r) => left.has(r.key));
   const pick = (row: DayRow, how: 'toggle' | 'range') => {
@@ -865,11 +871,19 @@ function Day({ me }: { me: string }) {
                 {deskNarrow ? null : profileButton}
               </View>
             </View>
-          ) : barOpen ? (
-            <View style={styles.switch}>
+          ) : (
+            // Eingeklappt bleibt die Switch unsichtbar stehen, ohne Höhe: Ihre Messungen gelten weiter, und beim Aufklappen
+            // steht sie im ersten Bild fertig da. Neu aufgebaut war sie etwa 50 ms leer (Simulator am Mac, 2026-12-30).
+            <View
+              style={barOpen ? styles.switch : styles.switchAway}
+              pointerEvents={barOpen ? 'auto' : 'none'}
+              accessibilityElementsHidden={!barOpen}
+              importantForAccessibility={barOpen ? 'auto' : 'no-hide-descendants'}
+              aria-hidden={!barOpen}
+            >
               <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
             </View>
-          ) : null}
+          )}
           <View style={desktop ? [styles.deskInner, (span > 1 && !themed) || opened ? styles.deskInnerWide : null] : undefined}>
             <View style={[styles.head, !desktop && styles.headPhone]} onLayout={(e) => (desktop ? setDeskHeadHeight(Math.round(e.nativeEvent.layout.height)) : setHeadWidth(Math.floor(e.nativeEvent.layout.width)))}>
               {/* Am Handy (Maria, 2026-12-30: „Layoutproblem“, der Pfeil lag auf dem Datum): Titel, Pfeile, Ansichtswahl und
@@ -878,7 +892,7 @@ function Day({ me }: { me: string }) {
               <View style={[styles.heading, !desktop && { minWidth: titleWidth, flexWrap: 'wrap' }]}>
                 {themed ? (
                   <>
-                    <Text style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
+                    <Text style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE}>
                       {view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : view === 'feed' ? 'Feed' : 'Stats'}
                     </Text>
                     {view === 'stats' ? (
@@ -889,21 +903,35 @@ function Day({ me }: { me: string }) {
                   </>
                 ) : span === 1 ? (
                   <>
-                    <Text style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
+                    <Text style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE}>
                       {offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}
                     </Text>
                     {barShown() ? null : (
-                      <Text noTranslate style={styles.date} onLayout={(e) => setDateWidth(Math.ceil(e.nativeEvent.layout.width))}>
+                      <Text noTranslate style={styles.date}>
                         {dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))}
                       </Text>
                     )}
                   </>
                 ) : (
-                  <Text noTranslate style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
+                  <Text noTranslate style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE}>
                     {desktop ? rangeLong(days) : rangeLabel(days)}
                   </Text>
                 )}
               </View>
+              {/* Titel und Datum unsichtbar in ganzer Breite gemessen: Der sichtbare Titel kann umbrechen, wenn die
+                  Systemschrift bei laufender App wächst, und meldet dann seine alte Breite */}
+              {desktop ? null : (
+                <>
+                  <WidthProbe style={styles.title} maxScale={MAX_FONT_SCALE} noTranslate={!themed && span !== 1} onWidth={setTitleWidth}>
+                    {headTitle}
+                  </WidthProbe>
+                  {headDate() ? (
+                    <WidthProbe style={styles.date} noTranslate onWidth={setDateWidth}>
+                      {headDate()}
+                    </WidthProbe>
+                  ) : null}
+                </>
+              )}
               {barShown() ? (
                 <View style={styles.picked}>
                   {picked.size ? (
@@ -1142,6 +1170,7 @@ const styles = themed(() =>
     // Raster am Desktop breiter, die Liste bleibt lesbar schmal
     contentWide: { maxWidth: CALENDAR_MAIN_MAX },
     switch: { paddingBottom: space[16], maxWidth: LIST_WIDTH },
+    switchAway: { maxWidth: LIST_WIDTH, height: 0, overflow: 'hidden', opacity: 0 },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[16] },
     pending: { marginTop: -space[12] },
     pendingDesk: { marginTop: -space[8] },

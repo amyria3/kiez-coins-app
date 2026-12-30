@@ -138,7 +138,7 @@ export function ViewSwitch({
   );
   const line = (tabs: SegmentTab<CalendarView>[], width?: number, report?: (w: number[]) => void) => (
     <View style={width ? { width, maxWidth: '100%' } : null}>
-      <Segments tabs={tabs} selectedKey={view} accent fitTracks allowNone onChange={change} onTrackWidths={report} maxScale={scale} />
+      <Segments key={scale} tabs={tabs} selectedKey={view} accent fitTracks allowNone onChange={change} onTrackWidths={report} maxScale={scale} />
     </View>
   );
   return (
@@ -157,7 +157,10 @@ export function ViewSwitch({
           )}
         </View>
       ) : (
-        <Segments tabs={tabs} selectedKey={view} accent fitTracks onChange={change} onFullWidth={reportFull} onMinWidth={setLeast} onTrackWidths={fromAll} maxScale={scale} />
+        // Neu aufgebaut, wenn die Schrift ihre Größe ändert: Dann gelten die alten Breiten nicht mehr, und mit ihnen stand
+        // bei größter Schrift zwei Bilder lang „St… Ha… St…“ (Simulator am Mac, 2026-12-30). Bis zur neuen Messung wartet
+        // die Reihe unsichtbar.
+        <Segments key={scale} tabs={tabs} selectedKey={view} accent fitTracks onChange={change} onFullWidth={reportFull} onMinWidth={setLeast} onTrackWidths={fromAll} maxScale={scale} />
       )}
       {probe}
     </View>
