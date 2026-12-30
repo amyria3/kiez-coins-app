@@ -18,6 +18,10 @@ export default function Probe() {
       <View style={{ paddingBottom: 16, maxWidth: 512 }}>
         <ViewSwitch view={view} onChange={setView} touch={() => {}} />
       </View>
+      <Text style={{ fontSize: 10 }}>Variante ohne 0×0-Hülle:</Text>
+      <View style={{ paddingBottom: 16, maxWidth: 512 }}>
+        <ViewSwitch view={view} onChange={setView} touch={() => {}} probeVariant />
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: 16 }}>
         <Text style={{ flex: 1 }}>Heute</Text>
         <ViewSwitchClosed view={view} onOpen={() => {}} />

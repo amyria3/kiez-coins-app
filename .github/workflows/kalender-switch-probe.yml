@@ -4,7 +4,7 @@ name: Kalender Switch Probe
 on:
   push:
     branches: [claude/project-thread-waatgo]
-    paths: ['.github/workflows/kalender-switch-probe.yml', 'packages/ui/components/Segments.tsx', 'packages/ui/lib/segmentTracks.ts', 'apps/kalender/app/probe-switch.tsx', 'apps/kalender/app/_layout.tsx']
+    paths: ['.github/workflows/kalender-switch-probe.yml', 'packages/ui/components/Segments.tsx', 'packages/ui/lib/segmentTracks.ts', 'apps/kalender/app/probe-switch.tsx', 'apps/kalender/app/_layout.tsx', 'apps/kalender/components/ViewSwitch.tsx']
   workflow_dispatch:
 concurrency:
   group: switch-probe
@@ -14,7 +14,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [macos-15, macos-15-intel]
+        os: [macos-26, macos-15]
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
@@ -66,7 +66,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: switch-probe
+          name: switch-probe-${{ matrix.os }}
           path: |
             apps/kalender/ios/applog.txt
             apps/kalender/ios/probe-*.png
