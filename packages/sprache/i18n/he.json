@@ -1684,7 +1684,7 @@
   "Noch kein Habit. Leg eins an, dann siehst Du hier jede Woche.": "עדיין אין הרגל. אחרי שיוצרים אחד, כל שבוע מופיע כאן.",
   "Letzte 7 Tage": "7 הימים האחרונים",
   "{done} von {goal}": "{done} מתוך {goal}",
-  "In KiezCoins einstellen": "להגדיר ב־KiezCoins",
+  "In {social} einstellen": "להגדיר ב־{social}",
   "Mitteilungen sind für den Kalender nicht erlaubt. Erlaube sie in den Einstellungen des Handys.": "התראות אינן מורשות ליומן. אפשר להפעיל אותן בהגדרות הטלפון.",
   "Noch kein Stapel. Beim Anlegen einer Aufgabe kannst Du einen anfangen.": "עדיין אין ערימה. אפשר להתחיל אחת כשיוצרים משימה.",
   "Jetzt": "עכשיו",
@@ -1694,7 +1694,7 @@
   "Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.": "אין דף בלוח השנה בכתובת „{adresse}”.",
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf im Kalender hierher, liegt der Fehler bei uns.": "לרוב הקישור ישן או חלקי. אם כפתור בלוח השנה הוביל לכאן, הטעות אצלנו.",
   "Zu Heute": "להיום",
-  "KiezCoins öffnen": "לפתוח את KiezCoins",
+  "{social} öffnen": "לפתוח את {social}",
   "Unter der Adresse „{adresse}“ gibt es in KiezCoins keine Seite.": "אין דף ב־KiezCoins בכתובת „{adresse}”.",
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "לרוב הקישור ישן או חלקי. אם כפתור ב־KiezCoins הוביל לכאן, הטעות אצלנו.",
   "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "בלוח השנה יש את הדפים „{heute}”, „{neu}” ו„{konto}”. פיד, קבוצות ופוסטים יש רק ב־{kiezcoins}.",
@@ -1723,7 +1723,7 @@
   "Calendar": "Calendar",
   "Aus einer Nachricht übernehmen": "לקחת מהודעה",
   "Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst.": "כדי להציע זמן מתאים למשימות ולהרגלים בלי שעה, האפליקציה זוכרת מתי בדרך כלל עושים אצלך משימות דומות.",
-  "Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.": "זה יופיע אז בפיד של KiezCoins. כאן ביומן רואים רק מה שרק בשבילך.",
+  "Steht dann im Feed von {social}. Hier im Kalender siehst Du nur, was nur für Dich ist.": "זה יופיע אז בפיד של {social}. כאן ביומן רואים רק מה שרק בשבילך.",
   "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "כדי להזכיר לך פגישות, משימות או הרגלים, האפליקציה צריכה הרשאה להתראות. אפשר לאשר אותן גם אחר כך בהגדרות.",
   "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "כאן מופיעים הפוסטים שלך שגלויים רק לך. יוצרים את הראשון עם „פוסט חדש“.",
   "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "עדיין אין ערימה. אפשר ליצור אחת תחת „ערימות“, למשל לכל מה שקשור למעבר דירה.",
@@ -1784,5 +1784,8 @@
   "Das geht an Claude. Markiertes bleibt auf Deinem Telefon. Tipp auf ein Wort, um es auch zu entfernen.": "זה יישלח ל-Claude. מה שמסומן נשאר בטלפון שלך. הקש על מילה כדי להסיר גם אותה.",
   "{word} wieder mitschicken": "לשלוח שוב את {word}",
   "Um die Nachricht auswerten zu können, schickt KiezCoins diesen Text an Anthropic, den Anbieter von Claude. Namen und Gesundheitsangaben erkennt die App nicht immer. KiezCoins speichert den Text nicht.": "כדי לנתח את ההודעה, KiezCoins שולחת את הטקסט הזה ל-Anthropic, הספקית של Claude. האפליקציה לא תמיד מזהה שמות ומידע רפואי. KiezCoins לא שומרת את הטקסט.",
-  "An Claude schicken": "לשלוח ל-Claude"
+  "An Claude schicken": "לשלוח ל-Claude",
+  "Gruppen aus {social}": "קבוצות מ־{social}",
+  "In {social}": "ב־{social}",
+  "Gruppen in {social} bearbeiten": "לערוך קבוצות ב־{social}"
 }

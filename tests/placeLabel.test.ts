@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { placeLabel, queryVariants } from '../packages/daten/data/placeLabel';
+import { nameMatches, placeLabel, queryVariants } from '../packages/daten/data/placeLabel';
 
 describe('Ort aus Vorschlag (2026-11-16)', () => {
   it('Park: Name, Ortsteil, Stadt', () =>
@@ -21,4 +21,13 @@ describe('Zusammengesetzte Ortsnamen (2026-11-16)', () => {
     assert.deepEqual(queryVariants('Clara Zetkin Park'), ['Clara Zetkin Park']);
     assert.deepEqual(queryVariants('Auentee'), ['Auentee']);
   });
+});
+
+describe('Ort aus einer Nachricht nur bei passendem Namen (2026-12-30)', () => {
+  it('„Café am Kanal“ ist nicht der Wohnmobilhafen', () => assert.equal(nameMatches('Café am Kanal', 'Wohnmobilhafen am Kanal-Café NOK'), false));
+  it('gleicher Name passt, auch ohne Akzent', () => assert.equal(nameMatches('Cafe am Kanal', 'Café am Kanal'), true));
+  it('ein Wort mehr im Namen passt', () => assert.equal(nameMatches('Kosmos', 'Kosmoshaus Kosmos'), true));
+  it('Praxis mit dem Namen aus der Nachricht passt', () => assert.equal(nameMatches('Physiotherapie Dr. Weber', 'Praxis Dr. Weber'), true));
+  it('fremder Name passt nicht', () => assert.equal(nameMatches('Physiotherapie Dr. Weber', 'Weberei Museum Crimmitschau'), false));
+  it('ohne Namen nie', () => assert.equal(nameMatches('Kosmos', undefined), false));
 });

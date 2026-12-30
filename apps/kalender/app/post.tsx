@@ -14,6 +14,7 @@ import { createChallenge } from '@kiezcoins/posts/data/remote/write';
 import type { ExtraPhoto, ImageSource, PhotoText } from '@kiezcoins/posts/data/types';
 import { PostEnvProvider } from '@kiezcoins/posts/env';
 import { t } from '@kiezcoins/sprache/texts';
+import { APP_NAME } from '@kiezcoins/sprache/appNames';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup } from '@kiezcoins/ui/components/Form';
@@ -143,7 +144,7 @@ function Form({ me }: { me: string }) {
               {kiez ? <Chip label="Überall" selected={audience === 'everywhere'} onPress={() => setAudience('everywhere')} /> : null}
             </ChipGroup>
             {/* Der Feed im Kalender ist privat: Wer öffentlich postet, erfährt vorher, wo der Post dann steht */}
-            {isPrivate ? null : <Text style={styles.hint}>Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.</Text>}
+            {isPrivate ? null : <Text style={styles.hint}>{t('Steht dann im Feed von {social}. Hier im Kalender siehst Du nur, was nur für Dich ist.', { social: APP_NAME.social })}</Text>}
           </FieldGroup>
           <Button label={busy ? 'Wird gepostet …' : 'Posten'} busy={busy} disabled={busy} onPress={() => void post()} />
         </View>

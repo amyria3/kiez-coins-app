@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Text } from '@kiezcoins/ui/components/T';
+import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 
 import { themed, color, size, space, text, groundStyle, stroke } from '@kiezcoins/ui/theme/tokens';
 import { xHeightTop } from '@kiezcoins/ui/theme/fontMetrics';
@@ -92,7 +92,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
     );
   }
   const titleText = (
-    <Text style={[styles.title, afterTitle ? styles.titleShrink : null]} numberOfLines={1}>
+    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, afterTitle ? styles.titleShrink : null]} numberOfLines={1}>
       {title}
     </Text>
   );
@@ -125,7 +125,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
           hitSlop={{ top: 4, bottom: 4 }}
         >
           <Icon name="chevron-left" />
-          <Text style={styles.backText} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.backText} numberOfLines={1}>
             {label}
           </Text>
         </Pressable>
