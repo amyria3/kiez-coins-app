@@ -62,8 +62,13 @@ jobs:
               relationships: { app: { data: { type: 'apps', id: '6854088616' } } } } }) })).data;
             console.log('Detox: interne Gruppe angelegt');
           }
-          if (tester.length) {
-            await api(`/v1/betaGroups/${det.id}/relationships/betaTesters`, { method: 'POST', body: JSON.stringify({ data: tester.map(t => ({ type: 'betaTesters', id: t.id })) }) });
+          // Interne Tester:innen kommen per E-Mail in die Gruppe (Zuweisung per ID lehnt Apple mit 409 ab); E-Mail nie ins Log
+          const schon = (await api(`/v1/betaGroups/${det.id}/betaTesters?limit=50`)).data.map(t => t.attributes.email);
+          for (const t of tester) {
+            if (schon.includes(t.attributes.email)) continue;
+            const { email, firstName, lastName } = t.attributes;
+            await api('/v1/betaTesters', { method: 'POST', body: JSON.stringify({ data: { type: 'betaTesters', attributes: { email, firstName, lastName },
+              relationships: { betaGroups: { data: [{ type: 'betaGroups', id: det.id }] } } } }) });
           }
           console.log('Detox-Gruppe hat', (await api(`/v1/betaGroups/${det.id}/betaTesters?limit=50`)).data.length, 'Tester:innen');
           await new Promise(r => setTimeout(r, 20000));
@@ -71,7 +76,7 @@ jobs:
           console.log('Detox Build 2 jetzt', b.included?.find(x => x.type === 'buildBetaDetails')?.attributes.internalBuildState);
           process.exit(fertig ? 0 : 3);
           JS
-          for i in $(seq 1 40); do
+          for i in $(seq 1 3); do
             date -u +%H:%M; node /tmp/asc.mjs && exit 0 || true
             sleep 60
           done
