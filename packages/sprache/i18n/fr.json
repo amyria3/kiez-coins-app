@@ -1791,5 +1791,19 @@
   "Das geht an Claude. Markiertes bleibt auf Deinem Telefon. Tipp auf ein Wort, um es auch zu entfernen.": "Ceci part à Claude. Ce qui est surligné reste sur ton téléphone. Touche un mot pour le retirer aussi.",
   "{word} wieder mitschicken": "Renvoyer {word}",
   "Um die Nachricht auswerten zu können, schickt KiezCoins diesen Text an Anthropic, den Anbieter von Claude. Namen und Gesundheitsangaben erkennt die App nicht immer. KiezCoins speichert den Text nicht.": "Pour analyser le message, KiezCoins envoie ce texte à Anthropic, le fournisseur de Claude. L’app ne reconnaît pas toujours les noms et les informations de santé. KiezCoins ne conserve pas le texte.",
-  "An Claude schicken": "Envoyer à Claude"
+  "An Claude schicken": "Envoyer à Claude",
+  "Um Sprachnachrichten aufzuschreiben, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Die Aufnahme bleibt in der App auf Deinem Telefon und wird nicht weitergesendet.": "Pour transcrire les messages vocaux, le calendrier doit télécharger le modèle vocal ({size}, de préférence en Wi-Fi). L’enregistrement reste dans l’app sur ton téléphone et n’est envoyé nulle part.",
+  "Um Sprachnachrichten aufzuschreiben, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Die Aufnahme bleibt im Browser auf Deinem Gerät und wird nicht weitergesendet.": "Pour transcrire les messages vocaux, le calendrier doit télécharger le modèle vocal ({size}, de préférence en Wi-Fi). L’enregistrement reste dans le navigateur sur ton appareil et n’est envoyé nulle part.",
+  "Die App lädt das Sprachmodell … {percent} %": "L’app télécharge le modèle vocal … {percent} %",
+  "Sprachmodell laden": "Télécharger le modèle vocal",
+  "Die Sprachnachricht ist länger als 5 Minuten. Das System schreibt die ersten 5 Minuten auf.": "Le message vocal dure plus de 5 minutes. Le système transcrit les 5 premières minutes.",
+  "Das System schreibt die Sprachnachricht auf … {percent} %": "Le système transcrit le message vocal … {percent} %",
+  "Dieser Browser kann keine Sprachnachrichten aufschreiben. Dafür braucht es WebGPU, zum Beispiel in Chrome.": "Ce navigateur ne peut pas transcrire les messages vocaux. Il faut WebGPU, par exemple dans Chrome.",
+  "Diese Version des Kalenders kann noch keine Sprachnachrichten aufschreiben.": "Cette version du calendrier ne peut pas encore transcrire les messages vocaux.",
+  "Das System hat in dieser Sprachnachricht keine Worte erkannt.": "Le système n’a reconnu aucun mot dans ce message vocal.",
+  "Das System konnte diese Sprachnachricht nicht lesen.": "Le système n’a pas pu lire ce message vocal.",
+  "Sprachnachricht, aufgeschrieben": "Message vocal, transcrit",
+  "Sprachnachricht wählen": "Choisir un message vocal",
+  "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf, mit dem Sprachmodell des Kalenders. Die Aufnahme verlässt Dein Gerät nicht.": "L’app transcrit les messages vocaux jusqu’à 5 minutes directement sur ton appareil, avec le modèle vocal du calendrier. L’enregistrement ne quitte pas ton appareil.",
+  "Den aufgeschriebenen Text liest die App danach wie eine Textnachricht. An Claude geht höchstens dieser Text, und nur, wenn Du auf „Mit Claude probieren“ tippst.": "L’app lit ensuite le texte transcrit comme un message écrit. Seul ce texte peut être envoyé à Claude, et uniquement si tu touches « Essayer avec Claude »."
 }
