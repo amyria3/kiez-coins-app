@@ -20,6 +20,7 @@ import { useExtrasShown } from '../../data/features';
 import { useRoutineEnabled } from '../../data/routine';
 import { useStore } from '../../data/store';
 import { errorText, isModerator } from '../../data/remote';
+import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { useFeature } from '../../data/unlock';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
@@ -148,7 +149,11 @@ export default function Notifications() {
 
   const toggleCategory = async (key: PushCategory, on: boolean) => {
     setSettings((s) => ({ ...s, [key]: on }));
-    if (live && !(await savePushSetting(currentUserId, key, on))) setSettings((s) => ({ ...s, [key]: !on }));
+    if (!live) return;
+    const error = await savePushSetting(currentUserId, key, on);
+    if (!error) return;
+    setSettings((s) => ({ ...s, [key]: !on }));
+    alertChoiceNotSaved(error);
   };
 
   const hint = state ? STATE_HINT[state] : null;

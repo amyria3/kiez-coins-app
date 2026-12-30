@@ -7,6 +7,7 @@ import { loadDayTimes, saveDayTimes } from '@kiezcoins/daten/data/dayTimes';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { loadReminders, saveFits, TIME, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { useSession } from '@kiezcoins/daten/lib/session';
+import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { t } from '@kiezcoins/sprache/texts';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { TextField, Toggle } from '@kiezcoins/ui/components/Form';
@@ -78,7 +79,7 @@ function Settings() {
     saveFits(r.id, { [which]: value }).then((ok) => {
       if (ok) return;
       setList((l) => l?.map((x) => (x.id === r.id ? r : x)) ?? l);
-      Alert.alert(t('Hat nicht geklappt'), t('Der Schalter ist nicht gespeichert und steht wieder wie vorher.'));
+      alertChoiceNotSaved();
     });
   };
 

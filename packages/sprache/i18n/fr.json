@@ -1633,7 +1633,6 @@
   "Dein Tag": "Ta journée",
   "Zurück zu Dein Konto": "Retour à ton compte",
   "Die Uhrzeiten sind nicht gespeichert. Es gelten weiter {start} und {end}.": "Les horaires ne sont pas enregistrés. {start} et {end} restent valables.",
-  "Der Schalter ist nicht gespeichert und steht wieder wie vorher.": "L’interrupteur n’est pas enregistré et revient comme avant.",
   "Vor dem Tagesbeginn und nach dem Feierabend hast Du frei. Was dann noch offen ist, steht unter „Ab {start}“ oder „Morgen zu tun“. Was eine Frist hat oder auch früh oder spät passt, bleibt im Tag.": "Avant le début de ta journée et après ta fin de journée, tu es libre. Ce qui reste à faire passe alors sous « À partir de {start} » ou « À faire demain ». Ce qui a une échéance ou convient aussi tôt ou tard reste dans la journée.",
   "Uhrzeiten": "Horaires",
   "Tagesbeginn": "Début de journée",
@@ -1782,5 +1781,7 @@
   "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "Le système n’a pas pu reconnaître de jour dans ce texte. Suggestion :",
   "Das System konnte in diesem Text keinen Tag erkennen.": "Le système n’a pas pu reconnaître de jour dans ce texte.",
   "Das System konnte in diesem Text keinen Ort erkennen.": "Le système n’a pas pu reconnaître de lieu dans ce texte.",
-  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "Le système n’a pas pu reconnaître de quoi parle ce texte."
+  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "Le système n’a pas pu reconnaître de quoi parle ce texte.",
+  "Oh no!": "Oh non !",
+  "Deine Entscheidung konnte nicht gespeichert werden.": "Ton choix n’a pas pu être enregistré."
 }
