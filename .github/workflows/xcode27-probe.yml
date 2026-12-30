@@ -1,0 +1,51 @@
+# Probe: bauen Kalender und Detox mit Xcode 27 (iOS-27-SDK)? Ohne Signatur, ohne Upload, 2026-12-30.
+# Anlass: ITMS-90725, ab April 2027 nur noch Uploads mit iOS-27-SDK. Temporär auf diesem Zweig, wird nicht gemergt.
+name: Xcode-27-Probe
+on:
+  push:
+    branches: [claude/project-thread-v3wybs]
+    paths: ['.github/workflows/xcode27-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [kalender, detox]
+    runs-on: xcode-27
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 72657a97fcc0c7bfa9d79c40d1cc743ce659d5ca   # main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        working-directory: .
+      - name: Werkzeuge
+        run: xcodebuild -version; xcrun --sdk iphoneos --show-sdk-version; pod --version || sudo gem install cocoapods
+      - name: Prebuild
+        run: npx expo prebuild --platform ios --no-install --clean
+      - name: Pods
+        working-directory: apps/${{ matrix.app }}/ios
+        run: pod install
+      - name: Bauen (Release, Gerät, ohne Signatur)
+        working-directory: apps/${{ matrix.app }}/ios
+        run: |
+          set -o pipefail
+          WS=$(ls -d *.xcworkspace | head -1); SCHEME=$(basename "$WS" .xcworkspace)
+          echo "Workspace $WS, Schema $SCHEME"
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee /tmp/xcb.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)|\*\* " | head -200
+      - name: Fehler zusammenfassen
+        if: always()
+        run: |
+          grep -E "error:" /tmp/xcb.log | sort | uniq -c | sort -rn | head -40 || true
+          grep -c "warning:" /tmp/xcb.log || true
