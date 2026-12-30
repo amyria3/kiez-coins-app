@@ -17,9 +17,11 @@ const POLL_MS = 10_000;
 /**
  * Unterhaltung zwischen Person und Vertrauensperson (Maria Arkadieff, 2026-12-30: „Ich sollte mit ihm / ihr schreiben
  * können“). Blasen und Eingabezeile wie im Chat von KiezCoins (`ChatBubble`, `ComposerFrame`). `mit`: als
- * Vertrauensperson die Unterhaltung mit dieser Person, ohne die eigene mit der Vertrauensperson.
+ * Vertrauensperson die Unterhaltung mit dieser Person, ohne die eigene mit der Vertrauensperson. `name` nur für eine Person
+ * mit Namen; ohne ihn steht „Nachricht an Deine Vertrauensperson“ als eigener Satz (2026-12-30: eingesetzt stand der
+ * Name mit großem Anfangsbuchstaben und im falschen Fall mitten im Satz).
  */
-export function Conversation({ mit, name }: { mit?: string; name: string }) {
+export function Conversation({ mit, name }: { mit?: string; name?: string }) {
   const [list, setList] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
@@ -69,7 +71,7 @@ export function Conversation({ mit, name }: { mit?: string; name: string }) {
           {...grow.webRows}
           value={draft}
           onChangeText={setDraft}
-          placeholder={t('Nachricht an {name}', { name })}
+          placeholder={name ? t('Nachricht an {name}', { name }) : t('Nachricht an Deine Vertrauensperson')}
           placeholderTextColor={color.text.placeholder}
           selectionColor={focusColor}
           onFocus={() => setFocused(true)}

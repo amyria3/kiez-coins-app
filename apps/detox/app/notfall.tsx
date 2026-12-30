@@ -105,7 +105,7 @@ export default function Emergency() {
                 : t('Deine Bitte ist bei Deiner Vertrauensperson. Gibt sie frei, hebt Detox die Sperre auf.')
           }
         />
-        <Conversation name={t('Deine Vertrauensperson')} />
+        <Conversation />
       </SubScreen>
     );
   }

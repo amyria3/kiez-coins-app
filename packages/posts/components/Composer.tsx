@@ -120,7 +120,9 @@ export function useGrowingInput(value: string, maxLines: number, side = 0) {
   };
   const shown = ios || !empty ? height : undefined;
   return {
-    style: shown ? { maxHeight, height: Math.min(maxHeight, shown) } : { maxHeight },
+    // Mindestens eine ganze Zeile: Arabisch maß die leere Kopie zu niedrig, der Platzhalter war oben und unten
+    // abgeschnitten (2026-12-30, Simulator, Detox „Vertrauensperson“)
+    style: shown ? { maxHeight, height: Math.max(lineHeight, Math.min(maxHeight, shown)) } : { maxHeight },
     // Browser: Ein Textfeld wäre sonst zwei Zeilen hoch und der Platzhalter säße oben (Daria, 2026-11-09)
     webRows: (Platform.OS === 'web' ? { rows: 1 } : {}) as object,
     onLayout: ios ? (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width)) : undefined,
