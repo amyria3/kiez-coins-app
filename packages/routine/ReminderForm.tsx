@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { useLiveForm } from '@kiezcoins/ui/components/SaveMark';
@@ -756,6 +756,7 @@ export function ReminderForm({
 
 
 type FieldHooks = { onFocus: () => void; onBlur: () => void; truncate: boolean };
+const STACKED_HOOKS: FieldHooks = { onFocus: () => {}, onBlur: () => {}, truncate: false };
 
 /**
  * Anteil der linken Spalte: halb und halb, solange nichts aktiv ist. Wer schreibt, bekommt zwei Drittel, die andere
@@ -764,6 +765,8 @@ type FieldHooks = { onFocus: () => void; onBlur: () => void; truncate: boolean }
  */
 const LEFT_SHARE = { right: 0.34, none: 0.5, left: 0.66 };
 const GROW_MS = 280;
+/** Ab dieser Systemschrift (iOS „Extra Extra Extra Large“: 1,35) stehen die Felder untereinander */
+const STACK_FONT_SCALE = 1.35;
 
 /**
  * Text der Erinnerung dicht (Daria, 2026-11-30: „Ich will, Ort, Telefon können untereinander rücken und Beschreibung
@@ -801,6 +804,17 @@ function TextBlock({ left, right }: { left: (field: FieldHooks) => ReactNode; ri
     },
     truncate: true,
   });
+  // Große Systemschrift (2026-12-30, Simulator: „Bes…“, Feld schmal und unten offen): Beschreibung unter den Feldern
+  // statt daneben, jede Spalte in voller Breite
+  const { fontScale } = useWindowDimensions();
+  if (fontScale >= STACK_FONT_SCALE) {
+    return (
+      <View style={blockStyles.stack}>
+        {left(STACKED_HOOKS)}
+        {right(STACKED_HOOKS)}
+      </View>
+    );
+  }
   return (
     <View style={blockStyles.row}>
       <Animated.View style={[blockStyles.col, { flexGrow: share }]}>{left(hooks('left'))}</Animated.View>
@@ -811,6 +825,7 @@ function TextBlock({ left, right }: { left: (field: FieldHooks) => ReactNode; ri
 
 const blockStyles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', gap: space[12] },
+  stack: { gap: space[12] },
   // Breite nur aus dem Anteil, nie aus dem Inhalt: Lange Eingaben schieben die Spalte nicht auf
   col: { flexBasis: 0, flexShrink: 1, minWidth: 0, gap: space[12] },
 }));

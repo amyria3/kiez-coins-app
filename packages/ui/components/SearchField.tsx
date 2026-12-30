@@ -7,6 +7,7 @@ import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { MAX_FONT_SCALE } from '@kiezcoins/ui/components/T';
 
 /** Suchfeld ein- und ausblenden, im Feed und in Seiten */
 export const SEARCH_FADE_MS = 380;
@@ -58,6 +59,7 @@ export function SearchField({
     return (
       <View style={styles.outlined}>
         <TextInput
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -75,6 +77,7 @@ export function SearchField({
         <Icon name="search" size={SEARCH_SIZE} color={color.text.secondary} />
       </View>
       <TextInput
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
         ref={inputRef}
         value={value}
         onChangeText={onChangeText}
