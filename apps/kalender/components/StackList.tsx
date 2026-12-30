@@ -9,6 +9,7 @@ import type { Stack } from '@kiezcoins/daten/data/stacks';
 import { restingOf } from '@kiezcoins/daten/data/urgency';
 import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
+import { splitEdit } from '@kiezcoins/ui/lib/actions';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Tap } from '@kiezcoins/ui/components/Tap';
@@ -19,6 +20,7 @@ import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, palette, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { useSwipeOn } from '../lib/swipeSetting';
 import { Sign, SwipeFields } from './DayList';
+import { LeftLine, PICK_COL, PickBox, pickClick, useKeyFocus, type Selection } from './Pick';
 
 /** Ziehen einer Aufgabe ins Raster (Desktop): Lage des Zeigers im Fenster, `end` lässt sie dort los */
 export type TaskDrag = (r: Reminder, at: { x: number; y: number }, phase: 'move' | 'end' | 'cancel') => void;
@@ -43,6 +45,8 @@ const LEAVE_STEP_MS = 70;
 const LEAVE_MS = 180;
 
 type RowActions = { onOpen: (r: Reminder) => void; onTick: (r: Reminder) => void; menuOf: (r: Reminder) => ActionItem[]; desktop: boolean; onDrag?: TaskDrag };
+/** Auswählen an einer Zeile (Pick.tsx): `column` reserviert die Spalte des Kästchens vorn, auch an nicht wählbaren Zeilen */
+type RowPick = { column?: boolean; selected?: boolean; pick?: (how: 'toggle' | 'range') => void; picking?: boolean; edit?: ActionItem };
 
 /**
  * Stapel (Blatt F, Maria 2026-12-28: „Stapel bleibt als eigene Ansicht“, Aufgaben nach Themen): je Stapel Name und
@@ -50,7 +54,7 @@ type RowActions = { onOpen: (r: Reminder) => void; onTick: (r: Reminder) => void
  * Reihenfolge von KiezCoins (`stackShelf`). Bedienung wie im Tag: das Zeichen antippen hakt ab, der Titel öffnet,
  * Halten (am Desktop ••• beim Darüberfahren) öffnet das Menü der Karte aus KiezCoins. Erledigtes steht grau am Ende.
  */
-export function StackList({ shelf, now, stackMenuOf, onAdd, aside = false, swipeDelete, ...actions }: { shelf: ShelfStack[]; now: Date; stackMenuOf: (s: Stack, onDelete?: () => void) => ActionItem[]; onAdd?: (s: Stack) => void; aside?: boolean; swipeDelete?: SwipeDelete } & RowActions) {
+export function StackList({ shelf, now, stackMenuOf, onAdd, aside = false, swipeDelete, pick, ...actions }: { shelf: ShelfStack[]; now: Date; stackMenuOf: (s: Stack, onDelete?: () => void) => ActionItem[]; onAdd?: (s: Stack) => void; aside?: boolean; swipeDelete?: SwipeDelete; pick?: Selection } & RowActions) {
   // Gelöscht, aber noch zurückzuholen: steht an ihrem Platz, bis die Liste neu lädt
   const [gone, setGone] = useState<Record<string, true>>({});
   const swipeOn = useSwipeOn();
@@ -126,7 +130,7 @@ export function StackList({ shelf, now, stackMenuOf, onAdd, aside = false, swipe
             <Text noTranslate numberOfLines={1} style={styles.name}>
               {stack.name}
             </Text>
-            <Text style={styles.count}>{t('{n} offen', { n: open - cards.filter((r) => gone[r.id] && !restingOf(r)).length })}</Text>
+            <Text style={styles.count}>{t('{n} offen', { n: open - cards.filter((r) => (gone[r.id] || pick?.left.get(r.id) === 'deleted') && !restingOf(r)).length })}</Text>
             <View style={styles.grow} />
             {/* Plus links neben ••• legt eine Aufgabe auf diesen Stapel (Maria, 2026-12-30: „Aufgabe hinzufügen gern über
                 Plus links von den drei Punkten“). Größe, Linie und Tippfläche wie die drei Punkte (`ManageButton`). */}
@@ -139,20 +143,39 @@ export function StackList({ shelf, now, stackMenuOf, onAdd, aside = false, swipe
           </View>
           <View style={styles.rows}>
             {cards.length ? (
-              cards.map((r, i) =>
-                gone[r.id] ? (
+              cards.map((r, i) => {
+                const how = pick?.left.get(r.id);
+                if (how) return <LeftLine key={r.id} how={how} name={capitalize(r.want)} line={i > 0} indent onUndo={() => pick!.restore({ key: r.id, id: r.id })} />;
+                const item = { key: r.id, id: r.id };
+                const can = actions.desktop && !!pick?.can(item);
+                // Am Desktop steht „Bearbeiten“ als Stift neben ••• wie im Tag (`splitEdit`), nicht noch einmal im Menü
+                const { edit, menu } = actions.desktop ? splitEdit(actions.menuOf(r)) : { edit: undefined, menu: actions.menuOf(r) };
+                return gone[r.id] ? (
                   <Gone key={r.id} r={r} line={i > 0} onUndo={() => restore(r)} />
                 ) : (
                   <ManageButton
                     key={r.id}
-                    items={actions.menuOf(r)}
+                    items={menu}
                     label="Mehr zu dieser Aufgabe"
                     trigger={(openMenu) => (
-                      <Row r={r} now={now} line={i > 0} openMenu={openMenu} onRemove={remove && (() => remove(r))} leaving={leaving === stack.id ? cards.filter((c) => !gone[c.id]).indexOf(r) * LEAVE_STEP_MS : undefined} {...actions} />
+                      <Row
+                        r={r}
+                        now={now}
+                        line={i > 0}
+                        openMenu={openMenu}
+                        onRemove={remove && (() => remove(r))}
+                        leaving={leaving === stack.id ? cards.filter((c) => !gone[c.id]).indexOf(r) * LEAVE_STEP_MS : undefined}
+                        column={!!pick && actions.desktop}
+                        selected={can && pick!.keys.has(r.id)}
+                        pick={can ? (how) => pick!.pick(item, how) : undefined}
+                        picking={!!pick?.keys.size}
+                        edit={edit}
+                        {...actions}
+                      />
                     )}
                   />
-                ),
-              )
+                );
+              })
             ) : (
               <Text style={styles.emptyStack}>Noch nichts auf diesem Stapel.</Text>
             )}
@@ -197,9 +220,13 @@ function Gone({ r, line, onUndo }: { r: Reminder; line: boolean; onUndo: () => v
   );
 }
 
-function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove, leaving }: { r: Reminder; now: Date; line: boolean; openMenu: () => void; onRemove?: () => void; leaving?: number } & RowActions) {
+function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove, leaving, column, selected, pick, picking, edit }: { r: Reminder; now: Date; line: boolean; openMenu: () => void; onRemove?: () => void; leaving?: number } & RowActions & RowPick) {
   const [hover, setHover] = useState(false);
   const [hoverMore, setHoverMore] = useState(false);
+  const [hoverPick, setHoverPick] = useState(false);
+  const [hoverEdit, setHoverEdit] = useState(false);
+  const keyFocus = useKeyFocus();
+  const shown = hover || hoverMore || hoverPick || hoverEdit;
   const [down, setDown] = useState(false);
   const quiet = restingOf(r);
   const termin = !!r.atTime && !r.untilTime;
@@ -241,6 +268,8 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
       style={[
         styles.row,
         line && styles.rowLine,
+        column && styles.picking,
+        selected && styles.selected,
         down && !swipe.swiping && styles.pressed,
         drag && styles.grab,
         (swipe.swiping || out) && styles.swiping,
@@ -251,7 +280,10 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
       onTouchCancel={swipe.on ? swipe.touchEnd : undefined}
     >
       <Tap
-        onPress={swipe.press(() => onOpen(r))}
+        onPress={(e) => {
+          if (desktop && pickClick(e, !!picking, pick)) return;
+          swipe.press(() => onOpen(r))();
+        }}
         onLongPress={hold.onLongPress}
         delayLongPress={400}
         onPressIn={(e) => {
@@ -269,8 +301,11 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
         onHoverOut={desktop ? () => setHover(false) : undefined}
         accessibilityRole="button"
         accessibilityLabel={capitalize(r.want)}
-        style={StyleSheet.absoluteFill}
+        onFocus={keyFocus.onFocus}
+        onBlur={keyFocus.onBlur}
+        style={[StyleSheet.absoluteFill, keyFocus.ring]}
       />
+      {desktop && pick ? <PickBox shown={shown || !!picking || !!selected} selected={!!selected} name={capitalize(r.want)} pick={pick} onHover={setHoverPick} /> : null}
       {/* Termine hakt man nicht ab (wie im Tag), Aufgaben schon: grün wie im Tag, noch einmal nimmt es zurück */}
       {termin ? (
         <View pointerEvents="none" style={styles.signCol}>
@@ -298,6 +333,20 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
           </Text>
         ) : null}
       </View>
+      {desktop && edit ? (
+        <Pressable
+          // Wie ein Klick auf den Eintrag (Regel Stift neben •••, Maria Arkadieff, 2026-12-30)
+          onPress={() => onOpen(r)}
+          hitSlop={8}
+          onHoverIn={() => setHoverEdit(true)}
+          onHoverOut={() => setHoverEdit(false)}
+          accessibilityRole="button"
+          accessibilityLabel={t('{name} bearbeiten', { name: capitalize(r.want) })}
+          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.more, !shown && !focused && styles.moreHidden, pressed && styles.pressed]}
+        >
+          <Icon name="pencil" color={color.text.primary} size={size.icon} />
+        </Pressable>
+      ) : null}
       {desktop ? (
         <Pressable
           onPress={openMenu}
@@ -306,7 +355,7 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
           onHoverOut={() => setHoverMore(false)}
           accessibilityRole="button"
           accessibilityLabel={t('Mehr zu dieser Aufgabe')}
-          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.more, !hover && !hoverMore && !focused && styles.moreHidden, pressed && styles.pressed]}
+          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.more, edit && styles.moreAfterEdit, !shown && !focused && styles.moreHidden, pressed && styles.pressed]}
         >
           <Icon name="more" color={color.text.primary} size={size.icon} />
         </Pressable>
@@ -360,5 +409,9 @@ const styles = themed(() =>
     // Wie ••• in der Zeile des Tags (DayList)
     more: { width: 34, height: text.bodyLarge.lineHeight, marginLeft: space[8], alignItems: 'center', justifyContent: 'center' },
     moreHidden: { opacity: 0 },
+    moreAfterEdit: { marginLeft: 0 },
+    // Spalte des Kästchens vorn, sobald Auswählen geht (wie im Tag); ausgewählt Textmarker, 8 über die Kanten
+    picking: { paddingLeft: PICK_COL },
+    selected: { backgroundColor: color.selection.fill, marginHorizontal: -space[8], paddingLeft: PICK_COL + space[8], paddingRight: space[8] },
   }),
 );

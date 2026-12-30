@@ -19,7 +19,7 @@ import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Was beim Tippen passiert. `muted`: ausgegraut, aber tippbar (die Meldung erklärt, warum es nicht geht). `detail`: ein
- * kurzer Zusatz grau rechts im Eintrag, z. B. „noch 2“ bei „Pausentag nehmen“ (Blatt H).
+ * kurzer Zusatz grau rechts im Eintrag, z. B. „noch 2“ bei „Pausentag“ (Blatt H).
  */
 export type ActionRun = Partial<Record<ActionId, (() => void) | { onPress: () => void; muted?: boolean; detail?: string }>>;
 
