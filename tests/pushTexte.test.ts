@@ -162,6 +162,8 @@ describe('Vorlagen decken alle Bausteine der Migrationen', () => {
     names.push('reminder_pushes_due', 'reminder_day_plan', 'push_title', 'push_name', 'push_report_reason');
     // Kalender nach Blatt G (Migration 20261230003000_kalender_mitteilungen)
     names.push('group_entry_pushes_due', 'reminder_day_overview', 'push_travel_text', 'push_lead_text', 'push_start_text');
+    // Ort ohne doppelten Punkt (Migration 20261230004000_ort_ohne_doppelpunkt)
+    names.push('push_place_text');
     assert.ok(names.length > 20, `nur ${names.length} Funktionen gefunden`);
     const missing: string[] = [];
     for (const n of names) for (const lit of literals(fns.get(n) ?? '')) if (!covered(lit)) missing.push(`${n}: '${lit}'`);
