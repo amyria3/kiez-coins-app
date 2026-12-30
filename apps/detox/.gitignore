@@ -1,0 +1,3 @@
+# Vom Plugin react-native-device-activity bei jedem prebuild aus dem Paket kopiert (Erweiterungen für Apples Bildschirmzeit)
+targets/
+ios/

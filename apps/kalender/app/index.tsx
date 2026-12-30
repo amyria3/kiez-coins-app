@@ -24,7 +24,7 @@ import { loadHabitDays, loadMonth } from '@kiezcoins/daten/data/habitDays';
 import { monthDays } from '@kiezcoins/daten/data/monthStats';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
 import { endBreakToday, startBreak } from '@kiezcoins/daten/data/habitBreaks';
-import { canSkip, loadDoneTimes, loadSuggestTimes, markReminderDone, moveReminder, pausesLeft, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
+import { archiveReminder, canSkip, loadDoneTimes, loadSuggestTimes, markReminderDone, moveReminder, pausesLeft, postponeReminder, restoreReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
@@ -54,7 +54,7 @@ import { AskPush } from '../components/AskPush';
 import { ENTRY_ASIDE_WIDTH, EntryAside, type OpenEntry } from '../components/EntryAside';
 import { STACK_ASIDE_WIDTH, StackAside } from '../components/StackAside';
 import { HabitList, HabitStats, MonthStats } from '../components/HabitViews';
-import { StackList, type TaskDrag } from '../components/StackList';
+import { StackList, type SwipeDelete, type TaskDrag } from '../components/StackList';
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
@@ -404,9 +404,9 @@ function Day({ me }: { me: string }) {
     if (id === false || !(await moveToStack(r.id, id))) return Alert.alert(t('Hat nicht geklappt'), t('Der Stapel ist nicht gespeichert.'));
     load();
   };
-  const reminderMenuOf = (r: Reminder): ActionItem[] => {
+  const reminderMenuOf = (r: Reminder, onStack = false): ActionItem[] => {
     const end = (how: 'cancelled' | 'given_up' | 'deleted') => () => confirmEnd(r, how, saved('Das ist nicht gespeichert, der Eintrag ist noch da.'));
-    return resolveActions(reminderMenu(r, now), {
+    return resolveActions(reminderMenu(r, now, { onStack }), {
       edit: () => openReminder(r),
       copy: () => router.push(`/neu?von=${r.id}`),
       // Am Handy das Formular mit Tag und Uhrzeit; am Desktop zieht man die Aufgabe ins Raster oder öffnet sie rechts
@@ -423,6 +423,9 @@ function Day({ me }: { me: string }) {
       erase: () => confirmErase(r, saved('Das ist nicht gespeichert, der Eintrag ist noch da.')),
     });
   };
+  const stackItemMenu = (r: Reminder) => reminderMenuOf(r, true);
+  // Im Stapel nach links gewischt: gelöscht wie „Löschen“ im Menü, nur ohne Rückfrage; „Rückgängig“ holt es zurück
+  const swipeDelete: SwipeDelete = { remove: (r) => archiveReminder(r.id, 'deleted'), restore: (r) => restoreReminder(r.id), settle: load };
   const newStack = async () => {
     const name = await askStackName('Neuer Stapel', 'Anlegen');
     if (!name) return;
@@ -494,7 +497,7 @@ function Day({ me }: { me: string }) {
           />
         ) : span > 1 && !themed && stackShown && stackRoom && data ? (
           <StackAside onHide={() => setStackShown(false)} barHeight={barHeight}>
-            <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop onDrag={dragTask} aside />
+            <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={stackItemMenu} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop onDrag={dragTask} aside />
           </StackAside>
         ) : null
       }
@@ -597,7 +600,7 @@ function Day({ me }: { me: string }) {
               shown && data ? (
                 view === 'stapel' ? (
                   <>
-                    <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop={desktop} />
+                    <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={stackItemMenu} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop={desktop} swipeDelete={swipeDelete} />
                     {/* „Neuer Stapel“ als letzte Zeile unter den Stapeln, gebaut wie „Kalender teilen“: „+“ und leiser Text
                         (Maria, 2026-12-29: „"Neue Stapel" sollten nicht neben dem Avatar stehen“). Vorher rechts neben
                         dem Titel, am Handy direkt neben dem Profilkreis. */}

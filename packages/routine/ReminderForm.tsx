@@ -797,10 +797,11 @@ export function ReminderForm({
 type FieldHooks = { onFocus: () => void; onBlur: () => void; truncate: boolean };
 
 /**
- * Anteil der linken Spalte: Beschreibung im Fokus, sonst halb und halb. Ein Feld links bekommt keinen Platz dazu: Die
- * Beschreibung bräche in der schmalen Spalte am Desktop sonst mitten im Wort um.
+ * Anteil der linken Spalte: halb und halb, solange nichts aktiv ist. Wer schreibt, bekommt zwei Drittel, die andere
+ * Seite rückt zusammen, gespiegelt in beide Richtungen (Maria, 2026-12-30: „das Input für Beschreibung muss einfach
+ * noch weiter schrumpfen, wenn die Inputs links aktiv sind“; ersetzt halb und halb bei einem Feld links).
  */
-const LEFT_SHARE = { right: 0.34, none: 0.5, left: 0.5 };
+const LEFT_SHARE = { right: 0.34, none: 0.5, left: 0.66 };
 const GROW_MS = 280;
 
 /**
