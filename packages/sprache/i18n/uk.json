@@ -2075,5 +2075,9 @@
   "Bis": "До",
   "Gemerkte Events aus {social}": "Збережені події з {social}",
   "Heute nicht erledigt / verschoben": "Не зроблено сьогодні / перенесено",
-  "{count} Einträge machen Platz": "{count} записи звільняють місце"
+  "{count} Einträge machen Platz": "{count} записи звільняють місце",
+  "In dieser Zeit Apps sperren": "Блокувати застосунки в цей час",
+  "Apps sperren": "Блокування застосунків",
+  "Bis Feierabend": "До кінця дня",
+  "Ab Feierabend": "Після кінця дня"
 }

@@ -2098,5 +2098,9 @@
   "Bis": "حتى",
   "Gemerkte Events aus {social}": "الفعاليات المحفوظة من {social}",
   "Heute nicht erledigt / verschoben": "لم يُنجز اليوم / مؤجَّل",
-  "{count} Einträge machen Platz": "{count} إدخالات تُفسح المجال"
+  "{count} Einträge machen Platz": "{count} إدخالات تُفسح المجال",
+  "In dieser Zeit Apps sperren": "حظر التطبيقات في هذا الوقت",
+  "Apps sperren": "حظر التطبيقات",
+  "Bis Feierabend": "حتى نهاية العمل",
+  "Ab Feierabend": "بعد نهاية العمل"
 }

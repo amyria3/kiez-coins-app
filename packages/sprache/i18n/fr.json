@@ -2080,5 +2080,9 @@
   "Bis": "Jusqu'à",
   "Gemerkte Events aus {social}": "Événements enregistrés depuis {social}",
   "Heute nicht erledigt / verschoben": "Pas fait aujourd’hui / reporté",
-  "{count} Einträge machen Platz": "{count} entrées font de la place"
+  "{count} Einträge machen Platz": "{count} entrées font de la place",
+  "In dieser Zeit Apps sperren": "Bloquer des apps pendant ce temps",
+  "Apps sperren": "Bloquer des apps",
+  "Bis Feierabend": "Jusqu’à la fin de journée",
+  "Ab Feierabend": "Après la fin de journée"
 }

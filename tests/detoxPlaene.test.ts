@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { describe, describeDays, isRunning, limitStartNotBefore, moments, newPlan, periodEnd, problem, reblockAt, releaseEnd, schedules, stillRunningAt, type Plan } from '../apps/detox/lib/plans';
+import { describe, describeDays, isRunning, limitStartNotBefore, moments, newPlan, periodEnd, planFromLink, problem, reblockAt, releaseEnd, schedules, stillRunningAt, type Plan } from '../apps/detox/lib/plans';
 
 const day = { start: '08:00', end: '18:00' };
 const t = (key: string, params?: Record<string, string | number>) => key.replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ''));
@@ -151,4 +151,24 @@ test('Überlappende Sperrzeiten über Mitternacht und mit „immer“', () => {
 test('Nutzungsdauer gibt erst zum nächsten Tagesbeginn frei', () => {
   assert.equal(limitStartNotBefore(at('2026-12-30T15:00:00')).toISOString(), at('2026-12-30T23:59:00').toISOString());
   assert.equal(limitStartNotBefore(at('2026-12-30T23:59:30')).toISOString(), at('2026-12-30T23:59:00').toISOString());
+});
+
+test('Sperrzeit aus einem Link des Kalenders', () => {
+  const evening = plan({ id: 'a', mode: 'fromEvening' });
+  // Ab Feierabend: die vorhandene zum Ändern
+  assert.deepEqual(planFromLink({ art: 'fromEvening' }, 'n', [evening]), { plan: evening, editing: true });
+  // Bis Feierabend: noch keine, also neu
+  const until = planFromLink({ art: 'untilEvening' }, 'n', [evening]);
+  assert.equal(until.editing, false);
+  assert.equal(until.plan.mode, 'untilEvening');
+  // Termin: Name, Zeiten, Tage
+  const termin = planFromLink({ art: 'times', name: ' Abends ohne Handy ', von: '22:00', bis: '7:00', tage: '1,3,3,9,x' }, 'n', []);
+  assert.equal(termin.plan.name, 'Abends ohne Handy');
+  assert.equal(termin.plan.from, '22:00');
+  assert.equal(termin.plan.to, '07:00');
+  assert.deepEqual(termin.plan.days, [1, 3]);
+  // Unlesbares fällt weg
+  const odd = planFromLink({ art: 'kaputt', von: '25:00' }, 'n', []);
+  assert.equal(odd.plan.mode, 'untilEvening');
+  assert.equal(odd.plan.from, '22:00');
 });

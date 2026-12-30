@@ -257,3 +257,38 @@ export const canSwitchOff = (plan: Plan, now: Date, day: DayTimes, limitReached 
 export function newPlan(id: string): Plan {
   return { id, name: '', mode: 'untilEvening', days: [...WORK_DAYS], delayMinutes: 5, appCount: 0, on: true, from: '22:00', to: '07:00', limitMinutes: 30 };
 }
+
+/** Werte eines Links aus dem Kalender (`kiezcoinsdetox:///sperrzeit?art=…`), alle als Text */
+export type PlanLink = { art?: string; name?: string; von?: string; bis?: string; tage?: string };
+
+const LINK_TIME = /^([01]?\d|2[0-3]):[0-5]\d$/;
+const linkTime = (v?: string) => (v && LINK_TIME.test(v.trim()) ? v.trim().padStart(5, '0') : undefined);
+
+/**
+ * Sperrzeit aus einem Link des Kalenders (Maria Arkadieff, 2026-12-28: „Der Kalender öffnet Digital Detox mit
+ * vorbelegten Zeiten“). „Bis/Ab Feierabend“ aus „Dein Tag“ öffnet eine vorhandene Sperrzeit dieser Art zum Ändern,
+ * sonst eine neue. Ein Termin bringt Name, Beginn, Ende und Tage mit. Unbekannte Werte fallen weg.
+ */
+export function planFromLink(link: PlanLink, id: string, existing: Plan[]): { plan: Plan; editing: boolean } {
+  const mode = link.art === 'untilEvening' || link.art === 'fromEvening' || link.art === 'times' ? link.art : undefined;
+  if (mode === 'untilEvening' || mode === 'fromEvening') {
+    const found = existing.find((p) => p.mode === mode);
+    if (found) return { plan: found, editing: true };
+  }
+  const plan = newPlan(id);
+  if (mode) plan.mode = mode;
+  const name = link.name?.trim();
+  if (name) plan.name = name.slice(0, 80);
+  if (mode === 'times') {
+    const from = linkTime(link.von);
+    const to = linkTime(link.bis);
+    if (from) plan.from = from;
+    if (to) plan.to = to;
+  }
+  const days = (link.tage ?? '')
+    .split(',')
+    .map((d) => Number(d))
+    .filter((d): d is Weekday => Number.isInteger(d) && d >= 0 && d <= 6);
+  if (days.length) plan.days = [...new Set(days)].sort((a, b) => a - b);
+  return { plan, editing: false };
+}

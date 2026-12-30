@@ -60,6 +60,7 @@ export function ReminderForm({
   onSaved,
   shell,
   autoFocus = true,
+  belowTimes,
 }: {
   editId?: string;
   /**
@@ -92,6 +93,11 @@ export function ReminderForm({
   suggestTime?: SuggestTime;
   /** `day`: Tag des gespeicherten Eintrags (JJJJ-MM-TT), wenn er einmalig an einem Tag liegt, sonst `undefined` */
   onSaved: (day?: string) => void;
+  /**
+   * Unter „Von“ und „Bis“ (nur bei „von … bis“): z. B. der Kalender mit „In dieser Zeit Apps sperren“ (Maria Arkadieff,
+   * 2026-12-28). `days`: Wochentage 1 Montag bis 7 Sonntag, einmalig der Tag des Datums. KiezCoins gibt nichts mit.
+   */
+  belowTimes?: (entry: { want: string; from: string; until: string; days: number[] }) => ReactNode;
   /** „Ich will …“ beim Öffnen im Fokus. Die Spalte am Desktop setzt ihn selbst, wenn das Formular angekommen ist. */
   autoFocus?: boolean;
   /** Rahmen um das Formular: Seite mit Leiste unten oder Spalte am Desktop */
@@ -365,6 +371,12 @@ export function ReminderForm({
   const durationShown = !calendarOf;
   // „Sehr wichtig“ gibt es nur für Fristen („bis“), wie der rote Punkt in Blatt F
   const importantShown = !calendarOf && mode === 'once' && !someday && timeKind === 'until';
+  // Unter „Von“ und „Bis“, wenn beide Uhrzeiten lesbar sind
+  const rangeDays = mode === 'once' ? (onDate ? [((new Date(`${onDate}T12:00:00`).getDay() + 6) % 7) + 1] : []) : days;
+  const belowTimesShown =
+    belowTimes && timeKind === 'range' && TIME.test(from.trim()) && TIME.test(until.trim()) && rangeDays.length
+      ? belowTimes({ want: want.trim(), from: from.trim(), until: until.trim(), days: rangeDays })
+      : null;
   // Fahrzeit (Blatt G): nur an eigenen Terminen mit Uhrzeit, nur für die Person selbst
   const travelShown = withTravel && !calendarOf && mode === 'once' && !someday && (timeKind === 'at' || timeKind === 'range');
   // Beginn für die Schätzung: Der Weg zählt vom Termin davor oder vom Ort zu dieser Zeit, sonst von Zuhause
@@ -620,6 +632,7 @@ export function ReminderForm({
                   untilLive={live ? autosave('until') : undefined}
                 />
               )}
+              {mode === 'once' ? belowTimesShown : null}
               {travelShown ? (
                 <TravelFields travel={travel} id={live ? editId : undefined} hasPlace={!!extras.place.trim()} track={(key, work) => void saves.track(key, work)} mark={saves.mark} />
               ) : null}
@@ -704,6 +717,7 @@ export function ReminderForm({
               dayWording={!!suggestTime}
             />
           </FieldGroup>
+          {belowTimesShown}
           {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
           {daytimeShown ? <DaytimeField plan={plan} onChange={choose('daytime', setPlan)} saveState={saves.mark('daytime')} /> : null}
           {durationShown ? <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} /> : null}

@@ -2755,5 +2755,9 @@
   "Bis": "Until",
   "Gemerkte Events aus {social}": "Saved events from {social}",
   "Heute nicht erledigt / verschoben": "Not done today / moved",
-  "{count} Einträge machen Platz": "{count} entries make room"
+  "{count} Einträge machen Platz": "{count} entries make room",
+  "In dieser Zeit Apps sperren": "Block apps during this time",
+  "Apps sperren": "Block apps",
+  "Bis Feierabend": "Until end of day",
+  "Ab Feierabend": "From end of day"
 }
