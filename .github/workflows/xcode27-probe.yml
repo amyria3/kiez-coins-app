@@ -1,4 +1,4 @@
-# Probe: bauen Kalender und Detox mit Xcode 27 (iOS-27-SDK)? Ohne Signatur, ohne Upload, 2026-12-30.
+# Probe: bauen die Apps (zuerst Kalender und Detox, dann KiezCoins Social) mit Xcode 27 (iOS-27-SDK)? Ohne Signatur, ohne Upload, 2026-12-30.
 # Anlass: ITMS-90725, ab April 2027 nur noch Uploads mit iOS-27-SDK. Temporär auf diesem Zweig, wird nicht gemergt.
 name: Xcode-27-Probe
 on:
@@ -12,12 +12,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [kalender, detox]
+        include:
+          - app: kiezcoins
+            dir: .
     runs-on: xcode-27
     timeout-minutes: 90
     defaults:
       run:
-        working-directory: apps/${{ matrix.app }}
+        working-directory: ${{ matrix.dir }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -33,10 +35,10 @@ jobs:
       - name: Prebuild
         run: npx expo prebuild --platform ios --no-install --clean
       - name: Pods
-        working-directory: apps/${{ matrix.app }}/ios
+        working-directory: ${{ matrix.dir }}/ios
         run: pod install
       - name: Bauen (Release, Gerät, ohne Signatur)
-        working-directory: apps/${{ matrix.app }}/ios
+        working-directory: ${{ matrix.dir }}/ios
         run: |
           set -o pipefail
           WS=$(ls -d *.xcworkspace | head -1); SCHEME=$(basename "$WS" .xcworkspace)
