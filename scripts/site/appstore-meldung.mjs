@@ -190,14 +190,35 @@ export const appStoreMeldung = (t, browserUrl, storeUrl, opts = {}) => `<!-- Mel
     if (soll && !m.classList.contains('is-da')) { var h = heim(); px = zx = h[0]; py = zy = h[1]; vx = vy = 0; setzen(); m.classList.add('is-da'); }
     else if (!soll && m.classList.contains('is-da')) { laeuft = false; modus = 'ruhe'; m.classList.remove('is-da', 'is-unterwegs'); }
   }
+  // Startseite: ohne Stelle gilt sie als erreicht, es bleibt nur der freie Kopf (Telefon des Prototyps)
+  if (!stelle && freiEl) { erreicht = true; m.classList.remove('is-da'); }
   if (stelle) {
     new IntersectionObserver(function (e) {
       var r = e[0].boundingClientRect;
       if (e[0].isIntersecting || r.top < 0) erreicht = true; else erreicht = false;
       zeigen();
     }, { rootMargin: '0px 0px -40% 0px' }).observe(stelle);
-    if (freiEl) new IntersectionObserver(function (e) { freiSichtbar = e[0].isIntersecting; zeigen(); }).observe(freiEl);
   } else if (erscheinen) m.classList.add('is-da');
+  // Sichtbar heißt: im Fenster und nicht von späteren Abschnitten überdeckt (die Startseite stapelt sie per sticky
+  // über den Kopf, der dabei im Fenster bleibt). Geprüft an fünf Punkten des sichtbaren Teils.
+  function freiPruefen() {
+    var r = freiEl.getBoundingClientRect(), t = Math.max(0, r.top), b = Math.min(innerHeight, r.bottom);
+    var l = Math.max(0, r.left), rr = Math.min(innerWidth, r.right), da = false;
+    if (b - t > 24 && rr - l > 24) {
+      [[.5, .5], [.2, .2], [.8, .2], [.2, .8], [.8, .8]].some(function (q) {
+        var x = l + (rr - l) * q[0], y = t + (b - t) * q[1];
+        var hit = document.elementsFromPoint(x, y).filter(function (el) { return !m.contains(el); })[0];
+        return (da = !!hit && freiEl.contains(hit));
+      });
+    }
+    if (da !== freiSichtbar) { freiSichtbar = da; zeigen(); }
+  }
+  if (freiEl) {
+    var freiWartet = false;
+    addEventListener('scroll', function () { if (freiWartet) return; freiWartet = true; requestAnimationFrame(function () { freiWartet = false; freiPruefen(); }); }, { passive: true });
+    addEventListener('resize', freiPruefen);
+    freiSichtbar = true; freiPruefen();
+  }
 })();
 </script>`;
 

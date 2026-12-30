@@ -680,7 +680,7 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
   </div>
 </div>
 
-${appStoreMeldung(t, `${APP_URL}/${spracheParam(L)}`, appStoreAn() ? esc(config.appStoreUrl) : '')}
+${appStoreMeldung(t, `${APP_URL}/${spracheParam(L)}`, appStoreAn() ? esc(config.appStoreUrl) : '', { frei: '.hero' })}
 ${L === 'de' || L === 'en' ? `<!-- Pille für den geschlossenen Test bei Google Play (Daria, 03.12.2026): schwebt unten links, lässt sich mit Finger oder Maus
      verschieben. Ein Tipp ohne Verschieben öffnet /de/support-by-testing. Außen die Knopfform als Linie auf hellem Grund, darin die Frage
      und der Hauptknopf (gefüllt in Tinte). Die ganze Pille ist ein Link, der Knopf darin ist nur Optik. -->
