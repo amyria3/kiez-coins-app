@@ -1,6 +1,6 @@
 import { cloneElement, isValidElement, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { Text } from './T';
+import { MAX_FONT_SCALE, Text } from './T';
 import { FieldSuggestions } from './FieldSuggestions';
 
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
@@ -231,15 +231,15 @@ export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-righ
       {leading ? <View style={styles.groupLeading}>{leading}</View> : null}
       {note ? (
         <View style={styles.texts}>
-          <Text style={[styles.value, tone === 'danger' && { color: color.accent.signal }]}>{label}</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.value, tone === 'danger' && { color: color.accent.signal }]}>{label}</Text>
           <Text style={styles.navDescription} numberOfLines={1}>
             {marks?.length ? <Marked text={note} marks={marks} /> : note}
           </Text>
         </View>
       ) : (
-        <Text style={[styles.value, styles.flex, tone === 'danger' && { color: color.accent.signal }]}>{label}</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.value, styles.flex, tone === 'danger' && { color: color.accent.signal }]}>{label}</Text>
       )}
-      {value ? <Text style={styles.label}>{value}</Text> : null}
+      {value ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.label}>{value}</Text> : null}
       <Icon name={iconEnd} size={size.icon} color={color.icon.trail ?? color.text.secondary} />
       </>
       )}

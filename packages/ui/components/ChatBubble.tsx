@@ -5,6 +5,7 @@ import { appLook } from '../theme/look';
 import { color, radius, space, text, themed } from '../theme/tokens';
 import { HandFrame } from './HandFrame';
 import { Text } from './T';
+import { useWordScale } from './WordFit';
 
 /**
  * Blase einer Unterhaltung zwischen zwei Menschen: eigene rechts in der Akzentfarbe, die der anderen links. Im Look
@@ -35,8 +36,12 @@ export function ChatBubble({
   /** Steht über dem Text, z. B. eine Post-Karte oder ein Anhang */
   children?: ReactNode;
 }) {
+  // Große Systemschrift (2026-12-30): Der Text wächst nur so weit, dass sein längstes Wort in die Blase passt
+  const words = useWordScale(body ? [body] : [], styles.body);
+  const maxScale = words.scaleFor(words.space * 0.8 - (post ? 24 : space[12] * 2));
   return (
-    <View style={[styles.row, mine ? styles.right : styles.left]}>
+    <View onLayout={words.onSpace} style={[styles.row, mine ? styles.right : styles.left]}>
+      {words.probe}
       <Pressable
         onPress={onPress}
         disabled={!onPress}
@@ -47,7 +52,7 @@ export function ChatBubble({
         {appLook.isKlartext ? <HandFrame fill={mine ? color.text.primary : color.bg.screen} line={color.text.primary} seed={seed} tail={mine ? 'right' : true} /> : null}
         {children}
         {body ? (
-          <Text style={[styles.body, mine ? styles.bodyMine : null, post ? styles.inset : null]} selectable>
+          <Text maxFontSizeMultiplier={maxScale} style={[styles.body, mine ? styles.bodyMine : null, post ? styles.inset : null]} selectable>
             {body}
           </Text>
         ) : null}
