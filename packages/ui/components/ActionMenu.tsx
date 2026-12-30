@@ -160,7 +160,9 @@ export function MenuLayer({ open, onClose, children }: { open: boolean; onClose:
   }, [open, fade]);
   const body = (
     <>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Menü schließen')} />
+      {/* Am iPhone schließt schon das Aufsetzen daneben, wie bei Apples Menüs: Bis der Finger wieder oben ist, lässt die
+          Ebene Tippen schon durch (Simulator 2026-12-30: mit laufender Aufnahme kam ein schneller zweiter Tipp sonst zu früh) */}
+      <Pressable style={StyleSheet.absoluteFill} onPressIn={IOS ? onClose : undefined} onPress={IOS ? undefined : onClose} accessibilityLabel={t('Menü schließen')} />
       {children}
     </>
   );

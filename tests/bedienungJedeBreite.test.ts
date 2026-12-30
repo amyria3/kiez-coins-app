@@ -67,5 +67,6 @@ describe('Menü schließen fängt kein Tippen ab (iPhone-Simulator 2026-12-30)',
     assert.match(src, /<FullWindowOverlay /);
     assert.match(src, /pointerEvents=\{open \? 'auto' : 'none'\}/);
     assert.match(src, /toValue: open \? 1 : 0/);
+    assert.match(src, /onPressIn=\{IOS \? onClose : undefined\}/);
   });
 });
