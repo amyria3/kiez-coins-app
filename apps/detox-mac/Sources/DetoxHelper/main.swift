@@ -8,10 +8,11 @@ import Foundation
 
 /// Was die App in den Eingang legt
 struct Proposal: Codable {
-  enum Kind: String, Codable { case config, delay }
+  enum Kind: String, Codable { case config, delay, release }
   var kind: Kind
   var config: Config?
   var planId: String?
+  var releaseId: String?
 }
 
 let fm = FileManager.default
@@ -47,9 +48,35 @@ func readInbox(into config: Config, now: Date) -> Config {
       if let proposed = p.config { c = acceptChange(current: c, proposed: proposed, now: now) }
     case .delay:
       if let id = p.planId, let next = grantDelay(c, planId: id, now: now) { c = next }
+    case .release:
+      if let id = p.planId, let rid = p.releaseId { verifyRelease(planId: id, releaseId: rid) }
     }
   }
   return c
+}
+
+/// Freigaben, die der Server bestätigt hat; beim nächsten Takt eingetragen
+var confirmed: [(planId: String, releaseId: String)] = []
+
+/// Fragt den Server, ob die Vertrauensperson (oder der Mail-Code) freigegeben hat
+func verifyRelease(planId: String, releaseId: String) {
+  Task {
+    let r = await Server.call("status", ["id": releaseId], identity: Server.loadIdentity())
+    guard r["status"] as? String == "frei" else { return }
+    DispatchQueue.main.async { confirmed.append((planId, releaseId)) }
+  }
+}
+
+/// Eigene Kennung beim Server, einmal; lesbar für die App (das Geheimnis allein gibt nichts frei)
+func ensureIdentity() {
+  guard Server.loadIdentity() == nil else { return }
+  Task {
+    let r = await Server.call("anmelden", identity: nil)
+    guard let g = r["geraet"] as? String, let s = r["geheimnis"] as? String,
+          let data = try? JSONEncoder().encode(Server.Identity(geraet: g, geheimnis: s)) else { return }
+    try? data.write(to: Server.identityFile, options: .atomic)
+    try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: Server.identityFile.path)
+  }
 }
 
 var lastSites: [String]? = nil
@@ -73,12 +100,18 @@ func applyHosts(_ sites: [String]) {
 }
 
 prepare()
+ensureIdentity()
 var config = load()
 let timer = DispatchSource.makeTimerSource(queue: .main)
 timer.schedule(deadline: .now(), repeating: 1)
 timer.setEventHandler {
   let now = Date()
-  let next = readInbox(into: load(), now: now)
+  var next = readInbox(into: load(), now: now)
+  for r in confirmed {
+    if let n = applyRelease(next, planId: r.planId, releaseId: r.releaseId, serverStatus: "frei", now: now) { next = n }
+  }
+  confirmed.removeAll()
+  if Server.loadIdentity() == nil && Int(now.timeIntervalSince1970) % 60 == 0 { ensureIdentity() }
   if next != config || !fm.fileExists(atPath: Paths.config.path) { save(next) }
   config = next
   applyHosts(config.blockedSites(now: now))

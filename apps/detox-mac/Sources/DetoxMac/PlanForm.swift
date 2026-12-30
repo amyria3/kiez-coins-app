@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 /// Läuft die Sperrzeit gerade, geht nur Strenger (der Hilfsdienst prüft das ohnehin).
 struct PlanForm: View {
   @EnvironmentObject var store: Store
+  @EnvironmentObject var trust: Trust
   @State var plan: Plan
   let locked: Bool
   let done: () -> Void
@@ -24,6 +25,11 @@ struct PlanForm: View {
         Text(store.config.plans.contains { $0.id == plan.id } ? "Sperrzeit" : "Neue Sperrzeit").kiez(TextStyles.headline)
         if locked {
           Notice(text: "Diese Sperrzeit läuft gerade. Ändern und Löschen gehen nach dem Ende.")
+          // Im absoluten Notfall (Maria, 2026-12-29): Freigabe durch die Vertrauensperson, bis zum Ende dieser Sperre
+          Button("Notfall") { Task { await trust.ask(plan: plan) } }
+            .buttonStyle(KiezButtonStyle(primary: false))
+            .disabled(trust.asking != nil)
+          if let m = trust.message { Notice(text: m) }
         }
         group("Ich will …") {
           TextField("zum Beispiel: weniger Instagram", text: $plan.name)

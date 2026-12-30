@@ -6,11 +6,14 @@ public struct Config: Codable, Equatable, Sendable {
   public var day: DayTimes
   /// Aufschub je Sperrzeit: bis wann, und für welches Ende der Sperre (einmal je Sperrzeit)
   public var delays: [String: Delay]
+  /// Schon eingelöste Freigaben vom Server; jede gilt einmal
+  public var usedReleases: [String]?
 
-  public init(plans: [Plan] = [], day: DayTimes = .standard, delays: [String: Delay] = [:]) {
+  public init(plans: [Plan] = [], day: DayTimes = .standard, delays: [String: Delay] = [:], usedReleases: [String]? = nil) {
     self.plans = plans
     self.day = day
     self.delays = delays
+    self.usedReleases = usedReleases
   }
 
   public static let empty = Config()
@@ -86,6 +89,7 @@ public func normalizeSite(_ raw: String) -> String? {
 public func acceptChange(current: Config, proposed: Config, now: Date, calendar: Calendar = .current) -> Config {
   var result = proposed
   result.delays = current.delays
+  result.usedReleases = current.usedReleases
   var plans: [Plan] = []
   for var p in proposed.plans {
     let old = current.plans.first { $0.id == p.id }

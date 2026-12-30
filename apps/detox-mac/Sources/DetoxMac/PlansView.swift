@@ -6,6 +6,7 @@ import SwiftUI
 /// Aufbau nach der Vorlage „Einstellungen“ am Desktop (420 breit, Linien statt Kästen, UX_UI_Regeln „Raster“).
 struct PlansView: View {
   @EnvironmentObject var store: Store
+  @EnvironmentObject var trust: Trust
   @State private var editing: Plan?
 
   var body: some View {
@@ -26,13 +27,14 @@ struct PlansView: View {
         Button("Neue Sperrzeit") { editing = Plan(id: UUID().uuidString) }
           .buttonStyle(KiezButtonStyle())
           .padding(.top, Space.s32)
+        TrustSection().padding(.top, Space.s48)
       }
       .frame(width: 420, alignment: .leading)
       .padding(.vertical, Space.s48)
       .frame(maxWidth: .infinity)
     }
     .sheet(item: $editing) { plan in
-      PlanForm(plan: plan, locked: store.running(plan)) { editing = nil }.environmentObject(store)
+      PlanForm(plan: plan, locked: store.running(plan)) { editing = nil }.environmentObject(store).environmentObject(trust)
     }
   }
 }

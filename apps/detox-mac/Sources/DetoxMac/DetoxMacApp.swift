@@ -7,18 +7,20 @@ import SwiftUI
 @main
 struct DetoxMacApp: App {
   @StateObject private var store: Store
+  @StateObject private var trust: Trust
   private let watcher: Watcher
 
   init() {
     Fonts.register()
     let s = Store()
     _store = StateObject(wrappedValue: s)
+    _trust = StateObject(wrappedValue: Trust(store: s))
     watcher = Watcher(store: s)
   }
 
   var body: some Scene {
     WindowGroup("KiezCoins Digital Detox", id: "main") {
-      PlansView().environmentObject(store)
+      PlansView().environmentObject(store).environmentObject(trust)
         .frame(minWidth: 480, minHeight: 560)
         .background(Palette.screen)
     }

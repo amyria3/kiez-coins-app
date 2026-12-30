@@ -43,6 +43,11 @@ final class Store: ObservableObject {
     propose(next)
   }
 
+  /// Freigabe vom Server melden; der Hilfsdienst fragt selbst beim Server nach, bevor er sie einträgt
+  func propose(release releaseId: String, planId: String) {
+    write(["kind": "release", "planId": planId, "releaseId": releaseId])
+  }
+
   func requestDelay(_ planId: String) {
     write(["kind": "delay", "planId": planId])
   }

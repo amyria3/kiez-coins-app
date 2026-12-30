@@ -156,3 +156,19 @@ final class DescribeTests: XCTestCase {
     XCTAssertEqual(describeDays([1, 3, 5]), "Mo, Mi, Fr")
   }
 }
+
+final class ReleaseTests: XCTestCase {
+  func testFreigabeEinmalBisZumEnde() {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = TimeZone(identifier: "Europe/Berlin")!
+    let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 10))!
+    let c = Config(plans: [Plan(id: "p", name: "Test", apps: ["a"])], day: .standard)
+    XCTAssertNil(applyRelease(c, planId: "p", releaseId: "r", serverStatus: "offen", now: now, calendar: cal))
+    let freed = applyRelease(c, planId: "p", releaseId: "r", serverStatus: "frei", now: now, calendar: cal)!
+    XCTAssertFalse(freed.isBlocking(freed.plans[0], now: now, calendar: cal))
+    XCTAssertEqual(freed.plans[0].releasedUntil, cal.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 18)))
+    // Dieselbe Freigabe ein zweites Mal: nein
+    XCTAssertNil(applyRelease(freed, planId: "p", releaseId: "r", serverStatus: "frei", now: now, calendar: cal))
+    XCTAssertEqual(Server.token(fromLink: "https://app.kiezcoins.de/detox/vertrauen?t=abcDEF1234567890xy"), "abcDEF1234567890xy")
+  }
+}
