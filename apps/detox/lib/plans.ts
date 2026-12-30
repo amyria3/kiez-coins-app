@@ -37,7 +37,8 @@ export type Plan = {
 /** Tagesbeginn und Feierabend aus „Dein Tag“ im Kalender */
 export type DayTimes = { start: string; end: string };
 
-export const DEFAULT_DAY_TIMES: DayTimes = { start: '08:00', end: '18:00' };
+/** Wie der Kalender ohne gespeicherten Tag (packages/daten DAY_TIMES), sonst sperrt Detox ab 18:00, wo der Kalender 21:00 zeigt (Prüfung 2026-12-30) */
+export const DEFAULT_DAY_TIMES: DayTimes = { start: '08:00', end: '21:00' };
 export const ALL_DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 0];
 export const WORK_DAYS: Weekday[] = [1, 2, 3, 4, 5];
 export const LIMITS = [15, 30, 60, 120] as const;

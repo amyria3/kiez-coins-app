@@ -117,6 +117,22 @@ export function applyPlans(plans: Plan[], day: DayTimes, warning: boolean) {
     if (isRunning(plan, now, day, limitReached(plan))) RNDA.blockSelection({ activitySelectionId: id }, 'detox');
     else RNDA.unblockSelection({ activitySelectionId: id }, 'detox');
     if (plan.mode === 'always') {
+      // Im Notfall freigegeben: um 0:00 sperrt ein einmaliger Plan wieder, auch wenn Detox geschlossen bleibt (Prüfung 2026-12-30)
+      if (plan.on && plan.releasedUntil && new Date(plan.releasedUntil) > now) {
+        const end = new Date(plan.releasedUntil);
+        const until = new Date(end.getTime() + 20 * 60_000);
+        const name = `${plan.id}_wieder`;
+        RNDA.configureActions({ activityName: name, callbackName: 'intervalDidStart', actions: [block(plan)] });
+        RNDA.startMonitoring(
+          name,
+          {
+            intervalStart: { year: end.getFullYear(), month: end.getMonth() + 1, day: end.getDate(), hour: end.getHours(), minute: end.getMinutes() },
+            intervalEnd: { year: until.getFullYear(), month: until.getMonth() + 1, day: until.getDate(), hour: until.getHours(), minute: until.getMinutes() },
+            repeats: false,
+          },
+          [],
+        );
+      }
       // Ausgeschaltet: gilt bis 0:00, dann gibt ein einmaliger Plan die Apps frei
       if (!plan.on && plan.offFrom && new Date(plan.offFrom) > now) {
         const end = new Date(plan.offFrom);

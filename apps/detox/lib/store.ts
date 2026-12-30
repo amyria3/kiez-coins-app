@@ -32,7 +32,7 @@ export async function saveWarning(on: boolean) {
   await AsyncStorage.setItem(WARN_KEY, on ? 'an' : 'aus');
 }
 
-/** Tagesbeginn und Feierabend: aus „Dein Tag“ im Kalender, über die gemeinsame App-Gruppe. Sonst 8:00 und 18:00. */
+/** Tagesbeginn und Feierabend: aus „Dein Tag“ im Kalender, über die gemeinsame App-Gruppe. Sonst 8:00 und 21:00 wie im Kalender. */
 export function loadDayTimes(): DayTimes {
   return readSharedDayTimes() ?? DEFAULT_DAY_TIMES;
 }
