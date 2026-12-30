@@ -564,6 +564,12 @@ function BoxBody({
     ? Math.max(1, Math.floor((inner - (tight ? 0 : 2 * space[4]) - metaLine * fs) / (titleLine * fs)))
     : Math.max(1, Math.floor((height - 8) / (phone ? 15 : 19)) - 1);
   const narrowLines = Math.max(1, Math.floor((height - 8) / (17 * fs)));
+  // Eine Zeile, die nicht in den Kasten passt, wächst nur so weit, wie der Kasten hoch ist (Simulator 2026-12-30: in der
+  // Woche sah man vom „P“ nur die obere Hälfte). Aus der Höhe innen und der Zeilenhöhe bei normaler Schrift.
+  const oneLine = compact ? 15 : phone ? 15 : 17;
+  const oneInner = height - 5 - (compact ? 4 : 0);
+  const oneScale = Math.max(1, Math.min(MAX_FONT_SCALE, oneInner / oneLine));
+  const titleScale = compact && lines === 1 ? oneScale : short ? oneScale : MAX_FONT_SCALE;
   return (
     // Außen Lage und Ziehen, innen Antippen: Pressable übernimmt sonst die Berührung, und Ziehen käme nie an
     <View
@@ -626,7 +632,7 @@ function BoxBody({
           </View>
         ) : null}
         {compact ? (
-          <CardTitle text={row.title} lines={lines} style={[styles.titleCompact, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
+          <CardTitle text={row.title} lines={lines} maxScale={titleScale} style={[styles.titleCompact, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
             {capitalize(row.title)}
           </CardTitle>
         ) : narrow && !short ? (
@@ -642,10 +648,10 @@ function BoxBody({
           </CardTitle>
         ) : short ? (
           // Zu niedrig für zwei Zeilen: Zeit und Titel in einer
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[phone ? styles.titleCompact : styles.titleShort, quiet && styles.quiet]}>
+          <Text maxFontSizeMultiplier={titleScale} noTranslate numberOfLines={1} style={[phone ? styles.titleCompact : styles.titleShort, quiet && styles.quiet]}>
             {/* Halb breit am Handy: der Titel statt der Uhrzeit, wie bei den höheren Kästen daneben (Simulator 2026-12-30) */}
             {narrow || scaled || (phone && item.lanes > 1) ? null : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet]}>{`${meta}  `}</Text>}
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={row.cancelled && styles.struck}>
+            <Text maxFontSizeMultiplier={titleScale} noTranslate style={row.cancelled && styles.struck}>
               {capitalize(row.title)}
             </Text>
           </Text>
@@ -690,13 +696,13 @@ function BoxBody({
  * Wort dort mitten durch, steht der Titel in einer Zeile und endet mit „…“ (`breaksWord`), wie lange Namen in Leisten
  * gekürzt und nicht umbrochen werden (UX_UI_Regeln).
  */
-function CardTitle({ text: title, lines, style, children }: { text: string; lines?: number; style: TextStyleProp; children: React.ReactNode }) {
+function CardTitle({ text: title, lines, maxScale = MAX_FONT_SCALE, style, children }: { text: string; lines?: number; maxScale?: number; style: TextStyleProp; children: React.ReactNode }) {
   // Gekürzt gilt für diesen Titel; ein anderer Titel wird neu gemessen
   const [cut, setCut] = useState<string | null>(null);
   const isCut = cut === title;
   return (
     <Text
-      maxFontSizeMultiplier={MAX_FONT_SCALE}
+      maxFontSizeMultiplier={maxScale}
       noTranslate
       numberOfLines={isCut ? 1 : lines}
       style={style}
@@ -711,6 +717,10 @@ type TextStyleProp = React.ComponentProps<typeof Text>['style'];
 /** Frist: Linie zur Uhrzeit, darunter „bis 18:00 Steuer abgeben“; das Zeichen ○ wie in der Liste */
 function Deadline({ row, top, lane, lanes, compact, wide }: { row: DayRow; top: number; lane: number; lanes: number; compact: boolean; wide: boolean }) {
   const phone = !wide && !compact;
+  // Größere Systemschrift: In der Spur reicht der Platz nicht für Uhrzeit und Titel, dann steht nur der Titel da wie im
+  // Kasten; die Linie zeigt die Uhrzeit (Simulator 2026-12-30: „18… / S…“)
+  const { fontScale } = useWindowDimensions();
+  const scaled = fontScale > 1;
   // Schmal wie die Kästen am Desktop in der Woche: nur der Titel, die Linie zeigt die Uhrzeit
   const [narrow, setNarrow] = useState(false);
   const ink = row.past ? color.text.secondary : color.text.primary;
@@ -729,7 +739,7 @@ function Deadline({ row, top, lane, lanes, compact, wide }: { row: DayRow; top: 
         // entfällt; sehr wichtig färbt die Linie rot.
         <View style={[styles.deadlineStack, (phone || narrow) && styles.deadlineStackPhone, compact && styles.deadlineStackCompact]}>
           {/* Woche am Handy wie die Kästen dort nur der Titel; sonst Uhrzeit oben, darunter der Titel */}
-          {compact || narrow ? null : (
+          {compact || narrow || scaled ? null : (
             // Am Handy ist die Spur zu schmal für „bis 18:00“: dort nur die Uhrzeit wie im Kasten daneben
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[styles.meta, phone && styles.metaPhone, { color: ink }]}>
               {phone ? row.time : t('bis {time}', { time: row.time ?? '' })}
