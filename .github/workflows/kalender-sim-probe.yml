@@ -1,0 +1,85 @@
+# Probe im Simulator (2026-12-30): Tastatur und Ortsvorschläge im Sprechen-Fenster, normales iPhone, kleinstes iPhone,
+# große Schrift. Baut Release für den Simulator, signiert nichts, lädt nichts hoch. Bilder als Base64 ins Log.
+# Wird vor dem Merge wieder entfernt, ebenso .github/sim-probe/.
+name: Kalender Simulator-Probe
+on:
+  push:
+    branches: [claude/project-thread-989xf6]
+    paths: ['.github/workflows/kalender-sim-probe.yml', '.github/sim-probe/**']
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe statt Seiten
+        run: |
+          cp .github/sim-probe/SimProbe.tsx apps/kalender/components/SimProbe.tsx
+          F=apps/kalender/app/_layout.tsx
+          sed -i '' 's#<Pages filmDue={filmDue === true} />#<SimProbe />#' "$F"
+          sed -i '' "1s#^#import { SimProbe } from '../components/SimProbe';\n#" "$F"
+          grep -n "SimProbe" "$F"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Neuestes Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+      - name: Prebuild
+        working-directory: apps/kalender
+        run: npx expo prebuild -p ios --no-install
+      - name: Pods
+        working-directory: apps/kalender/ios
+        run: pod install
+      - name: Build für den Simulator
+        working-directory: apps/kalender/ios
+        run: |
+          set -o pipefail
+          WS=$(ls -d *.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build 2>&1 \
+            | tee xcode.txt | grep -E "error:|BUILD (SUCCEEDED|FAILED)|\\*\\* " | head -60
+      - name: Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Durchläufe
+        working-directory: apps/kalender/ios
+        run: |
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          xcrun simctl list devices available | grep -E "iPhone" | head -20
+          pick() { xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          xs=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          want=sys.argv[1].split('|')
+          for w in want:
+              m=[x for x in xs if x['name']==w]
+              if m: print(m[-1]['udid'], m[-1]['name']); break
+          else: print(xs[-1]['udid'], xs[-1]['name'])
+          " "$1"; }
+          run() {
+            read DEV NAME <<< "$(pick "$1")"; SIZE=$2; OUT=$PWD/shots/$3; mkdir -p "$OUT"
+            echo "=== $3: $NAME, Schrift $SIZE"
+            xcrun simctl shutdown all || true
+            xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+            xcrun simctl ui "$DEV" content_size "$SIZE"
+            xcrun simctl ui "$DEV" appearance light
+            xcrun simctl install "$DEV" "$APP"
+            maestro --device "$DEV" test -e BID="$BID" -e OUT="$OUT" ../../../.github/sim-probe/flow.yaml || echo "Maestro-Fehler"
+            for f in "$OUT"/*.png; do
+              [ -f "$f" ] || continue
+              sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null
+              echo "BILD-ANFANG $3/$(basename "${f%.png}")"; base64 -i "${f%.png}.jpg" | fold -w 4000; echo "BILD-ENDE"
+            done
+          }
+          run "iPhone 17 Pro|iPhone 17|iPhone 16 Pro" large normal
+          run "iPhone SE (3rd generation)|iPhone 16e|iPhone 17e|iPhone 13 mini" large klein
+          run "iPhone SE (3rd generation)|iPhone 16e|iPhone 17e|iPhone 13 mini" accessibility-large klein-gross
