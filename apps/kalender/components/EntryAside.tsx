@@ -1,4 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { useHabitDetail } from './HabitPanel';
 import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { CALENDAR_ENTRY_WIDTH, CalendarAside, calendarAside } from '@kiezcoins/ui/components/CalendarFrame';
 
@@ -7,6 +10,7 @@ import type { Travel } from '@kiezcoins/daten/data/travel';
 import { ReminderForm } from '@kiezcoins/routine/ReminderForm';
 import { suggestForForm } from '../lib/formSuggest';
 import { Text } from '@kiezcoins/ui/components/T';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { color, font, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { EventDetail, eventWhen } from './EventDetail';
 import { GroupEntryActions, GroupEntryDetail, groupEntryWhen } from './GroupEntryDetail';
@@ -29,6 +33,8 @@ export type OpenEntry = {
   /** Gemeinsamer Eintrag zum Ansehen (Blatt E) statt gleich das Formular; `day`: an diesem Tag geöffnet */
   view?: boolean;
   day?: string;
+  /** Habit zum Ansehen (Blatt H) aus Habits und Stats; „Bearbeiten“ öffnet dann das Formular */
+  habit?: boolean;
 };
 
 /**
@@ -46,6 +52,9 @@ export function EntryAside({
   onChanged,
   myEmail,
   barHeight,
+  headHeight,
+  fill,
+  contentStyle,
 }: {
   entry: OpenEntry;
   groupEntry?: GroupEntry;
@@ -55,24 +64,31 @@ export function EntryAside({
   onEdit?: () => void;
   onChanged?: () => void;
   myEmail?: string;
-  /** Höhe der Kopfleiste links daneben: „Schließen“ steht auf ihrer Mittellinie */
+  /** Höhe der ersten Zeile der Kopfleiste links daneben: „Schließen“ steht auf ihrer Mittellinie */
   barHeight?: number;
+  /** So hoch ist der Kopf über dem Titel, damit der Titel auf der Linie des Titels links steht (Maria, 2026-12-30: „Layout ?“) */
+  headHeight?: number;
+  /** In der Zelle fürs Bearbeiten (`GrowCell`): ohne eigene Spalte, füllt die Zelle; Ränder aus `contentStyle` */
+  fill?: boolean;
+  contentStyle?: object;
 }) {
   const bar = barHeight ? { height: barHeight } : null;
+  const lead = headHeight ? { height: headHeight } : null;
+  const Column = fill ? FillColumn : CalendarAside;
+  const content = [calendarAside.content, contentStyle];
+  if (entry.habit) return <HabitAside id={entry.id} Column={Column} content={content} bar={bar} lead={lead} onClose={onClose} onEdit={onEdit} onChanged={onChanged} />;
   // Eintrag eines gemeinsamen Kalenders (Blatt E, Desktop): „Schließen“ links, „Bearbeiten“ rechts, unten die Antwort
   if (entry.view && groupEntry) {
     const day = entry.day ?? localDate();
     return (
-      <CalendarAside width={ENTRY_ASIDE_WIDTH}>
-        <ScrollView contentContainerStyle={calendarAside.content}>
-          <View style={[styles.head, bar]}>
-            <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
-              Schließen
-            </Text>
+      <Column width={ENTRY_ASIDE_WIDTH}>
+        <ScrollView contentContainerStyle={content}>
+          <Head bar={bar} lead={lead}>
+            <CloseLink onPress={onClose} />
             <Text style={styles.close} accessibilityRole="button" onPress={onEdit}>
               {ACTIONS.edit.label}
             </Text>
-          </View>
+          </Head>
           <View>
             <Text noTranslate style={styles.title} accessibilityRole="header">
               {capitalize(groupEntry.want)}
@@ -86,19 +102,17 @@ export function EntryAside({
             <GroupEntryActions e={groupEntry} me={me} day={day} onChanged={onChanged ?? onSaved} split />
           </View>
         </ScrollView>
-      </CalendarAside>
+      </Column>
     );
   }
   // Termin aus einem verbundenen Kalender (Blatt G unten): nur ansehen, geändert wird er dort, wo er herkommt
   if (entry.event)
     return (
-      <CalendarAside width={ENTRY_ASIDE_WIDTH}>
-        <ScrollView contentContainerStyle={calendarAside.content}>
-          <View style={[styles.head, bar]}>
-            <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
-              Schließen
-            </Text>
-          </View>
+      <Column width={ENTRY_ASIDE_WIDTH}>
+        <ScrollView contentContainerStyle={content}>
+          <Head bar={bar} lead={lead}>
+            <CloseLink onPress={onClose} />
+          </Head>
           <View>
             <Text noTranslate style={styles.title} accessibilityRole="header">
               {entry.event.title}
@@ -109,10 +123,10 @@ export function EntryAside({
           </View>
           <EventDetail e={entry.event} travel={entry.travel} myEmail={myEmail} compact />
         </ScrollView>
-      </CalendarAside>
+      </Column>
     );
   return (
-    <CalendarAside width={ENTRY_ASIDE_WIDTH}>
+    <Column width={ENTRY_ASIDE_WIDTH}>
       <ReminderForm
         withTravel
         suggestTime={suggestForForm}
@@ -122,12 +136,10 @@ export function EntryAside({
         autoFocus={false}
         onSaved={onSaved}
         shell={({ fields, save, entryKind }) => (
-          <ScrollView contentContainerStyle={calendarAside.content} keyboardShouldPersistTaps="handled">
-            <View style={[styles.head, bar]}>
-              <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
-                Schließen
-              </Text>
-            </View>
+          <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled">
+            <Head bar={bar} lead={lead}>
+              <CloseLink onPress={onClose} />
+            </Head>
             <Text style={styles.title} accessibilityRole="header">
               {entry.group ? 'Eintrag bearbeiten' : (entryKind ? EDIT_TITLE[entryKind] : '')}
             </Text>
@@ -136,15 +148,84 @@ export function EntryAside({
           </ScrollView>
         )}
       />
-    </CalendarAside>
+    </Column>
+  );
+}
+
+/** Kopf der Zelle: erste Zeile auf der Mittellinie der Kopfzeile links, darunter Luft bis zur Titelzeile links */
+/**
+ * „Schließen“ der Zelle: das x wie an der Seitenleiste und das Wort daneben (Maria Arkadieff, 2026-12-30, Pin auf
+ * „Close“: „Beides, x und Close“)
+ */
+function CloseLink({ onPress }: { onPress?: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={space[8]} style={styles.closeLink}>
+      <Icon name="close" size={CLOSE_ICON} color={color.text.primary} />
+      <Text style={styles.close}>Schließen</Text>
+    </Pressable>
+  );
+}
+
+/** So groß wie die Schrift von „Schließen“, damit beide eine Zeile bilden */
+const CLOSE_ICON = 16;
+
+function Head({ bar, lead, children }: { bar: object | null; lead: object | null; children: ReactNode }) {
+  return (
+    <View style={lead}>
+      <View style={[styles.head, bar]}>{children}</View>
+    </View>
+  );
+}
+
+function FillColumn({ children }: { width: number; children: ReactNode }) {
+  return <View style={styles.fill}>{children}</View>;
+}
+
+/** Habit in der Zelle: wie die Seite `/habit`, oben „Schließen“ und „Bearbeiten“, unten „Heute geschafft“ */
+function HabitAside({ id, Column, content, bar, lead, onClose, onEdit, onChanged }: { id: string; Column: (p: { width: number; children: ReactNode }) => ReactNode; content: (object | undefined)[]; bar: object | null; lead: object | null; onClose: () => void; onEdit?: () => void; onChanged?: () => void }) {
+  const habit = useHabitDetail(id);
+  const r = habit.r;
+  return (
+    <Column width={ENTRY_ASIDE_WIDTH}>
+      <ScrollView contentContainerStyle={content}>
+        <Head bar={bar} lead={lead}>
+          <CloseLink onPress={onClose} />
+          {r ? (
+            <Text style={styles.close} accessibilityRole="button" onPress={onEdit}>
+              {ACTIONS.edit.label}
+            </Text>
+          ) : null}
+        </Head>
+        {r ? (
+          <View>
+            <Text noTranslate style={styles.title} accessibilityRole="header">
+              {capitalize(r.want)}
+            </Text>
+            {habit.subtitle ? (
+              <Text noTranslate style={styles.when}>
+                {habit.subtitle}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+        {habit.body}
+        {r ? (
+          <View style={styles.save}>
+            <Button label={r.doneToday ? ACTIONS.undo.label : ACTIONS.done.label} onPress={() => habit.tick(onChanged)} disabled={habit.busy} />
+          </View>
+        ) : null}
+      </ScrollView>
+    </Column>
   );
 }
 
 const styles = themed(() =>
   StyleSheet.create({
+    closeLink: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
     close: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingVertical: space[12] },
     title: { ...text.headline, color: color.text.primary },
     save: { flexDirection: 'row', justifyContent: 'flex-end' },
+    fill: { flex: 1 },
     // Erste Zeile auf der Mittellinie der Kopfleiste links daneben (Raster, Maria 2026-12-29)
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     answer: { flexDirection: 'row', gap: space[8] },

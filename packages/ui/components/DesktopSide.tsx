@@ -48,6 +48,7 @@ export function DesktopSide({
   top,
   action,
   railLabels,
+  onActionMid,
   children,
 }: {
   /** Eingefahren (gewählt oder, weil der Platz fehlt, erzwungen) */
@@ -65,6 +66,8 @@ export function DesktopSide({
   action: { label: string; onPress: () => void };
   /** Vorlesetexte für Ein- und Ausfahren */
   railLabels: { open: string; close: string };
+  /** Mitte der Hauptaktion, von oben gemessen: Eine zweite Kopfzeile rechts stellt sich auf diese Linie */
+  onActionMid?: (y: number) => void;
   /** Inhalt der offenen Spalte */
   children: ReactNode;
 }) {
@@ -85,7 +88,7 @@ export function DesktopSide({
               </>
             )}
           </View>
-          <View style={styles.action}>{rail ? <RailAction {...action} /> : <Button label={action.label} icon="plus" onPress={action.onPress} />}</View>
+          <View style={styles.action} onLayout={onActionMid ? (e) => onActionMid(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2)) : undefined}>{rail ? <RailAction {...action} /> : <Button label={action.label} icon="plus" onPress={action.onPress} />}</View>
           {rail ? null : children}
         </ScrollView>
       </Animated.View>

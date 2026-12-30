@@ -937,7 +937,8 @@ const styles = themed(() => StyleSheet.create({
   switchDisabled: { opacity: 0.45 },
   handTrack: { width: HAND_W, height: HAND_H },
   handKnob: { position: 'absolute', left: 0, top: (HAND_H - HAND_KH) / 2 },
-  ltr: { direction: 'ltr' },
+  // Im Web kennt React Native Web `direction` nicht und warnt nur; dort wirkt es ohnehin nicht (wie in Segments)
+  ltr: Platform.OS === 'web' ? {} : { direction: 'ltr' },
   flex: { flex: 1 },
   link: { textDecorationLine: 'underline', color: color.text.primary },
   // Label nah am Feld (Daria, 2026-11-23: Abstand zentral leicht verringern)
