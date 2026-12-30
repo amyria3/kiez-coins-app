@@ -22,11 +22,34 @@ export function KalenderAccount({ children }: { children: ReactNode }) {
   const userId = session?.user.id ?? null;
   const push = usePush(userId);
   const shared = useCalendarGroups(userId);
+  const kiez = useKiez(userId);
   const value = useMemo<Account>(
-    () => ({ userId, push, ...shared, calendarOn: true, dayData: null, loadSaved: () => (userId ? loadSavedEvents(userId) : Promise.resolve([])) }),
-    [userId, push, shared],
+    () => ({ userId, push, kiez, ...shared, calendarOn: true, dayData: null, loadSaved: () => (userId ? loadSavedEvents(userId) : Promise.resolve([])) }),
+    [userId, push, kiez, shared],
   );
   return <AccountProvider value={value}>{children}</AccountProvider>;
+}
+
+/**
+ * Kiez aus dem Profil (KiezCoins Social), wie in KiezCoins: für die Ortssuche (nahe Orte oben) und als letzter
+ * Startpunkt der Wegzeit (Maria Arkadieff, 2026-12-30). Wer nur den Kalender nutzt, hat meist keinen.
+ */
+function useKiez(userId: string | null): string | undefined {
+  const [kiez, setKiez] = useState<string | undefined>();
+  useEffect(() => {
+    if (!userId) return setKiez(undefined);
+    let alive = true;
+    supabase
+      .from('profiles')
+      .select('kiez')
+      .eq('id', userId)
+      .maybeSingle()
+      .then(({ data }) => alive && setKiez((data as { kiez?: string | null } | null)?.kiez?.trim() || undefined));
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+  return kiez;
 }
 
 const groupListeners = new Set<() => void>();

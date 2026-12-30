@@ -21,9 +21,11 @@ const BELL_STICKER_SIZE = CONVERSATION_STICKER_SIZE;
 export type ConversationItem =
   | { app: string; inline?: { words: string; onPress: () => void } }
   | { kater: string; title?: string }
-  | { reply: string; onPress: () => void; sent?: boolean };
+  | { reply: string; onPress: () => void; sent?: boolean; toggle?: boolean }
+  /** Eingabe der Person rechts, z. B. ein Ort (Kalender, Startpunkt der Wegzeit, 2026-12-30) */
+  | { field: ReactNode };
 
-const fromUs = (item: ConversationItem) => !('reply' in item);
+const fromUs = (item: ConversationItem) => !('reply' in item) && !('field' in item);
 
 /**
  * Die Konversation fällt wie eine Treppe in sich zusammen, langsam los und immer schneller (Maria, 2026-12-29: „Sie soll
@@ -46,7 +48,7 @@ const READ_PER_CHAR = 60;
 /** Wie lange die letzte Nachricht stehen bleibt, bevor eine beendete Konversation von selbst zuklappt */
 function readingTime(items: ConversationItem[]): number {
   const last = items[items.length - 1];
-  const text = !last ? '' : 'app' in last ? last.app : 'kater' in last ? last.kater : last.reply;
+  const text = !last ? '' : 'app' in last ? last.app : 'kater' in last ? last.kater : 'reply' in last ? last.reply : '';
   return LAST_MESSAGE_IN + Math.max(READ_MIN, text.length * READ_PER_CHAR);
 }
 
@@ -177,15 +179,17 @@ export function FloatingConversation({
             <KaterCard floating title={item.title}>
               {item.kater}
             </KaterCard>
+          ) : 'field' in item ? (
+            item.field
           ) : (
-            <ChatReply label={item.reply} sent={!!item.sent} onPress={item.onPress} />
+            <ChatReply label={item.reply} sent={!!item.sent} onPress={item.onPress} toggle={item.toggle} />
           )}
         </View>
       </FoldAway>,
     );
   });
   const last = items[items.length - 1];
-  const open = last && 'reply' in last && !last.sent;
+  const open = last && (('reply' in last && !last.sent) || 'field' in last);
   if (closable) {
     nodes.push(
       <FoldAway key="schliessen" gone={!shown(items.length)} duration={foldMs(items.length)} onHeight={measure(items.length)}>

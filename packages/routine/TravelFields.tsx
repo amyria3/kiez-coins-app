@@ -6,6 +6,8 @@ import { estimateMinutes, type Point, type Travel, type TravelKind, type TravelM
 import { loadHome, loadPlaces, loadTravelFor, saveTravel } from '@kiezcoins/daten/data/travelTimes';
 import { startFor, type TravelPlace } from '@kiezcoins/daten/data/travelStart';
 import { placePoint } from '@kiezcoins/daten/data/placeSearch';
+import { askForStart, kiezCenter, useStartArea } from '@kiezcoins/daten/data/startArea';
+import { useAccount } from '@kiezcoins/daten/lib/account';
 import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { t } from '@kiezcoins/sprache/texts';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
@@ -64,6 +66,20 @@ export function useTravel({
   const [lookedUp, setLookedUp] = useState('');
   const [beforePoint, setBeforePoint] = useState<Point | null>(null);
   const loaded = useRef(!id);
+  // Letzte Stufe: eingetragener Ort, sonst der Kiez aus dem Profil, solange der Schalter an ist (Maria, 2026-12-30)
+  const { kiez } = useAccount();
+  const { kiezOn, area } = useStartArea();
+  const [kiezPoint, setKiezPoint] = useState<Point | null>(null);
+  const kiezName = kiez?.trim() ?? '';
+  useEffect(() => {
+    if (!kiezOn || !kiezName) return setKiezPoint(null);
+    let alive = true;
+    kiezCenter(kiezName).then((p) => alive && setKiezPoint(p));
+    return () => {
+      alive = false;
+    };
+  }, [kiezOn, kiezName]);
+  const fallback = area ?? (kiezOn && kiezPoint ? { name: kiezName, point: kiezPoint } : null);
   const stored = useRef<Travel | null>(null);
 
   // Zuhause und Orte bei jedem Zurückkommen neu, etwa aus „Deine Orte“: Das Formular behält dabei alles Eingetragene
@@ -108,14 +124,16 @@ export function useTravel({
   const at = startsAt?.getTime();
   const start =
     at !== undefined
-      ? startFor({ at: new Date(at), before: before && beforePoint ? { title: before.title, point: beforePoint, endsAt: before.endsAt } : null, places, home: home ?? null })
+      ? startFor({ at: new Date(at), before: before && beforePoint ? { title: before.title, point: beforePoint, endsAt: before.endsAt } : null, places, home: home ?? null, area: fallback })
       : home
         ? { kind: 'home' as const, name: 'Zuhause', point: home }
-        : null;
+        : fallback
+          ? { kind: 'area' as const, ...fallback }
+          : null;
   const from = start?.point ?? null;
 
   // Punkt des Orts erst nach einer Pause im Tippen und nur, wenn es einen Startpunkt gibt
-  const canStart = !!home || places.length > 0 || !!beforePoint;
+  const canStart = !!home || places.length > 0 || !!beforePoint || !!fallback;
   useEffect(() => {
     if (!canStart || place.trim().length < 3) return setTarget(null);
     let alive = true;
@@ -163,7 +181,10 @@ export function useTravel({
 
   const notFound = canStart && !target && place.trim().length >= 3 && lookedUp === place.trim();
 
-  return { mode, setMode, minutes, setMinutes, home, places, start, target, notFound, estimate, value, valueFor, save };
+  // Ohne eigene Orte fragt die Krabbe einmal nach dem Startpunkt (AskStart): mit Kiez erklärt sie ihn, sonst fragt sie
+  const ownStart = !!home || places.length > 0;
+
+  return { mode, setMode, minutes, setMinutes, home, places, start, ownStart, hasKiez: !!kiezName, target, notFound, estimate, value, valueFor, save };
 }
 
 /** „Wie kommst Du hin?“ und „Fahrzeit“; Chips wie die übrigen Wahlen im Formular, nochmal tippen nimmt die Wahl weg */
@@ -192,12 +213,16 @@ export function TravelFields({
     const next = mode === m ? null : m;
     setMode(next);
     persist('travelMode', travel.valueFor(next));
+    if (next && !travel.ownStart && travel.home !== undefined) askForStart();
   };
   // Zu Fuß heißt es Wegzeit, wie „Losgehen“ im Tag (Kalender-Test 2026-12-30)
   const walk = mode === 'walk';
   const typed = typedMinutes(minutes);
   // Ohne Startpunkt fehlt die Schätzung: dann ein Weg zu „Deine Orte“, das Formular bleibt beim Zurückkommen, wie es war
   const noStart = !start && travel.home !== undefined && !travel.places.length;
+  // Ab dem Kiez oder einem eingetragenen Ort: Der Weg zu „Deine Orte“ bleibt stehen, die Luftlinie zur Mitte eines
+  // Stadtteils ist ungenau, besonders wenn der Termin selbst darin liegt
+  const rough = start?.kind === 'area';
   /**
    * Die Schätzung steht ausdrücklich als solche da, mit dem Ort, von dem sie ausgeht (Maria Arkadieff, 2026-12-30:
    * „Falls die 15 min schon eine Schätzung sind, so schreiben“). OpenStreetMap liefert nur den Punkt des Orts, die
@@ -207,7 +232,9 @@ export function TravelFields({
   const helper = !mode
     ? undefined
     : estimate && start
-      ? `${estimateText(start, estimate)}\n${t('Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.')}`
+      ? rough
+        ? `${estimateText(start, estimate)}\n${t('Aus der Luftlinie gerechnet.')}`
+        : `${estimateText(start, estimate)}\n${t('Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.')}`
       : typed
         ? undefined
         : noStart
@@ -223,11 +250,11 @@ export function TravelFields({
               : undefined;
   // Wie „In den Einstellungen“ in der Frage nach Mitteilungen: die Worte selbst führen hin
   const helperNode =
-    helper && noStart && !typed ? (
+    helper && ((noStart && !typed) || (rough && estimate)) ? (
       <Text noTranslate style={styles.helper}>
         {helper}{' '}
         <Text noTranslate accessibilityRole="link" onPress={() => router.push('/orte')} style={styles.link}>
-          {t('Zu Deinen Orten')}
+          {rough ? t('Genauer wird es mit Deinen Orten.') : t('Zu Deinen Orten')}
         </Text>
       </Text>
     ) : undefined;
@@ -267,6 +294,7 @@ const PLACE_TEXT: Record<string, string> = { arbeit: 'Von der Arbeit', uni: 'Von
 export function startText(start: TravelState['start']): string {
   if (!start || start.kind === 'home') return t('Von zu Hause');
   if (start.kind === 'before') return t('Nach „{name}“', { name: start.name });
+  if (start.kind === 'area') return t('Ab {name}', { name: start.name });
   const known = PLACE_TEXT[start.name.trim().toLowerCase()];
   return known ? t(known) : t('Von „{name}“', { name: start.name });
 }
@@ -277,6 +305,8 @@ export function startText(start: TravelState['start']): string {
  */
 function estimateText(start: NonNullable<TravelState['start']>, count: number): string {
   if (start.kind === 'home') return t('Geschätzt von zu Hause: ca. {count} Min.', { count });
+  // Kiez und eingetragener Ort heißen so, wie die Person sie geschrieben hat, ohne Anführungszeichen
+  if (start.kind === 'area') return t('Geschätzt ab {name}: ca. {count} Min.', { name: start.name, count });
   return t('Geschätzt ab „{name}“: ca. {count} Min.', { name: start.name, count });
 }
 

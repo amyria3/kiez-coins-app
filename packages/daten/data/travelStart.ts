@@ -29,8 +29,11 @@ export type BeforeSources = {
   me?: string | null;
 };
 
-/** Wovon der Kalender den Weg rechnet: Termin davor, Ort für diese Zeit oder Zuhause */
-export type TravelStart = { kind: 'before' | 'place' | 'home'; name: string; point: Point };
+/**
+ * Wovon der Kalender den Weg rechnet: Termin davor, Ort für diese Zeit, Zuhause oder, wenn nichts davon passt, der Kiez
+ * bzw. ein einmal eingetragener Ort (`area`, startArea.ts)
+ */
+export type TravelStart = { kind: 'before' | 'place' | 'home' | 'area'; name: string; point: Point };
 
 /** So lange darf der Termin davor höchstens vorher enden, damit der Weg von dort zählt */
 export const BEFORE_HOURS = 2;
@@ -114,16 +117,30 @@ export function entryBefore(startsAt: Date, { list, events, group = [], me }: Be
 
 /**
  * Startpunkt für einen Termin, der um `at` beginnt: der Ort des Termins davor, wenn er höchstens 2 Stunden vorher
- * endet; sonst der Ort, an dem die Person zu dieser Zeit ist (bei mehreren der zuerst eingetragene); sonst Zuhause.
- * Ohne alles `null`. Gezählt wird der Zeitpunkt kurz vor dem Losgehen, also eine Minute vor Beginn.
+ * endet; sonst der Ort, an dem die Person zu dieser Zeit ist (bei mehreren der zuerst eingetragene); sonst Zuhause;
+ * sonst Kiez oder eingetragener Ort. Ohne alles `null`. Gezählt wird der Zeitpunkt kurz vor dem Losgehen, also eine Minute vor Beginn.
  */
-export function startFor({ at, before, places, home }: { at: Date; before?: TravelBefore | null; places: TravelPlace[]; home: Point | null }): TravelStart | null {
+export function startFor({
+  at,
+  before,
+  places,
+  home,
+  area,
+}: {
+  at: Date;
+  before?: TravelBefore | null;
+  places: TravelPlace[];
+  home: Point | null;
+  /** Letzte Stufe: Kiez aus dem Profil oder ein einmal eingetragener Ort (Maria Arkadieff, 2026-12-30) */
+  area?: { name: string; point: Point } | null;
+}): TravelStart | null {
   if (before && before.endsAt.getTime() <= at.getTime() && at.getTime() - before.endsAt.getTime() <= BEFORE_HOURS * 3600 * 1000)
     return { kind: 'before', name: before.title, point: before.point };
   const just = new Date(at.getTime() - 60 * 1000);
   const place = places.find((p) => isAt(p, just));
   if (place) return { kind: 'place', name: place.name, point: place.point };
-  return home ? { kind: 'home', name: 'Zuhause', point: home } : null;
+  if (home) return { kind: 'home', name: 'Zuhause', point: home };
+  return area ? { kind: 'area', name: area.name, point: area.point } : null;
 }
 
 /** „Mo–Fr · 9–17 Uhr“ für die Liste; ohne Tage leer */

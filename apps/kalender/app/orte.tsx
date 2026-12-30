@@ -5,11 +5,14 @@ import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import type { Point } from '@kiezcoins/daten/data/travel';
 import { placeWhen, type TravelPlace } from '@kiezcoins/daten/data/travelStart';
 import { loadHome, loadPlaces } from '@kiezcoins/daten/data/travelTimes';
+import { setKiezStart, setStartArea, useStartArea } from '@kiezcoins/daten/data/startArea';
+import { useAccount } from '@kiezcoins/daten/lib/account';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { useSession } from '@kiezcoins/daten/lib/session';
 import { t } from '@kiezcoins/sprache/texts';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
+import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
@@ -41,6 +44,9 @@ export default function Orte() {
 function List() {
   const router = useRouter();
   const [data, setData] = useState<{ home: Point | null; places: TravelPlace[] } | null>(null);
+  const { kiez } = useAccount();
+  const kiezName = kiez?.trim();
+  const { kiezOn, area } = useStartArea();
   useFocusEffect(
     useCallback(() => {
       let alive = true;
@@ -68,8 +74,35 @@ function List() {
           <Text style={styles.step}>1. Vom Ort des Termins davor, wenn er höchstens 2 Stunden vorher endet</Text>
           <Text style={styles.step}>2. Vom Ort, an dem Du zu dieser Zeit bist, zum Beispiel bei der Arbeit</Text>
           <Text style={styles.step}>3. Von zu Hause</Text>
+          {area ? (
+            <Text noTranslate style={styles.step}>
+              {t('4. Ab {name}, wenn nichts davon passt', { name: area.name })}
+            </Text>
+          ) : kiezName && kiezOn ? (
+            <Text noTranslate style={styles.step}>
+              {t('4. Ab Deinem Kiez {kiez}, wenn nichts davon passt', { kiez: kiezName })}
+            </Text>
+          ) : null}
         </View>
       </FieldGroup>
+      {/* Startpunkt, wenn nichts anderes passt (Maria Arkadieff, 2026-12-30): Schalter ab Werk an, nur auf dem Gerät */}
+      {area ? (
+        <SwitchRow
+          noTranslate
+          label={t('Ab {name} schätzen', { name: area.name })}
+          description={t('Diesen Ort hast Du eingetragen, als der Kalender nach einem Startpunkt gefragt hat. Ausschalten vergisst ihn.')}
+          value
+          onValueChange={() => setStartArea(null)}
+        />
+      ) : kiezName ? (
+        <SwitchRow
+          noTranslate
+          label={t('Ab {kiez} schätzen', { kiez: kiezName })}
+          description={t('Ohne passenden eigenen Ort rechnet der Kalender von der Mitte Deines Kiezes. Das ist ungenauer als ein eigener Ort.')}
+          value={kiezOn}
+          onValueChange={setKiezStart}
+        />
+      ) : null}
       <Text style={styles.small}>
         Von jedem Ort speichern wir nur einen auf 100 m gerundeten Punkt, keine Adresse. Niemand sonst sieht Deine Orte, auch nicht in gemeinsamen Kalendern.
       </Text>

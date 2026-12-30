@@ -59,6 +59,7 @@ import { laterSuggestions } from '@kiezcoins/daten/data/laterSuggest';
 import { DayList, type Place, type Yielded } from '../components/DayList';
 import type { LeftHow, PickItem, Selection } from '../components/Pick';
 import { AskPush } from '../components/AskPush';
+import { AskStart } from '../components/AskStart';
 import { ENTRY_ASIDE_WIDTH, EntryAside, type OpenEntry } from '../components/EntryAside';
 import { STACK_ASIDE_WIDTH, StackAside } from '../components/StackAside';
 import { HabitList, HabitStats, MonthStats } from '../components/HabitViews';
@@ -130,6 +131,8 @@ function Day({ me }: { me: string }) {
   const [data, setData] = useState<Data | null>(null);
   // Fragt die Krabbe nach Mitteilungen, macht das Sprechen-Fenster in Ruhe Platz (nichts liegt übereinander)
   const [asking, setAsking] = useState(false);
+  // Krabbe fragt nach dem Startpunkt der Wegzeit: Das Sprechen-Fenster macht ebenso Platz
+  const [askingStart, setAskingStart] = useState(false);
   // Solange ein Vorschlag gegriffen ist, rollt die Seite nicht mit (`DragLock`)
   const [locked, setLocked] = useState(false);
   const [now, setNow] = useState(() => new Date());
@@ -1123,6 +1126,8 @@ function Day({ me }: { me: string }) {
         <StackDialogHost />
         {/* Krabbe fragt nach Mitteilungen (Blatt M), nur am Handy */}
         {desktop ? null : <AskPush userId={me} onOpenChange={setAsking} />}
+        {/* Krabbe fragt einmal nach dem Startpunkt der Wegzeit, wenn ein Weg ohne eigene Orte gewählt wird */}
+        <AskStart userId={me} onOpenChange={setAskingStart} />
         {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H); am Desktop steht sie in der linken Spalte */}
         {/* Stats hat im Entwurf keinen Knopf (Blatt H); der Grund unter dem Knopf deckt die Liste ab */}
         {desktop || view === 'stats' || opened ? null : (
@@ -1135,7 +1140,7 @@ function Day({ me }: { me: string }) {
         {/* Sprechen (Maria Arkadieff, 2026-12-29): schwebend über dem Tag, am Handy über „Neuer Termin“, am Desktop unten in der Mitte */}
         <SpeechDock
           bottom={insets.bottom + (desktop || view === 'stats' ? space[24] : space[16] + buttonRoom + space[12])}
-          hidden={asking}
+          hidden={asking || askingStart}
           onCover={setSpeechCover}
           entries={data?.list ?? []}
           events={data?.events ?? []}

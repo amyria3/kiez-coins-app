@@ -30,6 +30,8 @@ export function PlaceField({
   truncate,
   saveState,
   onPick,
+  label = 'Ort',
+  placeholder = 'Adresse oder Name',
 }: {
   value: string;
   onChange: (place: string) => void;
@@ -41,6 +43,9 @@ export function PlaceField({
   saveState?: SaveState;
   /** Ein Vorschlag wurde übernommen (auch nach dem Verlassen des Felds); fürs Live-Speichern */
   onPick?: () => void;
+  /** Andere Beschriftung, z. B. „Startpunkt“ in der Frage der Krabbe (Kalender, 2026-12-30) */
+  label?: string;
+  placeholder?: string;
 }) {
   const { kiez } = useAccount();
   const accent = useFocusColor();
@@ -92,8 +97,8 @@ export function PlaceField({
   return (
     <View style={styles.wrap}>
       <TextField
-        label="Ort"
-        placeholder="Adresse oder Name"
+        label={label}
+        placeholder={placeholder}
         value={value}
         onChangeText={(place) => {
           setTyped(true);

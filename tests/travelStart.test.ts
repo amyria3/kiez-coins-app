@@ -25,6 +25,12 @@ describe('Deine Orte: wovon der Kalender rechnet', () => {
     assert.equal(isAt({ ...work, weekdays: undefined }, at('10:00')), false);
     assert.equal(startFor({ at: at('10:00'), places: [], home: null }), null);
   });
+  it('Kiez oder eingetragener Ort gilt nur, wenn sonst nichts passt', () => {
+    const area = { name: 'Lindenau', point: { latitude: 51.34, longitude: 12.33 } };
+    assert.deepEqual(startFor({ at: at('10:00'), places: [], home: null, area }), { kind: 'area', ...area });
+    assert.equal(startFor({ at: at('10:00'), places: [], home, area })?.kind, 'home');
+    assert.equal(startFor({ at: at('16:00'), places: [work], home: null, area })?.kind, 'place');
+  });
   it('Über Mitternacht zählt der Morgen zum Tag davor', () => {
     assert.equal(isAt(night, new Date(2027, 0, 2, 23, 0)), true);
     assert.equal(isAt(night, new Date(2027, 0, 3, 5, 0)), true);
