@@ -48,8 +48,8 @@ export type SpeechView =
    */
   | { step: 'confirm'; said: string; question: string; yes: string; event?: FoundEvent; editing?: boolean }
   | { step: 'done'; said: string; result: string }
-  /** `claude`: auf dem Gerät offen geblieben, ohne Zustimmung; das Fenster bietet Claude an */
-  | { step: 'unclear'; said: string; why: string; details?: string; claude?: boolean };
+  /** `claude`: auf dem Gerät offen geblieben, das Fenster bietet Claude an; `consent`: noch nicht zugestimmt, Einwilligungstext zeigen */
+  | { step: 'unclear'; said: string; why: string; details?: string; claude?: boolean; consent?: boolean };
 
 /** So viele Striche hat der Pegel, der jüngste rechts */
 export const LEVEL_BARS = 7;
@@ -103,7 +103,7 @@ export function SpeechPanel({
   onEdit?: (open: boolean) => void;
   /** Neuer Termin: mit den ergänzten Feldern eintragen */
   onEdited?: (event: FoundEvent) => void;
-  /** Zustimmen und den Satz von Claude deuten lassen; fehlt, solange nichts anzubieten ist */
+  /** Den Satz von Claude auswerten lassen (beim ersten Mal zugleich die Zustimmung); fehlt, solange nichts anzubieten ist */
   onClaude?: () => void;
   /** Fehlt, solange die Änderung nicht zurückgenommen werden kann (Testfassung ändert noch nichts) */
   onUndo?: () => void;
@@ -164,8 +164,8 @@ export function SpeechPanel({
   const rows: ReactNode[] = [];
   const said = 'said' in view ? view.said : '';
   if (view.step === 'ask') {
-    // Wortlaut von Maria Arkadieff (2026-12-29); im Browser „im Browser auf Deinem Gerät“ und die Größe der Web-Fassung. Kommt später Claude zum Deuten dazu, stimmt „nicht weitergesendet“
-    // nicht mehr: dann diesen Text mit der Einwilligung neu fassen.
+    // Erster Satz von Maria Arkadieff (2026-12-29), der Rest nach Marias Wortlaut vom 2026-12-29 zu „Aus einer Nachricht“
+    // („per Knopfdruck an unseren Claude-Account senden“), Fassung des Koordinators vom 2026-12-30 ohne Einwand von Maria.
     rows.push(<Notice key="frage" message={t(ASK_TEXT, { size: MODEL_SIZE })} />);
     rows.push(<Reply key="an" label="Sprache einschalten" onPress={onEnable} first />);
     rows.push(<Reply key="nicht" label="Nicht jetzt" onPress={onClose} />);
@@ -262,14 +262,16 @@ export function SpeechPanel({
       );
       // Messwerte der Aufnahme, klein darunter: ein Foto davon zeigt, ob Ton ankam
       if (view.details) rows.push(<Text key="werte" style={styles.details}>{view.details}</Text>);
-      // Einmalige Zustimmung im günstigen Moment: genau dann, wenn ein Satz auf dem Gerät offen blieb
+      // Jedes Mal ein Knopf, wenn ein Satz auf dem Gerät offen blieb; der Einwilligungstext nur bis zur ersten Zustimmung
       if (onClaude) {
-        rows.push(
-          <View key="claude" style={styles.change}>
-            <Notice message={CLAUDE_CONSENT} />
-          </View>,
-        );
-        rows.push(<Reply key="mit-claude" label="Mit Claude verstehen" onPress={onClaude} first />);
+        if (view.consent) {
+          rows.push(
+            <View key="claude" style={styles.change}>
+              <Notice message={CLAUDE_CONSENT} />
+            </View>,
+          );
+        }
+        rows.push(<Reply key="mit-claude" label="Von Claude auswerten lassen" onPress={onClaude} first />);
       }
       rows.push(<Reply key="nochmal" label="Nochmal sprechen" onPress={onAgain} first={!onClaude} />);
       if (onPlayBack) rows.push(<Reply key="anhoeren" label="Aufnahme anhören" onPress={onPlayBack} />);

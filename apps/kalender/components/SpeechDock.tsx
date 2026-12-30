@@ -52,8 +52,9 @@ const NO_SOUND = 'Vom Mikrofon kam kein Ton an. Im Kalender ist nichts geändert
  *
  * Gedeutet wird auf dem Handy mit festen Sätzen (`lib/speechIntent.ts`): verschieben, anlegen, absagen, abhaken. Vor
  * dem Absagen fragt das Fenster nach, jede Änderung lässt sich zurücknehmen, der Kalender dahinter lädt sofort neu. Was
- * gesagt wurde, verlässt das Handy nicht (Maria Arkadieff, 2026-12-29: „Deine Eingaben werden in der App auf Deinem
- * Telefon verarbeitet und nicht weitergesendet“); gespeichert wird nur die Änderung am Termin, wie bei jedem Termin.
+ * gesagt wurde, verlässt das Handy als Ton nie. Als Text geht der erkannte Satz nur an Claude, wenn die Person
+ * „Von Claude auswerten lassen“ antippt (Einwilligungstext seit 2026-12-30, `ASK_TEXT` in lib/speech.ts). Gespeichert
+ * wird nur die Änderung am Termin, wie bei jedem Termin.
  */
 /**
  * Deutung: erst die festen Sätze, was dort offen bleibt, Apples Modell auf dem Gerät (neuere iPhones, sonst nichts).
@@ -173,9 +174,9 @@ export function SpeechDock({
    * richtig verstanden? Oder so eintragen oder so übernehmen … eine kleine Rückfrage, mit der ich sagen kann, ob das
    * so gestimmt hat“). Stimmt es nicht: „Nochmal sprechen“ oder „Nein, lieber nicht“.
    */
-  const act = async (said: string, intent: Intent, details?: string, offerClaude = false) => {
+  const act = async (said: string, intent: Intent, details?: string, offerClaude = false, askConsent = false) => {
     undo.current = null;
-    if (intent.kind === 'unclear') return setView({ step: 'unclear', said, why: intent.example ? `${t(intent.why, intent.vars)} ${t(EXAMPLE)}` : t(intent.why, intent.vars), details, claude: offerClaude });
+    if (intent.kind === 'unclear') return setView({ step: 'unclear', said, why: intent.example ? `${t(intent.why, intent.vars)} ${t(EXAMPLE)}` : t(intent.why, intent.vars), details, claude: offerClaude, consent: offerClaude && askConsent });
     pending.current = { said, intent };
     if (intent.kind === 'cancel') return setView({ step: 'confirm', said, question: t('„{title}“ absagen? Der Termin steht dann durchgestrichen im Kalender.', { title: intent.title }), yes: 'Ja, absagen' });
     if (intent.kind === 'move') return setView({ step: 'confirm', said, question: t('„{title}“ verschieben auf {when}?', { title: intent.title, when: inSentence(intent) }), yes: 'Ja, verschieben' });
@@ -270,31 +271,26 @@ export function SpeechDock({
   };
 
   /**
-   * Was der Satz meint. „Rückgängig“ und „Das war falsch“ erkennt das Telefon selbst. Korrekturen mit neuer Angabe
-   * und alles, was auf dem Gerät offen bleibt, deutet Claude, wenn die Person zugestimmt hat; sonst bietet das Fenster
-   * es an (`offer`). Ist Claude nicht erreichbar, gilt die Antwort vom Gerät: lieber nichts ändern als falsch.
+   * Was der Satz meint. „Rückgängig“ und „Das war falsch“ erkennt das Telefon selbst. Für Korrekturen mit neuer Angabe
+   * und alles, was auf dem Gerät offen bleibt, bietet das Fenster jedes Mal den Knopf „Von Claude auswerten lassen“ an
+   * (`offer`); von selbst geht nie ein Satz an Claude (Koordinator auf Marias Wortlaut „per Knopfdruck“, 2026-12-30).
+   * Den Einwilligungstext zeigt es nur, solange die Person nicht zugestimmt hat (`consent`).
    */
-  const understand = async (said: string): Promise<{ intent: Intent; offer: boolean }> => {
+  const understand = async (said: string): Promise<{ intent: Intent; offer: boolean; consent: boolean }> => {
     const now = new Date();
     const candidates = candidatesOf(known.current, shown.current);
     const last = lastChange.current?.change ?? null;
     const correction = correctionIn(said, last, now);
-    if (correction && correction !== 'claude') return { intent: correction.undo, offer: false };
+    if (correction && correction !== 'claude') return { intent: correction.undo, offer: false, consent: false };
     const local: Intent =
       correction === 'claude'
         ? { kind: 'unclear', why: 'Wie soll die letzte Änderung aussehen? Sag zum Beispiel „Rückgängig“ und dann den Satz noch einmal.', open: true }
         : await interpret(said, candidates, now);
-    if (local.kind !== 'unclear' || !local.open || !SPEECH_CLAUDE_READY) return { intent: local, offer: false };
-    if (!(await loadSpeechClaudeOk())) return { intent: local, offer: true };
-    try {
-      const two = await interpretWithClaude(said, candidates, now, last);
-      return { intent: two.kind === 'unclear' ? local : two, offer: false };
-    } catch {
-      return { intent: local, offer: false };
-    }
+    if (local.kind !== 'unclear' || !local.open || !SPEECH_CLAUDE_READY) return { intent: local, offer: false, consent: false };
+    return { intent: local, offer: true, consent: !(await loadSpeechClaudeOk()) };
   };
 
-  /** Nach der Zustimmung im Fenster: denselben Satz von Claude deuten lassen */
+  /** Knopf „Von Claude auswerten lassen“: beim ersten Mal gilt das Tippen als Zustimmung, dann den Satz deuten lassen */
   const askClaude = async () => {
     if (view.step !== 'unclear' || !view.said) return;
     const said = view.said;
@@ -358,9 +354,9 @@ export function SpeechDock({
         return setView({ step: 'unclear', said: '', why: silent ? NO_SOUND : 'Das System konnte keinen Satz erkennen. Sprich ruhig etwas lauter.', details });
       }
       setView({ step: 'working', said });
-      const { intent, offer } = await understand(said);
+      const { intent, offer, consent } = await understand(said);
       // Auch wenn ein Satz ankam, aber unklar blieb: Länge des Tons zeigen, damit ein Foto sagt, ob zu wenig aufgenommen wurde
-      await act(said, intent, t('Ton: {seconds} s, Weg {way}. Update: {update}.', { seconds: (audio.length / 16000).toFixed(1), way: t(mic.way), update: runningUpdate() }), offer);
+      await act(said, intent, t('Ton: {seconds} s, Weg {way}. Update: {update}.', { seconds: (audio.length / 16000).toFixed(1), way: t(mic.way), update: runningUpdate() }), offer, consent);
     } catch (error) {
       clearTimeout(limit);
       if (rounds.current !== round) return;
