@@ -1,6 +1,7 @@
 import { Alert } from 'react-native';
 
 import { archiveReminder, eraseReminder, type Reminder, type ReminderEnd } from '@kiezcoins/daten/data/reminders';
+import { isHabit } from '@kiezcoins/daten/data/habits';
 import { capitalize, kindOf } from '@kiezcoins/daten/data/reminderDates';
 import { t } from '@kiezcoins/sprache/texts';
 
@@ -42,7 +43,11 @@ export function confirmErase(r: Reminder, after: (ok: boolean) => void) {
   const name = kindOf(r) === 'termin' ? capitalize(r.want) : t('Ich will {want}', { want: r.want });
   Alert.alert(
     t('Endgültig löschen?'),
-    t('„{name}“ verschwindet ganz, auch aus Kalender und Statistik. Das lässt sich nicht rückgängig machen.', { name }),
+    // Ein Habit verschwindet an allen Tagen, nicht nur an dem, an dem man das Menü öffnet: Das muss die Frage sagen
+    // (Maria Arkadieff, 2026-12-30, Bild „Spazieren“ im Tag; Prüfung des Koordinators zu „Endgültig löschen“ am Habit)
+    isHabit(r)
+      ? t('Das Habit „{name}“ verschwindet an allen Tagen, auch aus Kalender und Statistik. Das lässt sich nicht rückgängig machen.', { name: capitalize(r.want) })
+      : t('„{name}“ verschwindet ganz, auch aus Kalender und Statistik. Das lässt sich nicht rückgängig machen.', { name }),
     [
       { text: t('Zurück'), style: 'cancel' },
       { text: t('Endgültig löschen'), style: 'destructive', onPress: () => void eraseReminder(r.id).then(after, () => after(false)) },
