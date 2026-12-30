@@ -22,3 +22,41 @@ jobs:
         run: swift build -c release 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
       - name: Tests
         run: swift test 2>&1 | tail -60; test ${PIPESTATUS[0]} -eq 0
+      - name: Installationspaket
+        run: ./scripts/package.sh
+      - name: Probe auf dem Mac (installieren, sperren, lockern versuchen)
+        run: |
+          set -x
+          sudo installer -pkg .build/KiezCoins-Digital-Detox.pkg -target /
+          sleep 3
+          sudo launchctl print system/de.kiezcoins.detox.helper | head -5
+          D="/Library/Application Support/de.kiezcoins.detox"
+          ls -la "$D" "$D/inbox"
+          # Sperrzeit „immer“ mit Rechner und example.com
+          cat > /tmp/p.json <<'JSON'
+          {"kind":"config","config":{"day":{"start":"08:00","end":"18:00"},"delays":{},"plans":[{"id":"probe","name":"Probe","mode":"always","days":[0,1,2,3,4,5,6],"delayMinutes":5,"on":true,"apps":["com.apple.calculator"],"sites":["example.com"]}]}}
+          JSON
+          cp /tmp/p.json "$D/inbox/1.json"
+          sleep 3
+          cat "$D/config.json"
+          grep -A4 "KiezCoins Digital Detox" /etc/hosts
+          # Lockern: Sperrzeit löschen
+          echo '{"kind":"config","config":{"day":{"start":"08:00","end":"18:00"},"delays":{},"plans":[]}}' > "$D/inbox/2.json"
+          sleep 3
+          grep -q '"probe"' "$D/config.json" && echo "OK: laufende Sperre bleibt"
+          # Abschnitt von Hand entfernen: kommt zurück
+          sudo sed -i '' '/KiezCoins Digital Detox/,/KiezCoins Digital Detox/d' /etc/hosts
+          sleep 3
+          grep -q "0.0.0.0	example.com" /etc/hosts && echo "OK: Webseiten-Sperre kommt zurück"
+          # Rechner starten: die App beendet ihn
+          open -a Calculator || true
+          sleep 4
+          pgrep -x Calculator && echo "Rechner läuft noch" || echo "OK: Rechner beendet"
+          pgrep -fl DetoxMac || echo "App läuft nicht"
+      - name: Bildschirmfoto ins Log
+        if: always()
+        run: |
+          sleep 2
+          screencapture -x /tmp/s.png || exit 0
+          sips -Z 1400 /tmp/s.png --out /tmp/s.png >/dev/null
+          echo "BILD-ANFANG"; base64 -i /tmp/s.png; echo "BILD-ENDE"

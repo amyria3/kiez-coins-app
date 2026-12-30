@@ -20,7 +20,8 @@ struct TextStyle {
 enum Fonts {
   /// Space Grotesk und Space Mono aus dem App-Bündel anmelden, einmal beim Start
   static func register() {
-    guard let dir = Bundle.module.url(forResource: "Fonts", withExtension: nil),
+    // Im fertigen Programm liegen sie in Contents/Resources (scripts/package.sh), beim Entwickeln im SwiftPM-Bündel
+    guard let dir = Bundle.main.url(forResource: "Fonts", withExtension: nil) ?? Bundle.module.url(forResource: "Fonts", withExtension: nil),
           let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }
     for url in files where url.pathExtension == "ttf" {
       CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
