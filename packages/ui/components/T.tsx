@@ -71,7 +71,7 @@ const InText = createContext(false);
 
 /**
  * Höchstens so stark wächst Schrift mit der Systemschrift, wo ein fester Platz sie hält: Umschalter, Titel im Kopf,
- * Spalten im Raster. Darüber brachen am iPhone bei größter Schrift Wörter mitten durch („Heu/te“) und Reiter wurden
+ * Spalten im Raster, Seitentitel, Knöpfe, Chips und der Weg zurück (2026-12-30). Darüber brachen am iPhone bei größter Schrift Wörter mitten durch („Heu/te“) und Reiter wurden
  * wieder gekürzt (Simulator am Mac, 2026-12-30). Fließtext wächst weiter ohne Grenze. Auch UIKit lässt Bedienelemente
  * wie den Segmented Control nicht unbegrenzt mitwachsen.
  */
