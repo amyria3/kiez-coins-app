@@ -1,16 +1,19 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import type { DayRow, DaySign, DayView } from '@kiezcoins/daten/data/dayRows';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
-import { clockOf } from '@kiezcoins/daten/data/suggestTimes';
+import { dropTime } from '@kiezcoins/daten/data/dropTime';
+import { clockOf, minutesOf, SUGGEST_DEFAULT_MINUTES } from '@kiezcoins/daten/data/suggestTimes';
 import { leaveAt, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Text } from '@kiezcoins/ui/components/T';
-import { color, palette, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { useLiftDrag, type DragTrack } from '@kiezcoins/ui/lib/liftDrag';
+import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
+import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
 
 /**
@@ -30,6 +33,7 @@ export function DayList({
   desktop,
   travel,
   openedId,
+  place,
 }: {
   rows: DayRow[];
   nowAt: number | null;
@@ -46,21 +50,200 @@ export function DayList({
   travel?: ReadonlyMap<string, Travel>;
   /** Eintrag, der am Desktop rechts offen ist */
   openedId?: string;
+  /** Vorschläge greifen und einschieben; nur heute */
+  place?: Place;
 }) {
-  const items: React.ReactNode[] = [];
+  const blocks: Block[] = [];
   rows.forEach((row, i) => {
-    if (i === nowAt) items.push(<NowLine key="now" time={now} />);
-    if (section && i === section.at) items.push(<SectionHead key="section" label={SECTION[section.kind](section.from ?? '')} />);
+    if (i === nowAt) blocks.push({ key: 'now', kind: 'now', node: <NowLine time={now} /> });
+    if (section && i === section.at) blocks.push({ key: 'section', kind: 'section', node: <SectionHead label={SECTION[section.kind](section.from ?? '')} /> });
     const way = travel ? travelOf(row, travel) : undefined;
     const line = i > 0 && i !== nowAt && i !== section?.at;
     // Unter einem Vorschlag ist die Linie gestrichelt: noch nicht fest (Blatt I)
     const dashed = line && !!rows[i - 1]?.suggestion;
-    // Die Zeile „Losfahren“ gehört zum Termin darunter: Die Linie steht über ihr, nicht zwischen beiden
-    if (way && row.time) items.push(<TravelLine key={`way:${row.key}`} time={row.time} travel={way} line={line} dashed={dashed} opened={!!openedId && row.id === openedId} />);
-    items.push(<Row key={row.key} row={row} line={line && !way} dashed={dashed} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} afterWay={!!way} />);
+    blocks.push({
+      key: row.key,
+      kind: 'row',
+      row,
+      way: way?.minutes,
+      node: (track, live, nudge) => (
+        <>
+          {/* Die Zeile „Losfahren“ gehört zum Termin darunter: Die Linie steht über ihr, nicht zwischen beiden */}
+          {way && row.time ? <TravelLine time={row.time} travel={way} line={line} dashed={dashed} opened={!!openedId && row.id === openedId} /> : null}
+          <Row row={row} line={line && !way} dashed={dashed} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} afterWay={!!way} track={track} live={live} nudge={nudge} />
+        </>
+      ),
+    });
   });
-  if (nowAt !== null && nowAt >= rows.length) items.push(<NowLine key="now" time={now} />);
-  return <View>{items}</View>;
+  if (nowAt !== null && nowAt >= rows.length) blocks.push({ key: 'now', kind: 'now', node: <NowLine time={now} /> });
+  return <Blocks blocks={blocks} place={place} />;
+}
+
+/** Wohin ein gegriffener Vorschlag darf und was beim Ablegen geschieht (Uhrzeit in Minuten seit Mitternacht) */
+export type Place = {
+  can: (row: DayRow) => boolean;
+  at: (row: DayRow, minute: number) => void;
+  /** Frühestens: jetzt oder Tagesbeginn */
+  from: number;
+  /** Feierabend */
+  end: number;
+};
+
+type Block = {
+  key: string;
+  kind: 'row' | 'now' | 'section';
+  row?: DayRow;
+  /** Fahrzeit vor dem Termin, belegt wie der Termin */
+  way?: number;
+  node: ReactNode | ((track: DragTrack | undefined, live: Live | undefined, nudge: ((by: number) => void) | undefined) => ReactNode);
+};
+
+/** Bis zu so viel Bewegung gilt die Zeile als nur angehoben */
+const STILL = 6;
+/** Spätestens so lange vor dem Feierabend beginnt etwas Eingeschobenes */
+const DROP_MIN = 15;
+
+/** Während des Ziehens: wohin die Zeile käme */
+type Live = { start: number; freeUntil?: number };
+
+/**
+ * Vorschlag greifen und einschieben (Maria Arkadieff, 2026-12-29: „Vorschläge kann ich selbst verschieben wenn ich
+ * möchte“, „einschieben geht über greifen und schieben. Das animiert“). Halten hebt die Zeile an wie die Karten in
+ * KiezCoins, sie folgt dem Finger, die anderen Zeilen weichen ihr aus, und Uhrzeit und „frei bis“ zeigen schon, wohin
+ * sie käme. Die Uhrzeit ergibt sich aus der Lücke, in der sie liegt (`dropTime`): oben gleich nach dem Eintrag
+ * darüber, weiter unten in Viertelstunden wie im Raster am Desktop. Nur nach der Linie mit der Uhrzeit und vor
+ * „Ohne Uhrzeit“ oder „Morgen zu tun“. Loslassen schiebt ein, gemerkt auf dem Gerät wie „Um … einschieben“.
+ */
+function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
+  const reduce = useReduceMotion();
+  const native = Platform.OS !== 'web';
+  // Nur die Höhen: Die Lage ergibt sich aus der Reihenfolge. Im Browser meldet onLayout nur Größenänderungen, nach
+  // dem Einschieben stünde die Lage sonst noch auf dem alten Platz.
+  const heights = useRef(new Map<string, number>()).current;
+  const shifts = useRef(new Map<string, { value: Animated.Value; to: number }>()).current;
+  const [live, setLive] = useState<(Live & { key: string }) | null>(null);
+  const shiftOf = (key: string) => {
+    let s = shifts.get(key);
+    if (!s) shifts.set(key, (s = { value: new Animated.Value(0), to: 0 }));
+    return s;
+  };
+  const unshift = () => {
+    for (const s of shifts.values()) {
+      s.value.stopAnimation();
+      s.value.setValue(0);
+      s.to = 0;
+    }
+  };
+
+  const landing = (row: DayRow, dy: number) => {
+    const layouts = new Map<string, { y: number; h: number }>();
+    let y = 0;
+    for (const b of blocks) {
+      const h = heights.get(b.key) ?? 0;
+      layouts.set(b.key, { y, h });
+      y += h;
+    }
+    const me = layouts.get(row.key);
+    const from = blocks.findIndex((b) => b.key === row.key);
+    if (!me || from < 0 || !place) return null;
+    // Gerade angehoben, noch kaum bewegt: Die Zeile behält ihre Uhrzeit, sonst spränge sie schon beim Anheben
+    if (Math.abs(dy) < STILL && row.time) return { start: minutesOf(row.time), freeUntil: row.suggestion?.freeUntil, moved: new Map<string, number>(), to: 0 };
+    const others = blocks.filter((b) => b.key !== row.key);
+    const center = (b: Block) => {
+      const l = layouts.get(b.key);
+      return l ? l.y + l.h / 2 : 0;
+    };
+    const c = me.y + me.h / 2 + dy;
+    let at = others.findIndex((b) => center(b) > c);
+    if (at < 0) at = others.length;
+    // Nur nach der Linie mit der Uhrzeit und vor der Überschrift unten
+    const nowAt = others.findIndex((b) => b.kind === 'now');
+    const sectionAt = others.findIndex((b) => b.kind === 'section');
+    const high = sectionAt >= 0 ? sectionAt : others.length;
+    at = Math.min(Math.max(at, nowAt + 1), high);
+    const top = at > 0 ? center(others[at - 1]) : me.y;
+    const bottom = at < others.length ? center(others[at]) : top + 2 * me.h;
+    // Was da steht, belegt seine Zeit, auch ein anderer Vorschlag mit seiner Dauer: Sonst stünde „10:45“ unter „11:15“
+    const timed = (bs: Block[]) =>
+      bs.flatMap((b) =>
+        b.row?.time ? [{ ...b.row, travel: b.way, endTime: b.row.suggestion ? clockOf(b.row.suggestion.start + b.row.suggestion.length) : b.row.endTime }] : [],
+      );
+    const t = dropTime({
+      above: timed(others.slice(0, at)),
+      below: timed(others.slice(at, high)),
+      length: row.suggestion?.length ?? row.minutes ?? SUGGEST_DEFAULT_MINUTES,
+      from: place.from,
+      end: place.end,
+      fraction: bottom > top ? (c - top) / (bottom - top) : 0,
+    });
+    // Wer zwischen alter und neuer Stelle liegt, rückt um die Höhe der Zeile; die Zeile gleitet um deren Höhe
+    const moved = new Map<string, number>();
+    let to = 0;
+    for (let i = Math.min(from, at); i < Math.max(from, at); i++) {
+      const h = layouts.get(others[i].key)?.h ?? 0;
+      moved.set(others[i].key, at > from ? -me.h : me.h);
+      to += at > from ? h : -h;
+    }
+    return { start: t.start, freeUntil: t.freeUntil as number | undefined, moved, to };
+  };
+
+  const trackOf = (row: DayRow): DragTrack | undefined => {
+    if (!place?.can(row)) return undefined;
+    return {
+      reduce,
+      move: (dy) => {
+        const l = landing(row, dy);
+        if (!l) return;
+        for (const b of blocks) {
+          if (b.key === row.key) continue;
+          const s = shiftOf(b.key);
+          const to = l.moved.get(b.key) ?? 0;
+          if (s.to === to) continue;
+          s.to = to;
+          if (reduce) s.value.setValue(to);
+          else Animated.timing(s.value, { toValue: to, duration: 150, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
+        }
+        setLive((v) => (v?.key === row.key && v.start === l.start && v.freeUntil === l.freeUntil ? v : { key: row.key, start: l.start, freeUntil: l.freeUntil }));
+      },
+      end: (dy) => {
+        const l = landing(row, dy);
+        // Wieder an der alten Stelle zur alten Uhrzeit: nichts ändert sich
+        if (!l || (l.to === 0 && row.time && l.start === minutesOf(row.time))) {
+          unshift();
+          setLive(null);
+          return null;
+        }
+        return {
+          to: l.to,
+          done: () => {
+            unshift();
+            setLive(null);
+            place?.at(row, l.start);
+          },
+        };
+      },
+      cancel: () => {
+        unshift();
+        setLive(null);
+      },
+    };
+  };
+  const nudgeOf = (row: DayRow) =>
+    place?.can(row) && row.time ? (by: number) => place.at(row, Math.min(Math.max(minutesOf(row.time as string) + by, place.from), place.end - DROP_MIN)) : undefined;
+
+  return (
+    <View>
+      {blocks.map((b) => (
+        <Animated.View
+          key={b.key}
+          onLayout={(e: LayoutChangeEvent) => heights.set(b.key, e.nativeEvent.layout.height)}
+          style={[{ transform: [{ translateY: shiftOf(b.key).value }] }, b.kind === 'now' && styles.nowSlot, live?.key === b.key && styles.liftedSlot]}
+        >
+          {typeof b.node === 'function' ? b.node(b.row ? trackOf(b.row) : undefined, live?.key === b.key ? live : undefined, b.row ? nudgeOf(b.row) : undefined) : b.node}
+        </Animated.View>
+      ))}
+    </View>
+  );
 }
 
 const SECTION: Record<NonNullable<DayView['section']>['kind'], (from: string) => string> = {
@@ -119,6 +302,9 @@ function NowLine({ time }: { time: string }) {
   );
 }
 
+/** Feste Termine (eigene, verbundene, gemerkte, aus Gruppen) mit Uhrzeit: Zeit fett (Maria Arkadieff, 2026-12-30: „feste termine fett“) */
+const fixed = (row: DayRow) => !!row.time && !row.until && !row.suggestion && (row.sign === 'termin' || row.sign === 'linked' || row.sign === 'saved');
+
 /** Abhakbar: Aufgaben und Habits, eigene und aus Gruppen; Termine, Verbundenes und Gemerktes nicht */
 export const tickable = (row: DayRow) =>
   (row.source === 'reminder' || row.source === 'group') && row.sign !== 'termin' && !row.cancelled && row.group?.myAnswer !== 'no';
@@ -137,6 +323,12 @@ type RowProps = {
   opened?: boolean;
   /** Steht unter „Losfahren“: beide teilen die helle Fläche ohne Überlappung */
   afterWay?: boolean;
+  /** Greifen und einschieben (nur Vorschläge und heute Eingeschobenes) */
+  track?: DragTrack;
+  /** Während des Ziehens: neue Uhrzeit und „frei bis“ */
+  live?: Live;
+  /** Vorleseprogramme: um so viele Minuten früher oder später einschieben */
+  nudge?: (by: number) => void;
 };
 
 /**
@@ -155,7 +347,19 @@ function Row(props: RowProps) {
   );
 }
 
-function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu }: RowProps & { openMenu?: () => void }) {
+/**
+ * Greifen und Menü an derselben Zeile (2026-12-29): An einem Vorschlag und an heute Eingeschobenem hebt Halten die
+ * Zeile an, statt das Menü zu öffnen. Wer nicht zieht und loslässt, bekommt das Menü wie bisher, so wie Apple es beim
+ * Halten vorsieht: Halten zeigt das Menü, Ziehen nimmt das Element mit. Ein Vorschlag öffnet seine Wahl ohnehin schon
+ * beim Tippen. Wischen ohne Halten bleibt frei fürs Abhaken (Plan Wischen im Tag).
+ */
+function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu, track, live, nudge }: RowProps & { openMenu?: () => void }) {
+  // Angehoben und ohne Ziehen losgelassen: zurück an den Platz, dann das Menü
+  const still = () => {
+    track?.cancel?.();
+    openMenu?.();
+  };
+  const drag = useLiftDrag({}, { track: track && { ...track, still } });
   const [hover, setHover] = useState(false);
   // Über ••• verlässt die Maus die Fläche dahinter; ••• bleibt trotzdem sichtbar
   const [hoverMore, setHoverMore] = useState(false);
@@ -170,14 +374,40 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
   // Haken, „Bin dabei“ und ••• sind eigene Knöpfe. Im Web wird jeder Pressable mit Rolle zu <button>, und ein Knopf
   // darf keinen Knopf enthalten (2026-12-29, Abgleich mit den Entwürfen). Deshalb liegt die Fläche, die den Eintrag
   // öffnet, als eigener Knopf hinter der Zeile; Zeit und Titel lassen Tippen zu ihr durch, die drei Knöpfe liegen darüber.
+  // Angehoben liegt die Zeile wie ein Zettel auf Papier über den anderen, etwas größer (Karten in KiezCoins: 1,04)
+  const scale = drag.lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] });
+  const time = live ? clockOf(live.start) : row.time;
   return (
-    <View style={[styles.row, line && styles.rowLine, line && dashed && styles.dashedLine, opened && styles.opened, opened && afterWay && styles.rowAfterWay, down && styles.pressed]}>
+    <Animated.View
+      {...(drag.on ? drag.handlers : {})}
+      onTouchEnd={drag.on ? drag.touchEnd : undefined}
+      onTouchCancel={drag.on ? drag.touchEnd : undefined}
+      style={[
+        styles.row,
+        line && styles.rowLine,
+        line && dashed && styles.dashedLine,
+        opened && styles.opened,
+        opened && afterWay && styles.rowAfterWay,
+        down && !drag.lifted && !live && styles.pressed,
+        (drag.lifted || live) && styles.lifted,
+        drag.on && { transform: [{ translateY: drag.pos.y }, { scale }] },
+      ]}
+    >
       <Pressable
-        onPress={press}
-        onLongPress={openMenu}
+        onPress={drag.press(press)}
+        onLongPress={track ? undefined : openMenu}
         delayLongPress={400}
-        onPressIn={() => setDown(true)}
-        onPressOut={() => setDown(false)}
+        onPressIn={(e) => {
+          setDown(true);
+          drag.pressIn(e);
+        }}
+        onPressOut={() => {
+          setDown(false);
+          drag.pressOut();
+        }}
+        // Vorleseprogramme: dasselbe Einschieben in Viertelstunden, ohne Ziehen
+        accessibilityActions={nudge ? [{ name: 'earlier', label: t('15 Minuten früher') }, { name: 'later', label: t('15 Minuten später') }] : undefined}
+        onAccessibilityAction={nudge ? (e) => nudge(e.nativeEvent.actionName === 'earlier' ? -15 : 15) : undefined}
         onHoverIn={desktop ? () => setHover(true) : undefined}
         onHoverOut={desktop ? () => setHover(false) : undefined}
         disabled={!press}
@@ -189,9 +419,9 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         {row.until ? (
           <Text style={[styles.time, styles.until]}>bis</Text>
         ) : null}
-        {row.time ? (
-          <Text noTranslate style={[styles.time, { color: quiet || row.suggestion ? color.text.secondary : color.text.primary }]}>
-            {row.time}
+        {time ? (
+          <Text noTranslate style={[styles.time, fixed(row) && styles.timeFixed, { color: (quiet || row.suggestion) && !live ? color.text.secondary : color.text.primary }]}>
+            {time}
           </Text>
         ) : null}
       </View>
@@ -219,9 +449,9 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         <Text noTranslate style={[styles.title, { color: ink }, row.cancelled && styles.struck]}>
           {capitalize(row.title)}
         </Text>
-        {subOf(row) ? (
+        {live || subOf(row) ? (
           <Text noTranslate style={styles.sub}>
-            {subOf(row)}
+            {live ? liveSub(row, live) : subOf(row)}
           </Text>
         ) : null}
       </View>
@@ -249,8 +479,15 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           <Icon name="more" color={ink} size={size.icon} />
         </Pressable>
       ) : null}
-    </View>
+    </Animated.View>
   );
+}
+
+/** Beim Ziehen: „Vorschlag · 30 Min. · frei bis 15:00“ zur Stelle, an der die Zeile gerade liegt */
+function liveSub(row: DayRow, live: Live): string {
+  const length = row.suggestion?.length ?? row.minutes ?? SUGGEST_DEFAULT_MINUTES;
+  const free = live.freeUntil !== undefined ? t('frei bis {time}', { time: clockOf(live.freeUntil) }) : '';
+  return [row.suggestion ? t('Vorschlag') : t('eingeschoben'), t('{count} Min.', { count: length }), free].filter(Boolean).join(' · ');
 }
 
 /** Zweite Zeile: woher und wo, Ende, Art */
@@ -319,15 +556,31 @@ const styles = themed(() =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
     way: { flexDirection: 'row', alignItems: 'baseline', paddingTop: space[12], marginBottom: -space[4] },
-    wayLabel: { ...text.caption, flex: 1, marginLeft: space[12] },
-    wayHook: { width: 12, height: 8, marginTop: 2, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.secondary },
-    wayText: { color: color.text.secondary },
+    // „Losfahren“ dünn und in der Farbe der Schrift (Maria Arkadieff, 2026-12-30), Zeichen in derselben Farbe
+    wayLabel: { ...text.caption, fontFamily: font.light, flex: 1, marginLeft: space[12] },
+    wayHook: { width: 12, height: 8, marginTop: 2, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.primary },
+    wayText: { color: color.text.primary },
     section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: 1, borderBottomColor: LINE() },
     sectionLabel: { ...text.body, color: color.text.primary },
     // Linien so kräftig wie im Raster und in Blatt F (Tinte mit 10 %)
     rowLine: { borderTopWidth: 1, borderTopColor: LINE() },
     dashedLine: { borderStyle: 'dashed', borderTopWidth: 1 },
     pressed: { opacity: 0.6 },
+    // Angehoben (Greifen): Papier mit Schatten wie die angehobene Karte in KiezCoins, so breit wie die geöffnete Zeile
+    lifted: {
+      backgroundColor: color.paper,
+      marginHorizontal: -space[8],
+      paddingHorizontal: space[8],
+      borderRadius: radius.sm,
+      borderTopColor: 'transparent',
+      shadowColor: color.shade.black,
+      shadowOpacity: 0.18,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 6,
+    },
+    liftedSlot: { zIndex: 2, elevation: 6 },
+    nowSlot: { zIndex: 1 },
     // „Losfahren“ gehört zum Termin: Ist er geöffnet, liegt die Zeile mit in der hellen Fläche, ohne sich zu überlappen
     wayOpened: { marginBottom: 0 },
     rowAfterWay: { paddingTop: space[8] },
@@ -335,6 +588,7 @@ const styles = themed(() =>
     opened: { backgroundColor: withAlpha(color.paper, 0.6), marginHorizontal: -space[8], paddingHorizontal: space[8] },
     timeCol: { width: 64, paddingTop: 2 },
     time: { ...text.meta, color: color.text.primary },
+    timeFixed: { fontFamily: font.metaStrong },
     until: { color: color.text.secondary },
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
@@ -351,7 +605,9 @@ const styles = themed(() =>
     suggest: { width: SIGN + 4, height: SIGN + 4, borderRadius: (SIGN + 4) / 2, borderWidth: 1, borderColor: color.text.secondary, alignItems: 'center', justifyContent: 'center' },
     dashed: { borderStyle: 'dashed' },
     now: { flexDirection: 'row', alignItems: 'center', height: 16, marginVertical: -8, zIndex: 1 },
-    nowTime: { marginRight: space[8] },
+    // Die Jetzt-Linie liegt auf der Trennlinie darunter (marginVertical -8): Die Uhrzeit deckt sie mit dem Grund ab,
+    // sonst lief die graue Linie durch „00:11“ (Prüfung 2026-12-30). Abstand als Polster, damit auch die Lücke deckt
+    nowTime: { paddingRight: space[8], backgroundColor: color.bg.screen },
     nowLine: { flex: 1, height: 2, backgroundColor: color.text.primary },
   }),
 );

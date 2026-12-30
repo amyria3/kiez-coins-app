@@ -15,6 +15,7 @@ import { NoteField } from '@kiezcoins/routine/NoteField';
 import { openInMaps, openLink, shortLinkText } from '@kiezcoins/ui/lib/places';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
+import { TravelFromHere } from './TravelFromHere';
 import { Sign } from './DayList';
 import { detail, Section } from './DetailSection';
 
@@ -125,10 +126,14 @@ function OwnTravel({ e, start }: { e: CalendarEvent; start: string }) {
       <View style={styles.travel}>
         <TravelFields travel={travel} id={e.id} hasPlace={!!e.location} track={(key, work) => void saves.track(key, work)} mark={saves.mark} label="Wie kommst Du hin?" />
       </View>
+      <TravelFromHere travel={travel} start={start} startsAt={new Date(e.start)} />
       {v ? (
         <Section label="Erinnerung">
           <Text noTranslate style={detail.value}>
-            {t('Fahrzeit und 20 Minuten vorher · um {time}', { time: leaveAt(start, v.minutes + BUFFER) })}
+            {/* Maria Arkadieff, 2026-12-30: „geschätzte Fahrzeit +“; eigene Minuten sind keine Schätzung */}
+            {v.estimated
+              ? t('Geschätzte Fahrzeit + 20 Minuten vorher · um {time}', { time: leaveAt(start, v.minutes + BUFFER) })
+              : t('Fahrzeit + 20 Minuten vorher · um {time}', { time: leaveAt(start, v.minutes + BUFFER) })}
           </Text>
         </Section>
       ) : null}

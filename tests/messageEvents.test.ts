@@ -141,3 +141,16 @@ it('senderOf: Name aus der Kopfzeile, sonst nichts', () => {
   assert.equal(senderOf('Mira, [29.12.2026 21:15]\nTreffen wir uns mal?'), 'Mira');
   assert.equal(senderOf('Lass uns nach Silvester mal wieder was zusammen machen!'), undefined);
 });
+
+it('Einladung ohne Thema: Zweck und Absender werden der Titel', () => {
+  const now = new Date(2026, 11, 29, 22, 0);
+  const { events } = findEvents('Hey! Treffen wir uns Samstag um 15 Uhr im Café Kranzler zum Kaffee? LG Sam', now);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].title, 'Kaffee mit Sam');
+  assert.equal(events[0].place, 'Café Kranzler');
+  assert.equal(events[0].atTime, '15:00');
+  assert.equal(events[0].onDate, '2027-01-02');
+  const plain = findEvents('Lass uns Freitag um 19 Uhr bei Ali was essen', now).events[0];
+  assert.equal(plain.title, 'Treffen');
+  assert.equal(plain.place, 'Ali');
+});

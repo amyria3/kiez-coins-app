@@ -52,6 +52,7 @@ export function ReminderForm({
   copyOf,
   day: tag,
   stack: stackParam,
+  habit = false,
   prefill,
   withTravel = false,
   suggestTime,
@@ -72,6 +73,11 @@ export function ReminderForm({
   /** „Aufgabe hinzufügen“ auf einem Stapel (Daria, 2026-11-30): dieser Stapel, ohne Datum vorgewählt */
   stack?: string;
   /**
+   * „Neues Habit“ (Kalender, Ansicht Habits und Stats): „x-mal pro Woche“ vorgewählt, im eigenen Kalender. Ohne das
+   * öffnete der Knopf „Neues Habit“ ein Formular mit „Einmal“ (Prüfung 2026-12-30).
+   */
+  habit?: boolean;
+  /**
    * Vorlage für einen neuen Termin, z. B. aus einer weitergeleiteten Nachricht (Kalender, 2026-12-29): Titel,
    * Beschreibung, Tag, Uhrzeit, Ort und Link stehen schon im Formular, die Person ändert und speichert.
    */
@@ -83,11 +89,14 @@ export function ReminderForm({
    * Uhrzeit“ schlägt der Kalender eine Uhrzeit vor, aus Deinen Haken und den freien Zeiten des Tages.
    */
   suggestTime?: SuggestTime;
-  onSaved: () => void;
+  /** `day`: Tag des gespeicherten Eintrags (JJJJ-MM-TT), wenn er einmalig an einem Tag liegt, sonst `undefined` */
+  onSaved: (day?: string) => void;
   /** „Ich will …“ beim Öffnen im Fokus. Die Spalte am Desktop setzt ihn selbst, wenn das Formular angekommen ist. */
   autoFocus?: boolean;
   /** Rahmen um das Formular: Seite mit Leiste unten oder Spalte am Desktop */
-  shell: (parts: { fields: ReactNode; save: ReactNode; copyOfWant?: string }) => ReactNode;
+  /** `entryKind`: was der Eintrag gerade ist, für den Titel beim Bearbeiten („Aufgabe bearbeiten“, Koordinator, 2026-12-30);
+   * beim Bearbeiten erst, wenn der Eintrag geladen ist, damit kein falsches Wort aufblitzt */
+  shell: (parts: { fields: ReactNode; save: ReactNode; copyOfWant?: string; entryKind?: 'termin' | 'aufgabe' | 'habit' }) => ReactNode;
 }) {
   const [missing, setMissing] = useState(false);
   const [want, setWant] = useState('');
@@ -96,7 +105,7 @@ export function ReminderForm({
   const [description, setDescription] = useState('');
   // Ort, Telefon, Link (Daria, 2026-11-13)
   const [extras, setExtras] = useState<Extras>({ place: '', phone: '', link: '' });
-  const [mode, setMode] = useState<'once' | 'week' | 'days'>('once');
+  const [mode, setMode] = useState<'once' | 'week' | 'days'>(habit ? 'week' : 'once');
   // „Irgendwann“: einmalig ohne Datum (Daria, 2026-11-30: „To-dos mit Fälligkeit oder ohne“)
   const [day, setDay] = useState<'today' | 'tomorrow' | 'other' | 'someday'>('today');
   // Stapel (Daria, 2026-11-30). `null`: nicht geladen (ohne Netz), dann fehlen Zeile und „Irgendwann“.
@@ -225,7 +234,8 @@ export function ReminderForm({
   }, []);
   // Zuletzt gewählter Kalender, nur beim Anlegen und nur, solange ich dort noch eintragen darf
   useEffect(() => {
-    if (editing || copyOf) return;
+    // Ein Habit gibt es nur im eigenen Kalender: Gemeinsame Einträge kennen kein „x-mal pro Woche“
+    if (editing || copyOf || habit) return;
     AsyncStorage.getItem(LAST_CALENDAR).then((id) => {
       if (id && calendars.some((g) => g.id === id)) setCalendarOf(id);
     }, () => {});
@@ -387,7 +397,7 @@ export function ReminderForm({
     setFailed(false);
     const ok = await write();
     setBusy(false);
-    if (ok) onSaved();
+    if (ok) onSaved(mode === 'once' && !someday ? onDate ?? undefined : undefined);
     else setFailed(true);
   };
 
@@ -767,8 +777,11 @@ export function ReminderForm({
       {failed ? <Notice variant="warning" message={failReason ?? 'Nicht gespeichert. Das liegt bei uns, nicht an Dir.'} /> : null}
     </>
   );
+  // Wie `kindOf` und `isHabit` in daten: wiederkehrend ist ein Habit, einmalig mit fester Uhrzeit ein Termin, sonst eine Aufgabe
+  const entryKind = editing && !loaded ? undefined : mode !== 'once' ? 'habit' : day !== 'someday' && timeKind === 'at' ? 'termin' : 'aufgabe';
   return shell({
     copyOfWant,
+    entryKind,
     fields: (
       <>
         {fields}
