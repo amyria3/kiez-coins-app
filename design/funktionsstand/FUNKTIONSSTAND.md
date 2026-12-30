@@ -138,7 +138,7 @@ Standard der App, wenn die Datenbank nichts liefert. Der echte Stand je Person s
 
 **Nicht im Code:** ob eine Version bei Apple oder Google gerade geprüft wird oder live ist. Das steht nur in App Store Connect und in der Play Console.
 
-**Edge Functions im Repo** (14): `download`, `fotos-aufraeumen`, `kalender`, `kater`, `ki`, `konto-ohne-mail`, `linkedin-anmeldung`, `meta-anmeldung`, `nachricht`, `push`, `telegram-bot`, `videos`, `visitenkarte-mail`, `weiterposten`. Ob jede davon auch in Supabase eingespielt ist, prüft das Skript nicht.
+**Edge Functions im Repo** (15): `detox`, `download`, `fotos-aufraeumen`, `kalender`, `kater`, `ki`, `konto-ohne-mail`, `linkedin-anmeldung`, `meta-anmeldung`, `nachricht`, `push`, `telegram-bot`, `videos`, `visitenkarte-mail`, `weiterposten`. Ob jede davon auch in Supabase eingespielt ist, prüft das Skript nicht.
 
 ## Anhang: automatisch gesucht
 
