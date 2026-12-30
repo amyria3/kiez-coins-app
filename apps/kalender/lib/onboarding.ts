@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const KEY = 'kalender_onboarded_v1';
 
 export async function wasOnboarded(userId: string): Promise<boolean> {
+  if (require('@kiezcoins/daten/lib/presentation').PRESENTATION) return true; // PROBE
   const v = await AsyncStorage.getItem(KEY).catch(() => null);
   return !!v && v.split(',').includes(userId);
 }
