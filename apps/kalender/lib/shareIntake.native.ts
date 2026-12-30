@@ -12,7 +12,8 @@ export function useShareIntake(ready: boolean): void {
   useEffect(() => {
     if (!ready || !hasShareIntent) return;
     // Sprachnachricht (2026-12-30): WhatsApp „.opus“, Telegram „.ogg“, Signal „.m4a“; die Datei bleibt auf dem Gerät
-    const file = shareIntent.files?.find((f) => f.mimeType.startsWith('audio/') || /\.(opus|ogg|oga|m4a|mp3|wav|aac|caf)$/i.test(f.fileName ?? f.path));
+    // Eine andere Datei ohne Text landet auch dort und bekommt „Das System konnte diese Sprachnachricht nicht lesen.“
+    const file = shareIntent.files?.find((f) => f.mimeType.startsWith('audio/') || /\.(opus|ogg|oga|m4a|mp3|wav|aac|caf)$/i.test(f.fileName ?? f.path)) ?? (shareIntent.text?.trim() ? undefined : shareIntent.files?.[0]);
     if (file) {
       resetShareIntent();
       router.push({ pathname: '/aus-nachricht', params: { audio: file.path } });
