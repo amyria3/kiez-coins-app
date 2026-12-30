@@ -21,9 +21,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - app: kalender
+          # Kalender 1.0.0 (9) ist mit Xcode 27.1 gebaut und hochgeladen (Lauf 52855397854). Für Detox fand GitHub
+          # am 2026-12-30 zweimal 15 Minuten keinen Mac mit xcode-27, daher Xcode 26.6 wie bei Build 2.
           - app: detox
-    runs-on: xcode-27
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
