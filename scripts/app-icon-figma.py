@@ -40,7 +40,7 @@ FERTIG = 'design/app-icon/fertig'
 # Grund je App. Marias Figma-Rahmen haben Grün #D7F151. Maria, 2026-12-29: „ich möchte wieder das Gelb aus dem
 # letzten Build statt des quietsch-grün“, also Senf #ECCF55 wie in Build 1.0.1 (assets/icon.png). Für den Kalender
 # ist das noch offen, er bleibt bis zu ihrem Wort grün.
-GRUENDE = {'kiezcoins': '#ECCF55', 'kalender': '#D7F151'}
+GRUENDE = {'kiezcoins': '#ECCF55', 'kalender': '#ECCF55'}
 
 
 def grund_rgb(app):

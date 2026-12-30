@@ -37,7 +37,7 @@
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/app-icon/android-icon-foreground.png",
-        "backgroundColor": "#D7F151",
+        "backgroundColor": "#ECCF55",
         "monochromeImage": "./assets/app-icon/android-icon-monochrome.png"
       }
     },
