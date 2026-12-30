@@ -1823,5 +1823,11 @@
   "Sprachnachricht, aufgeschrieben": "الرسالة الصوتية، مكتوبة",
   "Sprachnachricht wählen": "اختيار رسالة صوتية",
   "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf, mit dem Sprachmodell des Kalenders. Die Aufnahme verlässt Dein Gerät nicht.": "يحوّل التطبيق الرسائل الصوتية حتى 5 دقائق إلى نص مباشرةً على جهازك باستخدام نموذج الكلام الخاص بالتقويم. لا يغادر التسجيل جهازك.",
-  "Den aufgeschriebenen Text liest die App danach wie eine Textnachricht. An Claude geht höchstens dieser Text, und nur, wenn Du auf „Mit Claude probieren“ tippst.": "بعد ذلك يقرأ التطبيق النص المكتوب كرسالة نصية. لا يُرسَل إلى Claude سوى هذا النص في أقصى حد، وفقط إذا نقرت على «جرّب مع Claude»."
+  "Den aufgeschriebenen Text liest die App danach wie eine Textnachricht. An Claude geht höchstens dieser Text, und nur, wenn Du auf „Mit Claude probieren“ tippst.": "بعد ذلك يقرأ التطبيق النص المكتوب كرسالة نصية. لا يُرسَل إلى Claude سوى هذا النص في أقصى حد، وفقط إذا نقرت على «جرّب مع Claude».",
+  "In welcher Sprache ist die Sprachnachricht?": "بأي لغة الرسالة الصوتية؟",
+  "Das System schreibt die Sprachnachricht auf {language} auf …": "يحوّل النظام الرسالة الصوتية إلى نص باللغة: {language} …",
+  "Andere Sprache": "لغة أخرى",
+  "Weiß ich nicht": "لا أعرف",
+  "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf. Die Aufnahme verlässt Dein Gerät nicht.": "يحوّل التطبيق الرسائل الصوتية حتى 5 دقائق إلى نص مباشرةً على جهازك. لا يغادر التسجيل جهازك.",
+  "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "على iPhone بنظام iOS 26 أو أحدث يستخدم التطبيق لذلك ميزة التعرّف على الكلام من Apple. تكون لغة جهاز iPhone الخاص بك محددة مسبقًا، ويمكنك اختيار لغة أخرى. في المرة الأولى يقوم جهاز iPhone بتنزيل ملفات لغة من Apple لهذا الغرض. وفي جميع الحالات الأخرى يستخدم التطبيق نموذج الكلام الخاص بالتقويم."
 }

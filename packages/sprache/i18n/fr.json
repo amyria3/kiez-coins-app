@@ -1805,5 +1805,11 @@
   "Sprachnachricht, aufgeschrieben": "Message vocal, transcrit",
   "Sprachnachricht wählen": "Choisir un message vocal",
   "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf, mit dem Sprachmodell des Kalenders. Die Aufnahme verlässt Dein Gerät nicht.": "L’app transcrit les messages vocaux jusqu’à 5 minutes directement sur ton appareil, avec le modèle vocal du calendrier. L’enregistrement ne quitte pas ton appareil.",
-  "Den aufgeschriebenen Text liest die App danach wie eine Textnachricht. An Claude geht höchstens dieser Text, und nur, wenn Du auf „Mit Claude probieren“ tippst.": "L’app lit ensuite le texte transcrit comme un message écrit. Seul ce texte peut être envoyé à Claude, et uniquement si tu touches « Essayer avec Claude »."
+  "Den aufgeschriebenen Text liest die App danach wie eine Textnachricht. An Claude geht höchstens dieser Text, und nur, wenn Du auf „Mit Claude probieren“ tippst.": "L’app lit ensuite le texte transcrit comme un message écrit. Seul ce texte peut être envoyé à Claude, et uniquement si tu touches « Essayer avec Claude ».",
+  "In welcher Sprache ist die Sprachnachricht?": "Dans quelle langue est le message vocal ?",
+  "Das System schreibt die Sprachnachricht auf {language} auf …": "Le système transcrit le message vocal en {language} …",
+  "Andere Sprache": "Autre langue",
+  "Weiß ich nicht": "Je ne sais pas",
+  "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf. Die Aufnahme verlässt Dein Gerät nicht.": "L’app transcrit les messages vocaux jusqu’à 5 minutes directement sur ton appareil. L’enregistrement ne quitte pas ton appareil.",
+  "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "Sur iPhone à partir d’iOS 26, elle utilise pour cela la reconnaissance vocale d’Apple. La langue de ton iPhone est présélectionnée, tu peux en choisir une autre. La première fois, ton iPhone télécharge pour cela des fichiers de langue d’Apple. Dans tous les autres cas, l’app utilise le modèle vocal du calendrier."
 }
