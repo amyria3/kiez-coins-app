@@ -1,0 +1,112 @@
+# KiezCoins Digital Detox für den Mac: signiertes, notarisiertes Installationspaket zum Download (Bauplan Mac,
+# Doku `kiez-coins/konzept/Apps_sperren.md`). Nur von Hand, auf GitHubs Mac. Das Paket liegt danach als Artefakt am
+# Lauf (14 Tage), nicht öffentlich; auf kiezcoins.de kommt es erst auf Marias Wort.
+#
+# Secrets (Settings › Secrets and variables › Actions):
+#   MAC_DEVELOPER_ID_P12      Base64 einer .p12 mit „Developer ID Application“ und „Developer ID Installer“ samt Schlüsseln
+#   MAC_DEVELOPER_ID_PASSWORD Passwort dieser .p12
+#   ASC_API_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID, APPLE_TEAM_ID  wie in store.yml, für die Notarisierung
+# Fehlt die .p12, baut der Lauf ad hoc signiert und sagt in der Zusammenfassung, ob es bei Apple schon
+# Developer-ID-Zertifikate gibt (nur lesen, legt nichts an).
+name: Detox Mac Download
+on:
+  workflow_dispatch:
+  # Probe auf dem eigenen Zweig, vor dem Merge entfernen
+  push:
+    branches: [claude/detox-mac-signatur]
+
+jobs:
+  paket:
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      P12: ${{ secrets.MAC_DEVELOPER_ID_P12 }}
+      P12_PASSWORD: ${{ secrets.MAC_DEVELOPER_ID_PASSWORD }}
+      ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Developer-ID-Zertifikate bei Apple nachsehen (nur lesen)
+        run: |
+          set -eu
+          [ -n "$ASC_API_KEY_P8" ] || { echo "ASC-Schlüssel fehlt"; exit 0; }
+          printf '%s\n' "$ASC_API_KEY_P8" > /tmp/asc.p8
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, os, time, urllib.request, jwt
+          key = open('/tmp/asc.p8').read()
+          token = jwt.encode({'iss': os.environ['ASC_ISSUER_ID'], 'iat': int(time.time()), 'exp': int(time.time()) + 600, 'aud': 'appstoreconnect-v1'}, key, algorithm='ES256', headers={'kid': os.environ['ASC_KEY_ID']})
+          for kind in ['DEVELOPER_ID_APPLICATION', 'DEVELOPER_ID_APPLICATION_G2', 'DEVELOPER_ID_KEXT', 'MAC_INSTALLER_DISTRIBUTION']:
+              req = urllib.request.Request(f'https://api.appstoreconnect.apple.com/v1/certificates?filter[certificateType]={kind}&limit=20', headers={'Authorization': f'Bearer {token}'})
+              try:
+                  data = json.load(urllib.request.urlopen(req))['data']
+                  line = f'{kind}: {len(data)}' + ''.join(f" · {d['attributes'].get('displayName')} bis {d['attributes'].get('expirationDate', '')[:10]}" for d in data)
+                  print('- ' + line)
+                  print('::notice::' + line, file=__import__('sys').stderr)
+              except urllib.error.HTTPError as e:
+                  print(f'- {kind}: Abfrage abgelehnt ({e.code})')
+                  print(f'::notice::{kind}: Abfrage abgelehnt ({e.code})', file=__import__('sys').stderr)
+          PY
+          rm -f /tmp/asc.p8
+
+      - name: Zertifikate in einen eigenen Schlüsselbund
+        if: env.P12 != ''
+        run: |
+          set -eu
+          KC="$RUNNER_TEMP/detox.keychain-db"; KCPW=$(uuidgen)
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/id.p12"
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          security import "$RUNNER_TEMP/id.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/pkgbuild -T /usr/bin/productsign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPW" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/id.p12"
+          APP=$(security find-identity -v -p codesigning "$KC" | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)
+          INST=$(security find-identity -v "$KC" | sed -n 's/.*"\(Developer ID Installer: [^"]*\)".*/\1/p' | head -1)
+          [ -n "$APP" ] || { echo "::error::In der .p12 fehlt „Developer ID Application“."; exit 1; }
+          [ -n "$INST" ] || { echo "::error::In der .p12 fehlt „Developer ID Installer“."; exit 1; }
+          echo "APP_IDENTITY=$APP" >> "$GITHUB_ENV"
+          echo "INSTALLER_IDENTITY=$INST" >> "$GITHUB_ENV"
+
+      - name: Bauen, testen, Paket
+        working-directory: apps/detox-mac
+        run: |
+          swift test 2>&1 | tail -20; test ${PIPESTATUS[0]} -eq 0
+          ./scripts/package.sh
+
+      - name: Notarisieren und heften
+        if: env.P12 != ''
+        working-directory: apps/detox-mac
+        run: |
+          set -eu
+          printf '%s\n' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          xcrun notarytool submit .build/KiezCoins-Digital-Detox.pkg --key "$RUNNER_TEMP/asc.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait --timeout 30m | tee notary.log
+          grep -q "status: Accepted" notary.log || { ID=$(sed -n 's/^  id: //p' notary.log | head -1); xcrun notarytool log "$ID" --key "$RUNNER_TEMP/asc.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID"; exit 1; }
+          xcrun stapler staple .build/KiezCoins-Digital-Detox.pkg
+          spctl --assess --type install -vv .build/KiezCoins-Digital-Detox.pkg
+          rm "$RUNNER_TEMP/asc.p8"
+
+      - name: Zusammenfassung
+        if: always()
+        working-directory: apps/detox-mac
+        run: |
+          {
+            if [ -n "$P12" ]; then echo "Paket signiert mit $APP_IDENTITY / $INSTALLER_IDENTITY, notarisiert und geheftet."
+            else echo "Ohne Developer-ID: Paket nur ad hoc signiert, Gatekeeper blockt es auf anderen Macs. Es fehlt das Secret MAC_DEVELOPER_ID_P12."; fi
+            [ -f .build/KiezCoins-Digital-Detox.pkg ] && shasum -a 256 .build/KiezCoins-Digital-Detox.pkg
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KiezCoins-Digital-Detox-mac
+          path: apps/detox-mac/.build/KiezCoins-Digital-Detox.pkg
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Schlüsselbund entfernen
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/detox.keychain-db" 2>/dev/null || true
