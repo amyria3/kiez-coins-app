@@ -58,7 +58,10 @@ export function useViewSwitch(held = false) {
 }
 
 const DAYS = TABS.filter((tab) => tab.track === 'tage');
-const TOPICS = TABS.filter((tab) => tab.track !== 'tage');
+const TOPICS = TABS.filter((tab) => tab.track === 'themen');
+const FEED = TABS.filter((tab) => tab.track === 'feed');
+const REST = [...TOPICS, ...FEED];
+const GAP = space[8];
 
 export function ViewSwitch({
   view,
@@ -73,26 +76,41 @@ export function ViewSwitch({
 }) {
   const [room, setRoom] = useState(0);
   const [least, setLeast] = useState(0);
-  const [daysWidth, setDaysWidth] = useState(0);
+  // Volle Breite je Spur: Tage, Themen, Feed
+  const [full, setFull] = useState<[number, number, number]>([0, 0, 0]);
+  const fromAll = useCallback((w: number[]) => setFull((old) => (old.join() === w.join() ? old : [w[0], w[1], w[2]])), []);
+  const fromRest = useCallback((w: number[]) => setFull((old) => (old[1] === w[0] && old[2] === w[1] ? old : [old[0], w[0], w[1]])), []);
   const change = (key: CalendarView) => {
     touch();
     if (READY.has(key)) onChange(key);
   };
   // Passt die Reihe auch gekürzt nicht (größte Systemschrift, sehr schmales Fenster), steht „1 · 3 · 7“ in einer
-  // eigenen Zeile über den übrigen Spuren. Sonst ragte „Feed“ über den Rand (iPhone-Simulator, 2026-12-30). Abstände und
-  // Kürzen bleiben wie immer (Daria, 2026-12-12), die zweite Zeile greift nur, wenn sonst nichts reicht.
+  // eigenen Zeile über den übrigen Spuren. Sonst ragte „Feed“ über den Rand (iPhone-Simulator, 2026-12-30). Reicht auch
+  // die zweite Zeile nicht für ganze Wörter, steht „Feed“ in einer dritten: Gekürzt stand dort „H…“ und „S…“, mit Feed
+  // gewählt sogar zweimal „St…“. Bei normaler Schrift bleibt alles in einer Zeile wie immer (Daria, 2026-12-12).
   const split = room > 0 && least > 0 && room < least;
+  const third = split && full[1] > 0 && full[1] + GAP + full[2] > room;
+  const line = (tabs: SegmentTab<CalendarView>[], width?: number, report?: (w: number[]) => void) => (
+    <View style={width ? { width, maxWidth: '100%' } : null}>
+      <Segments tabs={tabs} selectedKey={view} accent fitTracks allowNone onChange={change} onTrackWidths={report} />
+    </View>
+  );
   return (
     <View style={styles.room} onLayout={(e) => setRoom(Math.floor(e.nativeEvent.layout.width))}>
       {split ? (
         <View style={styles.lines}>
-          <View style={{ width: daysWidth || undefined, maxWidth: '100%' }}>
-            <Segments tabs={DAYS} selectedKey={view} accent fitTracks allowNone onChange={change} onFullWidth={setDaysWidth} />
-          </View>
-          <Segments tabs={TOPICS} selectedKey={view} accent fitTracks allowNone onChange={change} />
+          {line(DAYS, full[0])}
+          {third ? (
+            <>
+              {line(TOPICS, full[1])}
+              {line(FEED, full[2])}
+            </>
+          ) : (
+            line(REST, undefined, fromRest)
+          )}
         </View>
       ) : (
-        <Segments tabs={TABS} selectedKey={view} accent fitTracks onChange={change} onFullWidth={onFullWidth} onMinWidth={setLeast} />
+        <Segments tabs={TABS} selectedKey={view} accent fitTracks onChange={change} onFullWidth={onFullWidth} onMinWidth={setLeast} onTrackWidths={fromAll} />
       )}
     </View>
   );
@@ -120,7 +138,7 @@ export function ViewSwitchClosed({ view, onOpen }: { view: CalendarView; onOpen:
 const styles = themed(() =>
   StyleSheet.create({
     room: { alignSelf: 'stretch' },
-    lines: { gap: space[8] },
+    lines: { gap: GAP },
     closed: { flexDirection: 'row', alignItems: 'center', marginRight: space[8] },
     arrow: { minWidth: size.touchTarget, minHeight: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
   }),
