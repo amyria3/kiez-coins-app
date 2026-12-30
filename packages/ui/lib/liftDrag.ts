@@ -20,6 +20,7 @@ import { dragPan } from './dragPan';
  *   waagerechter Zug ohne Halten wischt (Vorschläge: greifen schiebt ein, wischen hakt ab).
  */
 import { LIFT_MS, SWIPE_SLOP, DRAG_AT, UP_FACTOR, UP_ROOM } from './liftDragSizes';
+import { movedTooFar, pointOf, type TapPoint } from './tapGuard';
 
 export { DRAG_AT, LIFT_MS, SWIPE_SLOP, UP_FACTOR, UP_ROOM };
 
@@ -62,6 +63,7 @@ export function useLiftDrag(
     swiping: false,
     timer: null as ReturnType<typeof setTimeout> | null,
     startY: null as number | null,
+    from: null as TapPoint,
   });
   const now = useRef({ actions, track, hold, reduce });
   useEffect(() => {
@@ -129,8 +131,9 @@ export function useLiftDrag(
         bounciness: 6,
       }).start();
   };
-  const pressIn = (e?: { nativeEvent?: { pageY?: number } }) => {
+  const pressIn = (e?: { nativeEvent?: { pageX?: number; pageY?: number } }) => {
     state.current.skipPress = false;
+    state.current.from = pointOf(e);
     // Wo der Finger aufsetzte: Das Ziehen beginnt erst nach ein paar Punkten, die Zeile bleibt trotzdem unter dem Finger
     state.current.startY = e?.nativeEvent?.pageY ?? null;
     if (!on || !hold) return;
@@ -141,7 +144,9 @@ export function useLiftDrag(
     drop();
     now.current.track?.still?.();
   };
-  const pressOut = () => {
+  const pressOut = (e?: { nativeEvent?: { pageX?: number; pageY?: number } }) => {
+    // Bewegt statt getippt (auch in eine Richtung ohne Wischen): kein Öffnen (Maria, 2026-12-30)
+    if (movedTooFar(state.current.from, pointOf(e))) state.current.skipPress = true;
     if (state.current.timer) clearTimeout(state.current.timer);
     state.current.timer = null;
     if (!state.current.lifted) return;
