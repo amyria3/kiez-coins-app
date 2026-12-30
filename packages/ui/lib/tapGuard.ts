@@ -21,3 +21,29 @@ export function pointOf(e?: PressLike): TapPoint {
 export function movedTooFar(from: TapPoint, to: TapPoint) {
   return !!from && !!to && Math.hypot(to.x - from.x, to.y - from.y) > SWIPE_SLOP;
 }
+
+/**
+ * Gezogen, dann losgelassen: Der Browser meldet danach noch ein Klicken auf derselben Fläche, und das öffnete den
+ * Eintrag (Raster am Desktop, 2026-12-30: nach dem Ablegen ging das Formular auf). `movedTooFar` hilft hier nicht,
+ * denn sobald das Ziehen beginnt, endet das Tippen schon nach wenigen Punkten. Das Ziehen merkt sich deshalb selbst,
+ * dass das nächste Tippen nicht zählt.
+ */
+export function dragTap() {
+  let dragged = false;
+  return {
+    /** Neues Aufsetzen: Was vorher war, gilt nicht mehr */
+    down: () => {
+      dragged = false;
+    },
+    /** Das Ziehen hat begonnen */
+    drag: () => {
+      dragged = true;
+    },
+    /** Darf dieses Tippen öffnen? Nach einem Ziehen einmal nein */
+    tap: () => {
+      const ok = !dragged;
+      dragged = false;
+      return ok;
+    },
+  };
+}
