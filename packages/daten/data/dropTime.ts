@@ -52,3 +52,17 @@ export function dropTime({
   const at = Math.round(Math.min(1, Math.max(0, fraction)) * (steps.length - 1));
   return room ? { start: steps[at], freeUntil } : { start: steps[at] };
 }
+
+/**
+ * Eine Aufgabe ohne Uhrzeit wird in den vollen Tag geschoben (Maria Arkadieff, 2026-12-30: „Ich sollte in der Lage
+ * sein, eins reinzuschieben und dafür fliegt dann halt eins raus“). Es weicht der Vorschlag, mit dem sie sich zeitlich
+ * überschneidet, der früheste zuerst. Termine, Eingeschobenes und Habits mit fester Uhrzeit weichen nie: Sie sind kein
+ * Vorschlag. Ohne Überschneidung weicht nichts.
+ */
+export function yieldingRow<R extends { time?: string; suggestion?: { length: number } }>(rows: R[], start: number, length: number): R | undefined {
+  return rows.find((r) => {
+    if (!r.suggestion || !r.time) return false;
+    const from = minutesOf(r.time);
+    return from < start + length && from + r.suggestion.length > start;
+  });
+}
