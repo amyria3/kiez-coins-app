@@ -2872,5 +2872,10 @@
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
   "„{want}“ verschwindet für alle in „{group}“. Alle, die dabei sind, bekommen eine Mitteilung.": "„{want}“ ייעלם לכולם ב„{group}“. כל המשתתפים יקבלו התראה.",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Deine persönliche Visitenkarte gibt es schon": "כרטיס הביקור האישי שלך כבר קיים",
+  "Wir bieten 1 persönliche Visitenkarte pro Person, Deine heißt „{name}“.": "אנחנו מציעים כרטיס ביקור אישי אחד לכל אדם. שלך נקרא „{name}”.",
+  "Auch jede Deiner Gruppen hat bereits eine Visitenkarte. Du kannst aber neue Gruppen für Vereine etc. erstellen. Mit ihnen bekommst Du neue Slots für weitere Visitenkarten, sobald sie auf „Etwas exklusiver“ stehen.": "גם לכל אחת מהקבוצות שלך כבר יש כרטיס ביקור. אפשר ליצור קבוצות חדשות לעמותות וכדומה. כל קבוצה חדשה נותנת מקום לכרטיס ביקור נוסף, ברגע שהיא מוגדרת „קצת יותר אקסקלוסיבי”.",
+  "Zu meiner persönlichen Visitenkarte": "לכרטיס הביקור האישי שלי",
+  "Deine Visitenkarten lassen sich gerade nicht laden.": "אי אפשר לטעון את כרטיסי הביקור שלך כרגע."
 }

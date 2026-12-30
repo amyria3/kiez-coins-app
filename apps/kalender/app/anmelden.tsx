@@ -2,7 +2,7 @@ import { Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { supabase } from '@kiezcoins/daten/lib/supabase';
-import { wasOnboarded } from '../lib/onboarding';
+import { homeAfterSignIn } from '../lib/pendingInvite';
 
 import { Explanation } from '@kiezcoins/ui/components/Content';
 import { EmailSignIn } from '@kiezcoins/ui/components/EmailSignIn';
@@ -32,7 +32,7 @@ export default function SignIn() {
           // Neu auf diesem Gerät: weiter zu Schritt 2 „Kalender verbinden“
           const { data } = await supabase.auth.getUser();
           const id = data.user?.id;
-          router.replace(id && (await wasOnboarded(id)) ? '/' : '/verbinden');
+          router.replace(await homeAfterSignIn(id));
         }}
         // Konto mit Deckname und Passwort wie in KiezCoins (Blatt M)
         onNoEmail={() => router.push('/ohne-mail')}

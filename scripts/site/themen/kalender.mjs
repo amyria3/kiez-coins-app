@@ -93,7 +93,7 @@ export const abschnitte = [
         name: ['Gemeinsam', 'Together'],
         bild: 'friends',
         punkte: [
-          ['Du kannst einen <strong>Kalender mit Familie, Freunden oder einer Gruppe teilen</strong>.', 'You can <strong>share a calendar with family, friends or a group</strong>.'],
+          ['Du kannst einen <strong>Kalender mit Familie, Freunden oder einer Gruppe teilen</strong>. Mehr dazu beim <a href="{gemeinsamer-kalender}">gemeinsamen Kalender</a>.', 'You can <strong>share a calendar with family, friends or a group</strong>. More on the <a href="{gemeinsamer-kalender}">shared calendar</a> page.'],
           ['Bei gemeinsamen Terminen können Menschen in Deiner Gruppe <strong>ab- oder zusagen</strong>.', 'For shared events, people in your group can <strong>accept or decline</strong>.'],
           // Maria Arkadieff, 2026-12-30, 12:43: „sharing responsibilities made simple.“, als Ergänzung (Deutsch: Vorschlag)
           ['<strong>Verantwortung teilen</strong>, leicht gemacht.', '<strong>Sharing responsibilities</strong> made simple.'],

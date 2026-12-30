@@ -2866,5 +2866,10 @@
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
   "„{want}“ verschwindet für alle in „{group}“. Alle, die dabei sind, bekommen eine Mitteilung.": "« {want} » disparaîtra pour tout le monde dans « {group} ». Toutes les personnes qui participent recevront une notification.",
-  "• Liste": "• Liste"
+  "• Liste": "• Liste",
+  "Deine persönliche Visitenkarte gibt es schon": "Ta carte de visite personnelle existe déjà",
+  "Wir bieten 1 persönliche Visitenkarte pro Person, Deine heißt „{name}“.": "Nous proposons 1 carte de visite personnelle par personne. La tienne s’appelle « {name} ».",
+  "Auch jede Deiner Gruppen hat bereits eine Visitenkarte. Du kannst aber neue Gruppen für Vereine etc. erstellen. Mit ihnen bekommst Du neue Slots für weitere Visitenkarten, sobald sie auf „Etwas exklusiver“ stehen.": "Chacun de tes groupes a aussi déjà une carte de visite. Tu peux créer de nouveaux groupes pour des associations, etc. Chacun te donne une place pour une autre carte de visite dès qu’il est réglé sur « Un peu plus exclusif ».",
+  "Zu meiner persönlichen Visitenkarte": "Vers ma carte de visite personnelle",
+  "Deine Visitenkarten lassen sich gerade nicht laden.": "Tes cartes de visite ne peuvent pas être chargées pour le moment."
 }

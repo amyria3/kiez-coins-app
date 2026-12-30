@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { AccessibilityInfo, Alert, Dimensions, Platform, StyleSheet, TextInput, View, type ScrollViewProps } from 'react-native';
+import { AccessibilityInfo, Alert, Dimensions, Platform, StyleSheet, TextInput, View, type AlertButton, type ScrollViewProps } from 'react-native';
 import { ScrollView } from './Scroll';
 import { Text } from './T';
 
@@ -392,9 +392,9 @@ export function useNudge(): Nudge {
   return { ref, hint, nudge, clear };
 }
 
-/** Meldung für Buttons, die aus einem anderen Grund nicht gehen. */
-export function explain(title: string, message?: string) {
-  Alert.alert(title, message);
+/** Meldung für Buttons, die aus einem anderen Grund nicht gehen. Mit `buttons` bietet sie Wege weiter an. */
+export function explain(title: string, message?: string, buttons?: AlertButton[]) {
+  Alert.alert(title, message, buttons);
 }
 
 /**

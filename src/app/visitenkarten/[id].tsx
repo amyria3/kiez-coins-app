@@ -25,7 +25,7 @@ import { useStore } from '../../data/store';
 import { PERSON_LINKS_MAX } from '../../data/teamCard.mjs';
 import { askPublish, PrivacyOption, publishWarning, type PrivacySwitch } from '../../components/PrivacyOption';
 import { COUPLED_CARD, COUPLED_CARD_EXCEPT, COUPLED_CARD_FOLLOWERS, COUPLED_CARD_MANY, FOLLOWERS_OF, newlyPublic, REACH, SHOW_SWITCH_NAMED } from '../../data/privacy';
-import { deleteCard, loadMyCard, loadMyCards, personShell, savePersonCard, setCardFromShowcase, setPersonCardHidden, withPerson } from '../../data/teamCards';
+import { deleteCard, freeCardSlots, loadMyCard, loadMyCards, personShell, savePersonCard, setCardFromShowcase, setPersonCardHidden, withPerson } from '../../data/teamCards';
 import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../../data/types';
 import { feedHref } from '../../lib/feedLink';
@@ -62,7 +62,7 @@ export default function OwnCardPage() {
   // Nach dem Speichern neu laden: Die Karte kann die Schalter eines Schaufensters mitspeichern (gekoppelte Angabe)
   const [savedCount, setSavedCount] = useState(0);
   const showcases = useMyShowcases(savedCount);
-  // undefined: lädt; 'missing': Die Datenbank kennt Karten ohne Schaufenster noch nicht (Migration 20261202000300)
+  // undefined: lädt; 'missing': nicht ladbar (kein Netz oder Fehler der Datenbank)
   const [card, setCard] = useState<TeamCardPerson | null | 'missing' | undefined>(creating ? null : undefined);
   // Beim Anlegen: alle eigenen Karten, damit nur freie Bezüge zur Wahl stehen (V3)
   const [mine, setMine] = useState<TeamCardPerson[] | 'missing' | undefined>(undefined);
@@ -86,16 +86,8 @@ export default function OwnCardPage() {
   }, [creating, id, currentUserId]);
   useFocusEffect(reload);
 
-  // Freie Bezüge (V3): ohne Bezug, wenn es noch keine solche Karte gibt, dazu jede Gruppe ohne eigene Karte
-  const free = useMemo(() => {
-    if (!Array.isArray(mine)) return null;
-    const taken = new Set(mine.map((c) => c.groupId ?? NONE));
-    // K5 (Daria, 02.12.2026): nur Gruppen mit „Etwas exklusiver“. Familie, WG und so weiter bleiben konspirativ und
-    // stehen hier nie. Ebenso nie mit
-    // konspirativem Schaufenster: Dort gibt es keine Digitale Visitenkarte (Maria, 09.12.2026)
-    const secret = new Set((showcases ?? []).filter((s) => s.visibility === 'hidden').map((s) => s.groupId));
-    return [...(taken.has(NONE) ? [] : [NONE]), ...groups.filter((g) => !taken.has(g.id) && g.visibility !== 'hidden' && !secret.has(g.id)).map((g) => g.id)];
-  }, [mine, groups, showcases]);
+  // Freie Bezüge (V3, K5): dieselbe Regel wie in der Liste „Deine Visitenkarten“
+  const free = useMemo(() => (Array.isArray(mine) ? freeCardSlots(mine, groups, showcases) : null), [mine, groups, showcases]);
   useEffect(() => {
     // Vorgewählt: die Gruppe aus der Adresse, sonst der erste freie Bezug
     if (!free || (bezug !== undefined && free.includes(bezug))) return;
@@ -135,7 +127,7 @@ export default function OwnCardPage() {
     return frame(<ActivityIndicator color={color.text.secondary} />);
   }
   if (card === 'missing' || mine === 'missing') {
-    return frame(<Notice message={t('Visitenkarten ohne Schaufenster gibt es hier noch nicht, unserer Datenbank fehlt dafür ein Schritt. Das liegt bei uns, nicht an Dir.')} />);
+    return frame(<Notice message={t('Deine Visitenkarten lassen sich gerade nicht laden.')} />);
   }
   if (!creating && !card) {
     return frame(<Notice message={t('Diese Karte gibt es nicht mehr.')} />);
