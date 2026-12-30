@@ -7,11 +7,14 @@ import { readyToSignOut } from '@kiezcoins/daten/lib/offline';
 import { signOut, useSession } from '@kiezcoins/daten/lib/session';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
+import { SwitchRow } from '@kiezcoins/ui/components/Form';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { ClaudeConsent } from '../components/ClaudeConsent';
 import { Mitteilungen } from '../components/Mitteilungen';
 import { CLAUDE_READY } from '../lib/readMessage';
+import { setSwipeOn, useSwipeOn } from '../lib/swipeSetting';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { appLook, lookName, useLook } from '@kiezcoins/ui/theme/look';
 import { space } from '@kiezcoins/ui/theme/tokens';
@@ -25,6 +28,8 @@ export default function Account() {
   const router = useRouter();
   const goBack = useGoBack();
   const { loading, session } = useSession();
+  const swipeOn = useSwipeOn();
+  const { desktop } = useDesktop();
   if (loading) return null;
   if (!session) return <Redirect href="/willkommen" />;
   return (
@@ -45,6 +50,17 @@ export default function Account() {
         <FieldGroup heading label="Kalender">
           <CalendarSettings />
         </FieldGroup>
+        {/* Wischen gibt es nur am Handy (Maria, 2026-12-30: „in den Settings abstellen können“) */}
+        {desktop ? null : (
+          <FieldGroup heading label="Bedienung">
+            <SwitchRow
+              label="Wischen"
+              description="Nach rechts erledigt. Nach links nicht erledigt, bearbeiten oder vom Stapel löschen. Ist es aus, hältst Du den Eintrag und wählst im Menü."
+              value={swipeOn}
+              onValueChange={setSwipeOn}
+            />
+          </FieldGroup>
+        )}
         <FieldGroup heading label="Mitteilungen">
           <Mitteilungen />
         </FieldGroup>

@@ -7,6 +7,7 @@ import { capitalize, isoWeekday } from '@kiezcoins/daten/data/reminderDates';
 import { travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
+import { Tap } from '@kiezcoins/ui/components/Tap';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { LINE, setOffText, travelText } from './DayList';
@@ -361,7 +362,7 @@ function Box({
         shift && [styles.dragging, { transform: [{ translateX: shift.dx }, { translateY: shift.dy }] }],
       ]}
     >
-      <Pressable
+      <Tap
         onHoverIn={drag ? () => setHover(true) : undefined}
         onHoverOut={drag ? () => setHover(false) : undefined}
         onPress={opens ? () => onOpen(row) : undefined}
@@ -427,7 +428,7 @@ function Box({
             </Text>
           </>
         )}
-      </Pressable>
+      </Tap>
     </View>
   );
 }

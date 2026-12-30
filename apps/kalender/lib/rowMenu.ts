@@ -19,8 +19,19 @@ export function rowMenu(row: DayRow, of: { reminder?: Reminder; canEditGroup?: b
   return reminderMenu(r, now);
 }
 
-/** Menü einer eigenen Erinnerung, im Tag wie im Stapel: wie die Karten in KiezCoins */
-export function reminderMenu(r: Reminder, now = new Date()): ActionId[] {
+/**
+ * Menü einer eigenen Erinnerung, im Tag wie im Stapel: wie die Karten in KiezCoins. Im Stapel steht „Löschen“ immer
+ * darin, auch an Offenem, denn dort löscht auch Wischen nach links (Maria, 2026-12-30); ist Wischen ausgeschaltet,
+ * bleibt das Menü der Weg dazu.
+ */
+export function reminderMenu(r: Reminder, now = new Date(), { onStack = false }: { onStack?: boolean } = {}): ActionId[] {
+  const ids = baseMenu(r, now);
+  if (!onStack || ids.includes('delete')) return ids;
+  const at = ids.indexOf('erase');
+  return at < 0 ? [...ids, 'delete'] : [...ids.slice(0, at), 'delete', ...ids.slice(at)];
+}
+
+function baseMenu(r: Reminder, now: Date): ActionId[] {
   if (kindOf(r) === 'termin') return appointmentMenu({ stacked: !!r.stackId, doneToday: r.doneToday });
   const resting = r.doneToday || pausedToday(r) || !!r.postponedToday;
   return taskMenu({
