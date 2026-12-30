@@ -74,7 +74,7 @@ export const abschnitte = [
     h: ['Was Ihr davon habt', 'What you get'],
     punkte: [
       ['<strong>Einfacher koordinieren:</strong> Bei jedem Termin antwortet jede Person mit „Bin dabei“ oder „Kann nicht“.', '<strong>Easier coordination:</strong> for every event, each person answers “I’m in” or “Can’t make it”.'],
-      ['<strong>Zeigen, wann Du frei bist:</strong> Du kannst Menschen in Deiner Gruppe zeigen, wann Du frei bist. Einfach gemeinsam planen!', '<strong>Show when you are free:</strong> you can show people in your group when you are free. Planning together made easy!'],
+      ['<strong>Verfügbarkeit kommunizieren:</strong> Du kannst Menschen in Deiner Gruppe zeigen, wann Du frei bist. Einfach gemeinsam planen!', '<strong>Share your availability:</strong> you can show people in your group when you are free. Planning together made easy!'],
       ['<strong>Alles in einem Tag:</strong> Deine Termine, Aufgaben und Habits stehen neben den gemeinsamen. Auch Termine aus Google Kalender, iCloud oder Outlook erscheinen dort.', '<strong>Everything in one day:</strong> your events, tasks and habits appear next to the shared ones. Events from Google Calendar, iCloud or Outlook appear there too.'],
     ],
   },
