@@ -45,6 +45,8 @@ export const GRENZEN = {
   // 60 sperrte im Simulator nach 2,5 Minuten Freigeben und Nachrichten aus; Schreiben und Bitten haben eigene Grenzen.
   detox: { einzeln: 600, alle: 6000 },
   download: { einzeln: 20, alle: 1000 },
+  // Wünsche von kiezcoins.de mit Screenshots (2026-12-30): ohne Anmeldung, je Anschluss wenige, Speicher kostet
+  wunsch: { einzeln: 5, alle: 100 },
   'linkedin-anmeldung': { einzeln: 20, alle: 500 },
   'meta-anmeldung': { einzeln: 20, alle: 500 },
 } as const;

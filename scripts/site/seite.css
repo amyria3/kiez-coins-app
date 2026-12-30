@@ -1091,6 +1091,23 @@ footer a { color: var(--muted); }
 .card textarea { display: block; width: 100%; font: inherit; color: var(--text); background: var(--surface); border: 1.5px solid var(--text); border-radius: 8px; padding: 12px 14px; resize: vertical; min-height: 96px; }
 .card textarea[aria-invalid="true"] { border-color: var(--red); }
 .faq-danke { color: var(--text) !important; font-size: 17px !important; margin: 0 0 12px !important; }
+/* Wunsch-Seite (/de/wunsch, /en/feature-request, 2026-12-30): eine Karte unter dem Titel, so breit wie das Suchfeld
+   auf /faq plus Rand. Anhängen wie im Chat der App: Vorschau wie ComposerPhoto (96 × 96, Ecke radius.md, Kreuz in
+   einem runden Feld mit 50 % Schwarz oben rechts), Knopf „Screenshot anhängen“ als zweiter Knopf der Seite. */
+.wunsch .card { max-width: 560px; padding-bottom: 28px; }
+.wunsch .card label:first-of-type { margin-top: 0; }
+.wunsch .card .klein { margin-bottom: 0; }
+.wunsch .card form .klein { margin-top: 8px !important; }
+.card .anhaengen { gap: 8px; }
+.card .anhaengen[hidden] { display: none; }
+.anhaenge { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.anhaenge[hidden] { display: none; }
+.anhang { position: relative; width: var(--anhang-groesse); height: var(--anhang-groesse); border-radius: var(--anhang-ecke); overflow: hidden; background: var(--surface); }
+.anhang img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Helle Screenshots verschwinden sonst im Grund: feine Linie innen, über dem Bild */
+.anhang { outline: 1px solid var(--line-grund); outline-offset: -1px; }
+.card .anhang-weg { position: absolute; top: 2px; right: 2px; width: 28px; min-height: 28px; height: 28px; margin: 0; padding: 0; border-radius: 50% !important;
+  border: 0 !important; border-image: none !important; background: var(--anhang-kreuz-flaeche) !important; }
 .faq-frage summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px 0; cursor: pointer;
   font: 500 18px/1.35 var(--sans); }
 .faq-frage summary::-webkit-details-marker { display: none; }
