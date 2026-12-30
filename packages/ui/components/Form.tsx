@@ -3,7 +3,7 @@ import { isTouchWeb } from '../lib/touchWeb';
 import { useKeyboardHeight } from '@kiezcoins/ui/components/Keyboard';
 import { Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Text } from '@kiezcoins/ui/components/T';
+import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import * as Clipboard from 'expo-clipboard';
 
 import { themed, color, radius, size, space, stroke, text, withAlpha, shapes, fields, palette } from '@kiezcoins/ui/theme/tokens';
@@ -334,7 +334,7 @@ export function Chip({
         style={[styles.sheetChip, on && styles.sheetChipSelected, style]}
       >
         {children ?? (
-          <Text noTranslate={noTranslate} style={[styles.sheetChipText, labelStyle, on && styles.sheetChipTextSelected]}>
+          <Text noTranslate={noTranslate} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sheetChipText, labelStyle, on && styles.sheetChipTextSelected]}>
             {label}
           </Text>
         )}
@@ -350,7 +350,7 @@ export function Chip({
       onPress={onPress}
       style={({ pressed }) => [styles.chip, { borderColor: line }, on && { backgroundColor: accent, borderColor: accent }, !choice && pressed && styles.chipPressed, style]}
     >
-      {children ?? <Text noTranslate={noTranslate} style={[text.body, { color: ink }, labelStyle]}>{label}</Text>}
+      {children ?? <Text noTranslate={noTranslate} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[text.body, { color: ink }, labelStyle]}>{label}</Text>}
       {iconEnd ? <Icon name={iconEnd} size={14} color={ink} /> : null}
     </Pressable>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { t } from '@kiezcoins/sprache/texts';
@@ -11,7 +11,7 @@ import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 import { Conversation } from '../components/Conversation';
-import { ask, checkCode, errorText, state, status } from '../lib/notfall';
+import { ask, checkCode, errorText, registerPush, state, status } from '../lib/notfall';
 import { type Plan } from '../lib/plans';
 import { releasePlan } from '../lib/release';
 import { loadPlans, savePending } from '../lib/store';
@@ -46,10 +46,11 @@ export default function Emergency() {
     goBack();
   };
 
-  // Mit Vertrauensperson: alle 5 Sekunden nachsehen, ob sie geantwortet hat
+  // Mit Vertrauensperson: alle 10 Sekunden nachsehen, ob sie geantwortet hat (Aufrufgrenze, 2026-12-30)
   const watch = (rid: string) => {
     setAnswer('offen');
     timer.current = setInterval(async () => {
+      if (AppState.currentState !== 'active') return;
       const s = await status(rid).catch(() => null);
       if (!s || s.status === 'offen') return;
       if (timer.current) clearInterval(timer.current);
@@ -58,7 +59,7 @@ export default function Emergency() {
         savePending(null);
         setAnswer(s.status);
       }
-    }, 5000);
+    }, 10_000);
   };
 
   const send = async () => {
@@ -70,6 +71,8 @@ export default function Emergency() {
       if (r.via === 'vertrauen') {
         await savePending({ request: r.id, plan: plan.id });
         watch(r.id);
+        // Damit die Antwort als Mitteilung ankommt, auch wenn Detox zu ist
+        registerPush(true).catch(() => false);
       }
     } catch (e) {
       Alert.alert(t('Nicht gesendet'), errorText(e));

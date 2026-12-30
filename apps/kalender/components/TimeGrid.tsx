@@ -8,9 +8,10 @@ import { travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { Tap } from '@kiezcoins/ui/components/Tap';
-import { Text } from '@kiezcoins/ui/components/T';
+import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { LINE, setOffText, travelText } from './DayList';
+import { breaksWord } from '../lib/wordBreak';
 import { color, font, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /** Verschieben am Desktop rastet auf Viertelstunden ein */
@@ -75,8 +76,18 @@ export function TimeGrid({
   // Stundenzahlen wachsen mit der Systemschrift: Bei sehr großer Schrift brachen „10“, „11“, „12“ in 28 sonst in zwei
   // Zeilen und lagen übereinander (iPhone-Simulator, 2026-12-30)
   const { fontScale } = useWindowDimensions();
-  const scale = Math.max(1, fontScale);
+  const scale = Math.min(Math.max(1, fontScale), MAX_FONT_SCALE);
   const gutter = Math.ceil(GUTTER * scale);
+  // Kopf der Tage: eine gemeinsame Schriftgröße für alle Spalten, so groß, wie die schmalste Spalte „30.“ und „Mo“
+  // fasst. Vorher setzte jede Spalte ihre Größe selbst, die Spalten waren verschieden groß (Simulator am Mac,
+  // 2026-12-30, xxxl).
+  const [cells, setCells] = useState<Record<string, number>>({});
+  const cell = Math.min(...grid.days.filter((d) => !d.empty).map((d) => cells[d.day] ?? Infinity));
+  const [probe, setProbe] = useState({ date: 0, weekday: 0 });
+  const headScale =
+    fontScale > 1 && cell > 0 && cell < Infinity && probe.date > 0 && probe.weekday > 0
+      ? Math.max(1, Math.min(fontScale, (cell - HEAD_PAD) / probe.date, (cell - HEAD_PAD) / probe.weekday))
+      : undefined;
   // Lage der Tagesspalten, damit Ziehen nach links und rechts den Tag wechselt
   const columns = useRef<Record<string, { x: number; width: number }>>({});
   const dayAt = (fromDay: string, dx: number) => {
@@ -120,10 +131,27 @@ export function TimeGrid({
       <View style={styles.headRow}>
         <View style={{ width: gutter }} />
         {grid.days.map((d) => (
-          <View key={d.day} style={[styles.headCell, widthOf(d, wide)]}>
-            <DayHead day={d.day} today={d.day === today} compact={compact} empty={d.empty} />
+          <View
+            key={d.day}
+            style={[styles.headCell, widthOf(d, wide)]}
+            onLayout={d.empty ? undefined : (e: LayoutChangeEvent) => {
+              const w = Math.floor(e.nativeEvent.layout.width);
+              setCells((c) => (c[d.day] === w ? c : { ...c, [d.day]: w }));
+            }}
+          >
+            <DayHead day={d.day} today={d.day === today} compact={compact} empty={d.empty} scale={headScale} />
           </View>
         ))}
+        {fontScale > 1 ? (
+          <View pointerEvents="none" style={styles.probe} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text noTranslate maxFontSizeMultiplier={1} style={styles.date} onLayout={(e) => setProbe((p) => ({ ...p, date: e.nativeEvent.layout.width }))}>
+              30.
+            </Text>
+            <Text noTranslate maxFontSizeMultiplier={1} style={styles.weekday} onLayout={(e) => setProbe((p) => ({ ...p, weekday: e.nativeEvent.layout.width }))}>
+              Mo
+            </Text>
+          </View>
+        ) : null}
       </View>
       {hasAllDay ? (
         <View style={styles.headRow}>
@@ -131,12 +159,12 @@ export function TimeGrid({
           {grid.days.map((d) => (
             <View key={d.day} style={[styles.allDayCell, widthOf(d, wide)]}>
               {d.allDay.map((row) => (
-                <Text key={row.key} noTranslate numberOfLines={1} style={[styles.allDay, row.past && styles.quiet]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} key={row.key} noTranslate numberOfLines={1} style={[styles.allDay, row.past && styles.quiet]}>
                   {capitalize(row.title)}
                 </Text>
               ))}
               {d.more ? (
-                <Text noTranslate numberOfLines={1} style={styles.more}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={styles.more}>
                   {t('+{count} ohne Uhrzeit', { count: String(d.more) })}
                 </Text>
               ) : null}
@@ -147,7 +175,7 @@ export function TimeGrid({
       <View style={[styles.body, { height: height + space[8] }]}>
         <View style={{ width: gutter }}>
           {hours.map((h) => (
-            <Text key={h} noTranslate numberOfLines={1} style={[styles.hour, { top: top(h * 60) - Math.round(7 * scale) }]}>
+            <Text key={h} noTranslate numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hour, { top: top(h * 60) - Math.round(7 * scale) }]}>
               {h}
             </Text>
           ))}
@@ -176,8 +204,8 @@ export function TimeGrid({
               <View pointerEvents="none" style={[styles.place, styles.previewPlace, { top: top(preview.minute) + 1, minHeight: Math.max((preview.length / 60) * HOUR - 2, 20) }]}>
                 {/* Wächst nach unten, bis der ganze Titel zu lesen ist: Beim Ziehen zählt, was man ablegt */}
                 <View style={[styles.box, styles.boxNarrow, styles.dashed, styles.preview]}>
-                  <Text noTranslate style={[styles.titleShort, HYPHENATE]}>
-                    <Text noTranslate style={styles.meta}>{`${clockOf(preview.minute)}\n`}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.titleShort, HYPHENATE]}>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={styles.meta}>{`${clockOf(preview.minute)}\n`}</Text>
                     {capitalize(preview.title)}
                   </Text>
                 </View>
@@ -196,7 +224,7 @@ export function TimeGrid({
                   },
                 ]}
               >
-                <Text noTranslate numberOfLines={1} style={styles.busyLabel}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={styles.busyLabel}>
                   {compact ? b.name : b.title ? t('{name}: {title}', { name: b.name, title: b.title }) : t('{name} hat keine Zeit', { name: b.name })}
                 </Text>
               </View>
@@ -244,7 +272,7 @@ function Way({ top, travel }: { top: number; travel: Travel }) {
   return (
     <View pointerEvents="none" style={[styles.way, { top: top - WAY_HEIGHT }]} accessibilityLabel={`${setOffText(travel)} · ${travelText(travel)}`}>
       <View style={styles.wayHook} />
-      <Text noTranslate numberOfLines={1} style={styles.wayLabel}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={styles.wayLabel}>
         {travel.estimated ? t('ca. {count} Min.', { count: travel.minutes }) : t('{count} Min.', { count: travel.minutes })}
       </Text>
     </View>
@@ -262,18 +290,21 @@ const HYPHENATE = Platform.OS === 'web' ? ({ hyphens: 'auto', hyphenateLimitChar
 const widthOf = (d: GridDay, wide: boolean) => (d.empty ? { width: wide ? EMPTY_DAY_WIDE : EMPTY_DAY } : { flex: 1, minWidth: 0 });
 
 /** „Mo 28.“; leerer Tag nur die Zahl, Woche am Handy untereinander */
-function DayHead({ day, today, compact, empty }: { day: string; today: boolean; compact: boolean; empty: boolean }) {
+/** Luft neben „30.“ in der Spalte: Polster des Kopfs und der gelben Markierung */
+const HEAD_PAD = 4 * space[4];
+
+function DayHead({ day, today, compact, empty, scale }: { day: string; today: boolean; compact: boolean; empty: boolean; scale?: number }) {
   const [y, m, d] = day.split('-').map(Number);
   const weekday = weekdayShort(isoWeekday(new Date(y, m - 1, d)));
   return (
     <View style={[styles.head, compact && styles.headCompact]}>
       {empty && !compact ? null : (
-        <Text noTranslate numberOfLines={1} adjustsFontSizeToFit style={styles.weekday}>
+        <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={scale} style={styles.weekday}>
           {weekday}
         </Text>
       )}
       <View style={today ? styles.todayMark : undefined}>
-        <Text noTranslate numberOfLines={1} adjustsFontSizeToFit style={[styles.date, empty && styles.dateEmpty, today && styles.dateToday]}>{`${d}.`}</Text>
+        <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={scale} style={[styles.date, empty && styles.dateEmpty, today && styles.dateToday]}>{`${d}.`}</Text>
       </View>
     </View>
   );
@@ -395,31 +426,31 @@ function Box({
           </View>
         ) : null}
         {compact ? (
-          <Text noTranslate numberOfLines={lines} style={[styles.titleCompact, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
+          <CardTitle text={row.title} lines={lines} style={[styles.titleCompact, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
             {capitalize(row.title)}
-          </Text>
+          </CardTitle>
         ) : narrow && !short ? (
           // Vorschlag in der schmalen Spalte: Fragezeichen hinter dem Titel statt im Kreis daneben (Blatt F, Woche)
-          <Text noTranslate numberOfLines={narrowLines} style={[styles.titleShort, HYPHENATE, quiet && styles.quiet]}>
+          <CardTitle text={row.title} lines={narrowLines} style={[styles.titleShort, HYPHENATE, quiet && styles.quiet]}>
             {/* Nur zwei Zeilen Platz: Der Titel bekommt beide, die Uhrzeit steht links am Raster */}
             {/* Zeit in eigener Zeile, der Titel darunter (Blatt F, Woche): sonst trennt er sich in die Zeile der Zeit hinein */}
-            {narrowLines >= 3 ? <Text noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}\n`}</Text> : null}
-            <Text noTranslate style={[HYPHENATE, row.cancelled && styles.struck]}>
+            {narrowLines >= 3 ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}\n`}</Text> : null}
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[HYPHENATE, row.cancelled && styles.struck]}>
               {capitalize(row.title)}
             </Text>
-            {row.inserted ? <Text style={styles.suggestInline}>?</Text> : null}
-          </Text>
+            {row.inserted ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.suggestInline}>?</Text> : null}
+          </CardTitle>
         ) : short ? (
           // Zu niedrig für zwei Zeilen: Zeit und Titel in einer
-          <Text noTranslate numberOfLines={1} style={[phone ? styles.titleCompact : styles.titleShort, quiet && styles.quiet]}>
-            {narrow ? null : <Text noTranslate style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet]}>{`${meta}  `}</Text>}
-            <Text noTranslate style={row.cancelled && styles.struck}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[phone ? styles.titleCompact : styles.titleShort, quiet && styles.quiet]}>
+            {narrow ? null : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet]}>{`${meta}  `}</Text>}
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={row.cancelled && styles.struck}>
               {capitalize(row.title)}
             </Text>
           </Text>
         ) : (
           <>
-            <Text noTranslate numberOfLines={1} style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet, row.inserted && styles.metaSuggested]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet, row.inserted && styles.metaSuggested]}>
               {meta}
             </Text>
             {row.inserted ? (
@@ -428,15 +459,38 @@ function Box({
                 <Icon name="questionmark" size={10} color={color.text.secondary} />
               </View>
             ) : null}
-            <Text noTranslate numberOfLines={lines} style={[phone ? styles.titleCompact : styles.title, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
+            <CardTitle text={row.title} lines={lines} style={[phone ? styles.titleCompact : styles.title, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
               {capitalize(row.title)}
-            </Text>
+            </CardTitle>
           </>
         )}
       </Tap>
     </View>
   );
 }
+
+/**
+ * Titel einer Karte im Raster. Im Browser trennt die Silbentrennung mit Strich. Am iPhone gibt es keine; bricht ein
+ * Wort dort mitten durch, steht der Titel in einer Zeile und endet mit „…“ (`breaksWord`), wie lange Namen in Leisten
+ * gekürzt und nicht umbrochen werden (UX_UI_Regeln).
+ */
+function CardTitle({ text: title, lines, style, children }: { text: string; lines?: number; style: TextStyleProp; children: React.ReactNode }) {
+  // Gekürzt gilt für diesen Titel; ein anderer Titel wird neu gemessen
+  const [cut, setCut] = useState<string | null>(null);
+  const isCut = cut === title;
+  return (
+    <Text
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
+      noTranslate
+      numberOfLines={isCut ? 1 : lines}
+      style={style}
+      onTextLayout={Platform.OS === 'web' || isCut ? undefined : (e) => (breaksWord(e.nativeEvent.lines.map((l) => l.text)) ? setCut(title) : undefined)}
+    >
+      {children}
+    </Text>
+  );
+}
+type TextStyleProp = React.ComponentProps<typeof Text>['style'];
 
 /** Frist: Linie zur Uhrzeit, darunter „bis 18:00 Steuer abgeben“; das Zeichen ○ wie in der Liste */
 function Deadline({ row, top, lane, lanes, compact, wide }: { row: DayRow; top: number; lane: number; lanes: number; compact: boolean; wide: boolean }) {
@@ -461,19 +515,19 @@ function Deadline({ row, top, lane, lanes, compact, wide }: { row: DayRow; top: 
           {/* Woche am Handy wie die Kästen dort nur der Titel; sonst Uhrzeit oben, darunter der Titel */}
           {compact || narrow ? null : (
             // Am Handy ist die Spur zu schmal für „bis 18:00“: dort nur die Uhrzeit wie im Kasten daneben
-            <Text noTranslate numberOfLines={1} style={[styles.meta, phone && styles.metaPhone, { color: ink }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[styles.meta, phone && styles.metaPhone, { color: ink }]}>
               {phone ? row.time : t('bis {time}', { time: row.time ?? '' })}
             </Text>
           )}
-          <Text noTranslate numberOfLines={2} style={[compact || phone ? styles.titleCompact : styles.titleShort, HYPHENATE, { color: ink }]}>
+          <CardTitle text={row.title} lines={2} style={[compact || phone ? styles.titleCompact : styles.titleShort, HYPHENATE, { color: ink }]}>
             {capitalize(row.title)}
-          </Text>
+          </CardTitle>
         </View>
       ) : (
         <View style={styles.deadlineLabel}>
           {/* Sehr wichtige Frist: roter Punkt statt ○ (Blatt F, Maria 2026-12-28: „einfach roten Punkt“) */}
           <View style={row.important && !row.past ? styles.importantDot : [styles.ring, { borderColor: ink }]} />
-          <Text noTranslate numberOfLines={1} style={[styles.small, styles.deadlineText, { color: ink }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[styles.small, styles.deadlineText, { color: ink }]}>
             {compact ? t('bis {time}', { time: row.time ?? '' }) : `${t('bis {time}', { time: row.time ?? '' })} ${capitalize(row.title)}`}
           </Text>
         </View>
@@ -488,6 +542,7 @@ const styles = themed(() =>
     wayHook: { width: 18, height: 10, marginBottom: 1, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.secondary },
     wayLabel: { ...text.meta, fontSize: 11, lineHeight: 13, color: color.text.secondary },
     headRow: { flexDirection: 'row' },
+    probe: { position: 'absolute', opacity: 0, flexDirection: 'row' },
     headCell: { paddingBottom: space[8] },
     head: {
       flexDirection: 'row',

@@ -703,13 +703,18 @@ export function Explanation({ question, answer }: { question: string; answer: st
  * Antwort zum Antippen (Daria, 2026-11-09): rechts wie eine eigene Nachricht, z. B. „Ja, los!“. Angetippt wird sie
  * lila wie gesendet und bleibt so stehen.
  */
-export function ChatReply({ label, sent, onPress }: { label: string; sent: boolean; onPress: () => void }) {
+/**
+ * `toggle` (2026-12-30, Digital Detox): Die Antwort bleibt antippbar und zeigt nur, ob sie gilt (z. B. „Vorwarnung 5
+ * Minuten vor der Sperre“ an und aus). Vorher war sie gesendet gesperrt, und die Bedienungshilfe meldete „deaktiviert“.
+ */
+export function ChatReply({ label, sent, onPress, toggle }: { label: string; sent: boolean; onPress: () => void; toggle?: boolean }) {
   const tx = useTexts();
   // Kommt nach den Systemnachrichten davor an die Reihe (useMessageIn)
   const { opacity } = useMessageIn();
+  const locked = sent && !toggle;
   return (
     <Animated.View style={{ opacity }}>
-      <UserBubble purple={sent} accessibilityState={{ disabled: sent }} disabled={sent} onPress={onPress}>
+      <UserBubble purple={sent} accessibilityState={{ disabled: locked }} disabled={locked} onPress={onPress}>
         {tx(label)}
       </UserBubble>
     </Animated.View>
@@ -1098,7 +1103,9 @@ const styles = themed(() => StyleSheet.create({
   katerColumnStacked: { maxWidth: '100%', alignSelf: 'stretch' },
   // Mehrere Nachrichten: Spalte statt Blase nimmt die 88 %, dazwischen der kleine Abstand derselben Seite
   face: { width: KATER_AVATAR, height: KATER_AVATAR, borderRadius: KATER_AVATAR / 2 },
-  katerColumn: { flexShrink: 1, maxWidth: '88%', gap: CHAT_GAP_SAME, alignItems: 'flex-start' },
+  // flexGrow (2026-12-30): Ohne ihn maß Yoga am iPhone die Spalte ohne Breite, alle Blasen standen leer und 52 pt schmal
+  // (Simulator, Digital Detox). Die Blasen darin bleiben so breit wie ihr Text (alignItems).
+  katerColumn: { flexGrow: 1, flexShrink: 1, maxWidth: '88%', gap: CHAT_GAP_SAME, alignItems: 'flex-start' },
   katerBubbleInColumn: { maxWidth: '100%' },
   katerBubble: {
     flexDirection: 'row',
