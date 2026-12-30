@@ -1193,7 +1193,7 @@ const einladung = `<!doctype html>
   <h2 id="einladung-titel">Du bist eingeladen.</h2>
   <p>KiezCoins ist in der Testphase. Dein Einladungscode steckt schon im Link, Du musst nichts eintippen.</p>
   <p class="error" id="ohne-code" hidden>In diesem Link fehlt der Einladungscode. Frage bei der Person nach, die ihn Dir gesendet hat.</p>
-  <div class="karten">
+  <div class="karten zwei">
     <div class="card" id="android">
       <h3>Android</h3>
       <form method="post" action="${esc(config.functionUrl)}">
