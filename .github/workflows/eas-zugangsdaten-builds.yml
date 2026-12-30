@@ -61,7 +61,10 @@ jobs:
           const GROUP_DETOX = ['group.de.kiezcoins.detox'];
           const FC = { 'com.apple.developer.family-controls': true, 'com.apple.security.application-groups': GROUP_DETOX };
           // Entitlements wie `expo config --type prebuild` (extra.eas.build.experimental.ios.appExtensions) und prebuild
-          const JOBS = [
+          // Zweiter Lauf: Apple lässt FAMILY_CONTROLS nicht über die Schnittstelle einschalten (Lauf 52766591676).
+          // Detox-Profile erst, wenn Family Controls an den vier App-IDs im Portal an ist; jetzt nur Kalender und Push-Schlüssel.
+          const NUR = process.env.NUR || 'kalender';
+          const ALL = [
             { project: 'c138d08b-6610-4f20-a769-d3df6572c134', slug: 'kiezcoins-detox', name: 'KiezCoins Digital Detox', bundle: 'de.kiezcoins.detox', targetName: 'KiezCoinsDigitalDetox',
               entitlements: { 'aps-environment': 'production', 'com.apple.developer.associated-domains': ['applinks:app.kiezcoins.de'], ...FC } },
             { project: 'c138d08b-6610-4f20-a769-d3df6572c134', slug: 'kiezcoins-detox', name: 'KiezCoins Digital Detox', bundle: 'de.kiezcoins.detox.ShieldConfiguration', targetName: 'ShieldConfiguration', parent: 'de.kiezcoins.detox', entitlements: FC },
@@ -71,7 +74,9 @@ jobs:
               entitlements: { 'com.apple.security.application-groups': ['group.de.kiezcoins.calendar'] } },
             // Kalender selbst: Zertifikat und Profil gibt es, die neuen Gruppen richtet der Build ein; hier nur der Push-Schlüssel
             { project: 'bb4758e8-f8ec-420c-af4a-2ed0d358f874', slug: 'kiezcoins-calendar', name: 'KiezCoins Calendar', bundle: 'de.kiezcoins.calendar', pushOnly: true },
+            { project: 'c138d08b-6610-4f20-a769-d3df6572c134', slug: 'kiezcoins-detox', name: 'KiezCoins Digital Detox', bundle: 'de.kiezcoins.detox', pushOnly: true, nur: 'kalender' },
           ];
+          const JOBS = NUR === 'detox' ? ALL.filter((j) => j.slug === 'kiezcoins-detox' && !j.pushOnly) : ALL.filter((j) => j.slug === 'kiezcoins-calendar' || j.nur === 'kalender');
           const stop = (why) => { throw new Error('Abbruch: ' + why); };
 
           // Sicherungen: keine Rückfrage, kein neues Zertifikat, Zertifikat und Schlüssel nie löschen
