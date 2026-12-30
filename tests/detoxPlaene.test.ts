@@ -21,6 +21,11 @@ test('Unterzeile mit den Wörtern aus „Dein Tag“', () => {
   assert.equal(describe(plan({}), t), 'Mo–Fr, Tagesbeginn bis Feierabend · 3 Apps');
   assert.equal(describe(plan({ mode: 'fromEvening', appCount: 1 }), t), 'Mo–Fr, Feierabend bis Tagesbeginn · 1 App');
   assert.equal(describe(plan({ mode: 'always', appCount: 1 }), t), 'immer · 1 App');
+  // Ausgeschaltet: bis 0:00 noch gesperrt, im Notfall freigegeben schon frei
+  const off = { mode: 'always' as const, appCount: 1, on: false, offFrom: '2026-12-31T00:00:00' };
+  assert.equal(describe(plan(off), t, at('2026-12-30T13:00:00')), 'aus ab 0:00 · 1 App');
+  assert.equal(describe(plan({ ...off, releasedUntil: '2026-12-31T00:00:00' }), t, at('2026-12-30T13:00:00')), 'aus · 1 App');
+  assert.equal(describe(plan(off), t, at('2026-12-31T08:00:00')), 'aus · 1 App');
   assert.equal(describe(plan({ mode: 'limit', days: [0, 1, 2, 3, 4, 5, 6], limitMinutes: 30 }), t), 'höchstens 30 Minuten am Tag · 3 Apps');
   assert.equal(describe(plan({ mode: 'times', days: [6], from: '00:00', to: '00:00' }), t), 'Sa, ganzer Tag · 3 Apps');
   assert.equal(describe(plan({ mode: 'times', from: '22:00', to: '07:00' }), t), 'Mo–Fr, 22:00 bis 7:00 · 3 Apps');
