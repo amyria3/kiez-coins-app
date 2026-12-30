@@ -494,7 +494,7 @@ function Day({ me }: { me: string }) {
           />
         ) : span > 1 && !themed && stackShown && stackRoom && data ? (
           <StackAside onHide={() => setStackShown(false)} barHeight={barHeight}>
-            <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop onDrag={dragTask} aside />
+            <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop onDrag={dragTask} aside />
           </StackAside>
         ) : null
       }
@@ -597,7 +597,7 @@ function Day({ me }: { me: string }) {
               shown && data ? (
                 view === 'stapel' ? (
                   <>
-                    <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} desktop={desktop} />
+                    <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={reminderMenuOf} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop={desktop} />
                     {/* „Neuer Stapel“ als letzte Zeile unter den Stapeln, gebaut wie „Kalender teilen“: „+“ und leiser Text
                         (Maria, 2026-12-29: „"Neue Stapel" sollten nicht neben dem Avatar stehen“). Vorher rechts neben
                         dem Titel, am Handy direkt neben dem Profilkreis. */}

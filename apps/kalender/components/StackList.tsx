@@ -25,7 +25,7 @@ type RowActions = { onOpen: (r: Reminder) => void; onTick: (r: Reminder) => void
  * Reihenfolge von KiezCoins (`stackShelf`). Bedienung wie im Tag: das Zeichen antippen hakt ab, der Titel öffnet,
  * Halten (am Desktop ••• beim Darüberfahren) öffnet das Menü der Karte aus KiezCoins. Erledigtes steht grau am Ende.
  */
-export function StackList({ shelf, now, stackMenuOf, aside = false, ...actions }: { shelf: ShelfStack[]; now: Date; stackMenuOf: (s: Stack) => ActionItem[]; aside?: boolean } & RowActions) {
+export function StackList({ shelf, now, stackMenuOf, onAdd, aside = false, ...actions }: { shelf: ShelfStack[]; now: Date; stackMenuOf: (s: Stack) => ActionItem[]; onAdd?: (s: Stack) => void; aside?: boolean } & RowActions) {
   // Leer: der Weg zum ersten Stapel. „Neuer Stapel“ steht seit #1409 unter den Stapeln, nicht mehr oben rechts; in der
   // rechten Spalte neben 3 Tagen und Woche gibt es den Knopf nicht, dort führt der Satz zur Ansicht Stapel (2026-12-30)
   if (!shelf.length)
@@ -44,6 +44,13 @@ export function StackList({ shelf, now, stackMenuOf, aside = false, ...actions }
             </Text>
             <Text style={styles.count}>{t('{n} offen', { n: open })}</Text>
             <View style={styles.grow} />
+            {/* Plus links neben ••• legt eine Aufgabe auf diesen Stapel (Maria, 2026-12-30: „Aufgabe hinzufügen gern über
+                Plus links von den drei Punkten“). Größe, Linie und Tippfläche wie die drei Punkte (`ManageButton`). */}
+            {onAdd ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Aufgabe zu „{name}“ hinzufügen', { name: stack.name })} hitSlop={8} onPress={() => onAdd(stack)} style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+                <Icon name="plus" color={color.text.secondary} size={size.icon} />
+              </Pressable>
+            ) : null}
             <ManageButton items={stackMenuOf(stack)} label="Mehr zu diesem Stapel" dots={color.text.secondary} />
           </View>
           <View style={styles.rows}>
@@ -156,6 +163,8 @@ const styles = themed(() =>
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
     rowLine: { borderTopWidth: 1, borderTopColor: color.line.hairline },
     pressed: { opacity: 0.6 },
+    // Wie ••• daneben (`dots` in ActionMenu)
+    add: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
     grab: { cursor: 'grab' } as object,
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
