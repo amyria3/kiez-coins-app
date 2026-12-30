@@ -296,17 +296,29 @@ function arrange({ top, untimed, timed }: Parts, { day, today, isToday, nowTime,
   // Nach dem Feierabend: nur was auch spät passt. Habits ohne Luft in der Woche bleiben bei heute, alles andere
   // rutscht nach „Morgen zu tun“ und verschwindet nicht.
   if (times && nowTime >= times.end) {
-    const late = openUntimed.filter((r) => source.get(r.key)?.fitsLate);
+    // Heute selbst Eingeschobenes bleibt zu seiner Uhrzeit, auch nach Feierabend (Maria Arkadieff, 2026-12-30: „oder der
+    // Abend wird optional verlängert“); vorher verschwand es um Feierabend wieder unter „Morgen zu tun“
+    const placed = openUntimed.filter((r) => !!plan?.placed?.[r.key]);
+    for (const r of placed) {
+      const placedAt = plan?.placed?.[r.key] as string;
+      const end = minutesOf(placedAt) + (r.minutes ?? SUGGEST_DEFAULT_MINUTES);
+      Object.assign(r, { time: placedAt, endTime: end < 24 * 60 ? clockOf(end) : undefined, inserted: true });
+    }
+    const byTime = (rows: DayRow[]) => rows.sort((x, y) => (x.time as string).localeCompare(y.time as string));
+    const started = byTime(placed.filter((r) => (r.time as string) <= nowTime));
+    const coming = byTime([...after, ...placed.filter((r) => (r.time as string) > nowTime)]);
+    const pool = openUntimed.filter((r) => !placed.includes(r));
+    const late = pool.filter((r) => source.get(r.key)?.fitsLate);
     // Eine Frist heute geht vor: Was für heute angesetzt ist, bleibt stehen, auch „bis 23:59“
-    const due = openUntimed.filter((r) => !late.includes(r) && source.get(r.key)?.onDate === day);
-    const stay = openUntimed.filter((r) => !late.includes(r) && !due.includes(r) && staysToday(source.get(r.key), now));
-    const tomorrow = openUntimed.filter((r) => !late.includes(r) && !due.includes(r) && !stay.includes(r));
+    const due = pool.filter((r) => !late.includes(r) && source.get(r.key)?.onDate === day);
+    const stay = pool.filter((r) => !late.includes(r) && !due.includes(r) && staysToday(source.get(r.key), now));
+    const tomorrow = pool.filter((r) => !late.includes(r) && !due.includes(r) && !stay.includes(r));
     for (const r of late) Object.assign(r, { inserted: !r.overdue || undefined, fits: 'late' });
     // Frist heute ohne Uhrzeit steht wie in Blatt M mit „bis 23:59“ in der Zeitspalte
     for (const r of due) Object.assign(r, { deadline: true, ...(r.time ? {} : { time: '23:59', until: true }) });
     for (const r of tomorrow) r.waiting = true;
-    const lead = [...head, ...late, ...after, ...due, ...stay];
-    return { rows: [...lead, ...tomorrow], nowAt: at, section: tomorrow.length ? { at: lead.length, kind: 'tomorrow' } : undefined };
+    const lead = [...head, ...started, ...late, ...coming, ...due, ...stay];
+    return { rows: [...lead, ...tomorrow], nowAt: at + started.length, section: tomorrow.length ? { at: lead.length, kind: 'tomorrow' } : undefined };
   }
   if (plan) return planned(head, after, openUntimed, { now, nowTime, at, times: times ?? DAY_TIMES, plan });
   // Überfälliges ist nicht eingeschoben, es war für einen Tag angesetzt
