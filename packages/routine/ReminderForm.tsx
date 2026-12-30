@@ -16,6 +16,7 @@ import { DaytimeField, DurationField, NO_PLAN } from './PlanFields';
 import { useAccount } from '@kiezcoins/daten/lib/account';
 import { WEEKDAYS, weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { addDays, type Daytime, type ReminderPlan, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '@kiezcoins/daten/data/reminders';
+import { endAfter, maxOf } from '@kiezcoins/daten/data/reminderPlan';
 import { loadStacks, type Stack } from '@kiezcoins/daten/data/stacks';
 import { useDayAgendaText } from './dayAgendaText';
 import { atLocal, useEntryBefore } from './entryBefore';
@@ -94,7 +95,7 @@ export function ReminderForm({
   /** `day`: Tag des gespeicherten Eintrags (JJJJ-MM-TT), wenn er einmalig an einem Tag liegt, sonst `undefined` */
   onSaved: (day?: string) => void;
   /**
-   * Unter „Von“ und „Bis“ (nur bei „von … bis“): z. B. der Kalender mit „In dieser Zeit Apps sperren“ (Maria Arkadieff,
+   * Unter „Von“ und „Bis“ (bei „von … bis“) oder unter der geschätzten Dauer (bei „Feste Uhrzeit“): z. B. der Kalender mit „In dieser Zeit Apps sperren“ (Maria Arkadieff,
    * 2026-12-28). `days`: Wochentage 1 Montag bis 7 Sonntag, einmalig der Tag des Datums. KiezCoins gibt nichts mit.
    */
   belowTimes?: (entry: { want: string; from: string; until: string; days: number[] }) => ReactNode;
@@ -371,12 +372,18 @@ export function ReminderForm({
   const durationShown = !calendarOf;
   // „Sehr wichtig“ gibt es nur für Fristen („bis“), wie der rote Punkt in Blatt F
   const importantShown = !calendarOf && mode === 'once' && !someday && timeKind === 'until';
-  // Unter „Von“ und „Bis“, wenn beide Uhrzeiten lesbar sind
+  // Unter „Von“ und „Bis“, wenn beide Uhrzeiten lesbar sind. Bei „Feste Uhrzeit“ mit geschätzter Dauer unter der Dauer,
+  // das Ende ist Beginn plus Dauer, bei einer Spanne der höhere Wert (Koordinator, 2026-12-30)
   const rangeDays = mode === 'once' ? (onDate ? [((new Date(`${onDate}T12:00:00`).getDay() + 6) % 7) + 1] : []) : days;
+  const planMax = maxOf(plan);
+  const belowEnd =
+    timeKind === 'range' && TIME.test(until.trim()) ? until.trim() : timeKind === 'at' && planMax && durationShown && TIME.test(from.trim()) ? endAfter(from.trim(), planMax) : undefined;
   const belowTimesShown =
-    belowTimes && timeKind === 'range' && TIME.test(from.trim()) && TIME.test(until.trim()) && rangeDays.length
-      ? belowTimes({ want: want.trim(), from: from.trim(), until: until.trim(), days: rangeDays })
+    belowTimes && belowEnd && TIME.test(from.trim()) && rangeDays.length
+      ? belowTimes({ want: want.trim(), from: from.trim(), until: belowEnd, days: rangeDays })
       : null;
+  const belowRange = timeKind === 'range' ? belowTimesShown : null;
+  const belowDuration = timeKind === 'at' ? belowTimesShown : null;
   // Fahrzeit (Blatt G): nur an eigenen Terminen mit Uhrzeit, nur für die Person selbst
   const travelShown = withTravel && !calendarOf && mode === 'once' && !someday && (timeKind === 'at' || timeKind === 'range');
   // Beginn für die Schätzung: Der Weg zählt vom Termin davor oder vom Ort zu dieser Zeit, sonst von Zuhause
@@ -632,7 +639,7 @@ export function ReminderForm({
                   untilLive={live ? autosave('until') : undefined}
                 />
               )}
-              {mode === 'once' ? belowTimesShown : null}
+              {mode === 'once' ? belowRange : null}
               {travelShown ? (
                 <TravelFields travel={travel} id={live ? editId : undefined} hasPlace={!!extras.place.trim()} track={(key, work) => void saves.track(key, work)} mark={saves.mark} />
               ) : null}
@@ -640,6 +647,7 @@ export function ReminderForm({
               {importantShown ? <SwitchRow label="Sehr wichtig" description="Im Kalender mit rotem Punkt" value={important} onValueChange={choose('important', setImportant)} /> : null}
               {daytimeShown ? <DaytimeField plan={plan} onChange={choose('daytime', setPlan)} saveState={saves.mark('daytime')} /> : null}
               {durationShown ? <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} /> : null}
+              {belowDuration}
               {calendarOf ? null : (
                 <FieldGroup label="Wie verbindlich?" saveState={saves.mark('required')}>
                   <ChipGroup>
@@ -717,10 +725,11 @@ export function ReminderForm({
               dayWording={!!suggestTime}
             />
           </FieldGroup>
-          {belowTimesShown}
+          {belowRange}
           {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
           {daytimeShown ? <DaytimeField plan={plan} onChange={choose('daytime', setPlan)} saveState={saves.mark('daytime')} /> : null}
           {durationShown ? <DurationField plan={plan} onChange={choose('duration', setPlan)} saveState={saves.mark('duration')} /> : null}
+          {belowDuration}
         </>
       )}
       {/* Me-Challenge (Blatt H): ein Habit mit Dauer, im Kalender steht „Tag 12 von 30“. Nochmal tippen gibt es nicht,

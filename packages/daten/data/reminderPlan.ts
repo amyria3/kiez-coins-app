@@ -20,3 +20,13 @@ export function planWithMax(plan: ReminderPlan, max: number | null): ReminderPla
   const min = suggestedMin(max);
   return min === null ? { ...plan, durationMin: max, durationMax: null } : { ...plan, durationMin: min, durationMax: max };
 }
+
+/**
+ * Ende aus Beginn und geschätzter Dauer, z. B. für „In dieser Zeit Apps sperren“ bei „Feste Uhrzeit“ (Koordinator,
+ * 2026-12-30): 14:00 und 120 Minuten ergeben 16:00. Über Mitternacht geht es am nächsten Tag weiter (23:30 + 60 → 0:30).
+ */
+export function endAfter(from: string, minutes: number): string {
+  const [h, m] = from.split(':').map(Number);
+  const total = (((h * 60 + m + Math.round(minutes)) % 1440) + 1440) % 1440;
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
