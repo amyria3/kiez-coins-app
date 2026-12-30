@@ -1409,7 +1409,7 @@ const ladenSeite = `<!doctype html>
 // Android: echtes Vollbild der Seite. Dazu überall Screen Wake Lock, wo vorhanden, sonst ein stilles Video im Hintergrund.
 const qrCodes = [
   { key: 'webseite', title: 'KiezCoins auschecken (zur Webseite)', url: 'https://kiezcoins.de' },
-  { key: 'laden', title: 'KiezCoins direkt runterladen', url: 'https://kiezcoins.de/laden' },
+  { key: 'laden', title: 'KiezCoins direkt herunterladen', url: 'https://kiezcoins.de/laden' },
 ];
 for (const c of qrCodes) c.svg = await QRCode.toString(c.url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#1F2123', light: '#FFFFFF' } });
 const qrSeite = `<!doctype html>

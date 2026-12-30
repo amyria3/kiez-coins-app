@@ -20,8 +20,8 @@ import { MAX_VOICE_SECONDS } from '../lib/voiceMessage';
  */
 const ASK =
   Platform.OS === 'web'
-    ? 'Um Sprachnachrichten aufzuschreiben, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Die Aufnahme bleibt im Browser auf Deinem Gerät und wird nicht weitergesendet.'
-    : 'Um Sprachnachrichten aufzuschreiben, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Die Aufnahme bleibt in der App auf Deinem Telefon und wird nicht weitergesendet.';
+    ? 'Um Sprachnachrichten aufzuschreiben, muss der Kalender das Sprachmodell herunterladen ({size}, am besten im WLAN). Die Aufnahme bleibt im Browser auf Deinem Gerät und wird nicht weitergesendet.'
+    : 'Um Sprachnachrichten aufzuschreiben, muss der Kalender das Sprachmodell herunterladen ({size}, am besten im WLAN). Die Aufnahme bleibt in der App auf Deinem Telefon und wird nicht weitergesendet.';
 
 type Step =
   | { step: 'start' }

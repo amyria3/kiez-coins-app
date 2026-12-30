@@ -27,7 +27,7 @@ const MODEL_BYTES = 574_041_195;
 export const MODEL_SIZE = `${Math.round(MODEL_BYTES / 1e6)} MB`;
 /** Satz beim Einschalten (Wortlaut Maria Arkadieff, 2026-12-29), ganz als Schlüssel für t(), {size} = MODEL_SIZE */
 export const ASK_TEXT =
-  'Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Deine Eingaben werden in der App auf Deinem Telefon verarbeitet und nicht weitergesendet.';
+  'Um Termine per Spracheingabe zu ändern, muss der Kalender das Sprachmodell herunterladen ({size}, am besten im WLAN). Deine Eingaben werden in der App auf Deinem Telefon verarbeitet und nicht weitergesendet.';
 /** Wo das Modell liegt, für den Schalter unter Dein Konto */
 export const ON_TEXT = 'Eingeschaltet, das Sprachmodell liegt auf diesem Handy ({size}).';
 
