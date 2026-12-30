@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
+import { HEADING_SCALE, MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 
 import { themed, color, size, space, text, groundStyle, stroke } from '@kiezcoins/ui/theme/tokens';
 import { xHeightTop } from '@kiezcoins/ui/theme/fontMetrics';
@@ -92,7 +92,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
     );
   }
   const titleText = (
-    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, afterTitle ? styles.titleShrink : null]} numberOfLines={1}>
+    <Text maxFontSizeMultiplier={HEADING_SCALE} style={[styles.title, afterTitle ? styles.titleShrink : null]} numberOfLines={1}>
       {title}
     </Text>
   );

@@ -70,12 +70,21 @@ const NESTED_NAME_WEB = { hyphens: 'manual' } as object;
 const InText = createContext(false);
 
 /**
- * Höchstens so stark wächst Schrift mit der Systemschrift, wo ein fester Platz sie hält: Umschalter, Titel im Kopf,
- * Spalten im Raster, Seitentitel, Knöpfe, Chips und der Weg zurück (2026-12-30). Darüber brachen am iPhone bei größter Schrift Wörter mitten durch („Heu/te“) und Reiter wurden
+ * Höchstens so stark wächst Schrift mit der Systemschrift, überall (Entscheidung 2026-12-30 nach vier Runden im
+ * Simulator: an einer Stelle statt Stelle für Stelle). Gilt für jeden `Text` ohne eigene Angabe und für die
+ * Eingabefelder der geteilten Bauteile. Bei normaler Schrift ändert sich nichts. Was auch so noch mitten im Wort bricht,
+ * regelt `useWordScale` (WordFit.tsx). Vorher 2 nur an festen Plätzen: Umschalter, Titel im Kopf, Spalten im Raster,
+ * Seitentitel, Knöpfe, Chips, der Weg zurück. Darüber brachen am iPhone bei größter Schrift Wörter mitten durch („Heu/te“) und Reiter wurden
  * wieder gekürzt (Simulator am Mac, 2026-12-30). Fließtext wächst weiter ohne Grenze. Auch UIKit lässt Bedienelemente
  * wie den Segmented Control nicht unbegrenzt mitwachsen.
  */
-export const MAX_FONT_SCALE = 2;
+export const MAX_FONT_SCALE = 1.6;
+
+/**
+ * Überschriften (Seitentitel, Titel im Kopf, Abschnitte) wachsen weniger als Fließtext, damit die Rangfolge bleibt:
+ * Sonst stand ein langer Name in der Liste größer als die Überschrift darüber (Simulator, 2026-12-30).
+ */
+export const HEADING_SCALE = 1.3;
 
 /**
  * Schrift im Ton des Themes (Daria, 2026-11-24: „eine weniger rosa Farbe, … konsistent mit gelben Buttons“): Haupt- und
@@ -116,6 +125,8 @@ export const Text = forwardRef<RNText, Props>(function Text({ children, accessib
         toneColor(withKarlaSpacing(style), tone),
       ]}
       {...props}
+      // Eigene Angabe gilt (0 hebt die Grenze auf); Text in einem Text erbt sie vom äußeren
+      maxFontSizeMultiplier={props.maxFontSizeMultiplier ?? (nested ? undefined : MAX_FONT_SCALE)}
     >
       <InText.Provider value>{mapStrings(noTranslate || translated ? children : translateChildren(children), noTranslate ? protectSpaces : withJoints)}</InText.Provider>
     </RNText>

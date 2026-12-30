@@ -5,6 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { ComposerFrame, ComposerSend, composerStyles, useGrowingInput } from '@kiezcoins/posts/components/Composer';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { ChatBubble } from '@kiezcoins/ui/components/ChatBubble';
+import { MAX_FONT_SCALE } from '@kiezcoins/ui/components/T';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { color, space, themed } from '@kiezcoins/ui/theme/tokens';
 
@@ -61,6 +62,7 @@ export function Conversation({ mit, name }: { mit?: string; name: string }) {
       </View>
       <ComposerFrame variant="chat" focused={focused}>
         <TextInput
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={[composerStyles.input, grow.style]}
           onContentSizeChange={grow.onContentSizeChange}
           onLayout={grow.onLayout}
