@@ -31,6 +31,8 @@ export const GRENZEN = {
   kater: { einzeln: 60, alle: 1500 },
   // Termine aus Nachrichten von Claude auswerten lassen (2026-12-29): eine Anfrage je weitergeleiteter Nachricht
   nachricht: { einzeln: 30, alle: 1000 },
+  // Sprechen im Kalender, freie Sätze von Claude gedeutet (2026-12-30): eine Anfrage je Satz, der offen blieb
+  sprache: { einzeln: 60, alle: 1500 },
   weiterposten: { einzeln: 60, alle: 1500 },
   kalender: { einzeln: 60, alle: 1500 },
   'kalender-abo': { einzeln: 300, alle: 5000, jeAbo: 30 },

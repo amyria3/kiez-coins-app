@@ -3,14 +3,16 @@
  * Sätze, auf dem Handy gedeutet, nichts verlässt das Gerät: verschieben, anlegen, absagen, abhaken. Versteht die Deutung
  * einen Satz nicht sicher, sagt sie es und ändert nichts.
  *
- * Freiere Sätze deutet auf neueren iPhones Apples Modell auf dem Gerät (`checkGuess`, `inTurn`). Später kann Claude freie Sätze deuten (Korrekturen, andere Sprachen). Dafür gibt es `Interpreter`: dieselbe Frage,
- * dieselbe Antwortform. Ob Sätze dafür an Anthropic gehen dürfen, hat Maria noch nicht entschieden; bis dahin gilt nur
- * `interpretLocally`.
+ * Freiere Sätze deutet auf neueren iPhones Apples Modell auf dem Gerät (`checkGuess`, `inTurn`). Was danach offen
+ * bleibt, und Korrekturen wie „Ups, das war falsch“ deutet Claude, aber nur nach einmaliger Zustimmung der Person
+ * (Maria Arkadieff, 2026-12-30, „Ja.“ auf die Frage, ob der gesprochene Satz mit Titel und Zeit passender Termine an
+ * Anthropic gehen darf). Dafür baut `claudeRequest` die Anfrage; die Antwort prüft `checkGuess` wie die von Apples
+ * Modell.
  *
  * Reine Logik ohne React Native, getestet in tests/speechIntent.test.ts.
  */
 
-import { MODEL_INSTRUCTIONS } from './speechPrompt';
+import { MODEL_INSTRUCTIONS, entryLine, lastChangeLine } from './speechPrompt';
 
 /** Ein Eintrag, den ein Satz meinen kann */
 export type Candidate = {
@@ -31,10 +33,33 @@ export type Intent =
   | { kind: 'create'; title: string; onDate: string; atTime: string | null; untilTime: string | null }
   | { kind: 'cancel'; id: string; title: string }
   | { kind: 'done'; id: string; title: string }
+  /** Die letzte Änderung per Sprache zurücknehmen („Rückgängig“, „Ups, das war falsch“) */
+  | { kind: 'undo'; title: string }
   /** `open`: der Satz selbst war nicht zu deuten; nur dann darf eine zweite Deutung es versuchen (nicht bei „Meinst Du …?“) */
   | { kind: 'unclear'; why: string; vars?: Record<string, string>; example?: boolean; open?: boolean };
 
 export type Interpreter = (said: string, candidates: Candidate[], now: Date) => Promise<Intent>;
+
+/**
+ * Die letzte Änderung per Sprache, für Korrekturen. Gilt `CORRECT_WITHIN_MS` lang; danach meint „das war falsch“
+ * nichts mehr Bestimmtes.
+ */
+export type LastChange = {
+  id: string;
+  title: string;
+  kind: 'move' | 'create' | 'cancel' | 'done';
+  /** Tag und Uhrzeit vorher (nur beim Verschieben) und danach */
+  before?: { onDate?: string; atTime?: string };
+  after?: { onDate?: string; atTime?: string | null };
+  /** Zeitpunkt der Änderung in Millisekunden */
+  at: number;
+};
+
+/** 30 Minuten: so lange bezieht sich eine Korrektur auf die letzte Änderung (Konzept vom 28.12.2026) */
+export const CORRECT_WITHIN_MS = 30 * 60 * 1000;
+
+export const recent = (last: LastChange | null | undefined, now: Date): last is LastChange =>
+  !!last && now.getTime() - last.at >= 0 && now.getTime() - last.at <= CORRECT_WITHIN_MS;
 
 export const EXAMPLE = 'Sag zum Beispiel „Yoga auf 18 Uhr“, „Zahnarzt absagen“ oder „Neuer Termin Friseur morgen um 10“.';
 
@@ -262,6 +287,23 @@ export function interpretLocally(said: string, candidates: Candidate[], now: Dat
 
 export const localInterpreter: Interpreter = async (said, candidates, now) => interpretLocally(said, candidates, now);
 
+/** Zurücknehmen, auf dem Handy erkannt: „Rückgängig“, „Nimm das zurück“, „Das war falsch“ (ohne neue Angabe) */
+const UNDO = /^(bitte )?(rückgängig( machen)?|mach (das |es )?rückgängig|nimm (das |es )?zurück|zurücknehmen|(ups |oh |nein )?(das war|war) falsch|vergiss (das|es))( bitte)?$/;
+/** Klingt nach Korrektur der letzten Änderung; das versteht nur Claude sicher, nie die festen Sätze */
+const CORRECTION = /\b(ups|hoppla|oops|falsch|meinte|nicht (\S+ )?sondern|stattdessen|doch nicht|korrigier\w*|rückgängig|zurück(nehmen)?)\b/;
+
+/**
+ * Bezieht sich der Satz auf die letzte Änderung? `undo`: auf dem Handy sicher erkannt. `claude`: eine Korrektur mit
+ * neuer Angabe („Ups, ich meinte 19 Uhr“), die nur Claude deuten darf; die festen Sätze legten sonst einen Termin
+ * „Ups ich meinte“ an. `null`: kein Bezug (oder keine Änderung in den letzten 30 Minuten).
+ */
+export function correctionIn(said: string, last: LastChange | null | undefined, now: Date): { undo: Intent } | 'claude' | null {
+  if (!recent(last, now)) return null;
+  const s = normalize(said);
+  if (UNDO.test(s)) return { undo: { kind: 'undo', title: last.title } };
+  return CORRECTION.test(s) ? 'claude' : null;
+}
+
 /**
  * Antwort eines Sprachmodells auf dem Gerät (Apple, ab iOS 26): roh, noch nicht geprüft. `entry` ist die Nummer in der
  * Liste aus `promptFor`, -1 für keinen Eintrag. Leere Felder heißen „bleibt“.
@@ -287,6 +329,35 @@ export function promptFor(said: string, list: Candidate[], now: Date): { instruc
   return { instructions, prompt };
 }
 
+/** So lang darf ein Satz an Claude sein; länger spricht niemand einen Kalendersatz */
+export const MAX_SAID = 500;
+
+/**
+ * Was an Claude geht (Function `sprache`), genau im Umfang von Marias Ja: der gesprochene Satz, Titel und Zeit der
+ * Einträge, die er meinen kann, und die letzte Änderung per Sprache (auch nur Titel und Zeit). Keine IDs, keine
+ * Beschreibung, kein Ort, kein Name der Person. `list` ist die Liste, auf die sich `entry` in der Antwort bezieht.
+ */
+export function claudeRequest(said: string, candidates: Candidate[], now: Date, last?: LastChange | null) {
+  let list = shortlist(candidates, now);
+  // Der zuletzt geänderte Eintrag muss dabei sein, sonst lässt sie sich nicht korrigieren
+  const changed = recent(last, now) ? candidates.find((c) => c.id === last.id) : undefined;
+  if (changed && !list.includes(changed)) list = [changed, ...list].slice(0, MODEL_CANDIDATES);
+  const letzte = recent(last, now)
+    ? lastChangeLine(list.findIndex((c) => c.id === last.id), last.title, last.kind, last.before, last.after, Math.round((now.getTime() - last.at) / 60000))
+    : undefined;
+  return {
+    list,
+    body: {
+      satz: said.slice(0, MAX_SAID),
+      heute: isoDay(now),
+      wochentag: WEEKDAYS[now.getDay()],
+      uhrzeit: hhmm(now.getHours() * 60 + now.getMinutes()),
+      eintraege: list.map((c) => entryLine(c.title, c.onDate, c.atTime, c.untilTime, c.repeating)),
+      ...(letzte ? { letzte } : {}),
+    },
+  };
+}
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -294,10 +365,15 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
  * Prüft die Antwort des Modells mit denselben Regeln wie die festen Sätze: nur bekannte Einträge, Google-Termine nur
  * lesen, Wiederkehrendes nur abhaken, gültiger Tag und Uhrzeit, Ändern nur mit Befehlswort im Satz (`said`), sonst unklar. Das Absagen fragt danach wie immer nach.
  */
-export function checkGuess(guess: Guess, list: Candidate[], now: Date, said?: string): Intent {
+export function checkGuess(guess: Guess, list: Candidate[], now: Date, said?: string, last?: LastChange | null): Intent {
   const unclear: Intent = { kind: 'unclear', why: 'Das System konnte Deinen Satz nicht sicher erkennen. Im Kalender ändert sich nichts.', example: true };
-  // Dieselbe Regel wie bei den festen Sätzen: Vorhandenes ändert sich nur mit ausdrücklichem Wort im Satz
-  if (said !== undefined) {
+  // Zurücknehmen nur, wenn es in den letzten 30 Minuten eine Änderung per Sprache gab
+  if (guess.kind === 'undo') return recent(last, now) ? { kind: 'undo', title: last.title } : unclear;
+  const target = Number.isInteger(guess.entry) ? list[guess.entry] : undefined;
+  // Dieselbe Regel wie bei den festen Sätzen: Vorhandenes ändert sich nur mit ausdrücklichem Wort im Satz. Ausnahme:
+  // die Korrektur der letzten Änderung („Ups, ich meinte 19 Uhr“) am selben Eintrag
+  const correcting = !!target && recent(last, now) && target.id === last.id;
+  if (said !== undefined && !correcting) {
     const s = normalize(said);
     const word = guess.kind === 'move' ? MOVE : guess.kind === 'cancel' ? CANCEL : guess.kind === 'done' ? DONE : null;
     if (word && !word.test(s)) return unclear;
@@ -314,7 +390,7 @@ export function checkGuess(guess: Guess, list: Candidate[], now: Date, said?: st
     return { kind: 'create', title, onDate: onDate || isoDay(now), atTime: at === null ? null : atTime, untilTime: at === null ? null : hhmm(Math.min(24 * 60 - 1, at + 60)) };
   }
   if (guess.kind !== 'move' && guess.kind !== 'cancel' && guess.kind !== 'done') return unclear;
-  const c = Number.isInteger(guess.entry) ? list[guess.entry] : undefined;
+  const c = target;
   if (!c) return unclear;
   if (c.readOnly) return { kind: 'unclear', why: '„{title}“ kommt aus einem verbundenen Kalender. Diesen Termin kann die App hier nicht ändern.', vars: { title: c.title } };
   if (guess.kind === 'done') return { kind: 'done', id: c.id, title: c.title };

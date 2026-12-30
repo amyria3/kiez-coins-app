@@ -12,6 +12,7 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, groundStyle, radius, space, stroke, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 import { ASK_TEXT, MODEL_SIZE } from '../lib/speech';
+import { CLAUDE_CONSENT } from '../lib/speechClaude';
 
 /**
  * Was das Fenster gerade zeigt. Die Reihenfolge ist der Weg eines Satzes (Maria Arkadieff, 2026-12-29: „wenn Sachen
@@ -35,7 +36,8 @@ export type SpeechView =
   | { step: 'working'; said: string }
   | { step: 'confirm'; said: string; question: string; yes: string }
   | { step: 'done'; said: string; result: string }
-  | { step: 'unclear'; said: string; why: string; details?: string };
+  /** `claude`: auf dem Gerät offen geblieben, ohne Zustimmung; das Fenster bietet Claude an */
+  | { step: 'unclear'; said: string; why: string; details?: string; claude?: boolean };
 
 /** So viele Striche hat der Pegel, der jüngste rechts */
 export const LEVEL_BARS = 7;
@@ -60,6 +62,7 @@ export function SpeechPanel({
   onStopWaiting,
   onPlayBack,
   onConfirm,
+  onClaude,
   onUndo,
   onClose,
 }: {
@@ -79,6 +82,8 @@ export function SpeechPanel({
   onPlayBack?: () => void;
   /** Antwort auf die Nachfrage: `true` ändert, `false` lässt alles, wie es ist */
   onConfirm: (yes: boolean) => void;
+  /** Zustimmen und den Satz von Claude deuten lassen; fehlt, solange nichts anzubieten ist */
+  onClaude?: () => void;
   /** Fehlt, solange die Änderung nicht zurückgenommen werden kann (Testfassung ändert noch nichts) */
   onUndo?: () => void;
   onClose: () => void;
@@ -193,7 +198,16 @@ export function SpeechPanel({
       );
       // Messwerte der Aufnahme, klein darunter: ein Foto davon zeigt, ob Ton ankam
       if (view.details) rows.push(<Text key="werte" style={styles.details}>{view.details}</Text>);
-      rows.push(<Reply key="nochmal" label="Nochmal sprechen" onPress={onAgain} first />);
+      // Einmalige Zustimmung im günstigen Moment: genau dann, wenn ein Satz auf dem Gerät offen blieb
+      if (onClaude) {
+        rows.push(
+          <View key="claude" style={styles.change}>
+            <Notice message={CLAUDE_CONSENT} />
+          </View>,
+        );
+        rows.push(<Reply key="mit-claude" label="Mit Claude verstehen" onPress={onClaude} first />);
+      }
+      rows.push(<Reply key="nochmal" label="Nochmal sprechen" onPress={onAgain} first={!onClaude} />);
       if (onPlayBack) rows.push(<Reply key="anhoeren" label="Aufnahme anhören" onPress={onPlayBack} />);
       rows.push(<Reply key="schliessen" label="Konversation schließen" onPress={onClose} />);
     }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { clearClaudeOk, loadClaudeOk, saveClaudeOk } from '../lib/readMessage';
+import { clearSpeechClaudeOk, loadSpeechClaudeOk, saveSpeechClaudeOk } from '../lib/speechClaude';
 
 /**
  * Einwilligung für „Mit Claude probieren“ (Seite „Aus einer Nachricht“) an- und abschalten. Der Widerruf muss so
@@ -21,6 +22,29 @@ export function ClaudeConsent() {
       onValueChange={(next) => {
         setOn(next);
         void (next ? saveClaudeOk() : clearClaudeOk());
+      }}
+    />
+  );
+}
+
+/**
+ * Zustimmung für Sprechen mit Claude an- und abschalten (Maria Arkadieff, 2026-12-30). Erteilt wird sie im Fenster,
+ * wenn ein Satz auf dem Gerät offen bleibt; hier lässt sie sich jederzeit widerrufen oder vorab geben.
+ */
+export function SpeechClaudeConsent() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void loadSpeechClaudeOk().then(setOn);
+  }, []);
+  if (on === null) return null;
+  return (
+    <SwitchRow
+      label="Sätze von Claude deuten lassen"
+      description="Für frei gesprochene Sätze und Korrekturen schickt KiezCoins den erkannten Satz mit Titel und Zeit passender Termine an Anthropic, den Anbieter von Claude. Die Aufnahme bleibt auf Deinem Telefon. Ist der Schalter aus, fragt das Fenster vorher."
+      value={on}
+      onValueChange={(next) => {
+        setOn(next);
+        void (next ? saveSpeechClaudeOk() : clearSpeechClaudeOk());
       }}
     />
   );
