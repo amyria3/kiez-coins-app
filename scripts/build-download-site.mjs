@@ -2151,7 +2151,7 @@ const wunschSeite = (L) => {
 <link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
 </head>
 <body>
-<div class="wrap">
+<div class="wrap schmal">
 <header class="top">
   <a class="brand" href="${pfad(L)}" aria-label="${t('KiezCoins, Startseite', 'KiezCoins, home')}">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
   <details class="sprachwahl"><summary aria-label="${t('Sprache', 'Language')}: ${sprachen.find((l) => l.code === L).name}">${L.toUpperCase()}</summary><ul>${wunschSprachen
