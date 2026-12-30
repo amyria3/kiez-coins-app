@@ -1,0 +1,32 @@
+# Vorübergehend (2026-12-30): Prebuild und Kompilieren von Detox mit expo-updates im Simulator. Vor dem Merge entfernen.
+name: Detox Probe
+on:
+  push:
+    branches: [claude/detox-updates]
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prebuild
+        working-directory: apps/detox
+        run: npx expo prebuild --platform ios --clean
+      - name: Kompilieren (Release, Simulator)
+        working-directory: apps/detox/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace KiezCoinsDigitalDetox.xcworkspace -scheme KiezCoinsDigitalDetox -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Prüfen
+        working-directory: apps/detox/ios
+        run: |
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -name 'KiezCoinsDigitalDetox.app' -path '*Release-iphonesimulator*' | head -1)
+          echo "$APP"; ls "$APP/PlugIns"
+          /usr/libexec/PlistBuddy -c 'Print' "$APP/Expo.plist"
+          ls "$APP" | grep -i -E 'main.jsbundle|app.manifest'

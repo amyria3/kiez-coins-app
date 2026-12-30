@@ -1,0 +1,50 @@
+# Update für KiezCoins Digital Detox (nur iPhone, Kanal production des Projekts kiezcoins-detox), 2026-12-30.
+# Startet nur von Hand und nur mit der Nummer eines fertigen EAS-Builds. Veröffentlicht nur, wenn der
+# Fingerabdruck des Builds genau zum Stand im Zweig passt. KiezCoins und Kalender werden nicht berührt.
+# Die Sperren selbst laufen in den drei Erweiterungen (nativ) und in iOS; ein Update ändert nur JavaScript.
+name: Detox Update
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: EAS-Build-ID des Detox-Builds, auf den das Update passen muss
+        required: true
+      message:
+        description: Kurze Beschreibung des Updates
+        required: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_CLI: 27.10.0
+      BUILD: ${{ inputs.build }}
+      MESSAGE: ${{ inputs.message }}
+    defaults:
+      run:
+        working-directory: apps/detox
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        working-directory: .
+
+      - name: Projekt und Fingerabdruck prüfen
+        run: |
+          set -eu
+          SLUG=$(node -p "require('./app.json').expo.slug")
+          [ "$SLUG" = "kiezcoins-detox" ] || { echo "::error::Falsches Projekt $SLUG"; exit 1; }
+          npx eas-cli@$EAS_CLI build:view "$BUILD" --json > build.json
+          WANT=$(node -p "const b=require('./build.json');b.runtimeVersion??b.runtime?.version??b.runtime?.runtimeVersion")
+          CHANNEL=$(node -p "const b=require('./build.json');b.updateChannel?.name??b.channel")
+          HAVE=$(npx expo-updates runtimeversion:resolve --platform ios | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).runtimeVersion))")
+          echo "Fingerabdruck Build: $WANT"; echo "Fingerabdruck jetzt: $HAVE"; echo "Kanal: $CHANNEL"
+          [ "$WANT" = "$HAVE" ] || { echo "::error::Fingerabdruck passt nicht zum Build, nichts veröffentlicht"; exit 1; }
+          [ "$CHANNEL" = "production" ] || { echo "::error::Unerwarteter Kanal $CHANNEL"; exit 1; }
+
+      - name: Update veröffentlichen
+        run: npx eas-cli@$EAS_CLI update --channel production --platform ios --message "$MESSAGE" --non-interactive
