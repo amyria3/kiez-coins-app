@@ -527,8 +527,8 @@ export function SwitchRow({
       accessibilityState={{ checked: value, disabled: true }}
     >
       <View style={styles.texts}>
-        <Text style={[text.body, { color: color.text.primary }]}>{label}</Text>
-        {description ? <Text style={[text.caption, { color: color.text.secondary }]}>{description}</Text> : null}
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[text.body, { color: color.text.primary }]}>{label}</Text>
+        {description ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[text.caption, { color: color.text.secondary }]}>{description}</Text> : null}
       </View>
       <View pointerEvents="none">
         <Toggle label={label} value={value} onValueChange={() => {}} />
