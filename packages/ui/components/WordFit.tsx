@@ -33,7 +33,7 @@ export function unbreakablePieces(value: string, atJoints: boolean): string[] {
  * Länge). Liefert die gewählte Stufe, die Messung (`probe`, irgendwo im selben Baum einsetzen) und `onSpace` für die
  * Fläche, in der der Text steht. Solange nicht gemessen ist, bleibt `start`.
  */
-export function useWordFit(pieces: string[], ranks: StyleProp<TextStyle>[], start = 0, reserve = 0) {
+export function useWordFit(pieces: string[], ranks: StyleProp<TextStyle>[], start = 0, reserve = 0, maxScale?: number) {
   const [space, setSpace] = useState(0);
   const [widths, setWidths] = useState<Record<number, number>>({});
   const onSpace = useCallback((e: LayoutChangeEvent) => setSpace(e.nativeEvent.layout.width), []);
@@ -54,7 +54,7 @@ export function useWordFit(pieces: string[], ranks: StyleProp<TextStyle>[], star
           }}
         >
           {pieces.map((p, j) => (
-            <Text key={j} noTranslate numberOfLines={1} style={style}>
+            <Text key={j} noTranslate numberOfLines={1} maxFontSizeMultiplier={maxScale} style={style}>
               {p}
             </Text>
           ))}

@@ -11,6 +11,7 @@ import { Tap } from '@kiezcoins/ui/components/Tap';
 import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { LINE, setOffText, travelText } from './DayList';
+import { breaksWord } from '../lib/wordBreak';
 import { color, font, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /** Verschieben am Desktop rastet auf Viertelstunden ein */
@@ -425,12 +426,12 @@ function Box({
           </View>
         ) : null}
         {compact ? (
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={lines} style={[styles.titleCompact, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
+          <CardTitle text={row.title} lines={lines} style={[styles.titleCompact, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
             {capitalize(row.title)}
-          </Text>
+          </CardTitle>
         ) : narrow && !short ? (
           // Vorschlag in der schmalen Spalte: Fragezeichen hinter dem Titel statt im Kreis daneben (Blatt F, Woche)
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={narrowLines} style={[styles.titleShort, HYPHENATE, quiet && styles.quiet]}>
+          <CardTitle text={row.title} lines={narrowLines} style={[styles.titleShort, HYPHENATE, quiet && styles.quiet]}>
             {/* Nur zwei Zeilen Platz: Der Titel bekommt beide, die Uhrzeit steht links am Raster */}
             {/* Zeit in eigener Zeile, der Titel darunter (Blatt F, Woche): sonst trennt er sich in die Zeile der Zeit hinein */}
             {narrowLines >= 3 ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}\n`}</Text> : null}
@@ -438,7 +439,7 @@ function Box({
               {capitalize(row.title)}
             </Text>
             {row.inserted ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.suggestInline}>?</Text> : null}
-          </Text>
+          </CardTitle>
         ) : short ? (
           // Zu niedrig für zwei Zeilen: Zeit und Titel in einer
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[phone ? styles.titleCompact : styles.titleShort, quiet && styles.quiet]}>
@@ -458,15 +459,38 @@ function Box({
                 <Icon name="questionmark" size={10} color={color.text.secondary} />
               </View>
             ) : null}
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={lines} style={[phone ? styles.titleCompact : styles.title, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
+            <CardTitle text={row.title} lines={lines} style={[phone ? styles.titleCompact : styles.title, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
               {capitalize(row.title)}
-            </Text>
+            </CardTitle>
           </>
         )}
       </Tap>
     </View>
   );
 }
+
+/**
+ * Titel einer Karte im Raster. Im Browser trennt die Silbentrennung mit Strich. Am iPhone gibt es keine; bricht ein
+ * Wort dort mitten durch, steht der Titel in einer Zeile und endet mit „…“ (`breaksWord`), wie lange Namen in Leisten
+ * gekürzt und nicht umbrochen werden (UX_UI_Regeln).
+ */
+function CardTitle({ text: title, lines, style, children }: { text: string; lines?: number; style: TextStyleProp; children: React.ReactNode }) {
+  // Gekürzt gilt für diesen Titel; ein anderer Titel wird neu gemessen
+  const [cut, setCut] = useState<string | null>(null);
+  const isCut = cut === title;
+  return (
+    <Text
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
+      noTranslate
+      numberOfLines={isCut ? 1 : lines}
+      style={style}
+      onTextLayout={Platform.OS === 'web' || isCut ? undefined : (e) => (breaksWord(e.nativeEvent.lines.map((l) => l.text)) ? setCut(title) : undefined)}
+    >
+      {children}
+    </Text>
+  );
+}
+type TextStyleProp = React.ComponentProps<typeof Text>['style'];
 
 /** Frist: Linie zur Uhrzeit, darunter „bis 18:00 Steuer abgeben“; das Zeichen ○ wie in der Liste */
 function Deadline({ row, top, lane, lanes, compact, wide }: { row: DayRow; top: number; lane: number; lanes: number; compact: boolean; wide: boolean }) {
@@ -495,9 +519,9 @@ function Deadline({ row, top, lane, lanes, compact, wide }: { row: DayRow; top: 
               {phone ? row.time : t('bis {time}', { time: row.time ?? '' })}
             </Text>
           )}
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={2} style={[compact || phone ? styles.titleCompact : styles.titleShort, HYPHENATE, { color: ink }]}>
+          <CardTitle text={row.title} lines={2} style={[compact || phone ? styles.titleCompact : styles.titleShort, HYPHENATE, { color: ink }]}>
             {capitalize(row.title)}
-          </Text>
+          </CardTitle>
         </View>
       ) : (
         <View style={styles.deadlineLabel}>

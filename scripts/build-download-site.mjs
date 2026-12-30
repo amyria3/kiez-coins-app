@@ -2338,7 +2338,11 @@ ${HAND_JS}
 
       // Punkte rund um ihr Thema (breit) oder darüber und darunter (schmal), dicht daran; das Thema bleibt stehen.
       // Sie dürfen über die Bühne hinausragen, der Schleier liegt dann über der ganzen Seite.
+      // Decke: Weder Themen noch Punkte rücken in die Überschrift des Abschnitts (Koordinator, 30.12.2026, nach Marias
+      // neuem Thema „Fehlt eine Funktion?“ lief die Linie durch „What you can do with it“). Wert relativ zur Bühne.
+      function decke() { var h2 = cl.closest('section').querySelector('h2'); return h2 ? h2.getBoundingClientRect().bottom + 24 - cl.getBoundingClientRect().top : 0; }
       function kranz(k) {
+        var dk = decke();
         // Gerechnet wird am Platz des Themas in der Traube; dorthin gleitet es beim Öffnen zurück
         var t = koerper[kerne.indexOf(k)], lis = punkte(k), cx = t.hx, cy = t.hy, n = lis.length, g = 12;
         var P = lis.map(function (li) { return { w: li._w, h: li._h }; });
@@ -2356,7 +2360,7 @@ ${HAND_JS}
               var d = re + rb + g, px = cx + dx * d - p.w / 2, py = cy + dy * d - p.h / 2;
               ideal.push([px, py]); K.push({ x: px, y: py, w: p.w, h: p.h });
             });
-            entzerren(K, W, g, -600);
+            entzerren(K, W, g, dk);
             var kosten = ueberlapp(K, 0) * 1000;
             K.slice(1).forEach(function (q, j) {
               kosten += Math.hypot(q.x - ideal[j][0], q.y - ideal[j][1]) * 2 + Math.hypot(q.x + q.w / 2 - cx, q.y + q.h / 2 - cy);
@@ -2368,6 +2372,8 @@ ${HAND_JS}
           // Schmal: die kürzesten Punkte darüber (höchstens die Hälfte), der Rest darunter, gestapelt und dicht am Thema
           var nachH = P.map(function (p, j) { return j; }).sort(function (a, c) { return P[a].h - P[c].h; });
           var o = Math.min(Math.ceil(n / 2), Math.max(0, Math.floor(n * tb.y / Math.max(1, H)) + 1));
+          // Nur so viele darüber, wie unter die Decke passen
+          while (o > 0 && tb.y - nachH.slice(0, o).reduce(function (s, j) { return s + P[j].h + g; }, 0) < dk) o--;
           var oben = nachH.slice(0, o).sort(function (a, c) { return a - c; }), unten = [], L = [], y = tb.y - g;
           for (var j = 0; j < n; j++) if (oben.indexOf(j) < 0) unten.push(j);
           for (j = oben.length - 1; j >= 0; j--) { y -= P[oben[j]].h; L[oben[j]] = { y: y }; y -= g; }
@@ -2392,6 +2398,7 @@ ${HAND_JS}
       function wecken() { if (!laeuft && !ruhig.matches) { laeuft = true; letzte = performance.now(); requestAnimationFrame(schritt); } }
       function schritt(jetzt) {
         var dt = Math.min(0.033, (jetzt - letzte) / 1000); letzte = jetzt;
+        var dDecke = decke();
         var ruhe = true;
         koerper.forEach(function (b) {
           if (b === gezogen) {
@@ -2416,6 +2423,7 @@ ${HAND_JS}
         }
         koerper.forEach(function (b) {
           b.x = Math.max(b.a, Math.min(W - b.a, b.x));
+          if (b.y - b.b < dDecke) { b.y = dDecke + b.b; if (b.vy < 0) b.vy = 0; }
           setzen(b);
           if (b === gezogen || Math.abs(b.vx) + Math.abs(b.vy) > 3 || Math.abs(b.hx - b.x) + Math.abs(b.hy - b.y) > 0.6) ruhe = false;
         });
@@ -2435,11 +2443,30 @@ ${HAND_JS}
       var zu = null, warte = null;
       function schliessen() {
         clearTimeout(zu); clearTimeout(warte);
+        if (schliesst) { var lauf = schliesst; schliesst = null; lauf.forEach(function (a) { a.cancel(); }); }
         if (!offen) return;
         offen.setAttribute('aria-expanded', 'false'); feld(offen).classList.remove('is-offen');
         koerper[kerne.indexOf(offen)].fest = false;
         offen = null; hindernisse = []; cl.classList.remove('is-auf');
         wecken();
+      }
+      // Maus weg: Die Punkte schweben langsam anlaufend in ihr Thema zurück (Maria, 30.12.2026: „Delay bitte etwas länger
+      // machen und die Animation langsam starten“). Kommt die Maus zurück, kehrt die Bewegung um und alles bleibt offen.
+      var schliesst = null;
+      function sanftZu() {
+        if (!offen || ruhig.matches || !Element.prototype.animate) { schliessen(); return; }
+        var lis = punkte(offen), n = lis.length;
+        var lauf = lis.map(function (li, j) {
+          return li.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + li._dx + 'px,' + li._dy + 'px) scale(.2)', opacity: 0 }],
+            { duration: 620, delay: (n - 1 - j) * 60, easing: 'cubic-bezier(.55,0,.45,1)', fill: 'forwards' });
+        });
+        schliesst = lauf; cl.classList.remove('is-auf');
+        Promise.all(lauf.map(function (a) { return a.finished; })).then(function () { if (schliesst === lauf) { schliesst = null; lauf.forEach(function (a) { a.cancel(); }); schliessen(); } }, function () {});
+      }
+      function zurueck() {
+        if (!schliesst) return;
+        var lauf = schliesst; schliesst = null; cl.classList.add('is-auf');
+        lauf.forEach(function (a) { a.reverse(); a.finished.then(function () { a.cancel(); }, function () {}); });
       }
       function oeffne(k) {
         clearTimeout(zu); clearTimeout(warte);
@@ -2479,8 +2506,8 @@ ${HAND_JS}
         maus = [p[0], p[1], t];
       });
       cl.addEventListener('pointerleave', function () { maus = null; });
-      var spaeter = function (e) { if (e.pointerType === 'mouse') { clearTimeout(warte); clearTimeout(zu); zu = setTimeout(schliessen, 320); } };
-      var bleib = function (e) { if (e.pointerType === 'mouse') clearTimeout(zu); };
+      var spaeter = function (e) { if (e.pointerType === 'mouse') { clearTimeout(warte); clearTimeout(zu); zu = setTimeout(sanftZu, 700); } };
+      var bleib = function (e) { if (e.pointerType === 'mouse') { clearTimeout(zu); zurueck(); } };
 
       function greifbar(b) {
         var el = b.el, druck = null;
