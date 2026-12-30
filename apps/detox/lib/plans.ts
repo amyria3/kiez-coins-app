@@ -127,7 +127,7 @@ export function describeDays(days: Weekday[], t: (key: string) => string): strin
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 
 /** Unterzeile in „Deine Sperrzeiten“: „Mo–Fr, Tagesbeginn bis Feierabend · 3 Apps“ (Maria, 2026-12-30) */
-export function describe(plan: Plan, t: Translate): string {
+export function describe(plan: Plan, t: Translate, now = new Date()): string {
   const apps = plan.appCount === 1 ? t('1 App') : t('{n} Apps', { n: plan.appCount });
   const days = describeDays(plan.days, t);
   let when: string;
@@ -144,7 +144,8 @@ export function describe(plan: Plan, t: Translate): string {
       break;
     }
     case 'always':
-      when = plan.on ? t('immer') : t('aus ab 0:00');
+      // Ausgeschaltet und schon frei (im Notfall freigegeben oder nach 0:00): „aus“, nicht mehr „aus ab 0:00“ (Simulator, 2026-12-30)
+      when = plan.on ? t('immer') : isRunning(plan, now, DEFAULT_DAY_TIMES) ? t('aus ab 0:00') : t('aus');
       break;
     case 'limit': {
       const limit = limitLabel(plan.limitMinutes ?? 30, t);
