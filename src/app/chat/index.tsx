@@ -304,8 +304,8 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
             onPress={() => open(friend)}
             style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
               styles.row,
-              desktop && styles.rowDesktop,
-              desktop && hovered && styles.rowHover,
+              desktop ? styles.rowDesktop : styles.rowBleed,
+              hovered && styles.rowHover,
               shown?.friend.id === friend.id && styles.rowChosen,
               pressed && styles.pressed,
             ]}
@@ -439,8 +439,8 @@ function KaterRow({ onPress, chosen, desktop }: { onPress: () => void; chosen: b
       onPress={onPress}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.row,
-        desktop && styles.rowDesktop,
-        desktop && hovered && styles.rowHover,
+        desktop ? styles.rowDesktop : styles.rowBleed,
+        hovered && styles.rowHover,
         chosen && styles.rowChosen,
         pressed && styles.pressed,
       ]}
@@ -495,6 +495,9 @@ const styles = themed(() => StyleSheet.create({
   railBadge: { top: 0, right: 0 },
   threadEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[32] },
   rowDesktop: { marginHorizontal: -space[8], paddingHorizontal: space[8], paddingVertical: space[8], borderRadius: radius.md },
+  // Schmal mit Maus: dieselbe Hover-Fläche wie am Desktop (Maria, 2026-12-30: die Breite bestimmt nur das Layout).
+  // Fläche ragt 8 zur Seite und 4 nach oben und unten über, Ränder gleichen das aus: die Zeile steht wie zuvor.
+  rowBleed: { marginHorizontal: -space[8], paddingHorizontal: space[8], marginVertical: -space[4], paddingVertical: space[8], borderRadius: radius.md },
   rowHover: { backgroundColor: hoverTone() },
   rowChosen: { backgroundColor: color.bg.surface },
   // Seitenrand aus `usePageGutter()`
