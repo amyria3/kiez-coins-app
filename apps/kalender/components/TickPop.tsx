@@ -1,32 +1,29 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import type { ActionId } from '@kiezcoins/ui/lib/actions';
 import type { ActionItem } from '@kiezcoins/ui/components/ActionMenu';
-import { HandOutline } from '@kiezcoins/ui/components/HandOutline';
-import { Pill, pillLine } from '@kiezcoins/ui/components/Pill';
+import { Pill } from '@kiezcoins/ui/components/Pill';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
-import { color, fields, radius, space, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { color, space, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Abhaken als Knöpfe in Tag, Stapel und Habits (Maria Arkadieff, 2026-12-30: „On Hover muss es sich in einen Button
  * oder so (oder in mehrere) verwandeln, und das zeigt die wichtigsten Optionen“, Fassung 2: „ohne den 3D Effekt, gern
  * animiert und der Kasten … gleiche Linienstärke, wie die Linien des Buttons“).
  *
- * Unter dem Zeichen klappt ein Kasten auf: „Heute geschafft“ und der nächste Schritt, den das ••• der Zeile schon
+ * Unter Titel und Zusatz wachsen in der Zeile zwei Knöpfe auf, ohne Rahmen (Maria Arkadieff, 2026-12-31: „Es ist ja
+ * ein Item? Und es braucht kein Stroke UM die Buttons rum“): „Heute geschafft“ und der nächste Schritt, den das ••• der Zeile schon
  * anbietet (Aufgabe „Auf morgen“, Habit „Pausentag“, Vorschlag „Heute nicht“). Bietet das Menü ihn nicht an oder ist
- * die Zeile erledigt, bleibt eine Handlung, und das Zeichen hakt mit einem Klick ab oder nimmt zurück, ohne Kasten.
+ * die Zeile erledigt, bleibt eine Handlung, und das Zeichen hakt mit einem Klick ab oder nimmt zurück, ohne Knöpfe.
  *
  * Maus: Darüberfahren öffnet, Klick aufs Zeichen hakt ab. Finger: Tippen aufs Zeichen öffnet und schließt, Tippen
  * daneben schließt. Tastatur: Fokus aufs Zeichen öffnet, Tab führt zu den Knöpfen, Escape schließt. Die Knöpfe sind
- * dieselben bei jeder Breite (Regel „Bedienung nach Zeigegerät“). Höchstens eine Zeile je Liste zeigt ihren Kasten;
- * ihr Platz liegt dann über den folgenden (`lifted`), damit der Kasten darübersteht, ohne sie zu verschieben.
+ * dieselben bei jeder Breite (Regel „Bedienung nach Zeigegerät“). Höchstens eine Zeile je Liste zeigt sie; die Zeile
+ * wächst animiert um ihre Höhe, mit „Bewegung reduzieren“ springt sie.
  */
 type Scope = { open: string | null; show: (key: string) => void; hide: (key: string) => void; touch: () => void };
 const TickScope = createContext<Scope | null>(null);
-
-/** Welche Zeile gerade ihren Kasten zeigt, für `zIndex` an ihrem Platz und am Abschnitt darum */
-export const useTickOpen = () => useContext(TickScope)?.open ?? null;
 
 /** Eine Liste mit Kästen. Mit dem Finger schließt ein Tipp daneben; Tipps auf Zeichen und Knöpfe melden sich vorher */
 export function TickPopScope({ children, style }: { children: ReactNode; style?: object }) {
@@ -56,8 +53,8 @@ export type Second = Extract<ActionId, 'notToday' | 'pauseDay' | 'tomorrow'>;
 const SECOND_LABEL: Record<Second, string> = { notToday: 'Heute nicht', pauseDay: 'Pausentag', tomorrow: 'Auf morgen' };
 
 /**
- * Zeichen und Kasten einer Zeile. `sign(mouse, setHover)` kommt an den Knopf des Zeichens, `node` steht als Geschwister
- * dahinter in der Zeile (die Zeile ist die Bezugsfläche, der Kasten beginnt unter ihr an der Kante des Zeichens).
+ * Zeichen und Knöpfe einer Zeile. `sign(mouse, setHover)` kommt an den Knopf des Zeichens, `node` steht in der Spalte
+ * des Titels unter Titel und Zusatz.
  */
 export function useTickPop({ id, done, onTick, menu, second }: { id: string; done: boolean; onTick?: () => void; menu: ActionItem[]; second: Second }) {
   const scope = useContext(TickScope);
@@ -69,7 +66,6 @@ export function useTickPop({ id, done, onTick, menu, second }: { id: string; don
   const box = useRef<View>(null);
   const signRef = useRef<View>(null);
   const quiet = useRef(false);
-  const [left, setLeft] = useState(0);
   const stop = () => {
     if (later.current) clearTimeout(later.current);
     later.current = null;
@@ -118,14 +114,14 @@ export function useTickPop({ id, done, onTick, menu, second }: { id: string; don
       toValue: open ? 1 : 0,
       duration: open ? 160 : 120,
       easing: open ? Easing.out(Easing.cubic) : Easing.in(Easing.quad),
-      useNativeDriver: Platform.OS !== 'web',
+      // Höhe lässt sich nicht mit dem nativen Treiber bewegen
+      useNativeDriver: false,
     }).start(({ finished }) => {
       if (finished && !open) setShown(false);
     });
   }, [open, reduce, fade]);
   const sign = (mouse: boolean, setHover?: (on: boolean) => void) => ({
     ref: signRef,
-    onLayout: (e: LayoutChangeEvent) => setLeft(e.nativeEvent.layout.x),
     // Maus: Klick hakt ab; Finger: Tippen zeigt den Kasten
     onPress: () => (mouse || !can ? onTick?.() : open ? hide() : show()),
     onHoverIn: mouse ? () => (setHover?.(true), can && show()) : undefined,
@@ -138,6 +134,8 @@ export function useTickPop({ id, done, onTick, menu, second }: { id: string; don
     accessibilityRole: mouse || !can ? ('checkbox' as const) : ('button' as const),
     accessibilityState: mouse || !can ? { checked: done } : { expanded: open },
   });
+  // Höhe der Knöpfe, gemessen; die Zeile wächst um sie, die folgenden rücken mit
+  const [height, setHeight] = useState(0);
   const node =
     can && shown ? (
       <Pressable
@@ -150,27 +148,28 @@ export function useTickPop({ id, done, onTick, menu, second }: { id: string; don
         onBlur={blur}
         onTouchStart={mark}
         pointerEvents={open ? 'box-none' : 'none'}
-        style={[styles.pop, { left }]}
       >
-        <Animated.View style={[styles.popBox, { opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [-space[4], 0] }) }] }]}>
-          <HandOutline line={pillLine()} width={fields.line} fill={color.bg.screen} />
-          <Pill
-            label="Heute geschafft"
-            icon="check"
-            small
-            onPress={() => {
-              hide();
-              onTick?.();
-            }}
-          />
-          <Pill
-            label={SECOND_LABEL[second]}
-            small
-            onPress={() => {
-              hide();
-              other?.onPress();
-            }}
-          />
+        {/* Beschnitt nur, solange die Höhe wächst oder schrumpft */}
+        <Animated.View style={[styles.grow, { height: fade.interpolate({ inputRange: [0, 1], outputRange: [0, height] }), opacity: fade }]}>
+          <View onLayout={(e) => setHeight(Math.ceil(e.nativeEvent.layout.height))} style={styles.acts}>
+            <Pill
+              label="Heute geschafft"
+              icon="check"
+              small
+              onPress={() => {
+                hide();
+                onTick?.();
+              }}
+            />
+            <Pill
+              label={SECOND_LABEL[second]}
+              small
+              onPress={() => {
+                hide();
+                other?.onPress();
+              }}
+            />
+          </View>
         </Animated.View>
       </Pressable>
     ) : null;
@@ -185,15 +184,13 @@ export function HotSign({ square }: { square?: boolean }) {
 /** Erledigt und offen zum Abhaken: groß genug für den Haken, passt in die Spalte der Zeichen (18) */
 export const DONE = 16;
 
-/** Platz der Zeile mit offenem Kasten, und der Abschnitt darum, liegt über den folgenden */
-export const LIFTED = { zIndex: 3 } as const;
-
 const styles = themed(() =>
   StyleSheet.create({
     hot: { width: DONE, height: DONE, borderRadius: DONE / 2, borderWidth: 1.5, borderColor: color.text.primary, backgroundColor: withAlpha(color.text.primary, 0.08) },
     hotSquare: { borderRadius: 3 },
-    // Kasten unter der Zeile, über den folgenden (echte Überlagerung wie ein Menü, deshalb absolut)
-    pop: { position: 'absolute', top: '100%', zIndex: 1 },
-    popBox: { flexDirection: 'row', gap: space[8], padding: space[8], borderRadius: radius.full, backgroundColor: color.bg.screen },
+    // Knöpfe in der Zeile unter Titel und Zusatz, ohne Rahmen darum (Maria Arkadieff, 2026-12-31: „wieso UNTER der
+    // Linie? Es ist ja ein Item? Und es braucht kein Stroke UM die Buttons rum“)
+    grow: { overflow: 'hidden' },
+    acts: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], paddingTop: space[8] },
   }),
 );
