@@ -52,7 +52,11 @@ export function FloatingMenu({
   // Lage im Fenster melden, sobald Breite und Höhe feststehen. Nicht nur in onLayout: Im Browser kommt nach dem Messen
   // der Höhe kein zweites onLayout, dann fehlte die Lage, jeder Tipp ins Menü galt als „außerhalb“ und schloss es,
   // bevor der Eintrag reagierte (Löschen auf der Post-Seite tat nichts, 2026-12-22).
-  const x = area.x + area.w - p.right - width;
+  // Rechtsbündig mit dem Knopf, aber nie über den linken Rand: Ein schmaler Knopf weit links (Kasten im Raster) schob
+  // das Menü sonst halb aus dem Bild (Regel „immer ganz sichtbar“, Daria, 2026-11-25)
+  const minLeft = Math.max(area.x, insets.left) + space[8];
+  const right = Math.max(0, p.right - Math.max(0, minLeft - (area.x + area.w - p.right - width)));
+  const x = area.x + area.w - right - width;
   const y = area.y + p.top;
   useEffect(() => {
     if (menuHeight && width && onRect) onRect({ x, y, w: width, h: height });
@@ -63,7 +67,7 @@ export function FloatingMenu({
     <View
       style={[
         styles.menu,
-        { top: p.top, right: p.right, maxHeight: p.maxHeight, maxWidth: p.maxWidth, minWidth: Math.min(minWidth, p.maxWidth) },
+        { top: p.top, right, maxHeight: p.maxHeight, maxWidth: p.maxWidth, minWidth: Math.min(minWidth, p.maxWidth) },
         !menuHeight && styles.measuring,
       ]}
       accessibilityRole="menu"

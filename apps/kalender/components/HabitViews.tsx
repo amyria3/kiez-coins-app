@@ -13,6 +13,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Tap } from '@kiezcoins/ui/components/Tap';
+import { useHoldMenu } from '@kiezcoins/ui/lib/holdMenu';
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
@@ -60,6 +61,7 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder;
   const [hover, setHover] = useState(false);
   const [hoverMore, setHoverMore] = useState(false);
   const [down, setDown] = useState(false);
+  const hold = useHoldMenu(openMenu);
   const paused = pausedToday(r);
   const quiet = r.doneToday || paused;
   // Geschafft geht vor: wer trotz Reise geübt hat, sieht das
@@ -70,10 +72,13 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder;
     <View style={[styles.row, line && styles.rowLine, down && styles.pressed]}>
       <Tap
         onPress={() => onOpen(r)}
-        onLongPress={openMenu}
+        onLongPress={hold.onLongPress}
         delayLongPress={400}
         onPressIn={() => setDown(true)}
-        onPressOut={() => setDown(false)}
+        onPressOut={(e) => {
+          setDown(false);
+          hold.onPressOut?.(e);
+        }}
         onHoverIn={desktop ? () => setHover(true) : undefined}
         onHoverOut={desktop ? () => setHover(false) : undefined}
         accessibilityRole="button"
