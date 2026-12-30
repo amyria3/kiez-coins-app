@@ -3,7 +3,7 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, View, useWindowDimen
 
 import type { DayRow, DaySign, DayView } from '@kiezcoins/daten/data/dayRows';
 import { capitalize, isoWeekday, localDate } from '@kiezcoins/daten/data/reminderDates';
-import { dropTime, yieldingRow } from '@kiezcoins/daten/data/dropTime';
+import { dropTime, yieldingRows } from '@kiezcoins/daten/data/dropTime';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { clockOf, minutesOf, SUGGEST_DEFAULT_MINUTES } from '@kiezcoins/daten/data/suggestTimes';
 import { leaveAt, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
@@ -90,7 +90,7 @@ export function DayList({
         <>
           {/* Die Zeile „Losfahren“ gehört zum Termin darunter: Die Linie steht über ihr, nicht zwischen beiden */}
           {way && row.time ? <TravelLine time={row.time} travel={way} line={line} dashed={dashed} opened={!!openedId && row.id === openedId} /> : null}
-          <Row row={row} line={line && !way} dashed={dashed} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} afterWay={!!way} track={track} live={live} nudge={nudge} selected={can && selection!.keys.has(row.key)} pick={can ? (how) => selection!.pick(row, how) : undefined} picking={!!selection?.keys.size} yielded={yielded?.key === row.key ? yielded : undefined} />
+          <Row row={row} line={line && !way} dashed={dashed} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} afterWay={!!way} track={track} live={live} nudge={nudge} selected={can && selection!.keys.has(row.key)} pick={can ? (how) => selection!.pick(row, how) : undefined} picking={!!selection?.keys.size} yielded={yielded?.keys.includes(row.key) ? yielded : undefined} />
         </>
       ),
     });
@@ -112,11 +112,14 @@ export type Selection = {
   restore: (row: DayRow) => void;
 };
 
-export type Yielded = { key: string; by: string; undo: () => void };
+/** Was einer hineingeschobenen Aufgabe Platz gemacht hat; „Rückgängig“ bringt alle gemeinsam zurück */
+export type Yielded = { keys: string[]; by: string; undo: () => void };
 
 export type Place = {
   can: (row: DayRow) => boolean;
-  at: (row: DayRow, minute: number, yieldKey?: string) => void;
+  at: (row: DayRow, minute: number, yieldKeys?: string[]) => void;
+  /** Weicht beim Hineinschieben: Vorschlag oder heute selbst Eingeschobenes */
+  soft: (row: DayRow) => boolean;
   /** Frühestens: jetzt oder Tagesbeginn */
   from: number;
   /** Feierabend */
@@ -138,7 +141,7 @@ const STILL = 6;
 const DROP_MIN = 15;
 
 /** Während des Ziehens: wohin die Zeile käme */
-type Live = { start: number; freeUntil?: number; yieldKey?: string; yieldTitle?: string };
+type Live = { start: number; freeUntil?: number; yieldKeys?: string[]; yieldTitles?: string[] };
 
 /**
  * Vorschlag greifen und einschieben (Maria Arkadieff, 2026-12-29: „Vorschläge kann ich selbst verschieben wenn ich
@@ -218,9 +221,11 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
       moved.set(others[i].key, at > from ? -me.h : me.h);
       to += at > from ? h : -h;
     }
-    // Eine Aufgabe ohne Uhrzeit hineingeschoben: Ein Vorschlag, auf dem sie liegt, macht ihr Platz (`yieldingRow`)
-    const hit = row.suggestion ? undefined : yieldingRow(others.slice(0, high).flatMap((b) => (b.row ? [b.row] : [])), t.start, row.minutes ?? SUGGEST_DEFAULT_MINUTES);
-    return { start: t.start, freeUntil: hit ? undefined : (t.freeUntil as number | undefined), moved, to, yieldKey: hit?.key, yieldTitle: hit?.title };
+    // Eine Aufgabe hineingeschoben (auch schon Eingeschobenes, nicht ein Vorschlag selbst): Was weich ist und auf ihrer
+    // Zeit liegt, macht ihr Platz, alle zusammen (`yieldingRows`)
+    const hits = row.suggestion ? [] : yieldingRows(others.slice(0, high).flatMap((b) => (b.row ? [b.row] : [])), t.start, row.minutes ?? SUGGEST_DEFAULT_MINUTES, place.soft);
+    const yieldKeys = hits.length ? hits.map((h) => h.key) : undefined;
+    return { start: t.start, freeUntil: yieldKeys ? undefined : (t.freeUntil as number | undefined), moved, to, yieldKeys, yieldTitles: yieldKeys ? hits.map((h) => h.title) : undefined };
   };
 
   const trackOf = (row: DayRow): DragTrack | undefined => {
@@ -239,7 +244,11 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
           if (reduce) s.value.setValue(to);
           else Animated.timing(s.value, { toValue: to, duration: 150, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
         }
-        setLive((v) => (v?.key === row.key && v.start === l.start && v.freeUntil === l.freeUntil && v.yieldKey === l.yieldKey ? v : { key: row.key, start: l.start, freeUntil: l.freeUntil, yieldKey: l.yieldKey, yieldTitle: l.yieldTitle }));
+        setLive((v) =>
+          v?.key === row.key && v.start === l.start && v.freeUntil === l.freeUntil && v.yieldKeys?.join() === l.yieldKeys?.join()
+            ? v
+            : { key: row.key, start: l.start, freeUntil: l.freeUntil, yieldKeys: l.yieldKeys, yieldTitles: l.yieldTitles },
+        );
       },
       end: (dy) => {
         const l = landing(row, dy);
@@ -254,7 +263,7 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
           done: () => {
             unshift();
             setLive(null);
-            place?.at(row, l.start, l.yieldKey);
+            place?.at(row, l.start, l.yieldKeys);
           },
         };
       },
@@ -273,7 +282,7 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
         <Animated.View
           key={b.key}
           onLayout={(e: LayoutChangeEvent) => heights.set(b.key, e.nativeEvent.layout.height)}
-          style={[{ transform: [{ translateY: shiftOf(b.key).value }] }, b.kind === 'now' && styles.nowSlot, live?.key === b.key && styles.liftedSlot, live?.yieldKey === b.key && styles.yielding]}
+          style={[{ transform: [{ translateY: shiftOf(b.key).value }] }, b.kind === 'now' && styles.nowSlot, live?.key === b.key && styles.liftedSlot, !!live?.yieldKeys?.includes(b.key) && styles.yielding]}
         >
           {typeof b.node === 'function' ? b.node(b.row ? trackOf(b.row) : undefined, live?.key === b.key ? live : undefined, b.row ? nudgeOf(b.row) : undefined) : b.node}
         </Animated.View>
@@ -739,7 +748,8 @@ function liveSub(row: DayRow, live: Live): string {
   const length = row.suggestion?.length ?? row.minutes ?? SUGGEST_DEFAULT_MINUTES;
   const free = live.freeUntil !== undefined ? t('frei bis {time}', { time: clockOf(live.freeUntil) }) : '';
   // Ein Vorschlag an dieser Stelle weicht (Maria Arkadieff, 2026-12-30: „eins reinschieben und dafür fliegt dann halt eins raus“)
-  if (live.yieldTitle) return [t('eingeschoben'), t('{count} Min.', { count: length }), t('„{name}“ macht Platz', { name: capitalize(live.yieldTitle) })].join(' · ');
+  if (live.yieldTitles?.length === 1) return [t('eingeschoben'), t('{count} Min.', { count: length }), t('„{name}“ macht Platz', { name: capitalize(live.yieldTitles[0]) })].join(' · ');
+  if (live.yieldTitles?.length) return [t('eingeschoben'), t('{count} Min.', { count: length }), t('{count} Einträge machen Platz', { count: live.yieldTitles.length })].join(' · ');
   return [row.suggestion ? t('Vorschlag') : t('eingeschoben'), t('{count} Min.', { count: length }), free].filter(Boolean).join(' · ');
 }
 
