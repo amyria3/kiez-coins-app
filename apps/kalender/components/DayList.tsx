@@ -513,7 +513,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
  * Die Fläche erscheint erst mit der Bewegung, die Zeile gibt sie frei (Plan Wischen im Tag, Bild 2026-12-29, Maria:
  * „gut“). Auch für den Stapel (`StackList`), damit beide Ansichten gleich wischen.
  */
-export function SwipeFields({ drag, right, left, children }: { drag: { pos: Animated.ValueXY; swiping: boolean }; right?: string; left?: string; children: ReactNode }) {
+export function SwipeFields({ drag, right, left, children }: { drag: { pos: { x: Animated.Value }; swiping: boolean }; right?: string; left?: string; children: ReactNode }) {
   const rightShown = drag.pos.x.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' });
   const leftShown = drag.pos.x.interpolate({ inputRange: [-1, 0], outputRange: [1, 0], extrapolate: 'clamp' });
   return (
