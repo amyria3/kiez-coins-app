@@ -71,6 +71,9 @@ import { setFormSuggestSource } from '../lib/formSuggest';
 import { ARROW_SAVE, ViewSwitch, ViewSwitchClosed, closedWordExtra, useViewSwitch, useWideExtra, type CalendarView } from '../components/ViewSwitch';
 import { shareDayTimes } from '../modules/detox-share';
 
+/** So nah am oberen oder unteren Rand rollt die Seite beim Ziehen mit */
+const ROLL_EDGE = 72;
+
 type Data = {
   list: Reminder[];
   events: CalendarEvent[];
@@ -219,7 +222,7 @@ function Day({ me }: { me: string }) {
   const closedWide = !barOpen && closedExtra > 0 && closedRoom >= 0 && closedExtra <= closedRoom + ARROW_SAVE;
   const closedTight = closedWide && closedExtra > closedRoom;
   const { desktop } = useDesktop();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   // Stapel rechts nur, wenn die Kopfleiste daneben ganz Platz hat (wie die rechte Spalte in KiezCoins erst ab einer Breite)
   const stackRoom = windowWidth >= STACK_FROM;
   const span = view === '7' ? 7 : view === '3' ? 3 : 1;
@@ -327,6 +330,21 @@ function Day({ me }: { me: string }) {
   const [viewHeight, setViewHeight] = useState(0);
   // Wo die Liste stand, als die Zelle aufging: Beim Schließen rollt sie dorthin zurück
   const scrollY = useRef(0);
+  const contentHeight = useRef(0);
+  // Mitrollen beim Ziehen (Simulator 30.12.2026: lange Listen): Steht der Finger oben oder unten am Rand der Seite,
+  // rollt sie weiter, auch wenn sie sonst während des Ziehens stillsteht (`DragLock`)
+  const roll = {
+    edge: (pageY: number): -1 | 0 | 1 => (pageY < insets.top + ROLL_EDGE ? -1 : pageY > windowHeight - insets.bottom - (desktop ? 0 : size.control + space[16]) - ROLL_EDGE ? 1 : 0),
+    by: (dy: number) => {
+      const max = Math.max(0, contentHeight.current - viewHeight);
+      const next = Math.min(max, Math.max(0, scrollY.current + dy));
+      const got = next - scrollY.current;
+      if (!got) return 0;
+      scrollY.current = next;
+      scrollRef.current?.scrollTo({ y: next, animated: false });
+      return got;
+    },
+  };
   const scrollAtOpen = useRef<number | null>(null);
   const followCell = useCallback(() => {
     if (opened) scrollRef.current?.scrollToEnd({ animated: false });
@@ -516,9 +534,9 @@ function Day({ me }: { me: string }) {
   };
   const [yielded, setYielded] = useState<Yielded | null>(null);
   const placeOf = (d: Data): Place => ({
-    // Greifen lässt sich auch, was nach Feierabend unter „Morgen zu tun“ wartet oder als Frist heute steht: Der Abend
-    // verlängert sich dann für heute
-    can: (row) => row.source === 'reminder' && !row.done && !row.past && (!!row.suggestion || !!d.suggest.placed[row.key] || !!row.unplanned || ((!!row.waiting || !!row.deadline) && now.getHours() * 60 + now.getMinutes() >= minutesOf(d.times.end))),
+    // Nach Feierabend lässt sich alles Eigene ohne Uhrzeit greifen wie davor, auch Habits, was unter „Morgen zu tun“
+    // wartet und Fristen von heute: Der Abend verlängert sich dann für heute
+    can: (row) => row.source === 'reminder' && !row.done && !row.past && (!!row.suggestion || !!d.suggest.placed[row.key] || !!row.unplanned || ((!row.time || !!row.deadline) && now.getHours() * 60 + now.getMinutes() >= minutesOf(d.times.end))),
     // Heute selbst Eingeschobenes weicht wie ein Vorschlag (Maria, 2026-12-30: zwei Einträge auf 20:45)
     soft: (row) => !!row.suggestion || !!d.suggest.placed[row.key],
     // Aufgabe in den vollen Tag: Was an der Stelle weich liegt, weicht für heute unter „Ohne Uhrzeit“, alles zusammen.
@@ -548,6 +566,7 @@ function Day({ me }: { me: string }) {
         Alert.alert(t('Hat nicht geklappt'), t('Das Gerät konnte es nicht speichern. Der Vorschlag steht noch da.'));
       });
     },
+    roll,
     from: Math.max(now.getHours() * 60 + now.getMinutes(), minutesOf(d.times.start)),
     end: minutesOf(d.times.end),
   });
@@ -775,8 +794,9 @@ function Day({ me }: { me: string }) {
         <ScrollView
           ref={scrollRef as never}
           onLayout={(e) => setViewHeight(Math.round(e.nativeEvent.layout.height))}
-          onScroll={desktop ? undefined : (e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
-          scrollEventThrottle={desktop ? undefined : 16}
+          onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
+          onContentSizeChange={(_w, h) => (contentHeight.current = h)}
+          scrollEventThrottle={16}
           scrollEnabled={!locked}
           contentContainerStyle={[
             desktop ? styles.deskContent : [styles.content, span > 1 && styles.contentWide],

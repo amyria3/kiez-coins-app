@@ -113,11 +113,26 @@ describe('Aufgaben ohne Uhrzeit lassen sich immer greifen', () => {
   const index = readFileSync('apps/kalender/app/index.tsx', 'utf8');
   const dayList = readFileSync('apps/kalender/components/DayList.tsx', 'utf8');
   it('Greifen erlaubt: Vorschlag, Eingeschobenes, ohne Uhrzeit, nach Feierabend Wartendes', () => {
-    assert.match(index, /can: \(row\) => row\.source === 'reminder' && !row\.done && !row\.past && \(!!row\.suggestion \|\| !!d\.suggest\.placed\[row\.key\] \|\| !!row\.unplanned \|\| \(\(!!row\.waiting \|\| !!row\.deadline\) && /);
+    assert.match(index, /can: \(row\) => row\.source === 'reminder' && !row\.done && !row\.past && \(!!row\.suggestion \|\| !!d\.suggest\.placed\[row\.key\] \|\| !!row\.unplanned \|\| \(\(!row\.time \|\| !!row\.deadline\) && /);
     assert.match(index, /place=\{offset === 0 && data \? placeOf\(data\) : undefined\}/);
   });
   it('DayList gibt jeder greifbaren Zeile ihren Weg zum Ziehen', () => {
     assert.match(dayList, /const trackOf = \(row: DayRow\): DragTrack \| undefined => \{\s*if \(!place\?\.can\(row\)\) return undefined;/);
     assert.match(dayList, /b\.node\(b\.row \? trackOf\(b\.row\) : undefined/);
+  });
+});
+
+describe('Platz gemacht, nach Feierabend gleich wie davor (Simulator 30.12., 21:02)', () => {
+  const dayList = readFileSync('apps/kalender/components/DayList.tsx', 'utf8');
+  it('„Hat Platz gemacht für …“ und „Rückgängig“ hängen nicht an „Ohne Uhrzeit“', () => {
+    assert.match(dayList, /if \(yieldedBy\) return t\('Hat Platz gemacht für „\{name\}“'/);
+    assert.match(dayList, /\{yielded \? \(\s*<View style=\{styles\.trail\}>\s*<Pill label="Rückgängig"/);
+  });
+});
+
+describe('Halten: gewandert ohne Ziehen öffnet kein Menü', () => {
+  const lift = readFileSync('packages/ui/lib/liftDrag.ts', 'utf8');
+  it('still() legt nur ab, wenn der Finger weiter als ein Tippen gewandert ist', () => {
+    assert.match(lift, /if \(e && movedTooFar\(state\.current\.from, pointOf\(e\)\)\) return;\s*now\.current\.track\?\.still\?\.\(\);/);
   });
 });

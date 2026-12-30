@@ -35,7 +35,8 @@ export type DragActions = {
 
 /** Senkrecht mitziehen; `end` sagt, wohin die Zeile gleitet, bevor `done` die neue Reihenfolge zeigt */
 export type DragTrack = {
-  move: (dy: number) => void;
+  /** `pageY`: wo der Finger auf der Seite steht, fürs Mitrollen am Rand */
+  move: (dy: number, pageY?: number) => void;
   end: (dy: number) => { to: number; done: () => void } | null;
   /** Angehoben und ohne Ziehen losgelassen */
   still?: () => void;
@@ -140,8 +141,11 @@ export function useLiftDrag(
     if (state.current.timer) clearTimeout(state.current.timer);
     state.current.timer = setTimeout(raise, LIFT_MS);
   };
-  const still = () => {
+  // Angehoben, ohne dass das Ziehen begann, aber der Finger ist gewandert: Dann hat meist die Liste den Zug bekommen
+  // (iPhone, Simulator 30.12.2026: Halten öffnete einmal das Menü statt zu ziehen). Nur ablegen, kein Menü.
+  const still = (e?: { nativeEvent?: { pageX?: number; pageY?: number } }) => {
     drop();
+    if (e && movedTooFar(state.current.from, pointOf(e))) return;
     now.current.track?.still?.();
   };
   const pressOut = (e?: { nativeEvent?: { pageX?: number; pageY?: number } }) => {
@@ -153,18 +157,19 @@ export function useLiftDrag(
     // Angehoben: Das Tippen zählt nicht. Ohne Ziehen wieder ablegen. Erst nach dem Ereignis prüfen, denn beim
     // Ziehen endet das Tippen, bevor das Ziehen beginnt.
     state.current.skipPress = true;
+    const at = { nativeEvent: { pageX: e?.nativeEvent?.pageX, pageY: e?.nativeEvent?.pageY } };
     setTimeout(() => {
-      if (state.current.lifted && !state.current.dragging) still();
+      if (state.current.lifted && !state.current.dragging) still(at);
     }, 0);
   };
   /** Finger weg, egal wo: Zeitgeber stoppen und eine angehobene, nicht gezogene Karte ablegen (Sicherung, Daria 2026-11-13) */
-  const touchEnd = () => {
+  const touchEnd = (e?: { nativeEvent?: { pageX?: number; pageY?: number } }) => {
     if (state.current.timer) clearTimeout(state.current.timer);
     state.current.timer = null;
     // Angehoben zählt das Loslassen nicht als Tippen, egal ob dies oder das Ende des Tippens zuerst kommt
     if (state.current.lifted && !state.current.dragging) {
       state.current.skipPress = true;
-      still();
+      still(e);
     }
   };
   /** Tippen nach dem Ablegen nicht als Tippen werten */
@@ -210,7 +215,7 @@ export function useLiftDrag(
         const tr = state.current.swiping ? undefined : now.current.track;
         if (tr) {
           pos.setValue({ x: 0, y: downY(g) });
-          tr.move(downY(g));
+          tr.move(downY(g), g.moveY || undefined);
           return;
         }
         // Eine Richtung zur Zeit, damit die Karte nur eine Bedeutung zeigt. Ohne Ziel in dieser Richtung gibt sie nur
