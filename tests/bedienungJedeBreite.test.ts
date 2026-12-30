@@ -19,9 +19,14 @@ describe('Maus statt Breite entscheidet über die Bedienung', () => {
     assert.match(index, /<StackList [^\n]*desktop=\{pointer\}/);
     assert.match(index, /<HabitList [^\n]*desktop=\{pointer\}/);
   });
-  it('Raster: Ziehen mit Maus in 3 und 7 Tagen, auch im schmalen Fenster', () => {
-    assert.match(grid, /const drag = Platform\.OS === 'web' && \(wide \|\| mouse\) && onMove/);
+  it('Raster: Ziehen mit Maus sofort, mit dem Finger nach Halten, auch in der App (Koordinator, 2026-12-30)', () => {
+    assert.match(grid, /const drag = onMove \? \{ dayAt, onMove, lift: setLifted, byHold: !\(Platform\.OS === 'web' && \(wide \|\| mouse\)\) \}/);
     assert.doesNotMatch(grid, /wide && !compact && onMove/);
+    // Ohne Halten rollt ein Zug das Raster; angehoben steht die Seite still, Loslassen ohne Ziehen öffnet das Menü
+    assert.match(grid, /drag\.byHold \? held\.current\.lifted : Math\.hypot/);
+    assert.match(grid, /held\.current\.timer = setTimeout\(raise, LIFT_MS\)/);
+    assert.match(grid, /lock\(true\)/);
+    assert.match(grid, /settle\(\);\n\s+openMenu\?\.\(\);/);
   });
   it('Raster: jeder Kasten hat das Menü der Zeile (Halten, ••• mit Maus, Tastatur)', () => {
     assert.match(index, /<TimeGrid [^\n]*menuOf=\{menuOf\}/);
