@@ -12,6 +12,7 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 import { describe, fromMinutes, isRunning, length, nextMidnight, window, type Plan } from '../lib/plans';
 import { accessStatus, applyPlans, available, limitReached } from '../lib/shield';
 import { knownDevice, state } from '../lib/notfall';
+import { settlePending } from '../lib/release';
 import { loadDayTimes, loadPlans, loadWarning, savePlans, saveWarning } from '../lib/store';
 
 /**
@@ -27,11 +28,19 @@ export default function Plans() {
   const day = loadDayTimes();
 
   const load = useCallback(() => {
-    Promise.all([loadPlans(), loadWarning()]).then(([p, w]) => {
+    // Erst eine offene Bitte an die Vertrauensperson nachsehen, dann die Sperrzeiten laden
+    settlePending()
+      .catch(() => null)
+      .then((answer) => {
+        if (answer === 'frei') Alert.alert(t('Freigegeben'), t('Die Sperre ist bis zu ihrem Ende aufgehoben. Die nächste gilt wieder.'));
+        if (answer === 'abgelehnt') Alert.alert(t('Abgelehnt'), t('Deine Vertrauensperson hat abgelehnt. Die Sperre bleibt bis zu ihrem Ende.'));
+        return Promise.all([loadPlans(), loadWarning()]);
+      })
+      .then(([p, w]) => {
       setPlans(p);
       setWarning(w);
       applyPlans(p, loadDayTimes(), w);
-    });
+      });
     // Ohne Netz bleibt die Antwort einfach ungesendet
     knownDevice()
       .then((known) => (known ? state() : null))

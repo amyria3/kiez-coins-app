@@ -150,6 +150,9 @@ Deno.serve(async (req) => {
     case 'bitten': {
       const plan = text(input.plan, 80);
       if (!plan) return reply({ error: 'input' }, 400);
+      // Höchstens 5 Bitten je Gerät und Stunde, damit die Vertrauensperson nicht mit Mitteilungen überschüttet wird
+      const askHalt = await grenze(db, [{ k: `detox-bitte:${device}`, n: 5, s: 3600 }]);
+      if (askHalt) return zuViele(cors, askHalt);
       const { data: trust } = await db.from('detox_trust').select('trusted, name').eq('device', device).maybeSingle();
       if (trust) {
         const { data: row, error } = await db.from('detox_releases').insert({ device, plan_name: plan, via: 'vertrauen', expires_at: new Date(Date.now() + 24 * 3600_000).toISOString() }).select('id').single();

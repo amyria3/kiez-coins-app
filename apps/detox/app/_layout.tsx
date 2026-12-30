@@ -16,17 +16,23 @@ import { SpaceScreen } from '@kiezcoins/ui/theme/signal';
 import { color, grain, grainSize, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { PageTreeProvider, type PageTree } from '@kiezcoins/ui/lib/goBack';
 
+import { useOpenFromPush } from '../lib/push';
+
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** „Zurück“ ohne Verlauf führt zu „Deine Sperrzeiten“ */
-const PAGES: PageTree = { home: '/', parents: { '/sperrzeit': '/', '/loeschen-erschweren': '/', '/einrichten': '/' } };
+const PAGES: PageTree = {
+  home: '/',
+  parents: { '/sperrzeit': '/', '/loeschen-erschweren': '/', '/einrichten': '/', '/vertrauen': '/', '/freigaben': '/', '/notfall': '/' },
+};
 // Eigener Look wie der Kalender: Kiez hell, ohne Handzeichnung, bis man selbst wählt
 keepOwnLook('detox', { look: 'kiez', shade: 'hell', smooth: true });
 translateAlerts();
 
 /**
- * Rahmen von KiezCoins Digital Detox: Schrift, Sprache, Look und Bauteile aus den gemeinsamen Paketen. Kein Konto,
- * keine Datenbank: Sperrzeiten liegen auf dem Gerät (lib/store.ts), gesperrt wird über Apples Bildschirmzeit.
+ * Rahmen von KiezCoins Digital Detox: Schrift, Sprache, Look und Bauteile aus den gemeinsamen Paketen. Kein Konto:
+ * Sperrzeiten liegen auf dem Gerät (lib/store.ts), gesperrt wird über Apples Bildschirmzeit. Nur der Notfall
+ * spricht mit dem Server (lib/notfall.ts).
  */
 export default function Layout() {
   const [fontsLoaded, fontError] = useAppFonts();
@@ -58,6 +64,7 @@ export default function Layout() {
 
 function Pages() {
   const lookChanges = useLook();
+  useOpenFromPush();
   useTexts();
   useEffect(() => {
     paintLookPage({

@@ -2,3 +2,5 @@
 export async function pushToken(_ask: boolean): Promise<string | null> {
   return null;
 }
+
+export function useOpenFromPush() {}

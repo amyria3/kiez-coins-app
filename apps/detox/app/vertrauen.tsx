@@ -78,18 +78,20 @@ export default function Trust() {
   if (token) {
     return (
       <SubScreen title="Vertrauensperson" navigation="close" onLeadingPress={goBack} actions={<Button label="Ich bin Vertrauensperson" busy={busy} onPress={confirm} />}>
-        <SetupSteps
-          question={t('Möchtest Du Vertrauensperson sein?')}
-          intro={t('Jemand möchte Apps zu bestimmten Zeiten sperren und bittet Dich um Hilfe. Im absoluten Notfall kommt hier eine Bitte an, die laufende Sperre freizugeben. Du entscheidest.')}
-          steps={[t('Erlaube Mitteilungen, damit Dich eine Bitte erreicht.'), t('Eine Bitte gibst Du unter „Bitten um Freigabe“ frei oder lehnst sie ab.')]}
-        />
+        <Notice message={t('Jemand möchte Apps zu bestimmten Zeiten sperren und bittet Dich um Hilfe. Im absoluten Notfall kommt bei Dir eine Bitte an, die laufende Sperre freizugeben. Du entscheidest.')} />
+        <Notice message={t('Erlaube danach Mitteilungen, damit Dich eine Bitte erreicht.')} />
       </SubScreen>
     );
   }
 
   const has = !!info?.vertrauensperson;
+  const action = has ? undefined : code ? (
+    <Button label="Fertig" onPress={() => { setCode(null); load(); }} />
+  ) : (
+    <Button label="QR-Code zeigen" busy={busy} onPress={showCode} />
+  );
   return (
-    <SubScreen title="Vertrauensperson" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Deinen Sperrzeiten">
+    <SubScreen title="Vertrauensperson" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Deinen Sperrzeiten" actions={action}>
       {has ? (
         <>
           <Notice message={t('Deine Vertrauensperson ist gekoppelt. Im Notfall bittest Du sie um Freigabe, sie entscheidet auf ihrem iPhone.')} />
@@ -99,7 +101,6 @@ export default function Trust() {
         <>
           <InviteQr value={inviteLink(code)} label={t('QR-Code für Deine Vertrauensperson')} />
           <Notice message={t('Deine Vertrauensperson scannt ihn mit der Kamera ihres iPhones. Dafür braucht sie Detox. Der Code gilt 30 Minuten.')} />
-          <Button label="Fertig" onPress={() => { setCode(null); load(); }} />
         </>
       ) : (
         <>
@@ -109,7 +110,6 @@ export default function Trust() {
             steps={[t('Schreib Deinen Namen, so sieht sie Deine Bitte.'), t('Zeig ihr den QR-Code. Sie scannt ihn mit der Kamera.')]}
           />
           <TextField label="Dein Name für sie" value={name} onChangeText={setName} maxLength={40} placeholder={t('zum Beispiel Dein Vorname')} />
-          <Button label="QR-Code zeigen" busy={busy} onPress={showCode} />
           <Notice variant="warning" message={t('Ohne Vertrauensperson geht der Notfall mit einem Code an Deine eigene Mail. Das ist schwächer, denn Du gibst Dich damit selbst frei.')} />
         </>
       )}

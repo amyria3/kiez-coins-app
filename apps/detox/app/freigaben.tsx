@@ -34,10 +34,12 @@ export default function Releases() {
       {list && list.length === 0 ? <Notice message={t('Gerade bittet niemand um Freigabe.')} /> : null}
       {(list ?? []).map((r) => (
         <FieldGroup key={r.id} label={t('{wer} um {zeit}', { wer: r.name || t('Ohne Namen'), zeit: time(r.seit) })}>
-          <Notice message={t('Bittet im Notfall, die laufende Sperrzeit „{plan}“ freizugeben.', { plan: r.plan })} />
-          <View style={styles.row}>
-            <Button label="Freigeben" onPress={() => reply(r, true)} />
-            <Button label="Ablehnen" variant="ghost" onPress={() => reply(r, false)} />
+          <View style={styles.request}>
+            <Notice message={t('Bittet im Notfall, die laufende Sperrzeit „{plan}“ freizugeben.', { plan: r.plan })} />
+            <View style={styles.actions}>
+              <Button label="Freigeben" onPress={() => reply(r, true)} />
+              <Button label="Ablehnen" variant="ghost" onPress={() => reply(r, false)} />
+            </View>
           </View>
         </FieldGroup>
       ))}
@@ -45,4 +47,4 @@ export default function Releases() {
   );
 }
 
-const styles = themed(() => StyleSheet.create({ row: { gap: space[2] } }));
+const styles = themed(() => StyleSheet.create({ request: { gap: space[16] }, actions: { gap: space[2] } }));

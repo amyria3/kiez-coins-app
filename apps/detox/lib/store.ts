@@ -52,3 +52,9 @@ export function usePlans() {
   }, []);
   return { plans, save, reload: () => loadPlans().then(setPlans) };
 }
+
+/** Offene Bitte an die Vertrauensperson, damit die Freigabe auch ankommt, wenn die Seite „Notfall“ zu ist */
+const PENDING = 'detox-bitte';
+export type Pending = { request: string; plan: string };
+export const loadPending = async (): Promise<Pending | null> => JSON.parse((await AsyncStorage.getItem(PENDING)) ?? 'null');
+export const savePending = (p: Pending | null) => (p ? AsyncStorage.setItem(PENDING, JSON.stringify(p)) : AsyncStorage.removeItem(PENDING));

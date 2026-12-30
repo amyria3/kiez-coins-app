@@ -11,9 +11,9 @@ import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 import { ask, checkCode, errorText, state, status } from '../lib/notfall';
-import { periodEnd, type Plan } from '../lib/plans';
-import { applyPlans } from '../lib/shield';
-import { loadDayTimes, loadPlans, loadWarning, savePlans } from '../lib/store';
+import { type Plan } from '../lib/plans';
+import { releasePlan } from '../lib/release';
+import { loadPlans, savePending } from '../lib/store';
 
 /**
  * Notfall (Maria Arkadieff, 2026-12-29): gibt nur die laufende Sperre frei, bis zu ihrem Ende. Mit Vertrauensperson
@@ -39,11 +39,8 @@ export default function Emergency() {
   }, [id]);
 
   const release = async () => {
-    const day = loadDayTimes();
-    const list = await loadPlans();
-    const next = list.map((p) => (p.id === id ? { ...p, releasedUntil: periodEnd(p, new Date(), day).toISOString() } : p));
-    await savePlans(next);
-    applyPlans(next, day, await loadWarning());
+    await savePending(null);
+    await releasePlan(id);
     Alert.alert(t('Freigegeben'), t('Die Sperre ist bis zu ihrem Ende aufgehoben. Die nächste gilt wieder.'));
     goBack();
   };
@@ -56,7 +53,10 @@ export default function Emergency() {
       if (!s || s.status === 'offen') return;
       if (timer.current) clearInterval(timer.current);
       if (s.status === 'frei') release();
-      else setAnswer(s.status);
+      else {
+        savePending(null);
+        setAnswer(s.status);
+      }
     }, 5000);
   };
 
@@ -66,7 +66,10 @@ export default function Emergency() {
     try {
       const r = await ask(plan.name, trust ? undefined : mail.trim());
       setRequest(r);
-      if (r.via === 'vertrauen') watch(r.id);
+      if (r.via === 'vertrauen') {
+        await savePending({ request: r.id, plan: plan.id });
+        watch(r.id);
+      }
     } catch (e) {
       Alert.alert(t('Nicht gesendet'), errorText(e));
     }

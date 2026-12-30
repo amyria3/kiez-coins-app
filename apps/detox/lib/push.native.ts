@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 
@@ -15,3 +17,12 @@ export async function pushToken(ask: boolean): Promise<string | null> {
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
+
+/** Tippen auf eine Bitte um Freigabe öffnet „Bitten um Freigabe“ (Link `kiezcoinsdetox:///freigaben` in der Mitteilung) */
+export function useOpenFromPush() {
+  const response = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    const url = response?.notification.request.content.data?.url;
+    if (typeof url === 'string' && url.endsWith('/freigaben')) router.push('/freigaben');
+  }, [response]);
+}
