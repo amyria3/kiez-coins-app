@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, AppState, Easing, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, AppState, Easing, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -65,7 +65,8 @@ function ReminderDone() {
   }, [id]);
 
   // Nicht nach „Starten (mit Post)“: Wer schon ein Vorher gepostet hat, will das Nachher zeigen
-  const auto = useAutoCheck(armed && !!reminder && !reminder.startedChallengeId && !failed, () => finish(false), checkOnLeave);
+  // Die Wartezeit läuft, sobald die Aufgabe geladen ist; das Verlassen hakt schon vorher ab (`leaveArmed`)
+  const auto = useAutoCheck(armed && !!reminder && !reminder.startedChallengeId && !failed, () => finish(false), checkOnLeave, armed && reminder !== null && !reminder?.startedChallengeId && !failed);
 
   // Starten: Vorher posten, noch nicht abhaken. Das Erstellen-Blatt öffnet sich als Me-Challenge.
   const start = () => {
@@ -78,14 +79,17 @@ function ReminderDone() {
 
   // Ein Abhaken je Besuch: Knopf und Wartezeit können nicht beide zählen
   const sent = useRef(false);
-  // Seite verlassen, während die Wartezeit läuft (Daria, 2026-12-01): nur speichern, die Seite ist schon weg
+  // Seite verlassen, während die Wartezeit läuft (Daria, 2026-12-01): nur speichern, die Seite ist schon weg. Auch
+  // wenn die Aufgabe noch lädt: Abgehakt wird über die id aus der Adresse (Maria, 2026-12-30: „Spazieren“ abgehakt,
+  // nie gespeichert). Klappt es nicht, sagt es eine Meldung, denn die Karte ist dann noch offen.
   function checkOnLeave() {
-    if (!reminder || sent.current) return;
+    if (!id || sent.current) return;
     sent.current = true;
     // Die Liste lädt beim Zurückkommen oft schneller, als gespeichert ist: danach noch einmal auf Zuruf
-    void markReminderDone(reminder.id).then((id) => {
+    void markReminderDone(id).then((doneId) => {
       bumpRoutine();
-      if (id) void cheerIfDayDone();
+      if (doneId) return void cheerIfDayDone();
+      Alert.alert(t('Hat nicht geklappt'), t('Der Haken ist nicht gespeichert, der Eintrag ist noch offen.'));
     });
   }
   // „Doch nicht, ist noch offen“ (Daria, 2026-12-01): kein Haken, zurück zur Liste
@@ -170,7 +174,7 @@ function ReminderDone() {
  * trotzdem (Daria, 2026-12-01): Zurück, eine andere Seite, eine andere App oder die App schließen hakt sofort ab
  * (`onLeave`). Nur `stop` („Doch nicht, ist noch offen“, „Starten (mit Post)“ oder ein Knopf) beendet sie ohne Haken.
  */
-function useAutoCheck(enabled: boolean, onDone: () => void, onLeave: () => void) {
+function useAutoCheck(enabled: boolean, onDone: () => void, onLeave: () => void, leaveArmed = enabled) {
   const progress = useRef(new Animated.Value(0)).current;
   const [stopped, setStopped] = useState(false);
   const done = useRef(onDone);
@@ -181,7 +185,7 @@ function useAutoCheck(enabled: boolean, onDone: () => void, onLeave: () => void)
   const running = enabled && !stopped;
   // Für das Verlassen zählt der Stand ohne Umweg über React: `stop` gilt sofort, auch wenn gleich danach navigiert wird
   const live = useRef(false);
-  live.current = running;
+  live.current = leaveArmed && !stopped;
   const stoppedNow = useRef(false);
   const leaveNow = useCallback(() => {
     if (!live.current || stoppedNow.current) return;

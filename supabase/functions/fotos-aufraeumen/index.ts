@@ -8,6 +8,7 @@
 //
 //   POST {}                    → zählt nur, was gelöscht würde: { geprueft, verweise, verwaist: { photos, … } }
 //   POST { "loeschen": true }  → löscht diese Dateien über die Storage-API
+// Beide Läufe prüfen außerdem den Inhalt aller Fotos (siehe „Inhalt prüfen“ unten) und melden, was kein Bild ist.
 //
 // Ohne JWT-Prüfung, wie `push`, weil pg_cron über pg_net keinen Schlüssel schickt. Das ist unkritisch: Die Antwort
 // nennt nur Zahlen, nie Pfade (die Pfade verwaister Fotos sind genau die Adressen, die niemand mehr kennen soll), und
@@ -16,6 +17,7 @@
 //   npx supabase functions deploy fotos-aufraeumen --no-verify-jwt --project-ref aqxzxpxrshizlaqyjplw
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
+import { bildArt, kopfHex } from '../_shared/bildart.ts';
 import { anschluss, grenze, istIntern, regeln, zuViele } from '../_shared/grenze.ts';
 
 const BUCKETS = ['photos', 'photos-private', 'chat-anhaenge'] as const;
@@ -186,6 +188,57 @@ async function placeDeletedPosts(admin: SupabaseClient): Promise<number> {
   return count;
 }
 
+// ---------------------------------------------------------------------------
+// Inhalt prüfen (Maria Arkadieff, 2026-12-30: „ja“ zur nächtlichen Prüfung). Die Speicher `photos` und
+// `photos-private` prüfen beim Hochladen nur die Angabe der Art, die sich frei setzen lässt. Die App wandelt Fotos
+// vorher in JPEG oder PNG um, eine andere Datei kommt also nur an der App vorbei hinein. Dieser Schritt liest die
+// ersten 32 Bytes jeder Datei und meldet alles, was weder JPEG, PNG, WebP, GIF, HEIC noch AVIF ist.
+// Er löscht noch nichts (Koordinator, 2026-12-30: erst nur melden, Liste prüfen, Maria zeigen, dann löschen).
+// Videos liegen bei Cloudflare, nicht in diesen Speichern. Die Meldung steht im Log der Function („fotos-inhalt“).
+// ---------------------------------------------------------------------------
+
+const INHALT_BUCKETS = ['photos', 'photos-private'] as const;
+/** Höchstens so viele Dateien je Lauf, die neuesten zuerst */
+const INHALT_MAX = 3000;
+
+type Fremd = { bucket: string; path: string; kopf: string };
+
+async function inhaltPruefen(alle: File[]): Promise<{ geprueft: number; fremd: Fremd[]; fehler: number }> {
+  const url = Deno.env.get('SUPABASE_URL')!;
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const liste = alle
+    .filter((f) => (INHALT_BUCKETS as readonly string[]).includes(f.bucket))
+    .sort((a, b) => (b.created ?? '').localeCompare(a.created ?? ''))
+    .slice(0, INHALT_MAX);
+  const fremd: Fremd[] = [];
+  let geprueft = 0;
+  let fehler = 0;
+  for (let i = 0; i < liste.length; i += 10) {
+    await Promise.all(
+      liste.slice(i, i + 10).map(async (f) => {
+        const pfad = f.path.split('/').map(encodeURIComponent).join('/');
+        try {
+          const r = await fetch(`${url}/storage/v1/object/authenticated/${f.bucket}/${pfad}`, {
+            headers: { Authorization: `Bearer ${key}`, apikey: key, Range: 'bytes=0-31' },
+          });
+          if (!r.ok) {
+            fehler++;
+            await r.body?.cancel();
+            return;
+          }
+          const kopf = new Uint8Array(await r.arrayBuffer()).subarray(0, 32);
+          geprueft++;
+          if (!bildArt(kopf)) fremd.push({ bucket: f.bucket, path: f.path, kopf: kopfHex(kopf) });
+        } catch {
+          fehler++;
+        }
+      }),
+    );
+  }
+  for (const f of fremd) console.warn('fotos-inhalt fremd', f.bucket, f.path, f.kopf);
+  return { geprueft, fremd, fehler };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
@@ -235,8 +288,10 @@ Deno.serve(async (req) => {
     const now = Date.now();
     let checked = 0;
     const orphans: File[] = [];
+    const alle: File[] = [];
     for (const bucket of BUCKETS) {
       for (const f of await files(admin, bucket)) {
+        alle.push(f);
         checked++;
         const old = f.created ? now - new Date(f.created).getTime() > MIN_AGE_MS : false;
         if (!keep.has(f.path) && old) orphans.push(f);
@@ -253,7 +308,13 @@ Deno.serve(async (req) => {
         }
       }
     }
+    // Nur melden, nie löschen; scheitert die Prüfung, läuft das Aufräumen trotzdem
+    const inhalt = await inhaltPruefen(alle).catch((e) => {
+      console.error('fotos-inhalt', (e as Error).message);
+      return null;
+    });
     return reply({
+      inhalt: inhalt && { geprueft: inhalt.geprueft, fremd: inhalt.fremd.length, fehler: inhalt.fehler },
       geprueft: checked,
       verweise: keep.size,
       verwaist: Object.fromEntries(BUCKETS.map((b) => [b, orphans.filter((o) => o.bucket === b).length])),
