@@ -2,8 +2,9 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 
 import type { DayRow, DaySign, DayView } from '@kiezcoins/daten/data/dayRows';
-import { capitalize } from '@kiezcoins/daten/data/reminderDates';
-import { dropTime } from '@kiezcoins/daten/data/dropTime';
+import { capitalize, isoWeekday, localDate } from '@kiezcoins/daten/data/reminderDates';
+import { dropTime, yieldingRow } from '@kiezcoins/daten/data/dropTime';
+import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { clockOf, minutesOf, SUGGEST_DEFAULT_MINUTES } from '@kiezcoins/daten/data/suggestTimes';
 import { leaveAt, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { t } from '@kiezcoins/sprache/texts';
@@ -41,6 +42,7 @@ export function DayList({
   openedId,
   place,
   selection,
+  yielded,
 }: {
   rows: DayRow[];
   nowAt: number | null;
@@ -61,6 +63,8 @@ export function DayList({
   place?: Place;
   /** Mehrere auswählen am Desktop (Entwurf 2026-12-30): ⌘- oder Strg-Klick, ⇧-Klick, „Auswählen“ im Menü */
   selection?: Selection;
+  /** Vorschlag, der einer hineingeschobenen Aufgabe Platz gemacht hat: „Rückgängig“ an seiner Zeile */
+  yielded?: Yielded;
 }) {
   const blocks: Block[] = [];
   rows.forEach((row, i) => {
@@ -86,7 +90,7 @@ export function DayList({
         <>
           {/* Die Zeile „Losfahren“ gehört zum Termin darunter: Die Linie steht über ihr, nicht zwischen beiden */}
           {way && row.time ? <TravelLine time={row.time} travel={way} line={line} dashed={dashed} opened={!!openedId && row.id === openedId} /> : null}
-          <Row row={row} line={line && !way} dashed={dashed} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} afterWay={!!way} track={track} live={live} nudge={nudge} selected={can && selection!.keys.has(row.key)} pick={can ? (how) => selection!.pick(row, how) : undefined} picking={!!selection?.keys.size} />
+          <Row row={row} line={line && !way} dashed={dashed} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} opened={!!openedId && row.id === openedId} afterWay={!!way} track={track} live={live} nudge={nudge} selected={can && selection!.keys.has(row.key)} pick={can ? (how) => selection!.pick(row, how) : undefined} picking={!!selection?.keys.size} yielded={yielded?.key === row.key ? yielded : undefined} />
         </>
       ),
     });
@@ -108,9 +112,11 @@ export type Selection = {
   restore: (row: DayRow) => void;
 };
 
+export type Yielded = { key: string; by: string; undo: () => void };
+
 export type Place = {
   can: (row: DayRow) => boolean;
-  at: (row: DayRow, minute: number) => void;
+  at: (row: DayRow, minute: number, yieldKey?: string) => void;
   /** Frühestens: jetzt oder Tagesbeginn */
   from: number;
   /** Feierabend */
@@ -132,7 +138,7 @@ const STILL = 6;
 const DROP_MIN = 15;
 
 /** Während des Ziehens: wohin die Zeile käme */
-type Live = { start: number; freeUntil?: number };
+type Live = { start: number; freeUntil?: number; yieldKey?: string; yieldTitle?: string };
 
 /**
  * Vorschlag greifen und einschieben (Maria Arkadieff, 2026-12-29: „Vorschläge kann ich selbst verschieben wenn ich
@@ -212,7 +218,9 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
       moved.set(others[i].key, at > from ? -me.h : me.h);
       to += at > from ? h : -h;
     }
-    return { start: t.start, freeUntil: t.freeUntil as number | undefined, moved, to };
+    // Eine Aufgabe ohne Uhrzeit hineingeschoben: Ein Vorschlag, auf dem sie liegt, macht ihr Platz (`yieldingRow`)
+    const hit = row.suggestion ? undefined : yieldingRow(others.slice(0, high).flatMap((b) => (b.row ? [b.row] : [])), t.start, row.minutes ?? SUGGEST_DEFAULT_MINUTES);
+    return { start: t.start, freeUntil: hit ? undefined : (t.freeUntil as number | undefined), moved, to, yieldKey: hit?.key, yieldTitle: hit?.title };
   };
 
   const trackOf = (row: DayRow): DragTrack | undefined => {
@@ -231,7 +239,7 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
           if (reduce) s.value.setValue(to);
           else Animated.timing(s.value, { toValue: to, duration: 150, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
         }
-        setLive((v) => (v?.key === row.key && v.start === l.start && v.freeUntil === l.freeUntil ? v : { key: row.key, start: l.start, freeUntil: l.freeUntil }));
+        setLive((v) => (v?.key === row.key && v.start === l.start && v.freeUntil === l.freeUntil && v.yieldKey === l.yieldKey ? v : { key: row.key, start: l.start, freeUntil: l.freeUntil, yieldKey: l.yieldKey, yieldTitle: l.yieldTitle }));
       },
       end: (dy) => {
         const l = landing(row, dy);
@@ -246,7 +254,7 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
           done: () => {
             unshift();
             setLive(null);
-            place?.at(row, l.start);
+            place?.at(row, l.start, l.yieldKey);
           },
         };
       },
@@ -265,7 +273,7 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
         <Animated.View
           key={b.key}
           onLayout={(e: LayoutChangeEvent) => heights.set(b.key, e.nativeEvent.layout.height)}
-          style={[{ transform: [{ translateY: shiftOf(b.key).value }] }, b.kind === 'now' && styles.nowSlot, live?.key === b.key && styles.liftedSlot]}
+          style={[{ transform: [{ translateY: shiftOf(b.key).value }] }, b.kind === 'now' && styles.nowSlot, live?.key === b.key && styles.liftedSlot, live?.yieldKey === b.key && styles.yielding]}
         >
           {typeof b.node === 'function' ? b.node(b.row ? trackOf(b.row) : undefined, live?.key === b.key ? live : undefined, b.row ? nudgeOf(b.row) : undefined) : b.node}
         </Animated.View>
@@ -395,6 +403,7 @@ type RowProps = {
   picking?: boolean;
   /** Am Desktop: Bearbeiten als Stift links neben •••, nicht im Menü (Regel Stift und drei Punkte, `splitEdit`) */
   edit?: ActionItem;
+  yielded?: Yielded;
 };
 
 /**
@@ -422,7 +431,7 @@ function Row(props: RowProps) {
  * Halten vorsieht: Halten zeigt das Menü, Ziehen nimmt das Element mit. Ein Vorschlag öffnet seine Wahl ohnehin schon
  * beim Tippen. Wischen ohne Halten bleibt frei fürs Abhaken (Plan Wischen im Tag).
  */
-function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu, track, live, nudge, selected, pick, picking, edit }: RowProps & { openMenu?: () => void }) {
+function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu, track, live, nudge, selected, pick, picking, edit, yielded }: RowProps & { openMenu?: () => void }) {
   const timeCol = useTimeCol();
   const stacked = useStacked();
   // Angehoben und ohne Ziehen losgelassen: zurück an den Platz, dann das Menü
@@ -444,6 +453,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
   const [hoverPick, setHoverPick] = useState(false);
   const [focusPick, setFocusPick] = useState(false);
   const hovered = hover || hoverMore || hoverEdit || hoverPick;
+  const [hoverSign, setHoverSign] = useState(false);
   // Gedrückt wie bisher: die ganze Zeile wird blasser
   const [down, setDown] = useState(false);
   const quiet = row.past || !!row.waiting;
@@ -545,7 +555,22 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           </Text>
         ) : null}
       </View>
-      {row.suggestion ? (
+      {/* Das Fragezeichen bleibt am Vorschlag (Maria Arkadieff, 2026-12-30: „semantischer Hinweis für optionale Zeit“);
+          es hakt ab wie der Kreis an jeder anderen Aufgabe, beim Darüberfahren wird sein Ring dunkler */}
+      {row.suggestion && onTick ? (
+        <Tap
+          onPress={() => onTick(row)}
+          onHoverIn={() => setHoverSign(true)}
+          onHoverOut={() => setHoverSign(false)}
+          hitSlop={12}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: false }}
+          accessibilityLabel={t('{name}: erledigt', { name: row.title })}
+          style={styles.signCol}
+        >
+          <SuggestSign hot={hoverSign} />
+        </Tap>
+      ) : row.suggestion ? (
         <View pointerEvents="none" style={styles.signCol}>
           <SuggestSign />
         </View>
@@ -569,9 +594,9 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         <Text noTranslate numberOfLines={3} maxFontSizeMultiplier={TITLE_SCALE} style={[styles.title, { color: ink }, row.cancelled && styles.struck]}>
           {capitalize(row.title)}
         </Text>
-        {live || subOf(row) ? (
+        {live || subOf(row, yielded?.by) ? (
           <Text noTranslate numberOfLines={2} maxFontSizeMultiplier={TITLE_SCALE} style={styles.sub}>
-            {live ? liveSub(row, live) : subOf(row)}
+            {live ? liveSub(row, live) : subOf(row, yielded?.by)}
           </Text>
         ) : null}
       </View>
@@ -579,6 +604,11 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
       {row.group?.me && !quiet ? (
         <View style={styles.trail}>
           <Faces people={[{ userId: 'me', handle: row.group.me }]} small />
+        </View>
+      ) : null}
+      {row.unplanned && yielded ? (
+        <View style={styles.trail}>
+          <Pill label="Rückgängig" small onPress={yielded.undo} />
         </View>
       ) : null}
       {row.group?.myAnswer === 'open' && !quiet ? (
@@ -699,13 +729,27 @@ function swipeOf(row: DayRow, on: { onTick?: (row: DayRow) => void; onOpen: (row
 function liveSub(row: DayRow, live: Live): string {
   const length = row.suggestion?.length ?? row.minutes ?? SUGGEST_DEFAULT_MINUTES;
   const free = live.freeUntil !== undefined ? t('frei bis {time}', { time: clockOf(live.freeUntil) }) : '';
+  // Ein Vorschlag an dieser Stelle weicht (Maria Arkadieff, 2026-12-30: „eins reinschieben und dafür fliegt dann halt eins raus“)
+  if (live.yieldTitle) return [t('eingeschoben'), t('{count} Min.', { count: length }), t('„{name}“ macht Platz', { name: capitalize(live.yieldTitle) })].join(' · ');
   return [row.suggestion ? t('Vorschlag') : t('eingeschoben'), t('{count} Min.', { count: length }), free].filter(Boolean).join(' · ');
 }
 
+/** Heute kein Platz: „Vorschlag morgen · 09:30 · 60 Min.“, weiter weg „Vorschlag Sa. 2.1. · …“ */
+function laterText(l: NonNullable<DayRow['later']>): string {
+  const [y, m, d] = l.day.split('-').map(Number);
+  const n = new Date();
+  const tomorrow = localDate(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1)) === l.day;
+  const when = tomorrow ? t('morgen') : `${weekdayShort(isoWeekday(new Date(y, m - 1, d)))} ${d}.${m}.`;
+  return [t('Vorschlag {when}', { when }), clockOf(l.start), t('{count} Min.', { count: l.length })].join(' · ');
+}
+
 /** Zweite Zeile: woher und wo, Ende, Art */
-function subOf(row: DayRow): string {
+function subOf(row: DayRow, yieldedBy?: string): string {
   // Vorschlag (Blatt I): „Vorschlag · 15 Min. · frei bis 15:00“
   if (row.suggestion) return [t('Vorschlag'), t('{count} Min.', { count: row.suggestion.length }), t('frei bis {time}', { time: clockOf(row.suggestion.freeUntil) })].join(' · ');
+  // Hat einer hineingeschobenen Aufgabe Platz gemacht (Maria Arkadieff, 2026-12-30)
+  if (row.unplanned && yieldedBy) return t('Hat Platz gemacht für „{name}“', { name: capitalize(yieldedBy) });
+  if (row.unplanned && row.later) return laterText(row.later);
   if (row.unplanned) return t('kein Vorschlag');
   const parts: string[] = [];
   if (row.cancelled) parts.push(t('Abgesagt'));
@@ -740,10 +784,10 @@ const SIGN = 10;
 export const LINE = () => (/^#[0-9a-f]{6}$/i.test(color.text.primary) ? withAlpha(color.text.primary, 0.1) : color.line.row);
 
 /** Zeichen „Vorschlag“ aus der Legende von Blatt F und I: Fragezeichen im Kreis, wie im Raster */
-function SuggestSign() {
+function SuggestSign({ hot }: { hot?: boolean }) {
   return (
-    <View style={styles.suggest}>
-      <Icon name="questionmark" size={8} color={color.text.secondary} />
+    <View style={[styles.suggest, hot && { borderColor: color.text.primary, backgroundColor: withAlpha(color.text.primary, 0.08) }]}>
+      <Icon name="questionmark" size={8} color={hot ? color.text.primary : color.text.secondary} />
     </View>
   );
 }
@@ -838,6 +882,8 @@ const styles = themed(() =>
     dot: { width: SIGN, height: SIGN, borderRadius: SIGN / 2 },
     square: { width: SIGN, height: SIGN, borderRadius: 2 },
     ring: { borderWidth: 1.5 },
+    // Macht beim Ziehen Platz: blass wie Vergangenes, bleibt aber lesbar
+    yielding: { opacity: 0.35 },
     suggest: { width: SIGN + 4, height: SIGN + 4, borderRadius: (SIGN + 4) / 2, borderWidth: 1, borderColor: color.text.secondary, alignItems: 'center', justifyContent: 'center' },
     dashed: { borderStyle: 'dashed' },
     now: { flexDirection: 'row', alignItems: 'center', height: 16, marginVertical: -8, zIndex: 1 },

@@ -7,6 +7,7 @@ import { doneOn, entryKind, isUndatedEntry, occursOn, type GroupAnswer, type Gro
 import type { Daytime, Reminder } from './reminders';
 import type { SavedShowcaseEvent } from './savedEvents';
 import { busyOf, clockOf, minutesOf, SUGGEST_DEFAULT_MINUTES, suggestTimes, type Suggestion } from './suggestTimes';
+import { titleMinutes } from './urgency';
 
 /**
  * Zeichen in der festen Spalte: Termin ●, Aufgabe ○, Habit als Quadrat (offen/geschafft), verbundener Kalender
@@ -59,6 +60,8 @@ export type DayRow = {
   suggestion?: Suggestion;
   /** Steht unter „Ohne Uhrzeit“: kein Vorschlag, weil nichts frei ist oder Du heute keinen willst */
   unplanned?: boolean;
+  /** Ohne Platz heute: wann an einem der nächsten Tage Zeit dafür wäre (`laterSuggestions`) */
+  later?: { day: string; start: number; length: number };
 };
 
 /**
@@ -153,7 +156,7 @@ export function dayRows(
       past: pastOf(day, today, nowTime, { done, time, until, endTime, termin: !recurring && !!r.atTime }),
       done: done || undefined,
       place: r.place,
-      minutes: r.durationMax ?? r.durationMin,
+      minutes: r.durationMax ?? r.durationMin ?? titleMinutes(r.want) ?? undefined,
       important: r.important,
       daytimes: r.daytimes,
       habit: recurring ? { daily: r.weekdays?.length === 7, left: r.perWeek ? Math.max(0, r.perWeek - r.doneThisWeek) : undefined, challenge: challengeOn(r, y, m, d) } : undefined,

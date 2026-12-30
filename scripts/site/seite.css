@@ -1091,10 +1091,13 @@ footer a { color: var(--muted); }
 .card textarea { display: block; width: 100%; font: inherit; color: var(--text); background: var(--surface); border: 1.5px solid var(--text); border-radius: 8px; padding: 12px 14px; resize: vertical; min-height: 96px; }
 .card textarea[aria-invalid="true"] { border-color: var(--red); }
 .faq-danke { color: var(--text) !important; font-size: 17px !important; margin: 0 0 12px !important; }
-/* Wunsch-Seite (/de/wunsch, /en/feature-request, 2026-12-30): eine Karte unter dem Titel, so breit wie das Suchfeld
-   auf /faq plus Rand. Anhängen wie im Chat der App: Vorschau wie ComposerPhoto (96 × 96, Ecke radius.md, Kreuz in
-   einem runden Feld mit 50 % Schwarz oben rechts), Knopf „Screenshot anhängen“ als zweiter Knopf der Seite. */
-.wunsch .card { max-width: 560px; padding-bottom: 28px; }
+/* Seiten mit einem einzigen Formular (Wunsch-Seite /de/wunsch, /en/feature-request, 2026-12-30): eine schmale,
+   mittige Spalte wie die Rechtstexte (main, 620 breit) und „Ablauf“ in der App. Kopf, Titel, Text und Karte haben
+   dieselbe linke Kante; der Kopf steht in derselben Spalte, damit es keine zweite Kante gibt. */
+.wrap.schmal { max-width: 620px; }
+/* Anhängen wie im Chat der App: Vorschau wie ComposerPhoto (96 × 96, Ecke radius.md, Kreuz in einem runden Feld mit
+   50 % Schwarz oben rechts), Knopf „Screenshot anhängen“ als zweiter Knopf der Seite. */
+.wunsch .card { padding-bottom: 28px; }
 .wunsch .card label:first-of-type { margin-top: 0; }
 .wunsch .card .klein { margin-bottom: 0; }
 .wunsch .card form .klein { margin-top: 8px !important; }

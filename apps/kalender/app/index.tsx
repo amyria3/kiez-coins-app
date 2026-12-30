@@ -52,7 +52,8 @@ import { GRID } from '@kiezcoins/ui/components/desktopColumns';
 import { CALENDAR_MAIN_MAX, CALENDAR_MAIN_PAD, CALENDAR_ROW_ONE, CalendarFrame } from '@kiezcoins/ui/components/CalendarFrame';
 import { DesktopSide, useRailChoice } from '@kiezcoins/ui/components/DesktopSide';
 import { CalendarSources } from '../components/CalendarSources';
-import { DayList, type LeftHow, type Place } from '../components/DayList';
+import { laterSuggestions } from '@kiezcoins/daten/data/laterSuggest';
+import { DayList, type LeftHow, type Place, type Yielded } from '../components/DayList';
 import { AskPush } from '../components/AskPush';
 import { ENTRY_ASIDE_WIDTH, EntryAside, type OpenEntry } from '../components/EntryAside';
 import { STACK_ASIDE_WIDTH, StackAside } from '../components/StackAside';
@@ -264,6 +265,8 @@ function Day({ me }: { me: string }) {
   // Für den Vorschlag bei „Feste Uhrzeit“ im Formular (Blatt I)
   setFormSuggestSource(shown && data && dayPlan ? { shown, times: data.times, plan: dayPlan } : null);
   const list = shown && span === 1 && !themed ? dayRows(days[0], now, { ...shown, plan: dayPlan }) : null;
+  // Was heute keinen Platz mehr hat, bekommt einen Vorschlag an einem der nächsten Tage (Maria, 2026-12-30)
+  if (list && offset === 0 && shown && dayPlan?.on && data) laterSuggestions(list.rows, now, shown, data.times);
   // Für „Warum diese Zeit?“: die Vorschläge, wie sie gerade im Tag stehen
   shownSuggestions.clear();
   for (const r of list?.rows ?? []) if (r.suggestion) shownSuggestions.set(r.key, r);
@@ -503,9 +506,25 @@ function Day({ me }: { me: string }) {
       Alert.alert(t('Hat nicht geklappt'), t('Das Gerät konnte es nicht speichern. Der Vorschlag steht noch da.'));
     });
   };
+  const [yielded, setYielded] = useState<Yielded | null>(null);
   const placeOf = (d: Data): Place => ({
-    can: (row) => row.source === 'reminder' && !row.done && !row.past && (!!row.suggestion || !!d.suggest.placed[row.key]),
-    at: insertAt,
+    can: (row) => row.source === 'reminder' && !row.done && !row.past && (!!row.suggestion || !!d.suggest.placed[row.key] || !!row.unplanned),
+    // Aufgabe ohne Uhrzeit in den vollen Tag: Der Vorschlag an der Stelle weicht für heute unter „Ohne Uhrzeit“
+    at: (row, minute, yieldKey) => {
+      if (!yieldKey) return insertAt(row, minute);
+      const time = clockOf(minute);
+      const undo = () => {
+        setYielded(null);
+        void changeSuggestStore((s) => ({ ...s, placed: Object.fromEntries(Object.entries(s.placed).filter(([k]) => k !== row.key)), notToday: s.notToday.filter((k) => k !== yieldKey) })).then(load);
+      };
+      setYielded({ key: yieldKey, by: row.title, undo });
+      void changeSuggestStore((s) => ({ ...s, placed: { ...s.placed, [row.key]: time }, notToday: [...new Set([...s.notToday, yieldKey])] })).then((next) => {
+        if (next) return load();
+        setYielded(null);
+        load();
+        Alert.alert(t('Hat nicht geklappt'), t('Das Gerät konnte es nicht speichern. Der Vorschlag steht noch da.'));
+      });
+    },
     from: Math.max(now.getHours() * 60 + now.getMinutes(), minutesOf(d.times.start)),
     end: minutesOf(d.times.end),
   });
@@ -515,6 +534,7 @@ function Day({ me }: { me: string }) {
     return resolveActions(
       SUGGESTION_MENU,
       {
+        done: () => tickRow(row),
         insertAt: remember((s) => ({ ...s, placed: { ...s.placed, [row.key]: time } })),
         // Aufgabe ohne Tag: „Aufgabe einplanen“ wie am Stapel; Habits und anderes öffnen ihr Formular
         otherTime: () => {
@@ -915,7 +935,7 @@ function Day({ me }: { me: string }) {
                     ) : (
                       'An diesem Tag steht nichts im Kalender.'
                     )}</Text> : null}
-                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} selection={selection} /> : null}
+                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} selection={selection} yielded={offset === 0 ? (yielded ?? undefined) : undefined} /> : null}
               </View>
             ) : grid ? (
               <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
