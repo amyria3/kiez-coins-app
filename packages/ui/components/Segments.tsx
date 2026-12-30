@@ -213,6 +213,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
           TRACK_GAP,
           spacing,
           METRICS,
+          selectedIndex >= 0 ? trackOf[selectedIndex] : undefined,
         )
       : undefined;
   // Mit `fitTracks` stehen Lage und Breite jeder Spur fest: Die Zeile reiht sie von links mit `TRACK_GAP`. Gemessen wird nur
@@ -435,8 +436,12 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
               const cap = L.capAt(selectedIndex);
               // Allein auf der Spur: immer so breit, als wäre der Eintrag gewählt. So passt der Knopf genau hinein.
               const w = weight(i);
+              // Mit `fitTracks` füllt ein einzelner Reiter seine Spur, die Schrift steht in der Mitte: Leiht die Spur ihren
+              // Zuschlag der Spur mit der Wahl (`trackWidths`), wird sie schmaler, ohne dass „Feed“ aus der Mitte rückt
               const pad = L.solo
-                ? L.pad + extra
+                ? fitWidths
+                  ? L.pad
+                  : L.pad + extra
                 : typeof w === 'number'
                   ? L.pad + extra * w
                   : w.interpolate({ inputRange: [0, 1], outputRange: [L.pad, L.pad + extra] });
@@ -451,7 +456,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
                   onPressOut={pressOut}
                   style={[
                     styles.segment,
-                    L.solo && styles.segmentSolo,
+                    L.solo && (fitWidths ? styles.segmentSoloFit : styles.segmentSolo),
                     { paddingHorizontal: pad },
                     maxWidth
                       ? { maxWidth }
@@ -626,6 +631,7 @@ const styles = themed(() => StyleSheet.create({
   // Breite nach Inhalt, damit vier Reiter neben die Kamera passen
   segment: { flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: SEGMENT_MIN, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   segmentSolo: { flexGrow: 0, minWidth: SEGMENT_MIN },
+  segmentSoloFit: { flexGrow: 1, minWidth: SEGMENT_MIN },
   segmentSelected: { backgroundColor: color.segmentSelected },
   label: { ...text.bodySm, color: color.text.secondary },
   labelSelected: { ...text.labelSm, color: color.bg.screen },
