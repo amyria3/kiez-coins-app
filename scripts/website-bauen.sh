@@ -3,6 +3,10 @@
 # Vercel baut bei Exit-Code 1 und überspringt den Build bei 0.
 # Ein übersprungener Build zählt trotzdem als Deployment zum Tageslimit (100). Für die Branches claude/* legt Vercel
 # deshalb gar keins an: "git.deploymentEnabled" in vercel.json (Daria, 2026-11-24).
+# Seit 2026-12-30 steht dort auch "main": false (Maria Arkadieff: „Ja, so umstellen“): Die Website baut nicht mehr bei
+# jedem Merge, damit jeder freie Platz im Limit an die Web-App geht. Live kommt sie wieder über
+# .github/workflows/vercel-ausrollen.yml, sobald die Deploy Hooks als Secrets da sind. Bis dahin: "main": false
+# entfernen, mergen (das Deployment holt den Stand), danach wieder setzen.
 # Gebaut wird nur auf main und nur, wenn sich seit dem letzten erfolgreichen Deploy etwas an der Website geändert hat
 # (Daria, 2026-11-16: reine Doku- und TODO-Commits sollen keinen Deploy auslösen). Vergleich mit
 # VERCEL_GIT_PREVIOUS_SHA, damit ein am Tageslimit gescheitertes Deploy beim nächsten Push nachgeholt wird.
