@@ -19,7 +19,7 @@ import { useLiftDrag, type DragTrack } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
-import { PICK_COL, PickBox, pickClick, useKeyFocus, type LeftHow, type Selection } from './Pick';
+import { PICK_COL, PickBox, PickSpace, pickClick, useKeyFocus, type LeftHow, type Selection } from './Pick';
 import { useSwipeOn } from '../lib/swipeSetting';
 import { swipeKinds, tickable, type SwipeKind } from '../lib/rowSwipe';
 
@@ -384,9 +384,10 @@ function TravelLine({ time, travel, line, dashed, opened }: { time: string; trav
  * Spalte der Uhrzeiten wächst mit der Systemschrift: 64 passt „07:30“ bei normaler Schrift. Bei sehr großer Schrift
  * brach die Zeit sonst in „07:“ und „30“ um (iPhone-Simulator, 2026-12-30).
  */
-function useTimeCol() {
+function useTimeCol(ownPick = false) {
   const { fontScale } = useWindowDimensions();
-  const pickCol = useContext(PickColumn);
+  // Zeilen mit eigener Spalte fürs Kästchen (`pickLead`) bekommen die Zeit ohne Einzug
+  const pickCol = useContext(PickColumn) && !ownPick;
   if (fontScale >= STACK_FROM) return [styles.timeCol, styles.timeStacked, pickCol && { paddingLeft: PICK_COL }];
   const width = fontScale > 1 ? Math.ceil(TIME_COL * fontScale) : TIME_COL;
   return [styles.timeCol, fontScale > 1 && { width }, pickCol && { width: width + PICK_COL, paddingLeft: PICK_COL }];
@@ -494,8 +495,10 @@ function Row(props: RowProps) {
  * beim Tippen. Wischen ohne Halten bleibt frei fürs Abhaken (Plan Wischen im Tag).
  */
 function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu, track, live, nudge, selected, pick, picking, edit, yielded }: RowProps & { openMenu?: () => void }) {
-  const timeCol = useTimeCol();
+  const pickCol = useContext(PickColumn);
   const stacked = useStacked();
+  // Bei großer Schrift füllt die Zeit den Rest der Zeile neben dem Kästchen statt die ganze Breite
+  const timeCol = [...useTimeCol(true), pickCol && stacked && styles.timeInLead];
   // Angehoben und ohne Ziehen losgelassen: zurück an den Platz, dann das Menü
   const still = () => {
     track?.cancel?.();
@@ -543,6 +546,18 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
     else if (name === 'swipeLeft') swipe.left?.run();
     else nudge?.(name === 'earlier' ? -15 : 15);
   };
+  const timeView = (
+    <View pointerEvents="none" style={timeCol}>
+      {row.until ? (
+        <Text maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.until]}>bis</Text>
+      ) : null}
+      {time ? (
+        <Text noTranslate maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, fixed(row) && styles.timeFixed, { color: (quiet || row.suggestion) && !live ? color.text.secondary : color.text.primary }]}>
+          {time}
+        </Text>
+      ) : null}
+    </View>
+  );
   const body = (
     <Animated.View
       {...(drag.on ? drag.handlers : {})}
@@ -600,17 +615,15 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
       {/* Auswählen am Desktop (Maria Arkadieff, 2026-12-30: „Checkbox beim Drüberfahren passt“): in der eigenen Spalte
           vor der Uhrzeit (PickColumn), weit weg vom Zeichen zum Abhaken. Erscheint beim Darüberfahren
           und mit Tastatur-Fokus, steht, solange etwas ausgewählt ist. Ausgewählt in der Textmarker-Farbe der Zeile. */}
-      {desktop && pick ? <PickBox shown={boxShown} selected={!!selected} name={capitalize(row.title)} pick={pick} onHover={setHoverPick} /> : null}
-      <View pointerEvents="none" style={timeCol}>
-        {row.until ? (
-          <Text maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.until]}>bis</Text>
-        ) : null}
-        {time ? (
-          <Text noTranslate maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, fixed(row) && styles.timeFixed, { color: (quiet || row.suggestion) && !live ? color.text.secondary : color.text.primary }]}>
-            {time}
-          </Text>
-        ) : null}
-      </View>
+      {pickCol ? (
+        // Spalte des Kästchens und Uhrzeit nebeneinander (Flex); bei großer Schrift stehen beide zusammen auf einer Zeile
+        <View style={[styles.pickLead, stacked && styles.pickLeadStacked]}>
+          {desktop && pick ? <PickBox shown={boxShown} selected={!!selected} name={capitalize(row.title)} pick={pick} onHover={setHoverPick} /> : <PickSpace />}
+          {timeView}
+        </View>
+      ) : (
+        timeView
+      )}
       {/* Das Fragezeichen bleibt am Vorschlag (Maria Arkadieff, 2026-12-30: „semantischer Hinweis für optionale Zeit“);
           es hakt ab wie der Kreis an jeder anderen Aufgabe, beim Darüberfahren wird sein Ring dunkler */}
       {row.suggestion && onTick ? (
@@ -916,6 +929,9 @@ const styles = themed(() =>
     goneTime: { paddingTop: 0 },
     goneTitle: { color: color.text.secondary },
     timeCol: { width: TIME_COL, paddingTop: 2 },
+    pickLead: { flexDirection: 'row', alignItems: 'flex-start' },
+    pickLeadStacked: { width: '100%' },
+    timeInLead: { width: 'auto', flex: 1 },
     timeStacked: { width: '100%', paddingBottom: space[4], flexDirection: 'row', alignItems: 'baseline', gap: space[4] },
     wrap: { flexWrap: 'wrap' },
     time: { ...text.meta, color: color.text.primary },

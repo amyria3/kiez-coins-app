@@ -20,7 +20,7 @@ import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, palette, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { useSwipeOn } from '../lib/swipeSetting';
 import { Sign, SwipeFields } from './DayList';
-import { LeftLine, PICK_COL, PickBox, pickClick, useKeyFocus, type Selection } from './Pick';
+import { LeftLine, PickBox, PickSpace, pickClick, useKeyFocus, type Selection } from './Pick';
 
 /** Ziehen einer Aufgabe ins Raster (Desktop): Lage des Zeigers im Fenster, `end` lässt sie dort los */
 export type TaskDrag = (r: Reminder, at: { x: number; y: number }, phase: 'move' | 'end' | 'cancel') => void;
@@ -134,12 +134,16 @@ export function StackList({ shelf, now, stackMenuOf, onAdd, aside = false, swipe
             <View style={styles.grow} />
             {/* Plus links neben ••• legt eine Aufgabe auf diesen Stapel (Maria, 2026-12-30: „Aufgabe hinzufügen gern über
                 Plus links von den drei Punkten“). Größe, Linie und Tippfläche wie die drei Punkte (`ManageButton`). */}
-            {onAdd ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={t('Aufgabe zu „{name}“ hinzufügen', { name: stack.name })} hitSlop={8} onPress={() => onAdd(stack)} style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
-                <Icon name="plus" color={color.text.secondary} size={size.icon} />
-              </Pressable>
-            ) : null}
-            <ManageButton items={stackMenuOf(stack, removeStack && (() => removeStack(stack, cards)))} label="Mehr zu diesem Stapel" dots={color.text.secondary} />
+            {/* Plus und ••• ohne Abstand nebeneinander wie Stift und ••• in der Zeile darunter: gleiche Spalten
+                (Maria Arkadieff, 2026-12-30, Bild mit Linie vom Stift zum Plus) */}
+            <View style={styles.headActs}>
+              {onAdd ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={t('Aufgabe zu „{name}“ hinzufügen', { name: stack.name })} hitSlop={8} onPress={() => onAdd(stack)} style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+                  <Icon name="plus" color={color.text.secondary} size={size.icon} />
+                </Pressable>
+              ) : null}
+              <ManageButton items={stackMenuOf(stack, removeStack && (() => removeStack(stack, cards)))} label="Mehr zu diesem Stapel" dots={color.text.secondary} />
+            </View>
           </View>
           <View style={styles.rows}>
             {cards.length ? (
@@ -268,7 +272,6 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
       style={[
         styles.row,
         line && styles.rowLine,
-        column && styles.picking,
         selected && styles.selected,
         down && !swipe.swiping && styles.pressed,
         drag && styles.grab,
@@ -305,7 +308,7 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
         onBlur={keyFocus.onBlur}
         style={[StyleSheet.absoluteFill, keyFocus.ring]}
       />
-      {desktop && pick ? <PickBox shown={shown || !!picking || !!selected} selected={!!selected} name={capitalize(r.want)} pick={pick} onHover={setHoverPick} /> : null}
+      {column ? desktop && pick ? <PickBox shown={shown || !!picking || !!selected} selected={!!selected} name={capitalize(r.want)} pick={pick} onHover={setHoverPick} /> : <PickSpace /> : null}
       {/* Termine hakt man nicht ab (wie im Tag), Aufgaben schon: grün wie im Tag, noch einmal nimmt es zurück */}
       {termin ? (
         <View pointerEvents="none" style={styles.signCol}>
@@ -388,6 +391,7 @@ const styles = themed(() =>
     rowLine: { borderTopWidth: 1, borderTopColor: color.line.hairline },
     pressed: { opacity: 0.6 },
     // Wie ••• daneben (`dots` in ActionMenu)
+    headActs: { flexDirection: 'row', alignItems: 'center' },
     add: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
     // Gewischt deckt die Zeile die Fläche dahinter ab, die sie freigibt (wie im Tag)
     swiping: { backgroundColor: color.bg.screen },
@@ -411,7 +415,6 @@ const styles = themed(() =>
     moreHidden: { opacity: 0 },
     moreAfterEdit: { marginLeft: 0 },
     // Spalte des Kästchens vorn, sobald Auswählen geht (wie im Tag); ausgewählt Textmarker, 8 über die Kanten
-    picking: { paddingLeft: PICK_COL },
-    selected: { backgroundColor: color.selection.fill, marginHorizontal: -space[8], paddingLeft: PICK_COL + space[8], paddingRight: space[8] },
+    selected: { backgroundColor: color.selection.fill, marginHorizontal: -space[8], paddingHorizontal: space[8] },
   }),
 );
