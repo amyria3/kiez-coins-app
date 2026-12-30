@@ -90,7 +90,7 @@ const sameBox = (a: Box | undefined, b: Box) => !!a && a.x === b.x && a.width ==
 type Entry = { key: string; label: string; planned?: boolean; space?: SegmentSpace; track?: string; lead?: boolean };
 type Pos = Animated.Value | Animated.AnimatedInterpolation<number>;
 
-export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead, onFullWidth, fitTracks = false, probeVariant = false }: SegmentsProps<K> & { probeVariant?: boolean }) {
+export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead, onFullWidth, fitTracks = false }: SegmentsProps<K>) {
   const signal = usePrivateSignal();
   const spaceAccent = useAccentColor();
   const maskId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -180,7 +180,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
       : undefined;
   const metrics: SegmentMetrics = { ...METRICS, extra };
   // PROBE (vorübergehend)
-  (globalThis as any).__segDebug?.(`${probeVariant ? 'V' : 'A'}${entries.length}:${selectedKey}`, { content, rowWidth, boxes, fitWidths, spacing });
+  (globalThis as any).__segDebug?.(`${entries.length}:${selectedKey}`, { content, rowWidth, boxes, fitWidths, spacing });
   const full = allMeasured ? fullWidth(tracks.map((members) => members.map((i) => widths[i]!)), TRACK_GAP, METRICS) : 0;
   useEffect(() => {
     if (full) onFullWidth?.(full);
@@ -304,12 +304,14 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
             style={[
               styles.track,
               // Mit `fitTracks` nimmt auch die Spur mit einem Reiter ihre gerechnete Breite: Natürlich breiter als
-              // gerechnet ragte „Feed“ über die Zeile hinaus unter den Profilkreis (Kalender am Desktop, 29.12.2026)
+              // gerechnet ragte „Feed“ über die Zeile hinaus unter den Profilkreis (Kalender am Desktop, 29.12.2026).
+              // Als `width`, nicht als `flexBasis`: Am iPhone kam die nachgereichte `flexBasis` nicht an, die Spuren blieben
+              // bei `flexBasis: 0` und schrumpften auf ihren Rand (Maria, 2026-12-30, im iOS-Simulator nachgestellt).
               fitWidths
-                ? { flexBasis: fitWidths[n], flexGrow: 0, flexShrink: 0 }
+                ? { width: fitWidths[n], flexGrow: 0, flexShrink: 0 }
                 : L.solo
                   ? styles.trackSolo
-                  : { flexGrow: members.length },
+                  : { flexBasis: 0, flexGrow: members.length },
             ]}
             onLayout={(e) => {
               const { x, width: w, height: h } = e.nativeEvent.layout;
@@ -322,7 +324,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
             {members.map((i) => (
               <View
                 key={`measure-${entries[i].key}`}
-                style={probeVariant ? styles.measureOpen : styles.measure}
+                style={styles.measure}
                 pointerEvents="none"
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
@@ -549,7 +551,7 @@ const styles = themed(() => StyleSheet.create({
   // iOS/Android tauschen sonst links und rechts; im Browser zählt `left` ohnehin von links
   physical: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, ...(Platform.OS === 'web' ? null : { direction: 'ltr' as const }) },
   // Jede Spur: Rand `barPad` rundum. Mehrere Einträge teilen den freien Platz nach ihrer Zahl.
-  track: { flexDirection: 'row', padding: BAR_PAD, flexBasis: 0, flexShrink: 1, minWidth: 0 },
+  track: { flexDirection: 'row', padding: BAR_PAD, flexShrink: 1, minWidth: 0 },
   // Ein Eintrag allein: Die Spur ist so breit wie der Eintrag
   trackSolo: { flexBasis: 'auto', flexGrow: 0, flexShrink: 0 },
   // Breite nach Inhalt, damit vier Reiter neben die Kamera passen
@@ -563,7 +565,6 @@ const styles = themed(() => StyleSheet.create({
   // Der gewählte Reiter wird nie gekürzt (Daria, 2026-11-10)
   noShrink: { flexShrink: 0 },
   measure: { position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'hidden', opacity: 0 },
-  measureOpen: { position: 'absolute', left: 0, top: 0, opacity: 0 },
   measureRow: { width: 4000, flexDirection: 'row', alignItems: 'flex-start' },
   planned: { opacity: 0.6 },
 }));

@@ -48,14 +48,13 @@ export function useViewSwitch() {
   return { open: open || desktop, touch };
 }
 
-export function ViewSwitch({ view, onChange, touch, probeVariant }: { view: CalendarView; onChange: (v: CalendarView) => void; touch: () => void; probeVariant?: boolean }) {
+export function ViewSwitch({ view, onChange, touch }: { view: CalendarView; onChange: (v: CalendarView) => void; touch: () => void }) {
   return (
     <Segments
       tabs={TABS}
       selectedKey={view}
       accent
       fitTracks
-      probeVariant={probeVariant}
       onChange={(key) => {
         touch();
         if (READY.has(key)) onChange(key);

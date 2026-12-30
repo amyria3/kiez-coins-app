@@ -535,13 +535,13 @@ function Day({ me }: { me: string }) {
                   </Text>
                 )}
               </View>
-              {/* Im Tag nur, wenn eine Mitteilung einen anderen Tag geöffnet hat: der Weg zurück nach heute */}
-              {span === 1 && !themed && offset > 0 ? <IconButton icon="chevron-left" accessibilityLabel={t('Zurück zu heute')} onPress={() => setOffset(0)} /> : null}
               {view === 'stats' && !desktop ? monthArrows : null}
-              {span > 1 && !desktop ? (
+              {/* Am Handy blättern ‹ › in jeder Tagesansicht, auch im einzelnen Tag (Maria, 2026-12-30: „ich kann auch nicht
+                  zum nächsten Tag gehen“). Kein Wischen dafür: waagerechtes Wischen ist für „Erledigt“ geplant. */}
+              {!themed && !desktop ? (
                 <>
                   <IconButton style={styles.firstArrow} icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
-                  <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
+                  <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => Math.min(14 - span, o + span))} />
                 </>
               ) : null}
               {desktop ? null : (
