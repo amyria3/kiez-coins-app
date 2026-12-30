@@ -1692,7 +1692,7 @@
   "Noch kein Habit. Leg eins an, dann siehst Du hier jede Woche.": "Pas encore d’habitude. Crée-en une, et tu verras chaque semaine ici.",
   "Letzte 7 Tage": "7 derniers jours",
   "{done} von {goal}": "{done} sur {goal}",
-  "In KiezCoins einstellen": "Régler dans KiezCoins",
+  "In {social} einstellen": "Régler dans {social}",
   "Mitteilungen sind für den Kalender nicht erlaubt. Erlaube sie in den Einstellungen des Handys.": "Les notifications ne sont pas autorisées pour le calendrier. Autorise-les dans les réglages du téléphone.",
   "Noch kein Stapel. Beim Anlegen einer Aufgabe kannst Du einen anfangen.": "Pas encore de pile. Tu peux en commencer une en créant une tâche.",
   "Jetzt": "Maintenant",
@@ -1702,7 +1702,7 @@
   "Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.": "Il n’y a aucune page du calendrier à l’adresse « {adresse} ».",
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf im Kalender hierher, liegt der Fehler bei uns.": "Le plus souvent, un lien est périmé ou incomplet. Si un bouton du calendrier t’a mené ici, l’erreur vient de nous.",
   "Zu Heute": "Vers Aujourd’hui",
-  "KiezCoins öffnen": "Ouvrir KiezCoins",
+  "{social} öffnen": "Ouvrir {social}",
   "Unter der Adresse „{adresse}“ gibt es in KiezCoins keine Seite.": "Il n’y a aucune page de KiezCoins à l’adresse « {adresse} ».",
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "Le plus souvent, un lien est périmé ou incomplet. Si un bouton de KiezCoins t’a mené ici, l’erreur vient de nous.",
   "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "Le calendrier a les pages « {heute} », « {neu} » et « {konto} ». Le fil, les groupes et les posts sont uniquement dans {kiezcoins}.",
@@ -1731,7 +1731,7 @@
   "Calendar": "Calendar",
   "Aus einer Nachricht übernehmen": "Reprendre d’un message",
   "Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst.": "Pour proposer une heure qui convient aux tâches et habitudes sans heure, l’app retient quand tu fais d’habitude des tâches semblables.",
-  "Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.": "Il apparaît alors dans le fil de KiezCoins. Ici, dans le calendrier, tu ne vois que ce qui est rien que pour toi.",
+  "Steht dann im Feed von {social}. Hier im Kalender siehst Du nur, was nur für Dich ist.": "Il apparaît alors dans le fil de {social}. Ici, dans le calendrier, tu ne vois que ce qui est rien que pour toi.",
   "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "Pour te rappeler tes rendez-vous, tâches ou habitudes, l’app a besoin de ton autorisation pour les notifications. Tu peux aussi les autoriser plus tard dans les Réglages.",
   "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "Ici apparaissent tes posts visibles uniquement par toi. Crée le premier avec « Nouveau post ».",
   "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Pas encore de pile. Crées-en une sous « Piles », par exemple pour tout ce qui concerne un déménagement.",
@@ -1791,5 +1791,8 @@
   "Das geht an Claude. Markiertes bleibt auf Deinem Telefon. Tipp auf ein Wort, um es auch zu entfernen.": "Ceci part à Claude. Ce qui est surligné reste sur ton téléphone. Touche un mot pour le retirer aussi.",
   "{word} wieder mitschicken": "Renvoyer {word}",
   "Um die Nachricht auswerten zu können, schickt KiezCoins diesen Text an Anthropic, den Anbieter von Claude. Namen und Gesundheitsangaben erkennt die App nicht immer. KiezCoins speichert den Text nicht.": "Pour analyser le message, KiezCoins envoie ce texte à Anthropic, le fournisseur de Claude. L’app ne reconnaît pas toujours les noms et les informations de santé. KiezCoins ne conserve pas le texte.",
-  "An Claude schicken": "Envoyer à Claude"
+  "An Claude schicken": "Envoyer à Claude",
+  "Gruppen aus {social}": "Groupes de {social}",
+  "In {social}": "Dans {social}",
+  "Gruppen in {social} bearbeiten": "Modifier les groupes dans {social}"
 }
