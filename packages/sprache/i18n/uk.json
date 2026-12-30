@@ -1775,5 +1775,7 @@
   "Die gemeinsamen Einträge stehen in Deinem Kalender.": "Спільні записи є у твоєму календарі.",
   "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "Спільних записів немає у твоєму календарі.",
   "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "Система не змогла розпізнати день у цьому тексті. Пропозиція:",
-  "Das System konnte in diesem Text keinen Tag erkennen.": "Система не змогла розпізнати день у цьому тексті."
+  "Das System konnte in diesem Text keinen Tag erkennen.": "Система не змогла розпізнати день у цьому тексті.",
+  "Das System konnte in diesem Text keinen Ort erkennen.": "Система не змогла розпізнати місце в цьому тексті.",
+  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "Система не змогла розпізнати, про що йдеться в цьому тексті."
 }
