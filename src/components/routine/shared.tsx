@@ -89,8 +89,8 @@ export function useLater() {
   return { later, snooze };
 }
 
-/** Solange eine Karte angehoben ist, scrollen weder die Reihe noch die Seite */
-export const DragLock = createContext<(on: boolean) => void>(() => {});
+/** Solange eine Karte angehoben ist, scrollen weder die Reihe noch die Seite (im Paket, mit `useLiftDrag`) */
+export { DragLock } from '@kiezcoins/ui/lib/liftDrag';
 /** Bewegte Karten an (Dein Konto › Funktionen): Schräge, Wackeln, Halten und Ziehen (Daria, 2026-11-13) */
 export const Motion = createContext(true);
 /** Karte liegt im Stapel nicht oben: Inhalt in zurückgenommener Tinte (emphasis.humble, Daria, 2026-11-28) */

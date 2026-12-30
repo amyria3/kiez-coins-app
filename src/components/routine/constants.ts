@@ -5,18 +5,8 @@
  */
 /** Kreis in der Legende unter dem Monat: so hoch wie die Großbuchstaben daneben (14 px Schrift) */
 export const LEGEND_DAY = 10;
-/**
- * Karten anheben und ziehen (Daria, 2026-11-13): Kurz halten hebt die Karte an wie einen Zettel. Dann nach rechts
- * ziehen erledigt, nach links abbrechen, nach oben später. Normales Wischen blättert weiter durch die Karten.
- * Vorher ging Wischen nur bei der einzigen Karte einer Gruppe, und langes Drücken brach ab.
- */
-// Maria, 2026-12-21: „wischen einfacher machen“. Vorher 88 pt ziehen nach 350 ms Halten, jetzt 64 pt nach 250 ms.
-export const DRAG_AT = 64;
-/** Nach oben folgt die Karte nur zu diesem Teil dem Finger */
-export const UP_FACTOR = 0.4;
-/** Platz über der Reihe, in den die Karte beim Anheben und Hochziehen ragen darf, ohne abgeschnitten zu werden */
-export const UP_ROOM = 52;
-export const LIFT_MS = 250;
+/** Anheben und Ziehen: Maße und Herkunft stehen im Paket (`packages/ui/lib/liftDrag.ts`), seit 2026-12-29 */
+export { DRAG_AT, LIFT_MS, UP_FACTOR, UP_ROOM } from '@kiezcoins/ui/lib/liftDragSizes';
 
 /**
  * Mindesthöhe einer Routine-Karte (Maria, 2026-12-21: „Größere Karten wären auf jeden Fall wichtig“, die Karten seien

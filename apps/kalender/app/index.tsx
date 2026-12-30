@@ -28,9 +28,11 @@ import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { STACK_MENU, SUGGESTION_MENU, habitMenu } from '@kiezcoins/ui/lib/actions';
+import { DragLock } from '@kiezcoins/ui/lib/liftDrag';
 import { askStack, askStackName, StackDialogHost } from '@kiezcoins/routine/StackDialog';
 import { stackIdOf } from '@kiezcoins/routine/StackChoice';
 import { createStack, deleteStack, loadStacks, moveToStack, renameStack, type Stack } from '@kiezcoins/daten/data/stacks';
+import { clockOf, minutesOf } from '@kiezcoins/daten/data/suggestTimes';
 import { stackShelf } from '@kiezcoins/daten/data/stackView';
 import { errorText } from '@kiezcoins/daten/lib/errors';
 import { useSession } from '@kiezcoins/daten/lib/session';
@@ -46,7 +48,7 @@ import { GRID } from '@kiezcoins/ui/components/desktopColumns';
 import { CALENDAR_MAIN_MAX, CALENDAR_MAIN_PAD, CALENDAR_ROW_ONE, CalendarFrame } from '@kiezcoins/ui/components/CalendarFrame';
 import { DesktopSide, useRailChoice } from '@kiezcoins/ui/components/DesktopSide';
 import { CalendarSources } from '../components/CalendarSources';
-import { DayList } from '../components/DayList';
+import { DayList, type Place } from '../components/DayList';
 import { AskPush } from '../components/AskPush';
 import { ENTRY_ASIDE_WIDTH, EntryAside, type OpenEntry } from '../components/EntryAside';
 import { STACK_ASIDE_WIDTH, StackAside } from '../components/StackAside';
@@ -107,6 +109,8 @@ function Day({ me }: { me: string }) {
   // Ausgeschaltete eigene Arten aus „Deine Kalender“ (Blatt F)
   const off = useHiddenCalendars();
   const [data, setData] = useState<Data | null>(null);
+  // Solange ein Vorschlag gegriffen ist, rollt die Seite nicht mit (`DragLock`)
+  const [locked, setLocked] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [view, setView] = useState<CalendarView>('1');
   // Erster Tag im Raster, in Tagen ab heute; zurück nur bis heute, weil die Daten ab heute geladen werden
@@ -150,7 +154,7 @@ function Day({ me }: { me: string }) {
       <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={month === 0} onPress={() => setMonth((m) => Math.min(0, m + 1))} />
     </>
   );
-  const switcher = useViewSwitch();
+  const switcher = useViewSwitch(locked);
   // Blatt F: Nur im Tag blendet die Switch aus, in 3 Tagen, Woche, Stapel, Habits und Stats steht sie ganz über dem Kopf
   const barOpen = switcher.open || view !== '1';
   const { desktop } = useDesktop();
@@ -260,6 +264,8 @@ function Day({ me }: { me: string }) {
   const saved = (failed: string) => (ok: boolean) => (ok ? load() : Alert.alert(t('Hat nicht geklappt'), t(failed)));
   // Am Desktop gezogen (Blatt F): neuer Tag und neue Uhrzeit, ein Ende wandert mit
   const move = (row: DayRow, to: MoveTarget) => {
+    // Ein Vorschlag oder heute Eingeschobenes bleibt im Raster wie im Tag ein Einschieben, keine feste Uhrzeit
+    if (to.day === day && (row.suggestion || data?.suggest.placed[row.key])) return insertAt(row, to.minute);
     const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     const minutesOf = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
     const length = row.time && row.endTime ? minutesOf(row.endTime) - minutesOf(row.time) : null;
@@ -292,6 +298,24 @@ function Day({ me }: { me: string }) {
   // Passende Zeiten (Blatt I): einschieben, andere Zeit, heute nicht, warum. Gemerkt wird auf dem Gerät, nur für heute.
   const remember = (change: (s: SuggestStore) => SuggestStore) => () =>
     void changeSuggestStore(change).then((next) => (next ? load() : Alert.alert(t('Hat nicht geklappt'), t('Das Gerät konnte es nicht speichern. Der Vorschlag steht noch da.'))));
+  // Vorschlag gegriffen und abgelegt (Maria Arkadieff, 2026-12-29: „einschieben geht über greifen und schieben“):
+  // eingeschoben zu der Uhrzeit, an der die Zeile liegt, gemerkt auf dem Gerät wie „Um … einschieben“, also auch ohne
+  // Netz. Die neue Reihenfolge steht sofort da; konnte das Gerät nicht speichern, kommt der alte Stand zurück.
+  const insertAt = (row: DayRow, minute: number) => {
+    const time = clockOf(minute);
+    setData((d) => (d ? { ...d, suggest: { ...d.suggest, placed: { ...d.suggest.placed, [row.key]: time } } } : d));
+    void changeSuggestStore((s) => ({ ...s, placed: { ...s.placed, [row.key]: time } })).then((next) => {
+      if (next) return;
+      load();
+      Alert.alert(t('Hat nicht geklappt'), t('Das Gerät konnte es nicht speichern. Der Vorschlag steht noch da.'));
+    });
+  };
+  const placeOf = (d: Data): Place => ({
+    can: (row) => row.source === 'reminder' && !row.done && !row.past && (!!row.suggestion || !!d.suggest.placed[row.key]),
+    at: insertAt,
+    from: Math.max(now.getHours() * 60 + now.getMinutes(), minutesOf(d.times.start)),
+    end: minutesOf(d.times.end),
+  });
   const suggestionMenuOf = (row: DayRow): ActionItem[] => {
     const time = row.time ?? '';
     return resolveActions(
@@ -476,7 +500,9 @@ function Day({ me }: { me: string }) {
         ) : null
       }
     >
+        <DragLock.Provider value={setLocked}>
         <ScrollView
+          scrollEnabled={!locked}
           contentContainerStyle={[
             desktop ? styles.deskContent : [styles.content, span > 1 && styles.contentWide],
             { paddingTop: insets.top + (desktop ? ROW_ONE : space[24]), paddingBottom: insets.bottom + (desktop || view === 'stats' ? space[32] : size.control + space[48]) },
@@ -598,13 +624,14 @@ function Day({ me }: { me: string }) {
                     ) : (
                       'An diesem Tag steht nichts im Kalender.'
                     )}</Text> : null}
-                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} openedId={desktop ? opened?.id : undefined} /> : null}
+                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} /> : null}
               </View>
             ) : grid ? (
               <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
             ) : null}
           </View>
         </ScrollView>
+        </DragLock.Provider>
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
         <StackDialogHost />
         {/* Krabbe fragt nach Mitteilungen (Blatt M), nur am Handy */}
