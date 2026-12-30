@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
+import { readFileSync } from 'node:fs';
 
 import { dayRows } from '../packages/daten/data/dayRows';
 import { laterSuggestions } from '../packages/daten/data/laterSuggest';
@@ -42,5 +43,13 @@ describe('Vorschlag für die nächsten freien Tage', () => {
     const v = dayRows(DAY, early, { ...shown, plan });
     laterSuggestions(v.rows, early, shown, times);
     assert.ok(v.rows.every((r) => !r.later));
+  });
+});
+
+describe('Überschrift über Verschobenem (Maria, 2026-12-30)', () => {
+  const src = readFileSync('apps/kalender/components/DayList.tsx', 'utf8');
+  it('„Heute nicht erledigt / verschoben“, sobald unter „Ohne Uhrzeit“ etwas einen späteren Vorschlag hat', () => {
+    assert.match(src, /section\.kind === 'untimed' && rows\.slice\(section\.at\)\.some\(\(r\) => r\.later\)\) return t\('Heute nicht erledigt \/ verschoben'\)/);
+    assert.match(src, /<SectionHead label=\{sectionLabel\(section, rows\)\} \/>/);
   });
 });

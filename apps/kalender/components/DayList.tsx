@@ -68,7 +68,7 @@ export function DayList({
   const blocks: Block[] = [];
   rows.forEach((row, i) => {
     if (i === nowAt) blocks.push({ key: 'now', kind: 'now', node: <NowLine time={now} /> });
-    if (section && i === section.at) blocks.push({ key: 'section', kind: 'section', node: <SectionHead label={SECTION[section.kind](section.from ?? '')} /> });
+    if (section && i === section.at) blocks.push({ key: 'section', kind: 'section', node: <SectionHead label={sectionLabel(section, rows)} /> });
     const way = travel ? travelOf(row, travel) : undefined;
     const line = i > 0 && i !== nowAt && i !== section?.at;
     // Unter einem Vorschlag ist die Linie gestrichelt: noch nicht fest (Blatt I)
@@ -287,6 +287,15 @@ const SECTION: Record<NonNullable<DayView['section']>['kind'], (from: string) =>
   // Ohne Vorschlag (Blatt I): nichts frei, heute nicht oder ausgeschaltet
   untimed: () => t('Ohne Uhrzeit'),
 };
+
+/**
+ * Hat unter „Ohne Uhrzeit“ etwas einen Vorschlag für einen der nächsten Tage, heißt die Überschrift „Heute nicht
+ * erledigt / verschoben“ (Maria Arkadieff, 2026-12-30, Pin auf das Mockup „Vorschlag für die nächsten freien Tage“)
+ */
+export function sectionLabel(section: NonNullable<DayView['section']>, rows: readonly DayRow[]): string {
+  if (section.kind === 'untimed' && rows.slice(section.at).some((r) => r.later)) return t('Heute nicht erledigt / verschoben');
+  return SECTION[section.kind](section.from ?? '');
+}
 
 /** „Morgen zu tun“ oder „Ab 08:00“ (Blatt M): Überschrift über Offenem, das jetzt nicht eingeschoben wird */
 function SectionHead({ label }: { label: string }) {
