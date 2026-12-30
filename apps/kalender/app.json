@@ -11,6 +11,11 @@
     "ios": {
       "bundleIdentifier": "de.kiezcoins.calendar",
       "supportsTablet": false,
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.de.kiezcoins.detox"
+        ]
+      },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSSpeechRecognitionUsageDescription": "KiezCoins Calendar schreibt Sprachnachrichten, die Du teilst, mit Apples Spracherkennung auf Deinem iPhone auf. Die Aufnahme verlässt es nicht.",
