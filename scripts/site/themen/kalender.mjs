@@ -65,14 +65,16 @@ export const abschnitte = [
           ['Termine, Aufgaben und Habits stehen nach Uhrzeit in einer Ansicht, für <strong>einen Tag, drei Tage oder eine Woche</strong>.', 'Events, tasks and habits appear by time in one view, for <strong>one day, three days or a week</strong>.'],
           ['Für Aufgaben ohne Uhrzeit schlägt die App eine <strong>passende Zeit</strong> vor, in der Du frei bist.', 'For tasks without a time, the app suggests a <strong>good time</strong> when you’re free.'],
           ['Passt Dir die Zeit nicht, <strong>schiebst Du die Aufgabe dorthin, wo sie besser passt</strong>.', 'If the time doesn’t work, <strong>move the task to where it fits better</strong>.'],
+          // Maria Arkadieff, 2026-12-30, 12:46: Fahrzeit „geht bitte zu excellent organised - und kürzen“; Standort steht daneben
+          ['Du siehst, <strong>wann Du losgehen musst</strong> – mit Rad, Bahn, Auto oder zu Fuß.', 'See <strong>when to leave</strong>, by bike, transit, car or on foot.'],
+          // Maria Arkadieff, 2026-12-30, 12:47: „The app will estimate the travel time from your current location, if you want so.“ (gekürzt)
+          ['Wenn Du möchtest, wird die App die Wegzeit <strong>von Deinem Standort aus</strong> schätzen.', 'If you like, the app estimates travel time <strong>from your current location</strong>.'],
         ],
       },
       {
         name: ['Termine', 'Events'],
         bild: 'calendar',
         punkte: [
-          ['Hat ein Termin einen Ort, schätzt die App, <strong>wann Du losmusst</strong>: mit dem Fahrrad, mit Bus und Bahn, mit dem Auto oder zu Fuß.', 'When an event has a place, the app estimates <strong>when you need to leave</strong>: by bike, public transit, car or on foot.'],
-          ['Kurz vor einem Termin schätzt die App den Weg auch <strong>von dort, wo Du gerade bist</strong>.', 'Shortly before an event, the app can also estimate the trip <strong>from where you are right now</strong>.'],
           ['Fügst Du eine <strong>Nachricht aus WhatsApp, Telegram oder einem anderen Messenger</strong> ein, erstellt die App daraus einen Termin.', 'When you paste a <strong>message from WhatsApp, Telegram or another messenger</strong>, the app turns it into an event.'],
           ['Du kannst Deinem Kalender <strong>Deadlines</strong> hinzufügen.', 'You can add <strong>deadlines</strong> to your calendar.'],
           ['Du kannst Termine und Deadlines <strong>priorisieren</strong>.', 'You can <strong>prioritize</strong> events and deadlines.'],
@@ -83,7 +85,7 @@ export const abschnitte = [
         bild: 'thumbs-up',
         punkte: [
           ['Aufgaben ohne Datum <strong>sammelst Du nach Themen</strong>, zum Beispiel „Haushalt“ oder „Arbeit“.', 'You <strong>group tasks without a date by topic</strong>, for example “Home” or “Work”.'],
-          ['Du kannst <strong>Habits</strong> für feste Wochentage oder x-mal pro Woche anlegen und mit einem Tippen abhaken.', 'You can set up <strong>habits</strong> for fixed weekdays or a number of times per week and check them off with one tap.'],
+          ['Du kannst <strong>Habits</strong> für feste Wochentage oder eine feste Anzahl pro Woche anlegen und mit einem Tippen abhaken.', 'You can set up <strong>habits</strong> for fixed weekdays or a number of times per week and check them off with one tap.'],
           ['Du siehst auf einen Blick, <strong>wie Deine Woche gelaufen ist</strong>.', 'You see at a glance <strong>how your week went</strong>.'],
         ],
       },
@@ -95,6 +97,8 @@ export const abschnitte = [
           ['Bei gemeinsamen Terminen können Menschen in Deiner Gruppe <strong>ab- oder zusagen</strong>.', 'For shared events, people in your group can <strong>accept or decline</strong>.'],
           // Maria Arkadieff, 2026-12-30, 12:43: „sharing responsibilities made simple.“, als Ergänzung (Deutsch: Vorschlag)
           ['<strong>Verantwortung teilen</strong>, leicht gemacht.', '<strong>Sharing responsibilities</strong> made simple.'],
+          // Maria Arkadieff, 2026-12-30, 12:44 (Bindestrich als Punkt); geht über „Nur, wann Du Zeit hast“ (packages/routine/GroupCalendar.tsx)
+          ['Du kannst Menschen in Deiner Gruppe <strong>zeigen, wann Du frei bist</strong>. Einfach gemeinsam planen!', 'You can <strong>show people in your group when you’re free</strong>. Planning together made easy!'],
         ],
       },
       {
