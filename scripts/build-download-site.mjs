@@ -2567,7 +2567,7 @@ ${
     ? `  <div class="faq-abschnitt cp-karte" data-zaehlen="karte">
     <div class="as-platz">
 ${stickerSkript(t)}
-${appStoreMeldung(t, th.app ? th.app.href[n] : `https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}`, appStoreAn() && !th.app ? esc(config.appStoreUrl) : '', { titel: esc(th.karte.titel[n]), text: esc(th.karte.text[n]), andocken: true, erscheinen: '.faq-liste .faq-frage:nth-child(2)' })}
+${appStoreMeldung(t, th.app ? th.app.href[n] : `https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}`, appStoreAn() && !th.app ? esc(config.appStoreUrl) : '', { titel: esc(th.karte.titel[n]), text: esc(th.karte.text[n]), andocken: true, erscheinen: '.faq-liste .faq-frage:nth-child(2)', frei: '.cp-kopf' })}
     </div>
   </div>
 `
