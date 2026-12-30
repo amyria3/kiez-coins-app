@@ -1154,7 +1154,8 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
    Seite legt sich über die übrigen Themen, das gewählte Thema bleibt an seinem Platz (läuft der Maus nicht weg) und wird
    Senf, seine Punkte liegen als Pillen über allem rund um es herum; schmal darüber und darunter. Die Lage rechnet
    CLUSTER_SKRIPT (--x, --y), die Umrisse zeichnet es auf die echte Größe (scripts/site/blase-hand.mjs, Linie der
-   Klartext-Icons). Ein Objekt hat Linie oder Ton: Themen und Punkte Linie, offenes Thema Senf-Fläche.
+   Klartext-Icons). Themen und Punkte Linie, offenes Thema Senf-Fläche mit Linie (Maria, 30.12.2026: „Auch die gelbe
+   Blase bitte mit Stroke“).
    Ohne JavaScript stehen alle Punkte als Liste unter ihrem Thema. */
 .faq-abschnitt:has(.cl) { grid-template-columns: minmax(0, 1fr); gap: 26px; }
 .faq-abschnitt:has(.cl) > h2 { position: static; }
@@ -1170,7 +1171,6 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
 .cl-hand .l { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: opacity 180ms; }
 .cl-hand .f { fill: var(--senf); opacity: 0; transition: opacity 180ms; }
 .cl-kern[aria-expanded="true"] .cl-hand .f { opacity: 1; }
-.cl-kern[aria-expanded="true"] .cl-hand .l { opacity: 0; }
 /* Punkte: Pillen mit gezeichneter Linie auf der Fläche der Seite, damit sie über dem Schleier und anderen Themen lesbar bleiben.
    Rangfolge über Schrift: Themen 20/500, Punkte 16/400. */
 .cl-name { margin: 20px 0 12px; font: 400 12px/1.5 var(--mono); color: var(--muted); }
