@@ -2099,11 +2099,11 @@
   "Termin im Kalender bearbeiten": "עריכת האירוע בלוח השנה",
   "Aufgabe im Kalender bearbeiten": "עריכת המשימה בלוח השנה",
   "Gemerkte Events aus {social}": "אירועים שמורים מ־{social}",
-  "Gemerkte Events aus {social}": "אירועים שמורים מ־{social}",
   "Heute nicht erledigt / verschoben": "לא בוצע היום / נדחה",
   "{count} Einträge machen Platz": "{count} רשומות מפנות מקום",
   "In dieser Zeit Apps sperren": "לחסום אפליקציות בזמן הזה",
   "Apps sperren": "חסימת אפליקציות",
   "Bis Feierabend": "עד סוף היום",
-  "Ab Feierabend": "מסוף היום"
+  "Ab Feierabend": "מסוף היום",
+  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "הזן התחלה וסוף, למשל 22:00 ו־7:00."
 }

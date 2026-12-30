@@ -2781,11 +2781,11 @@
   "Termin im Kalender bearbeiten": "Edit event in the calendar",
   "Aufgabe im Kalender bearbeiten": "Edit task in the calendar",
   "Gemerkte Events aus {social}": "Saved events from {social}",
-  "Gemerkte Events aus {social}": "Saved events from {social}",
   "Heute nicht erledigt / verschoben": "Not done today / moved",
   "{count} Einträge machen Platz": "{count} entries make room",
   "In dieser Zeit Apps sperren": "Block apps during this time",
   "Apps sperren": "Block apps",
   "Bis Feierabend": "Until end of day",
-  "Ab Feierabend": "From end of day"
+  "Ab Feierabend": "From end of day",
+  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "Enter a start and an end, e.g. 22:00 and 7:00."
 }

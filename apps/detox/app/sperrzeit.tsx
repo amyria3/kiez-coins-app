@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Alert, Animated, Linking, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { t } from '@kiezcoins/sprache/texts';
@@ -8,9 +8,11 @@ import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup, TextField } from '@kiezcoins/ui/components/Form';
 import { NavList, NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
+import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { useLook } from '@kiezcoins/ui/theme/look';
-import { space, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 import { AppPicker } from '../components/AppPicker';
 import { askNotifications } from '../lib/push';
@@ -70,12 +72,14 @@ export default function PlanForm() {
   const toggleDay = (d: Weekday) => set({ days: plan.days.includes(d) ? plan.days.filter((x) => x !== d) : [...plan.days, d] });
   const pad = (v: string) => (TIME.test(v) ? v.padStart(5, '0') : undefined);
 
+  // „Speichern“ erst, wenn alles Nötige da ist (Maria Arkadieff, 2026-12-30: „Wenn wir noch nicht einlochen (speichern)
+  // können, wozu schon den Button zeigen?“). Bis dahin sagt das Formular unten, was fehlt.
+  const next: Plan = { ...plan, name: plan.name.trim(), from: plan.mode === 'times' ? pad(from) : plan.from, to: plan.mode === 'times' ? pad(to) : plan.to };
+  const missing = plan.mode === 'times' && (!next.from || !next.to) ? t('Gib Beginn und Ende ein, z. B. 22:00 und 7:00.') : problem(next, day, t, all);
+  const saveShown = !missing && !runningNow;
+
   const save = async () => {
-    if (runningNow) return Alert.alert(t('Die Sperre läuft gerade'), t('Ändern geht nach dem Ende.'));
-    const next: Plan = { ...plan, name: plan.name.trim(), from: plan.mode === 'times' ? pad(from) : plan.from, to: plan.mode === 'times' ? pad(to) : plan.to };
-    if (plan.mode === 'times' && (!next.from || !next.to)) return Alert.alert(t('Uhrzeit fehlt'), t('Bitte so: 22:00'));
-    const missing = problem(next, day, t, all);
-    if (missing) return Alert.alert(t('Noch nicht gespeichert'), missing);
+    if (!saveShown) return;
     const list = editing ? all.map((p) => (p.id === next.id ? next : p)) : [...all, next];
     await savePlans(list);
     const warning = await loadWarning();
@@ -117,10 +121,16 @@ export default function PlanForm() {
       navigation="close"
       onLeadingPress={goBack}
       actions={
-        <View style={styles.actions}>
-          <Button label="Speichern" onPress={save} />
-          {editing ? <Button label="Löschen" variant="ghost" onPress={remove} /> : null}
-        </View>
+        saveShown || editing ? (
+          <View style={styles.actions}>
+            {saveShown ? (
+              <Appear>
+                <Button label="Speichern" onPress={save} />
+              </Appear>
+            ) : null}
+            {editing ? <Button label="Löschen" variant="ghost" onPress={remove} /> : null}
+          </View>
+        ) : undefined
       }
     >
       {runningNow ? <Notice message={t('Diese Sperrzeit läuft gerade. Ändern und Löschen gehen nach dem Ende.')} /> : null}
@@ -188,14 +198,31 @@ export default function PlanForm() {
           <NavRow label={t('Apps wählen')} value={plan.appCount ? (plan.appCount === 1 ? t('1 App') : t('{n} Apps', { n: plan.appCount })) : undefined} onPress={() => (runningNow ? Alert.alert(t('Die Sperre läuft gerade'), t('Ändern geht nach dem Ende.')) : setPicking(true))} />
         </NavList>
       </FieldGroup>
+      {missing && !runningNow ? (
+        <Text style={styles.missing} accessibilityLiveRegion="polite">
+          {missing}
+        </Text>
+      ) : null}
       {picking ? <AppPicker selection={selectionToken(plan.id)} onChange={(s) => set({ appCount: rememberSelection(plan.id, s) })} onClose={() => setPicking(false)} /> : null}
     </SubScreen>
   );
 }
 
+/** Blendet „Speichern“ ein, sobald es erscheint: kurz von unten, mit „Bewegung reduzieren“ ohne Bewegung */
+function Appear({ children }: { children: ReactNode }) {
+  const reduce = useReduceMotion();
+  const shown = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(shown, { toValue: 1, duration: reduce ? 0 : 220, useNativeDriver: true }).start();
+  }, [shown, reduce]);
+  const lift = shown.interpolate({ inputRange: [0, 1], outputRange: [space[12], 0] });
+  return <Animated.View style={{ opacity: shown, transform: [{ translateY: lift }] }}>{children}</Animated.View>;
+}
+
 const styles = themed(() =>
   StyleSheet.create({
     actions: { gap: space[2] },
+    missing: { ...text.small, color: color.text.secondary },
     times: { flexDirection: 'row', gap: space[4] },
     time: { flex: 1 },
   }),

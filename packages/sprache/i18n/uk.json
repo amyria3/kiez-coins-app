@@ -2101,11 +2101,11 @@
   "Termin im Kalender bearbeiten": "Редагувати подію в календарі",
   "Aufgabe im Kalender bearbeiten": "Редагувати завдання в календарі",
   "Gemerkte Events aus {social}": "Збережені події з {social}",
-  "Gemerkte Events aus {social}": "Збережені події з {social}",
   "Heute nicht erledigt / verschoben": "Не зроблено сьогодні / перенесено",
   "{count} Einträge machen Platz": "{count} записи звільняють місце",
   "In dieser Zeit Apps sperren": "Блокувати застосунки в цей час",
   "Apps sperren": "Блокування застосунків",
   "Bis Feierabend": "До кінця дня",
-  "Ab Feierabend": "Після кінця дня"
+  "Ab Feierabend": "Після кінця дня",
+  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "Вкажи початок і кінець, наприклад 22:00 і 7:00."
 }
