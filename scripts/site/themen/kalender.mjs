@@ -93,6 +93,8 @@ export const abschnitte = [
         punkte: [
           ['Du kannst einen <strong>Kalender mit Familie, Freunden oder einer Gruppe teilen</strong>.', 'You can <strong>share a calendar with family, friends or a group</strong>.'],
           ['Bei gemeinsamen Terminen können Menschen in Deiner Gruppe <strong>ab- oder zusagen</strong>.', 'For shared events, people in your group can <strong>accept or decline</strong>.'],
+          // Maria Arkadieff, 2026-12-30, 12:43: „sharing responsibilities made simple.“, als Ergänzung (Deutsch: Vorschlag)
+          ['<strong>Verantwortung teilen</strong>, leicht gemacht.', '<strong>Sharing responsibilities</strong> made simple.'],
         ],
       },
       {
@@ -102,6 +104,15 @@ export const abschnitte = [
         punkte: [
           ['Du kannst in wenigen Sekunden Termine aus <strong>Google Kalender, iCloud und Outlook</strong> importieren.', 'You can import events from <strong>Google Calendar, iCloud and Outlook</strong> in a few seconds.'],
           ['Deine Termine aus KiezCoins Calendar erscheinen auch in <strong>Deinem gewohnten Kalender</strong>.', 'Your KiezCoins Calendar events also show up in <strong>the calendar you already use</strong>.'],
+        ],
+      },
+      {
+        // Maria Arkadieff, 2026-12-30, 12:42: „Feature missing? We will very probably implement it for you on request.“
+        // Deutsch: Vorschlag; „auf Anfrage“ führt zur Mail-Adresse der Webseite.
+        name: ['Fehlt eine Funktion?', 'Feature missing?'],
+        bild: 'questionmark',
+        punkte: [
+          ['Wir bauen sie Dir sehr wahrscheinlich <a href="mailto:kontakt@kiezcoins.de?subject=Wunsch%20f%C3%BCr%20KiezCoins%20Calendar">auf Anfrage</a> ein.', 'We will very probably implement it for you <a href="mailto:kontakt@kiezcoins.de?subject=Feature%20request%20for%20KiezCoins%20Calendar">on request</a>.'],
         ],
       },
     ],
