@@ -132,6 +132,12 @@ export function gridOf(
     return { day, items, deadlines, busy, allDay, more, empty: rows.length === 0 && !busy.length };
   });
   const nowAt = days.includes(today) ? { day: today, minute: nowMinute } : null;
+  // Die Jetzt-Linie liegt immer im Raster: Abends nach 20 Uhr (oder vor 8) reicht es bis zur laufenden Stunde
+  // (Prüfung 2026-12-30: die Linie stand sonst unter dem Raster)
+  if (nowAt) {
+    firstHour = Math.min(firstHour, Math.floor(nowMinute / 60));
+    lastHour = Math.max(lastHour, Math.floor(nowMinute / 60) + 1);
+  }
   return { days: columns, firstHour, lastHour: Math.min(24, lastHour), nowAt };
 }
 
