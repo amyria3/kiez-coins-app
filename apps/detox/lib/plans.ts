@@ -1,0 +1,213 @@
+/**
+ * Sperrzeiten von KiezCoins Digital Detox als reine Logik, ohne React Native (getestet in tests/detoxPlaene.test.ts).
+ * Entschieden mit Maria Arkadieff (Doku `kiez-coins/konzept/Apps_sperren.md`):
+ * - Ein Formular für alle Arten zu sperren (2026-12-30, „Ja, so“): bis Feierabend, ab Feierabend, zu festen Zeiten,
+ *   immer, nach Nutzungsdauer.
+ * - Eine laufende Sperre lässt sich nicht ausschalten (2026-12-29). „Immer“ ausschalten wirkt erst ab dem nächsten 0:00.
+ * - Aufschub nach der Uhr, höchstens 5 Minuten, einmal je Sperrzeit (2026-12-29).
+ */
+
+export type LockMode = 'untilEvening' | 'fromEvening' | 'times' | 'always' | 'limit';
+
+/** Wochentage wie `Date.getDay()`: 0 Sonntag bis 6 Samstag */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export type Plan = {
+  id: string;
+  /** „Ich will …“, eigener Name der Sperrzeit */
+  name: string;
+  mode: LockMode;
+  /** Nur bei `times`: Beginn und Ende als „HH:MM“. Gleiche Zeiten heißen ganzer Tag. */
+  from?: string;
+  to?: string;
+  days: Weekday[];
+  /** Nur bei `limit`: Minuten am Tag für alle gewählten Apps zusammen */
+  limitMinutes?: number;
+  /** Aufschub auf Apples Sperrfläche: 0, 1 oder 5 Minuten */
+  delayMinutes: 0 | 1 | 5;
+  /** Anzahl der gewählten Apps, Kategorien und Webseiten (für die Liste) */
+  appCount: number;
+  on: boolean;
+  /** Nur bei `always`: ausgeschaltet, gilt aber bis zu diesem Zeitpunkt (ISO) weiter */
+  offFrom?: string;
+  /** Im absoluten Notfall freigegeben bis zum Ende der laufenden Sperre (ISO) */
+  releasedUntil?: string;
+};
+
+/** Tagesbeginn und Feierabend aus „Dein Tag“ im Kalender */
+export type DayTimes = { start: string; end: string };
+
+export const DEFAULT_DAY_TIMES: DayTimes = { start: '08:00', end: '18:00' };
+export const ALL_DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 0];
+export const WORK_DAYS: Weekday[] = [1, 2, 3, 4, 5];
+export const LIMITS = [15, 30, 60, 120] as const;
+/** Apples kürzester Zeitplan (DeviceActivity) */
+export const MIN_MINUTES = 15;
+/** Apple überwacht höchstens 20 Zeitpläne gleichzeitig; zwei bleiben für Aufschub und „immer“ frei */
+export const MAX_SCHEDULES = 18;
+
+export const toMinutes = (time: string) => {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + m;
+};
+export const fromMinutes = (total: number) => {
+  const m = ((total % 1440) + 1440) % 1440;
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+};
+
+/** Beginn und Ende in Minuten ab 0:00. Ende kleiner oder gleich Beginn: über Mitternacht bzw. ganzer Tag. */
+export function window(plan: Plan, day: DayTimes): { from: number; to: number } | null {
+  if (plan.mode === 'untilEvening') return { from: toMinutes(day.start), to: toMinutes(day.end) };
+  if (plan.mode === 'fromEvening') return { from: toMinutes(day.end), to: toMinutes(day.start) };
+  if (plan.mode === 'times' && plan.from && plan.to) return { from: toMinutes(plan.from), to: toMinutes(plan.to) };
+  return null;
+}
+
+/** Länge der Sperrzeit in Minuten (ganzer Tag: 1440) */
+export function length(w: { from: number; to: number }) {
+  const d = (w.to - w.from + 1440) % 1440;
+  return d === 0 ? 1440 : d;
+}
+
+/** Läuft die Sperrzeit gerade? Bei `limit` weiß das nur das Gerät (`limitReached`). */
+export function isRunning(plan: Plan, now: Date, day: DayTimes, limitReached = false): boolean {
+  if (plan.releasedUntil && now < new Date(plan.releasedUntil)) return false;
+  if (plan.mode === 'always') return plan.on || (!!plan.offFrom && now < new Date(plan.offFrom));
+  if (!plan.on) return false;
+  if (plan.mode === 'limit') return limitReached && plan.days.includes(now.getDay() as Weekday);
+  const w = window(plan, day);
+  if (!w) return false;
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const today = now.getDay() as Weekday;
+  const yesterday = ((today + 6) % 7) as Weekday;
+  const len = length(w);
+  // Heute begonnen
+  if (plan.days.includes(today) && minute >= w.from && minute < w.from + len) return true;
+  // Gestern begonnen, läuft über Mitternacht
+  return plan.days.includes(yesterday) && w.from + len > 1440 && minute < w.from + len - 1440;
+}
+
+/**
+ * Ende der laufenden Sperre: bis dahin gilt eine Freigabe im Notfall. „Immer“ und Nutzungsdauer: bis 0:00. Zeiten:
+ * das Ende des Fensters, in dem `now` liegt.
+ */
+export function periodEnd(plan: Plan, now: Date, day: DayTimes): Date {
+  const w = window(plan, day);
+  if (!w) return nextMidnight(now);
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const end = w.from + length(w);
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  // Fenster von gestern, das über Mitternacht läuft, oder das von heute
+  const base = minute < w.from && end > 1440 && minute < end - 1440 ? -1440 : 0;
+  return new Date(start.getTime() + (base + end) * 60_000);
+}
+
+/** Nächster Tag 0:00: ab dann gilt ein ausgeschaltetes „immer“ nicht mehr */
+export function nextMidnight(now: Date) {
+  const d = new Date(now);
+  d.setHours(24, 0, 0, 0);
+  return d;
+}
+
+/** Wochentage kurz, in der Reihenfolge Mo bis So */
+export const DAY_NAMES: Record<Weekday, string> = { 1: 'Mo', 2: 'Di', 3: 'Mi', 4: 'Do', 5: 'Fr', 6: 'Sa', 0: 'So' };
+
+/** „täglich“, „Mo–Fr“, „Sa, So“ oder „Mo, Mi, Fr“. Übersetzt wird mit `t`. */
+export function describeDays(days: Weekday[], t: (key: string) => string): string {
+  const order = ALL_DAYS.filter((d) => days.includes(d));
+  if (order.length === 7) return t('täglich');
+  if (order.length === 0) return '';
+  const idx = order.map((d) => ALL_DAYS.indexOf(d));
+  const contiguous = idx.every((v, i) => i === 0 || v === idx[i - 1] + 1);
+  if (contiguous && order.length >= 3) return `${t(DAY_NAMES[order[0]])}–${t(DAY_NAMES[order[order.length - 1]])}`;
+  return order.map((d) => t(DAY_NAMES[d])).join(', ');
+}
+
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
+/** Unterzeile in „Deine Sperrzeiten“: „Mo–Fr, Tagesbeginn bis Feierabend · 3 Apps“ (Maria, 2026-12-30) */
+export function describe(plan: Plan, t: Translate): string {
+  const apps = plan.appCount === 1 ? t('1 App') : t('{n} Apps', { n: plan.appCount });
+  const days = describeDays(plan.days, t);
+  let when: string;
+  switch (plan.mode) {
+    case 'untilEvening':
+      when = `${days}, ${t('Tagesbeginn bis Feierabend')}`;
+      break;
+    case 'fromEvening':
+      when = `${days}, ${t('Feierabend bis Tagesbeginn')}`;
+      break;
+    case 'times': {
+      const whole = plan.from === plan.to;
+      when = `${days}, ${whole ? t('ganzer Tag') : t('{von} bis {bis}', { von: fromMinutes(toMinutes(plan.from!)), bis: fromMinutes(toMinutes(plan.to!)) })}`;
+      break;
+    }
+    case 'always':
+      when = plan.on ? t('immer') : t('aus ab 0:00');
+      break;
+    case 'limit': {
+      const limit = limitLabel(plan.limitMinutes ?? 30, t);
+      when = plan.days.length === 7 ? t('höchstens {dauer} am Tag', { dauer: limit }) : `${days}, ${t('höchstens {dauer} am Tag', { dauer: limit })}`;
+      break;
+    }
+  }
+  return `${when} · ${apps}`;
+}
+
+export function limitLabel(minutes: number, t: Translate) {
+  if (minutes < 60) return t('{n} Minuten', { n: minutes });
+  return minutes === 60 ? t('1 Stunde') : t('{n} Stunden', { n: minutes / 60 });
+}
+
+/** Was vor dem Speichern noch fehlt, als Text, oder `null` */
+export function problem(plan: Plan, day: DayTimes, t: Translate, others: Plan[] = []): string | null {
+  if (!plan.name.trim()) return t('Gib der Sperrzeit einen Namen.');
+  if (plan.appCount === 0) return t('Wähle mindestens eine App.');
+  if (plan.mode !== 'always' && plan.days.length === 0) return t('Wähle mindestens einen Tag.');
+  const w = window(plan, day);
+  if (w && length(w) < MIN_MINUTES) return t('Eine Sperrzeit dauert mindestens {n} Minuten. Kürzere Zeiten kann das iPhone nicht sperren.', { n: MIN_MINUTES });
+  const used = others.filter((o) => o.id !== plan.id && o.on).reduce((sum, o) => sum + schedules(o, day).length, 0);
+  if (used + schedules(plan, day).length > MAX_SCHEDULES) return t('Das iPhone überwacht höchstens {n} Zeitpläne. Lege weniger Tage fest oder fasse Sperrzeiten zusammen.', { n: MAX_SCHEDULES });
+  return null;
+}
+
+/** Zeitplan für Apples DeviceActivity. `weekday` wie bei Apple: 1 Sonntag bis 7 Samstag. */
+export type Schedule = {
+  name: string;
+  start: { hour: number; minute: number; weekday?: number };
+  end: { hour: number; minute: number; weekday?: number };
+};
+
+const apple = (d: Weekday) => d + 1;
+const hm = (m: number) => ({ hour: Math.floor((m % 1440) / 60), minute: m % 60 });
+
+/**
+ * Zeitpläne einer Sperrzeit. Gilt sie an allen Tagen, reicht ein täglicher Plan. Sonst einer je Wochentag, mit dem Ende
+ * am Folgetag, wenn sie über Mitternacht läuft. Ein ganzer Tag endet um 23:59, weil Apple gleiche Zeiten ablehnt.
+ * `limit` zählt von 0:00 bis 23:59, `always` braucht keinen Plan.
+ */
+export function schedules(plan: Plan, day: DayTimes): Schedule[] {
+  if (plan.mode === 'always') return [];
+  const w = plan.mode === 'limit' ? { from: 0, to: 0 } : window(plan, day);
+  if (!w) return [];
+  const len = length(w);
+  const endMinute = len === 1440 ? w.from + 1439 : w.from + len;
+  const overnight = endMinute >= 1440;
+  if (plan.days.length === 7) {
+    return [{ name: `${plan.id}_taeglich`, start: hm(w.from), end: hm(endMinute) }];
+  }
+  return ALL_DAYS.filter((d) => plan.days.includes(d)).map((d) => ({
+    name: `${plan.id}_${apple(d)}`,
+    start: { ...hm(w.from), weekday: apple(d) },
+    end: { ...hm(endMinute), weekday: overnight ? apple(((d + 1) % 7) as Weekday) : apple(d) },
+  }));
+}
+
+/** Darf der Schalter gerade auf „aus“? Nein, solange die Sperre läuft (Maria, 2026-12-29). */
+export const canSwitchOff = (plan: Plan, now: Date, day: DayTimes, limitReached = false) => !isRunning(plan, now, day, limitReached);
+
+/** Neue Sperrzeit mit den Werten, mit denen das Formular öffnet */
+export function newPlan(id: string): Plan {
+  return { id, name: '', mode: 'untilEvening', days: [...WORK_DAYS], delayMinutes: 5, appCount: 0, on: true, from: '22:00', to: '07:00', limitMinutes: 30 };
+}
