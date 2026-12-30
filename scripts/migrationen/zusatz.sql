@@ -15,4 +15,13 @@ select format('drop policy if exists %I on %I.%I;', policyname, schemaname, tabl
               (select string_agg(case when r = 'public' then 'public' else quote_ident(r) end, ', ') from unnest(roles) r))
        || coalesce(' using (' || qual || ')', '') || coalesce(' with check (' || with_check || ')', '') || ';'
   from pg_policies
- where schemaname in ('auth', 'storage');
+ where schemaname in ('auth', 'storage')
+-- Nur für die Testdatenbank (2026-12-30): Die frische lokale Supabase gibt jeder neu angelegten Funktion in public
+-- automatisch execute an anon und authenticated. Hat live eine Migration das entzogen (z. B.
+-- routine_feed_group_entries), stellt der Abzug es nicht wieder her, und der Test dazu scheitert. Darum hier entziehen,
+-- was live fehlt.
+union all
+select format('revoke execute on function %s from %s;', p.oid::regprocedure, r)
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  cross join unnest(array['anon', 'authenticated']) r
+ where n.nspname = 'public' and p.prokind = 'f' and not has_function_privilege(r, p.oid, 'execute');
