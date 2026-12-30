@@ -1626,7 +1626,6 @@
   "Dein Tag": "Твій день",
   "Zurück zu Dein Konto": "Назад до твого акаунта",
   "Die Uhrzeiten sind nicht gespeichert. Es gelten weiter {start} und {end}.": "Час не збережено. Як і раніше, діють {start} і {end}.",
-  "Der Schalter ist nicht gespeichert und steht wieder wie vorher.": "Перемикач не збережено, він знову стоїть як раніше.",
   "Vor dem Tagesbeginn und nach dem Feierabend hast Du frei. Was dann noch offen ist, steht unter „Ab {start}“ oder „Morgen zu tun“. Was eine Frist hat oder auch früh oder spät passt, bleibt im Tag.": "До початку дня і після кінця робочого дня в тебе вільний час. Те, що тоді ще відкрите, стоїть у розділі «З {start}» або «Зробити завтра». Те, що має термін або підходить і рано, і пізно, лишається в дні.",
   "Uhrzeiten": "Час",
   "Tagesbeginn": "Початок дня",
@@ -1777,5 +1776,7 @@
   "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "Система не змогла розпізнати день у цьому тексті. Пропозиція:",
   "Das System konnte in diesem Text keinen Tag erkennen.": "Система не змогла розпізнати день у цьому тексті.",
   "Das System konnte in diesem Text keinen Ort erkennen.": "Система не змогла розпізнати місце в цьому тексті.",
-  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "Система не змогла розпізнати, про що йдеться в цьому тексті."
+  "Das System konnte in diesem Text nicht erkennen, worum es geht.": "Система не змогла розпізнати, про що йдеться в цьому тексті.",
+  "Oh no!": "Ой, ні!",
+  "Deine Entscheidung konnte nicht gespeichert werden.": "Твій вибір не вдалося зберегти."
 }

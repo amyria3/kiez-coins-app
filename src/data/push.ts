@@ -234,9 +234,10 @@ export async function loadPushSettings(userId: string): Promise<PushSettings | n
   return Object.fromEntries(Object.entries(COLUMNS).map(([k, col]) => [k, typeof row[col] === 'boolean' ? row[col] : PUSH_DEFAULTS[k as PushCategory]])) as PushSettings;
 }
 
-export async function savePushSetting(userId: string, category: PushCategory, on: boolean): Promise<boolean> {
+/** Gibt den Fehler zurück, wenn nicht gespeichert ist, sonst null */
+export async function savePushSetting(userId: string, category: PushCategory, on: boolean): Promise<unknown> {
   const { error } = await supabase.from('profile_settings').update({ [COLUMNS[category]]: on }).eq('user_id', userId);
-  return !error;
+  return error;
 }
 
 /**

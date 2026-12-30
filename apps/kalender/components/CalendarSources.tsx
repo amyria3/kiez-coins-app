@@ -5,6 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { loadLinkedCalendars, setLinkedCalendarShown, type LinkedCalendar } from '@kiezcoins/daten/data/calendar';
 import type { OwnSource } from '@kiezcoins/daten/data/calendarSources';
 import { loadSharedCalendars, setCalendarPrefs, type SharedCalendar } from '@kiezcoins/daten/data/groupCalendar';
+import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { setCalendarShown, useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
 import { t } from '@kiezcoins/sprache/texts';
 import { Button } from '@kiezcoins/ui/components/Button';
@@ -44,13 +45,19 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
   useFocusEffect(load);
   useEffect(load, [load]);
 
+  // Nicht gespeichert: gespeicherten Stand neu laden und sagen, dass es nicht geklappt hat (Maria Arkadieff, 2026-12-30)
+  const saved = (ok: boolean) => {
+    if (ok) return onChange?.();
+    load();
+    alertChoiceNotSaved();
+  };
   const flipLinked = (c: LinkedCalendar, shown: boolean) => {
     setLinked((all) => all.map((x) => (x.id === c.id ? { ...x, shown } : x)));
-    void setLinkedCalendarShown(c.id, shown).then((ok) => (ok ? onChange?.() : load()));
+    void setLinkedCalendarShown(c.id, shown).then(saved);
   };
   const flipShared = (g: SharedCalendar, shown: boolean) => {
     setShared((all) => all.map((x) => (x.id === g.id ? { ...x, shown } : x)));
-    void setCalendarPrefs(g.id, { shown, notify: g.notify }).then((ok) => (ok ? onChange?.() : load()));
+    void setCalendarPrefs(g.id, { shown, notify: g.notify }).then(saved);
   };
 
   // Raster (Maria, 2026-12-29: „kein sauberes Grid“): Zeichen und Profilkreise stehen in einer Spalte so breit wie der
