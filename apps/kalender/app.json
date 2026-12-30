@@ -97,6 +97,24 @@
           ]
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "KiezCoins Calendar braucht Zugriff auf Deine Fotos, damit Du Bilder zu Deinen Posts hinzufügen kannst.",
+          "cameraPermission": "KiezCoins Calendar braucht die Kamera, damit Du Fotos für Deine Posts aufnehmen kannst.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "KiezCoins Calendar fragt nach Deinem Standort nur, wenn Du „Von hier schätzen“ antippst. Die Wegzeit rechnet Dein Handy selbst, der Standort wird weder gespeichert noch verschickt.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false
+        }
+      ],
       "./plugins/sprechen"
     ],
     "experiments": {
