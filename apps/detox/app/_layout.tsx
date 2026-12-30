@@ -16,6 +16,7 @@ import { SpaceScreen } from '@kiezcoins/ui/theme/signal';
 import { color, grain, grainSize, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { PageTreeProvider, type PageTree } from '@kiezcoins/ui/lib/goBack';
 
+import { prepareWake } from '../lib/hintergrund';
 import { useOpenFromPush } from '../lib/push';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -65,6 +66,9 @@ export default function Layout() {
 function Pages() {
   const lookChanges = useLook();
   useOpenFromPush();
+  useEffect(() => {
+    prepareWake();
+  }, []);
   useTexts();
   useEffect(() => {
     paintLookPage({
