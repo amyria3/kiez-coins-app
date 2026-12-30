@@ -3,7 +3,7 @@ import '../lib/webStart';
 // Vor allen Modulen, die den Speicher des Browsers lesen: Vorführung auf kiezcoins.de (presentationKalender.ts)
 import { PRESENTATION } from '@kiezcoins/daten/lib/presentation';
 import { useEffect, useState } from 'react';
-import { Appearance, Platform, Text, View } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SplashScreen, Stack, router, useGlobalSearchParams } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -71,7 +71,7 @@ export default function Layout() {
     if (!ready) return;
     SplashScreen.hideAsync().catch(() => {});
     // Vorführung: der Webseite sagen, dass das Telefon die App zeigen kann (scripts/build-download-site.mjs, Themenseiten)
-    if (Platform.OS === 'web' && PRESENTATION && window.parent !== window) {
+    if (PRESENTATION && window.parent !== window) {
       const timer = setTimeout(() => window.parent.postMessage({ kc: 'bereit' }, '*'), 400);
       return () => clearTimeout(timer);
     }
@@ -82,7 +82,7 @@ export default function Layout() {
       <WebSafeArea>
         <KeyboardProvider>
           <KalenderAccount>
-            <ProbeWidth>{(w) => <Pages key={w} filmDue={false} />}</ProbeWidth>
+            <Pages filmDue={filmDue === true} />
           </KalenderAccount>
         </KeyboardProvider>
       </WebSafeArea>
@@ -155,21 +155,4 @@ function Pages({ filmDue }: { filmDue: boolean }) {
 /** Absturz beim Rendern: Fehlerseite statt weißem Bildschirm (wie KiezCoins, src/app/_layout.tsx) */
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
   return <AppError error={error} retry={retry} />;
-}
-
-// PROBE (vorübergehend): Breiten 320–430 nacheinander, je 30 s, Breite oben links eingeblendet
-const PROBE_WIDTHS = [320, 360, 375, 390, 430];
-function ProbeWidth({ children }: { children: (w: number) => React.ReactNode }) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setN((x) => (x + 1) % PROBE_WIDTHS.length), 30000);
-    return () => clearInterval(id);
-  }, []);
-  const w = PROBE_WIDTHS[n];
-  return (
-    <View style={{ flex: 1, flexDirection: 'row' }}>
-      <View style={{ width: w, borderRightWidth: 1, borderColor: 'red' }}>{children(w)}</View>
-      <Text style={{ position: 'absolute', left: 4, bottom: 4, fontSize: 12, color: 'red' }}>{w}</Text>
-    </View>
-  );
 }

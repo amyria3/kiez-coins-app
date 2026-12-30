@@ -57,13 +57,24 @@ export function useViewSwitch(held = false) {
   return { open: open || desktop, touch };
 }
 
-export function ViewSwitch({ view, onChange, touch }: { view: CalendarView; onChange: (v: CalendarView) => void; touch: () => void }) {
+export function ViewSwitch({
+  view,
+  onChange,
+  touch,
+  onFullWidth,
+}: {
+  view: CalendarView;
+  onChange: (v: CalendarView) => void;
+  touch: () => void;
+  onFullWidth?: (width: number) => void;
+}) {
   return (
     <Segments
       tabs={TABS}
       selectedKey={view}
       accent
       fitTracks
+      onFullWidth={onFullWidth}
       onChange={(key) => {
         touch();
         if (READY.has(key)) onChange(key);

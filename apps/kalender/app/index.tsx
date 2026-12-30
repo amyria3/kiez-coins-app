@@ -44,7 +44,7 @@ import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
-import { DESKTOP_DAY_WIDTH, DESKTOP_SIDE_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
+import { DESKTOP_DAY_WIDTH, DESKTOP_SIDE_WIDTH, DESKTOP_SWITCH_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { GRID } from '@kiezcoins/ui/components/desktopColumns';
 import { CALENDAR_MAIN_MAX, CALENDAR_MAIN_PAD, CALENDAR_ROW_ONE, CalendarFrame } from '@kiezcoins/ui/components/CalendarFrame';
 import { DesktopSide, useRailChoice } from '@kiezcoins/ui/components/DesktopSide';
@@ -115,6 +115,7 @@ function Day({ me }: { me: string }) {
   const [now, setNow] = useState(() => new Date());
   // Breite des Titels im Kopf (Handy): So schmal wird der Titelblock nie, das Datum rückt vorher darunter
   const [titleWidth, setTitleWidth] = useState(0);
+  const [switchFull, setSwitchFull] = useState(0);
   const [view, setView] = useState<CalendarView>('1');
   // Erster Tag im Raster, in Tagen ab heute; zurück nur bis heute, weil die Daten ab heute geladen werden
   const [offset, setOffset] = useState(0);
@@ -539,9 +540,16 @@ function Day({ me }: { me: string }) {
                   Stapel daneben
                 </Text>
               ) : null}
-              <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
-              {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
-              <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
+              {/* Switch und Profilkreis rücken zusammen in eine zweite Zeile, wenn die Switch in voller Breite nicht neben
+                  Blättern und „Heute“ passt. Gekürzt ragte sie sonst unter den Profilkreis oder über den Rand (Bild von
+                  Maria, Mac, 2026-12-30). */}
+              <View style={[styles.deskControls, switchFull ? { flexBasis: switchFull + space[4] + size.touchTarget } : null]}>
+                <View style={styles.deskSwitch}>
+                  <ViewSwitch view={view} onChange={choose} touch={switcher.touch} onFullWidth={setSwitchFull} />
+                </View>
+                {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
+                <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
+              </View>
             </View>
           ) : barOpen ? (
             <View style={styles.switch}>
@@ -724,7 +732,9 @@ const styles = themed(() =>
   StyleSheet.create({
     // Desktop: Kopfleiste so breit wie das Raster, darunter Liste schmal oder Raster breit, beide an der linken Kante
     deskContent: { paddingHorizontal: MAIN_PAD, width: '100%', maxWidth: CALENDAR_MAIN_MAX + 2 * MAIN_PAD },
-    deskBar: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: GRID },
+    deskBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[4], paddingBottom: GRID },
+    deskControls: { flexDirection: 'row', alignItems: 'center', gap: space[4], flexGrow: 1, flexShrink: 1, minWidth: 0, justifyContent: 'flex-end' },
+    deskSwitch: { flexGrow: 1, flexShrink: 1, alignItems: 'flex-end', maxWidth: DESKTOP_SWITCH_WIDTH },
     deskBarGap: { flex: 1 },
     // Zeichen des ersten Pfeils an der Kante von Titel und Liste, die Tippfläche ragt in den Rand (Blatt F)
     firstArrow: { marginLeft: -space[16] },

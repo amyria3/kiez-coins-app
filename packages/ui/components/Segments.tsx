@@ -147,7 +147,6 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
   const [rowWidth, setRowWidth] = useState(0);
   const [boxes, setBoxes] = useState<Record<number, Box>>({});
   const [content, setContent] = useState<Record<string, number>>({});
-  const trackBoxes = tracks.map((_, n) => boxes[n]);
   // Aufgerundet und 1 px Luft: Gemessen wird in Pixelbruchteilen, und schon ein Bruchteil zu wenig macht aus „Habits“
   // „Habi…“ (Kalender auf Englisch, 2026-12-29). Alle Rechnungen nehmen dieselbe Breite.
   // Allein auf einer Spur nie schmaler als hoch: Die Spur ist dann ein Kreis um den runden Knopf. Am iPhone meldet
@@ -159,7 +158,6 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
       : Math.max(Math.ceil(content[e.key]) + 1, tracks[trackOf[i]].length === 1 ? SOLO_LABEL_MIN : 0),
   );
   const allMeasured = widths.every((w) => w !== undefined);
-  const ready = allMeasured && rowWidth > 0 && trackBoxes.every(Boolean);
   const single = entries.length < 2;
 
   // Raumregel: Polsterung und Zuschlag für die ganze Zeile, alle Spuren geben gleich ab (2026-12-02)
@@ -178,6 +176,18 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
           METRICS,
         )
       : undefined;
+  // Mit `fitTracks` stehen Lage und Breite jeder Spur fest: Die Zeile reiht sie von links mit `TRACK_GAP`. Gemessen wird nur
+  // die Höhe. Im Browser meldet `onLayout` nur Größenänderungen: Rückte „Feed“ nach links, ohne breiter zu werden, blieb
+  // seine alte Lage stehen, und die Spur lag rechts neben der Schrift (Bild von Maria, Mac, 2026-12-30).
+  const rtl = rtlLayout();
+  const fitX = fitWidths?.map((_, n) => fitWidths.slice(0, n).reduce((a, w) => a + w + TRACK_GAP, 0));
+  const trackBoxes = tracks.map((_, n) => {
+    const b = boxes[n];
+    if (!b || !fitWidths || !fitX) return b;
+    // Von rechts nach links beginnt die Reihe am rechten Rand, Lagen zählen trotzdem von links
+    return { ...b, x: rtl ? rowWidth - fitX[n] - fitWidths[n] : fitX[n], width: fitWidths[n] };
+  });
+  const ready = allMeasured && rowWidth > 0 && trackBoxes.every(Boolean);
   const metrics: SegmentMetrics = { ...METRICS, extra };
   const full = allMeasured ? fullWidth(tracks.map((members) => members.map((i) => widths[i]!)), TRACK_GAP, METRICS) : 0;
   useEffect(() => {
@@ -223,7 +233,6 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
 
   // Lagen des Knopfs in der ganzen Zeile, in Lesereihenfolge. Rechts nach links (Hebräisch, Arabisch) liegt der
   // Anfang einer Spur rechts; Spuren und Knopf werden aber von links gezeichnet (Daria, 2026-11-11).
-  const rtl = rtlLayout();
   const knobRest = ready
     ? entries.map((_, i) => {
         const L = layout[trackOf[i]];
@@ -545,7 +554,9 @@ const labelColor = (pos: Pos, i: number, on: string) =>
   });
 
 const styles = themed(() => StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'stretch', gap: TRACK_GAP, width: '100%' },
+  // Darf schrumpfen: Am Desktop steht die Switch in einer Zeile mit Pfeilen und Profilkreis, bei schmalem Fenster ragte
+  // sie sonst mit 460 px über den Rand (Bild von Maria, Mac, 2026-12-30)
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: TRACK_GAP, width: '100%', flexShrink: 1, minWidth: 0 },
   // Ebene für Spur, Knopf und Strich: Lagen zählen von links, auch bei Rechts nach links
   // iOS/Android tauschen sonst links und rechts; im Browser zählt `left` ohnehin von links
   physical: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, ...(Platform.OS === 'web' ? null : { direction: 'ltr' as const }) },
