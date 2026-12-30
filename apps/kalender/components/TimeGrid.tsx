@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 
 import type { DayRow } from '@kiezcoins/daten/data/dayRows';
@@ -9,6 +9,7 @@ import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { Tap } from '@kiezcoins/ui/components/Tap';
 import { useHoldMenu } from '@kiezcoins/ui/lib/holdMenu';
+import { DragLock, LIFT_MS } from '@kiezcoins/ui/lib/liftDrag';
 import { dragTap } from '@kiezcoins/ui/lib/tapGuard';
 import { useMouse } from '@kiezcoins/ui/lib/mouse';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
@@ -128,10 +129,11 @@ export function TimeGrid({
   }, [dropAtRef, grid]);
   // Die Spalte mit dem gezogenen Eintrag liegt oben, sonst verschwände er hinter den Spalten rechts daneben
   const [lifted, setLifted] = useState<string | null>(null);
-  // Ziehen mit der Maus, auf jeder Breite (Bedienung nach Zeigegerät, Maria Arkadieff, 2026-12-30). Mit dem Finger
-  // rollt das Raster, darum dort kein Ziehen ohne Halten.
+  // Ziehen auf jeder Breite und in der App (Bedienung nach Zeigegerät, Maria Arkadieff, 2026-12-30; Koordinator: „In der
+  // iPhone-App lässt sich im Raster kein Kasten verschieben“). Mit der Maus zieht der Kasten sofort. Mit dem Finger
+  // rollt ein Zug das Raster; erst Halten hebt den Kasten an wie die Zeile im Tag (`byHold`).
   const mouse = useMouse();
-  const drag = Platform.OS === 'web' && (wide || mouse) && onMove ? { dayAt, onMove, lift: setLifted } : undefined;
+  const drag = onMove ? { dayAt, onMove, lift: setLifted, byHold: !(Platform.OS === 'web' && (wide || mouse)) } : undefined;
   const hours = Array.from({ length: grid.lastHour - grid.firstHour + 1 }, (_, i) => grid.firstHour + i);
   const height = (grid.lastHour - grid.firstHour) * HOUR;
   const top = (minute: number) => ((minute - grid.firstHour * 60) / 60) * HOUR;
@@ -396,6 +398,7 @@ function BoxBody({
     dayAt: (fromDay: string, dx: number) => string;
     onMove: (row: DayRow, to: MoveTarget) => void;
     lift: (day: string | null) => void;
+    byHold?: boolean;
   };
   mouse?: boolean;
   openMenu?: () => void;
@@ -411,19 +414,74 @@ function BoxBody({
   const snapped = (dy: number) => Math.round(((dy / HOUR) * 60) / SNAP) * SNAP;
   // Nach dem Ablegen öffnet der Eintrag nicht (das Klicken des Browsers beim Loslassen zählt nicht)
   const tapAfterDrag = useRef(dragTap()).current;
-  const hold = useHoldMenu(openMenu);
+  const byHold = !!drag?.byHold;
+  // Mit dem Finger: Halten hebt an, Loslassen ohne Ziehen öffnet das Menü (wie `track` in der Tagesliste)
+  const hold = useHoldMenu(byHold ? undefined : openMenu);
+  const lock = useContext(DragLock);
+  const held = useRef({ lifted: false, dragging: false, timer: null as ReturnType<typeof setTimeout> | null });
+  const [lifted, setLiftedBox] = useState(false);
+  const raise = () => {
+    held.current.lifted = true;
+    setLiftedBox(true);
+    lock(true);
+    tapAfterDrag.drag();
+    drag?.lift(day);
+    setShift({ dx: 0, dy: 0, minutes: 0 });
+  };
+  const settle = () => {
+    if (held.current.timer) clearTimeout(held.current.timer);
+    held.current = { lifted: false, dragging: false, timer: null };
+    setLiftedBox(false);
+    lock(false);
+    setShift(null);
+    drag?.lift(null);
+  };
+  // Nie mit gesperrter Seite zurückbleiben, auch wenn der Kasten verschwindet
+  useEffect(
+    () => () => {
+      if (held.current.timer) clearTimeout(held.current.timer);
+      if (held.current.lifted) lock(false);
+    },
+    [lock],
+  );
+  // Im Browser zählt fürs Rollen nur, was beim Aufsetzen galt: Angehoben hält ein eigener Zuhörer die Seite still
+  useEffect(() => {
+    if (!lifted || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const stop = (e: Event) => e.preventDefault();
+    document.addEventListener('touchmove', stop, { passive: false });
+    return () => document.removeEventListener('touchmove', stop);
+  }, [lifted]);
+  const holdIn = () => {
+    if (!byHold) return;
+    if (held.current.timer) clearTimeout(held.current.timer);
+    held.current.timer = setTimeout(raise, LIFT_MS);
+  };
+  const holdOut = () => {
+    if (!byHold) return;
+    if (held.current.timer) clearTimeout(held.current.timer);
+    held.current.timer = null;
+    if (!held.current.lifted) return;
+    // Erst nach dem Ereignis prüfen: Beim Ziehen endet das Tippen, bevor das Ziehen beginnt
+    setTimeout(() => {
+      if (!held.current.lifted || held.current.dragging) return;
+      settle();
+      openMenu?.();
+    }, 0);
+  };
   const pan = useMemo(
     () =>
       drag
         ? PanResponder.create({
-            onMoveShouldSetPanResponderCapture: (_e, g) => Math.hypot(g.dx, g.dy) > DRAG_SLOP,
+            onMoveShouldSetPanResponderCapture: (_e, g) => (drag.byHold ? held.current.lifted : Math.hypot(g.dx, g.dy) > DRAG_SLOP),
             onPanResponderTerminationRequest: () => false,
             onPanResponderGrant: () => {
               tapAfterDrag.drag();
+              held.current.dragging = true;
               drag.lift(day);
             },
             onPanResponderMove: (_e, g) => setShift({ dx: g.dx, dy: (snapped(g.dy) / 60) * HOUR, minutes: snapped(g.dy) }),
             onPanResponderRelease: (_e, g) => {
+              if (drag.byHold) settle();
               setShift(null);
               drag.lift(null);
               const minute = Math.max(0, Math.min(24 * 60 - SNAP, item.start + snapped(g.dy)));
@@ -431,6 +489,7 @@ function BoxBody({
               if (to.day !== day || minute !== item.start) drag.onMove(row, to);
             },
             onPanResponderTerminate: () => {
+              if (drag.byHold) settle();
               setShift(null);
               drag.lift(null);
             },
@@ -463,13 +522,25 @@ function BoxBody({
       style={[
         framed ? [StyleSheet.absoluteFill, styles.framed] : [styles.place, placeOf(item, top, height)],
         shift && [styles.dragging, { transform: [{ translateX: shift.dx }, { translateY: shift.dy }] }],
+        // Angehoben mit dem Finger: Schatten wie der Kasten, der aus dem Stapel hereingezogen wird
+        lifted && styles.preview,
       ]}
     >
       <Tap
         onHoverIn={drag || mouse ? () => setHover(true) : undefined}
         onHoverOut={drag || mouse ? () => setHover(false) : undefined}
-        onPressIn={drag ? tapAfterDrag.down : undefined}
-        onPressOut={hold.onPressOut}
+        onPressIn={
+          drag
+            ? () => {
+                tapAfterDrag.down();
+                holdIn();
+              }
+            : undefined
+        }
+        onPressOut={(e) => {
+          holdOut();
+          hold.onPressOut?.(e);
+        }}
         // Ohne Formular (verbundener Kalender) öffnet Tippen das Menü, wie an der Zeile im Tag
         onPress={opens ? () => tapAfterDrag.tap() && onOpen(row) : openMenu}
         // Halten öffnet das Menü wie an der Zeile im Tag (`useHoldMenu`)
@@ -490,12 +561,12 @@ function BoxBody({
           row.source === 'saved' && styles.saved,
           quiet && styles.boxQuiet,
           pressed && !shift && styles.pressed,
-          drag && styles.grab,
+          drag && !byHold && styles.grab,
           shift && styles.grabbing,
         ]}
       >
         {/* Drei Linien beim Darüberfahren: Das lässt sich verschieben (Blatt F, Maria 2026-12-28) */}
-        {drag && (hover || shift) && !row.inserted ? (
+        {drag && !byHold && (hover || shift) && !row.inserted ? (
           <View pointerEvents="none" style={styles.grip}>
             <Icon name="burger" size={14} color={color.text.secondary} />
           </View>
