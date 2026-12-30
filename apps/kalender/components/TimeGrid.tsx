@@ -8,6 +8,7 @@ import { travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { Tap } from '@kiezcoins/ui/components/Tap';
+import { dragTap } from '@kiezcoins/ui/lib/tapGuard';
 import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { LINE, setOffText, travelText } from './DayList';
@@ -341,13 +342,18 @@ function Box({
   const [narrow, setNarrow] = useState(false);
   const [shift, setShift] = useState<{ dx: number; dy: number; minutes: number } | null>(null);
   const snapped = (dy: number) => Math.round(((dy / HOUR) * 60) / SNAP) * SNAP;
+  // Nach dem Ablegen öffnet der Eintrag nicht (das Klicken des Browsers beim Loslassen zählt nicht)
+  const tapAfterDrag = useRef(dragTap()).current;
   const pan = useMemo(
     () =>
       drag
         ? PanResponder.create({
             onMoveShouldSetPanResponderCapture: (_e, g) => Math.hypot(g.dx, g.dy) > DRAG_SLOP,
             onPanResponderTerminationRequest: () => false,
-            onPanResponderGrant: () => drag.lift(day),
+            onPanResponderGrant: () => {
+              tapAfterDrag.drag();
+              drag.lift(day);
+            },
             onPanResponderMove: (_e, g) => setShift({ dx: g.dx, dy: (snapped(g.dy) / 60) * HOUR, minutes: snapped(g.dy) }),
             onPanResponderRelease: (_e, g) => {
               setShift(null);
@@ -401,7 +407,8 @@ function Box({
       <Tap
         onHoverIn={drag ? () => setHover(true) : undefined}
         onHoverOut={drag ? () => setHover(false) : undefined}
-        onPress={opens ? () => onOpen(row) : undefined}
+        onPressIn={drag ? tapAfterDrag.down : undefined}
+        onPress={opens ? () => tapAfterDrag.tap() && onOpen(row) : undefined}
         disabled={!opens}
         accessibilityRole={opens ? 'button' : undefined}
         accessibilityLabel={[row.time, row.title, row.cancelled ? t('Abgesagt') : null].filter(Boolean).join(', ')}
