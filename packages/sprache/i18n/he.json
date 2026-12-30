@@ -1776,5 +1776,13 @@
   "Das System konnte in diesem Text keinen Ort erkennen.": "המערכת לא הצליחה לזהות מקום בטקסט הזה.",
   "Das System konnte in diesem Text nicht erkennen, worum es geht.": "המערכת לא הצליחה לזהות במה עוסק הטקסט הזה.",
   "Oh no!": "אוי, לא!",
-  "Deine Entscheidung konnte nicht gespeichert werden.": "לא הצלחנו לשמור את הבחירה שלך."
+  "Deine Entscheidung konnte nicht gespeichert werden.": "לא הצלחנו לשמור את הבחירה שלך.",
+  "Telefon": "טלפון",
+  "Mail": "מייל",
+  "Link": "קישור",
+  "Wort": "מילה",
+  "Das geht an Claude. Markiertes bleibt auf Deinem Telefon. Tipp auf ein Wort, um es auch zu entfernen.": "זה יישלח ל-Claude. מה שמסומן נשאר בטלפון שלך. הקש על מילה כדי להסיר גם אותה.",
+  "{word} wieder mitschicken": "לשלוח שוב את {word}",
+  "Um die Nachricht auswerten zu können, schickt KiezCoins diesen Text an Anthropic, den Anbieter von Claude. Namen und Gesundheitsangaben erkennt die App nicht immer. KiezCoins speichert den Text nicht.": "כדי לנתח את ההודעה, KiezCoins שולחת את הטקסט הזה ל-Anthropic, הספקית של Claude. האפליקציה לא תמיד מזהה שמות ומידע רפואי. KiezCoins לא שומרת את הטקסט.",
+  "An Claude schicken": "לשלוח ל-Claude"
 }

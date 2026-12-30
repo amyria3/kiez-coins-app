@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { checkFound, findEvents, type Found, type FoundEvent } from '@kiezcoins/daten/data/messageEvents';
+import { restore, type Outgoing } from '@kiezcoins/daten/data/messagePrivacy';
 import { createReminder, eraseReminder, isoWeekday, localDate } from '@kiezcoins/daten/data/reminders';
 import { weekdayLong } from '@kiezcoins/daten/data/reminderText';
 import { supabase } from '@kiezcoins/daten/lib/supabase';
@@ -42,12 +43,18 @@ export async function readLocally(text: string, now = new Date()): Promise<Found
  */
 export const CLAUDE_READY = true;
 
-export async function readWithClaude(text: string, now = new Date()): Promise<Found> {
+/**
+ * An Claude geht nur `send.text`: die Nachricht ohne Nummern, Mails, Links, erkannte Namen und Gesundheitsangaben
+ * und ohne die Wörter, die die Person in der Vorschau entfernt hat (Maria Arkadieff, 2026-12-30). Kommen Platzhalter
+ * in Titel, Ort oder Link zurück, setzt das Gerät das Original ein. Die Beschreibung bleibt die ganze Nachricht.
+ */
+export async function readWithClaude(text: string, send: Outgoing, now = new Date()): Promise<Found> {
   const { data, error } = await supabase.functions.invoke('nachricht', {
-    body: { text: text.slice(0, 6000), heute: localDate(now), wochentag: weekdayLong(isoWeekday(now)) },
+    body: { text: send.text.slice(0, 6000), heute: localDate(now), wochentag: weekdayLong(isoWeekday(now)) },
   });
   if (error) throw error;
-  const events = checkFound(((data as { termine?: Partial<FoundEvent>[] } | null)?.termine ?? []), text, now);
+  const back = (e: Partial<FoundEvent>): Partial<FoundEvent> => ({ ...e, title: restore(e.title, send.back), place: restore(e.place, send.back), link: restore(e.link, send.back) });
+  const events = checkFound(((data as { termine?: Partial<FoundEvent>[] } | null)?.termine ?? []).map(back), text, now);
   return { events, past: 0 };
 }
 
