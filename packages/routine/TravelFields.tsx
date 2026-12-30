@@ -4,10 +4,17 @@ import { estimateMinutes, type Point, type Travel, type TravelKind, type TravelM
 import { loadHome, loadPlaces, loadTravelFor, saveTravel } from '@kiezcoins/daten/data/travelTimes';
 import { startFor, type TravelPlace } from '@kiezcoins/daten/data/travelStart';
 import { placePoint } from '@kiezcoins/daten/data/placeSearch';
+import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { t } from '@kiezcoins/sprache/texts';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup, TextField } from '@kiezcoins/ui/components/Form';
 import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
+
+/** Gibt das Ergebnis weiter und meldet, wenn die Wegzeit nicht gespeichert ist */
+export const reported = (ok: boolean): boolean => {
+  if (!ok) alertChoiceNotSaved();
+  return ok;
+};
 
 const LABEL: Record<TravelMode, string> = { bike: 'Fahrrad', transit: 'Öffentliche', car: 'Auto', walk: 'Zu Fuß' };
 
@@ -155,7 +162,8 @@ export function TravelFields({
   label?: string;
 }) {
   const { mode, setMode, minutes, setMinutes, home, estimate } = travel;
-  const persist = (key: string, v: Travel | null) => id && track?.(key, travel.save(id, v));
+  // Scheitert es, sagt es die App (Maria, 30.12.2026)
+  const persist = (key: string, v: Travel | null) => id && track?.(key, travel.save(id, v).catch(() => false).then(reported));
   const pick = (m: TravelMode) => {
     const next = mode === m ? null : m;
     setMode(next);

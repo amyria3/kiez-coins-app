@@ -106,3 +106,78 @@ export function LiveSave({ tick, persist }: { tick: number; persist: (how: { lea
   useEffect(() => () => run(true), [run]);
   return null;
 }
+
+/** Was ein Formular fürs Live-Speichern sagt: wann es vollständig ist, woran ein neuer Stand zu erkennen ist, was es schreibt */
+export type LiveFormSave = {
+  ready: boolean;
+  snapshot: string;
+  /** Gibt zurück, ob gespeichert ist */
+  write: () => Promise<boolean>;
+  /** Nach jedem Schreiben; `leaving`: beim Verlassen der Seite, dann sieht niemand mehr eine Meldung */
+  onResult?: (ok: boolean, how: { leaving: boolean }) => void;
+};
+
+/**
+ * Live speichern für ein ganzes Formular, aus einer Stelle (Maria Arkadieff, 2026-12-30: ob die Status-Logik in einer
+ * Komponente steckt „oder ob das jetzt wieder von Hand abgeschrieben wurde“). Der Baustein sammelt die verlassenen oder
+ * umgeschalteten Zeilen, schreibt nur einen geänderten, vollständigen Stand, zeigt „✓ Gespeichert“ an genau diesen
+ * Zeilen und speichert beim Verlassen der Seite den Rest.
+ *
+ * - `autosave(key)` für Textfelder: speichert beim Verlassen, gibt `onBlur` und `saveState` für `TextField` & Co.
+ * - `choose(key, setter)` für eine Wahl: setzt und speichert sofort. `request(key)` für alles andere.
+ * - `mark(key)` für `saveState` an `FieldGroup`, `SwitchRow` & Co.
+ * - `element({ ready, snapshot, write })` gehört einmal ins Formular, unter die Felder: Dort sagt das Formular, was
+ *   es speichert. So darf es `write` nach den Feldern bauen, die `autosave` schon brauchen.
+ * Ist `enabled` aus (Anlegen), tut der Baustein nichts: Dann speichert der Knopf.
+ */
+export function useLiveForm(enabled: boolean) {
+  const saves = useSaveMarks();
+  const [tick, setTick] = useState(0);
+  // Zeilen, die seit dem letzten Speichern verlassen oder umgeschaltet wurden
+  const pending = useRef<Set<string>>(new Set());
+  // Zuletzt gespeicherter Stand: Ist er unverändert, schreibt Live-Speichern nichts. Gilt ab dem ersten Stand mit `enabled`.
+  const saved = useRef<string | null>(null);
+  // Stand des Formulars aus dem letzten Rendern (element)
+  const form = useRef<LiveFormSave | null>(null);
+
+  const request = (key: string) => {
+    if (!enabled) return;
+    pending.current.add(key);
+    setTick((n) => n + 1);
+  };
+  const autosave = (key: string, field?: { onBlur?: () => void }) =>
+    enabled
+      ? {
+          onBlur: () => {
+            field?.onBlur?.();
+            request(key);
+          },
+          saveState: saves.mark(key),
+        }
+      : {};
+  const choose = <V,>(key: string, setter: (v: V) => void) => (v: V) => {
+    setter(v);
+    request(key);
+  };
+  const persist = async ({ leaving }: { leaving: boolean }) => {
+    const keys = [...pending.current];
+    pending.current = new Set();
+    const f = form.current;
+    // Unvollständig: der gespeicherte Stand bleibt, die Meldung am Feld sagt, was fehlt
+    if (!f || !f.ready || f.snapshot === saved.current) return;
+    const current = f.snapshot;
+    const work = f.write().catch(() => false);
+    keys.forEach((k) => saves.track(k, work));
+    const ok = await work;
+    if (ok) saved.current = current;
+    f.onResult?.(ok, { leaving });
+  };
+  const element = (f: LiveFormSave) => {
+    form.current = f;
+    if (!enabled) return null;
+    if (saved.current === null) saved.current = f.snapshot;
+    return <LiveSave tick={tick} persist={persist} />;
+  };
+
+  return { request, autosave, choose, mark: saves.mark, track: saves.track, element };
+}

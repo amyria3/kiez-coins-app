@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { PanResponder, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 
 import type { DayRow } from '@kiezcoins/daten/data/dayRows';
 import type { Grid, GridDay, GridItem } from '@kiezcoins/daten/data/gridDays';
@@ -72,6 +72,11 @@ export function TimeGrid({
   preview?: { day: string; minute: number; length: number; title: string } | null;
   dropAtRef?: MutableRefObject<((x: number, y: number) => MoveTarget | null) | null>;
 }) {
+  // Stundenzahlen wachsen mit der Systemschrift: Bei sehr großer Schrift brachen „10“, „11“, „12“ in 28 sonst in zwei
+  // Zeilen und lagen übereinander (iPhone-Simulator, 2026-12-30)
+  const { fontScale } = useWindowDimensions();
+  const scale = Math.max(1, fontScale);
+  const gutter = Math.ceil(GUTTER * scale);
   // Lage der Tagesspalten, damit Ziehen nach links und rechts den Tag wechselt
   const columns = useRef<Record<string, { x: number; width: number }>>({});
   const dayAt = (fromDay: string, dx: number) => {
@@ -113,7 +118,7 @@ export function TimeGrid({
   return (
     <View>
       <View style={styles.headRow}>
-        <View style={{ width: GUTTER }} />
+        <View style={{ width: gutter }} />
         {grid.days.map((d) => (
           <View key={d.day} style={[styles.headCell, widthOf(d, wide)]}>
             <DayHead day={d.day} today={d.day === today} compact={compact} empty={d.empty} />
@@ -122,7 +127,7 @@ export function TimeGrid({
       </View>
       {hasAllDay ? (
         <View style={styles.headRow}>
-          <View style={{ width: GUTTER }} />
+          <View style={{ width: gutter }} />
           {grid.days.map((d) => (
             <View key={d.day} style={[styles.allDayCell, widthOf(d, wide)]}>
               {d.allDay.map((row) => (
@@ -140,15 +145,15 @@ export function TimeGrid({
         </View>
       ) : null}
       <View style={[styles.body, { height: height + space[8] }]}>
-        <View style={{ width: GUTTER }}>
+        <View style={{ width: gutter }}>
           {hours.map((h) => (
-            <Text key={h} noTranslate style={[styles.hour, { top: top(h * 60) - 7 }]}>
+            <Text key={h} noTranslate numberOfLines={1} style={[styles.hour, { top: top(h * 60) - Math.round(7 * scale) }]}>
               {h}
             </Text>
           ))}
         </View>
         {/* Stundenlinien über alle Tage */}
-        <View pointerEvents="none" style={[styles.lines, { left: GUTTER }]}>
+        <View pointerEvents="none" style={[styles.lines, { left: gutter }]}>
           {hours.map((h) => (
             <View key={h} style={[styles.hourLine, { top: top(h * 60) }]} />
           ))}

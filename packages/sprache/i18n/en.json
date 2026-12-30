@@ -2460,5 +2460,11 @@
   "Das System konnte in diesem Text keinen Ort erkennen.": "The system couldn't recognise a place in this text.",
   "Das System konnte in diesem Text nicht erkennen, worum es geht.": "The system couldn't recognise what this text is about.",
   "Oh no!": "Oh no!",
-  "Deine Entscheidung konnte nicht gespeichert werden.": "Your choice couldn’t be saved."
+  "Deine Entscheidung konnte nicht gespeichert werden.": "Your choice couldn’t be saved.",
+  "Mail": "Email",
+  "Wort": "Word",
+  "Das geht an Claude. Markiertes bleibt auf Deinem Telefon. Tipp auf ein Wort, um es auch zu entfernen.": "This goes to Claude. Highlighted parts stay on your phone. Tap a word to remove it too.",
+  "{word} wieder mitschicken": "Send {word} again",
+  "Um die Nachricht auswerten zu können, schickt KiezCoins diesen Text an Anthropic, den Anbieter von Claude. Namen und Gesundheitsangaben erkennt die App nicht immer. KiezCoins speichert den Text nicht.": "To read the message, KiezCoins sends this text to Anthropic, the provider of Claude. The app does not always recognise names and health details. KiezCoins does not store the text.",
+  "An Claude schicken": "Send to Claude"
 }

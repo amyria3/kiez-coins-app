@@ -9,6 +9,7 @@ import { KaterCard } from '@kiezcoins/ui/components/Content';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { BADGES, badgeMeta, badgeTitle, useMyBadges, type BadgeKind } from '../../data/badges';
+import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useLook } from '@kiezcoins/ui/theme/look';
@@ -45,7 +46,12 @@ export default function NewBadgeScreen() {
   }, [own, kind, update]);
 
   const choose = async () => {
-    await update(kind, { selected: true, visible: true }).catch(() => undefined);
+    // Klappt das Speichern nicht, bleibt die Seite offen und sagt es (Maria, 30.12.2026)
+    try {
+      await update(kind, { selected: true, visible: true });
+    } catch (error) {
+      return alertChoiceNotSaved(error);
+    }
     goBack();
   };
 

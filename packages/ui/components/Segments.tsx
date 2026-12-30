@@ -67,6 +67,8 @@ export type SegmentsProps<K extends string> = {
    * schmaler, kann die App die Spuren auf zwei Umschalter in zwei Zeilen verteilen (Kalender, 2026-12-30).
    */
   onMinWidth?: (width: number) => void;
+  /** Meldet die volle Breite jeder Spur einzeln, ohne Kürzen, in der Reihenfolge der Spuren */
+  onTrackWidths?: (widths: number[]) => void;
   /** Steht `selectedKey` nicht in diesem Umschalter, ist nichts gewählt und kein Knopf zu sehen (zweite Zeile) */
   allowNone?: boolean;
 };
@@ -97,7 +99,7 @@ const sameBox = (a: Box | undefined, b: Box) => !!a && a.x === b.x && a.width ==
 type Entry = { key: string; label: string; planned?: boolean; space?: SegmentSpace; track?: string; lead?: boolean };
 type Pos = Animated.Value | Animated.AnimatedInterpolation<number>;
 
-export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead, onFullWidth, fitTracks = false, onMinWidth, allowNone = false }: SegmentsProps<K>) {
+export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead, onFullWidth, fitTracks = false, onMinWidth, onTrackWidths, allowNone = false }: SegmentsProps<K>) {
   const signal = usePrivateSignal();
   const spaceAccent = useAccentColor();
   const maskId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -220,6 +222,10 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
   useEffect(() => {
     if (least) onMinWidth?.(Math.ceil(least));
   }, [least, onMinWidth]);
+  const eachFull = allMeasured ? tracks.map((members) => Math.ceil(fullWidth([members.map((i) => widths[i]!)], TRACK_GAP, METRICS))).join(',') : '';
+  useEffect(() => {
+    if (eachFull) onTrackWidths?.(eachFull.split(',').map(Number));
+  }, [eachFull, onTrackWidths]);
 
   // Je Spur: Lagen der Reiter und Höchstbreite der Beschriftungen
   const layout = tracks.map((members, n) => {
