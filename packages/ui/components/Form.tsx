@@ -116,26 +116,6 @@ export function TextField({
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const canReveal = !!revealable && !!inputProps.secureTextEntry && !multiline;
-  const inside = canReveal ? (
-    <>
-      {insideProp}
-      <Pressable
-        style={({ pressed }) => [styles.reveal, pressed && styles.switchLabelPressed]}
-        onPress={() => setRevealed((r) => !r)}
-        accessibilityRole="button"
-        accessibilityLabel={t(revealed ? '{label} verbergen' : '{label} anzeigen', { label: t(label) })}
-      >
-        <Text style={styles.revealText}>{revealed ? 'Verbergen' : 'Anzeigen'}</Text>
-      </Pressable>
-    </>
-  ) : end ? (
-    <>
-      {insideProp}
-      <View pointerEvents="box-none" style={styles.end}>{end}</View>
-    </>
-  ) : (
-    insideProp
-  );
   const keyboardHeight = useKeyboardHeight();
   const [contentHeight, setContentHeight] = useState(0);
   const ownInputRef = useRef<TextInput>(null);
@@ -147,6 +127,24 @@ export function TextField({
   const goNext = useNextField(inputRef, viewRef);
   const advances = !multiline && !onSubmitEditing && !!goNext;
   const hinted = !error && !!nudge?.hint;
+  const inside = insideProp;
+  // Breite des Rands: Was am Ende steht, bleibt beim kräftigeren Rand des aktiven Felds an seinem Platz. Der Browser
+  // zeichnet einen Rand von 1,5 als 1, dann rechnet der Abstand mit 1 (gemessen 2026-12-30, sonst 0,5 daneben)
+  const edge = Platform.OS === 'web' ? Math.floor(focused || hinted ? stroke.focus : fields.line) : focused || hinted ? stroke.focus : fields.line;
+  // „Anzeigen“ oder ein Zeichen am Ende stehen in der Zeile des Felds neben der Eingabe, nicht darüber (Maria Arkadieff,
+  // 2026-12-30: „jedes Item … flex oder grid“). Den Rahmen trägt dann die Zeile, die Eingabe ist innen ohne Rand.
+  const adornment = canReveal ? (
+    <Pressable
+      style={({ pressed }) => [styles.reveal, { paddingRight: space[12] - edge }, pressed && styles.switchLabelPressed]}
+      onPress={() => setRevealed((r) => !r)}
+      accessibilityRole="button"
+      accessibilityLabel={t(revealed ? '{label} verbergen' : '{label} anzeigen', { label: t(label) })}
+    >
+      <Text style={styles.revealText}>{revealed ? 'Verbergen' : 'Anzeigen'}</Text>
+    </Pressable>
+  ) : end ? (
+    <View style={[styles.end, { paddingRight: space[12] - edge }]}>{end}</View>
+  ) : null;
   const accent = useFocusColor();
   // Schrift, Rand und Platzhalter im Ton des Themes (Daria, 2026-11-24), in Friendship Puder
   const tone = useSpaceText();
@@ -238,37 +236,56 @@ export function TextField({
             ? { minHeight: Math.max(88, contentHeight) }
             : { height: Math.max(88, contentHeight) }
           : null,
-        fill && styles.fill,
-        canReveal && styles.inputReveal,
-        !canReveal && end ? styles.inputEnd : null,
+        fill && !adornment && styles.fill,
         // Adressen zeigen ihr Ende (`showEnd`): Mit „…“ am Ende bliebe das nach rechts gescrollte Feld leer (2026-12-29)
         truncate && !focused && !showEnd ? styles.truncate : null,
         error ? styles.inputError : null,
         // Aktives Feld mit kräftigerem Rand; das Innere rückt um die Differenz ein, damit nichts springt
         focused || hinted ? styles.inputFocused : null,
         { borderColor, color: tone.primary },
+        // In der Zeile mit „Anzeigen“: Rand und Fläche trägt die Zeile, die Eingabe füllt den Rest
+        adornment ? [styles.inputInRow, { minHeight: 44 - 2 * edge }] : null,
       ]}
     />
   );
+  const boxed = adornment ? (
+    <View
+      style={[
+        styles.inputBox,
+        fill && styles.fill,
+        error ? styles.inputError : null,
+        focused || hinted ? styles.inputBoxFocused : null,
+        { borderColor },
+      ]}
+    >
+      {input}
+      {adornment}
+    </View>
+  ) : (
+    input
+  );
   return (
     <View style={[styles.field, fill && styles.fill]} ref={viewRef}>
-      <Text style={styles.fieldLabel} numberOfLines={truncate ? 1 : undefined}>
-        {label}
-        {required ? <RequiredMark /> : null}
-      </Text>
-      {saveState ? (
-        <View style={styles.saveMark} pointerEvents="none">
-          <SaveMark state={saveState} />
-        </View>
-      ) : null}
+      {/* Beschriftung und „Gespeichert“ in einer Zeile (Maria Arkadieff, 2026-12-30: „jedes Item … flex oder grid“) */}
+      <View style={styles.labelRow}>
+        <Text style={[styles.fieldLabel, styles.labelText]} numberOfLines={truncate ? 1 : undefined}>
+          {label}
+          {required ? <RequiredMark /> : null}
+        </Text>
+        {saveState ? (
+          <View pointerEvents="none">
+            <SaveMark state={saveState} />
+          </View>
+        ) : null}
+      </View>
       {/* Ohne `inside` bleibt die Eingabe ohne Hülle, damit `fill` und die Breiten wie bisher wirken */}
       {inside ? (
         <View>
-          {input}
+          {boxed}
           <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>{inside}</View>
         </View>
       ) : (
-        input
+        boxed
       )}
       {helper ? (
         <Text style={[styles.helper, error ? styles.helperError : hinted ? nudgeStyles.hint : null]}>{helper}</Text>
@@ -944,8 +961,9 @@ const styles = themed(() => StyleSheet.create({
   // Label nah am Feld (Daria, 2026-11-23: Abstand zentral leicht verringern)
   field: { gap: space[2] },
   fieldLabel: { ...text.caption, color: color.text.secondary },
-  // Neben der Beschriftung, ohne die Zeile zu verschieben
-  saveMark: { position: 'absolute', top: 0, right: 0 },
+  // Beschriftung links, „Gespeichert“ rechts auf ihrer Mittellinie; beide in Größe `caption`, die Zeile wird nicht höher
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[8] },
+  labelText: { flexShrink: 1, minWidth: 0 },
   input: {
     ...text.body,
     color: color.text.primary,
@@ -957,12 +975,21 @@ const styles = themed(() => StyleSheet.create({
     ...(shapes.outlined ? null : { backgroundColor: shapes.fill }),
   },
   inputMultiline: { minHeight: 88, textAlignVertical: 'top' },
-  // Platz rechts für „Anzeigen“ / „Verbergen“; der Knopf ist so hoch wie das Feld und mindestens 44 breit
-  inputReveal: { paddingRight: space[12] + 88 },
-  // Platz rechts für ein Zeichen im Feld (`end`), z. B. den Griff mit 40 Tippfläche
-  inputEnd: { paddingRight: space[12] + 40 },
-  end: { position: 'absolute', right: space[12], top: 0, bottom: 0, justifyContent: 'center' },
-  reveal: { position: 'absolute', right: 0, top: 0, bottom: 0, minWidth: 44, paddingHorizontal: space[12], justifyContent: 'center', alignItems: 'flex-end' },
+  // Feld mit „Anzeigen“ oder Zeichen am Ende: Rahmen und Fläche wie `input`, Eingabe und Knopf nebeneinander
+  inputBox: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    minHeight: 44,
+    borderWidth: fields.line,
+    borderRadius: radius.sm,
+    ...(shapes.outlined ? null : { backgroundColor: shapes.fill }),
+  },
+  inputBoxFocused: { borderWidth: stroke.focus },
+  inputInRow: { flex: 1, minWidth: 0, borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent', paddingRight: 0 },
+  // Rechte Kante des Zeichens 12 vom äußeren Rand, wie vorher
+  end: { justifyContent: 'center' },
+  // Knopf so hoch wie das Feld, mindestens 44 breit, Schrift 12 vom äußeren Rand
+  reveal: { minWidth: 44, paddingLeft: space[12], justifyContent: 'center', alignItems: 'flex-end' },
   revealText: { ...text.caption, color: color.text.secondary },
   fill: { flex: 1 },
   // Im Browser kürzt `text-overflow` mit „…“; in der App schneidet das einzeilige Feld am Rand ab

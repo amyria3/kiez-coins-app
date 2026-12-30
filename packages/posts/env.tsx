@@ -25,6 +25,12 @@ export type PostEnv = {
   /** Ob und wie ein Post geteilt werden kann */
   useCanShare: () => (challenge: Challenge) => boolean;
   useShareChallenge: () => (challenge: Challenge) => Promise<void>;
+  /**
+   * Innenrand der Karte links und rechts. Ohne Angabe `FEED_INSET` wie im Feed von KiezCoins Social. 0, wenn der
+   * Container schon den Rand gibt, z. B. im Kalender, wo die Karte bündig mit dem Titel steht (Maria Arkadieff,
+   * 2026-12-30: „jedes Item … flex oder grid“; vorher zog der Kalender die Karte mit negativem Rand zurück).
+   */
+  inset?: number;
 };
 
 const PostEnvContext = createContext<PostEnv | null>(null);

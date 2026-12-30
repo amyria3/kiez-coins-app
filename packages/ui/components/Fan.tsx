@@ -211,19 +211,26 @@ function FanBox({ panel }: { panel: FanPanel }) {
       {/* Aufschrift als Überschrift des Kastens; das X oben rechts schließt ihn (Daria, 02.12.2026: „gib bitte dem
           Kasten mit Optionen trotzdem ein X zum Schließen“). Beidseits gleich eingerückt, damit die Aufschrift mittig
           bleibt. */}
+      {/* Drei Spalten (Maria Arkadieff, 2026-12-30: „jedes Item … flex oder grid“): links leer so breit wie das X, damit
+          die Aufschrift mittig bleibt, rechts das X auf Höhe der ersten Zeile */}
       <View style={styles.head}>
-        <Text style={styles.headText} numberOfLines={2} accessibilityRole="header">
-          {panel.label}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('Schließen')}
-          hitSlop={8}
-          onPress={panel.onClose}
-          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
-        >
-          <Icon name="close" size={18} color={color.accent.outline} />
-        </Pressable>
+        <View style={styles.headSide} />
+        <View style={styles.headMiddle}>
+          <Text style={styles.headText} numberOfLines={2} accessibilityRole="header">
+            {panel.label}
+          </Text>
+        </View>
+        <View style={styles.headSide}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Schließen')}
+            hitSlop={8}
+            onPress={panel.onClose}
+            style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+          >
+            <Icon name="close" size={18} color={color.accent.outline} />
+          </Pressable>
+        </View>
       </View>
       <View style={styles.content}>{panel.content}</View>
     </Animated.View>
@@ -376,19 +383,13 @@ const styles = themed(() => StyleSheet.create({
   divider: { marginHorizontal: space[16], height: stroke.ultraThin, backgroundColor: color.line.hairline },
   box: { minHeight: BUTTON_H },
   // Aufschrift wie im Knopf: gleiche Höhe, Schrift und Farbe, mittig
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space[8],
-    minHeight: BUTTON_H,
-    // Platz für das X auf beiden Seiten, die Aufschrift bleibt mittig
-    paddingHorizontal: space[16] + CLOSE + space[8],
-    // Lange Aufschriften brechen um, dann mit Luft zur Kante wie im Knopf (paddingVertical dort ebenso 12)
-    paddingVertical: space[12],
-  },
-  close: { position: 'absolute', right: space[16], top: (BUTTON_H - CLOSE) / 2, width: CLOSE, height: CLOSE, alignItems: 'center', justifyContent: 'center' },
-  headText: { ...text.buttonLightOnDark, color: color.accent.outline, textAlign: 'center', flexShrink: 1 },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: space[8], paddingHorizontal: space[16] },
+  // Spalten links und rechts so hoch wie der Knopf: Das X steht mittig zur ersten Zeile, auch wenn die Aufschrift umbricht
+  headSide: { width: CLOSE, height: BUTTON_H, justifyContent: 'center' },
+  // Lange Aufschriften brechen um, dann mit Luft zur Kante wie im Knopf (paddingVertical dort ebenso 12)
+  headMiddle: { flex: 1, minWidth: 0, minHeight: BUTTON_H, paddingVertical: space[12], alignItems: 'center', justifyContent: 'center' },
+  close: { width: CLOSE, height: CLOSE, alignItems: 'center', justifyContent: 'center' },
+  headText: { ...text.buttonLightOnDark, color: color.accent.outline, textAlign: 'center' },
   content: { gap: space[16], paddingHorizontal: space[16], paddingBottom: space[24] },
   // Mini-Fan: Maße der kleinen Pille (Pill `small`), offen als Form über dem Inhalt darunter
   mini: { position: 'relative', zIndex: 20 },

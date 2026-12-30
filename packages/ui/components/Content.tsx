@@ -1008,18 +1008,21 @@ export function FieldGroup({
   }
   return (
     <View style={styles.group}>
-      <Text
-        ref={heading ? sectionRef : undefined}
-        style={[styles.groupLabel, large && styles.groupLabelLarge, heading && styles.groupHeading]}
-        accessibilityRole={large || heading ? 'header' : undefined}
-      >
-        {label}
-      </Text>
-      {saveState ? (
-        <View style={styles.groupSaveMark} pointerEvents="none">
-          <SaveMark state={saveState} />
-        </View>
-      ) : null}
+      {/* Überschrift und „Gespeichert“ in einer Zeile (Maria Arkadieff, 2026-12-30: „jedes Item … flex oder grid“) */}
+      <View style={[styles.groupLabelRow, large && styles.groupLabelLargeSpace, heading && styles.groupHeadingSpace]}>
+        <Text
+          ref={heading ? sectionRef : undefined}
+          style={[styles.groupLabel, large && styles.groupLabelLarge, heading && styles.groupHeading, styles.groupLabelText]}
+          accessibilityRole={large || heading ? 'header' : undefined}
+        >
+          {label}
+        </Text>
+        {saveState ? (
+          <View pointerEvents="none">
+            <SaveMark state={saveState} />
+          </View>
+        ) : null}
+      </View>
       {blocks
         ? Children.toArray(children)
             .filter(Boolean)
@@ -1209,7 +1212,12 @@ const styles = themed(() => StyleSheet.create({
   blockLine: { height: stroke.ultraThin, backgroundColor: color.line.hairline, marginVertical: space[4] },
   sections: { gap: SECTION_GAP },
   groupLabel: { ...text.caption, color: color.text.secondary },
-  groupSaveMark: { position: 'absolute', top: 0, right: 0 },
+  // Überschrift links, „Gespeichert“ rechts auf ihrer Mittellinie (vorher absolut oben rechts, bei `heading` über dem
+  // Abstand der Überschrift). Die Abstände der Überschrift trägt die Zeile, damit beide auf derselben Linie stehen.
+  groupLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[8] },
+  groupLabelText: { flexShrink: 1, minWidth: 0, marginTop: 0, marginBottom: 0 },
+  groupLabelLargeSpace: { marginBottom: space[4] },
+  groupHeadingSpace: { marginTop: space[20], marginBottom: space[8] },
   groupLabelLarge: { ...text.label, marginBottom: space[4] },
   // 20 mehr Luft darüber: mit dem Abstand von 40 zwischen den Abschnitten 60, also 50 % mehr (Daria, 2026-11-10)
   // Kiez: Unbounded in Hauptschrift wie die Abschnitte in „Was Du so machst“ (Daria, 2026-11-28)
