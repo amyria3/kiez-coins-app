@@ -13,7 +13,8 @@ import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { ShowcaseLogo } from '../../components/ShowcasePlaceholder';
 import { cardShareable, rememberOwnShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
 import { useStore } from '../../data/store';
-import { loadMyCards, withPerson } from '../../data/teamCards';
+import { countsTowardLimit, MAX_GROUPS } from '../../data/groups';
+import { freeCardSlots, loadMyCards, withPerson } from '../../data/teamCards';
 import { LEVEL_WORD } from '../../data/privacy';
 import { t } from '@kiezcoins/sprache/texts';
 import { feedHref } from '../../lib/feedLink';
@@ -49,7 +50,7 @@ export default function CardList() {
   const goBack = useGoBack();
   const { currentUserId, groups } = useStore();
   const showcases = useMyShowcases();
-  // undefined: lädt; 'missing': Migration 20261202000300 fehlt
+  // undefined: lädt; 'missing': nicht ladbar (kein Netz oder Fehler der Datenbank), dann entscheidet das Formular
   const [own, setOwn] = useState<TeamCardPerson[] | 'missing' | undefined>(undefined);
 
   const reload = useCallback(() => {
@@ -89,22 +90,32 @@ export default function CardList() {
     rememberOwnShowcase(e.showcase!.id);
     router.push('/schaufenster');
   };
-  // Neue Karte (V3): höchstens eine ohne Bezug und eine je Gruppe
-  const taken = Array.isArray(own) ? new Set(own.map((p) => p.groupId ?? '')) : null;
-  const free = !!taken && (!taken.has('') || groups.some((g) => !taken.has(g.id)));
+  // Neue Karte (V3, K5): eine persönliche Karte ohne Bezug und eine je Gruppe, dieselbe Regel wie im Formular
+  const slots = Array.isArray(own) ? freeCardSlots(own, groups, showcases) : null;
+  const personal = Array.isArray(own) ? own.find((p) => !p.groupId) : undefined;
+  // Zweiter Absatz nur, wenn er stimmt: Gruppen gibt es, und jede hat eine Karte (konspirative haben nie eine)
+  const everyGroup = Array.isArray(own) && groups.length > 0 && groups.every((g) => own.some((p) => p.groupId === g.id));
+  const canFound = groups.filter(countsTowardLimit).length < MAX_GROUPS;
+  // Alles belegt: Marias Wortlaut (30.12.2026), mit dem Weg zur persönlichen Karte und zu einer neuen Gruppe
+  const allTaken = () =>
+    explain(
+      'Deine persönliche Visitenkarte gibt es schon',
+      [
+        t('Wir bieten 1 persönliche Visitenkarte pro Person, Deine heißt „{name}“.', { name: personal?.name ?? '' }),
+        everyGroup ? t('Auch jede Deiner Gruppen hat bereits eine Visitenkarte. Du kannst aber neue Gruppen für Vereine etc. erstellen. Mit ihnen bekommst Du neue Slots für weitere Visitenkarten.') : '',
+      ].filter(Boolean).join('\n\n'),
+      [
+        ...(personal ? [{ text: 'Zu meiner persönlichen Visitenkarte', onPress: () => router.push({ pathname: '/visitenkarten/[id]', params: { id: personal.id } }) }] : []),
+        ...(everyGroup && canFound ? [{ text: 'Neue Gruppe gründen', onPress: () => router.push('/groups/new') }] : []),
+        { text: 'OK', style: 'cancel' as const },
+      ],
+    );
 
   const create = cards ? (
     <Button
       label="Neue Visitenkarte anlegen"
-      disabled={!free}
-      whyDisabled={() =>
-        explain(
-          'Schon zu jeder Gruppe',
-          own === 'missing'
-            ? t('Visitenkarten ohne Schaufenster gibt es hier noch nicht, unserer Datenbank fehlt dafür ein Schritt. Das liegt bei uns, nicht an Dir.')
-            : t('Du hast schon eine Karte ohne Bezug und eine zu jeder Deiner Gruppen.'),
-        )
-      }
+      disabled={!!slots && !slots.length}
+      whyDisabled={allTaken}
       onPress={() => router.push({ pathname: '/visitenkarten/[id]', params: { id: 'neu' } })}
     />
   ) : undefined;
