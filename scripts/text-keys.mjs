@@ -17,7 +17,8 @@ export async function collectKeys() {
       return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|mjs)$/.test(n) ? [p] : [];
     });
   // lib/wordJoints.ts: Wortfugen zum Trennen („Benach-richtigung“), keine Texte der App
-  const skipFile = (f) => /data\/sample\.ts$|sprache\/texts\.ts$|lib\/wordJoints\.ts$|icons\/|i18n\//.test(f);
+  // lib/speechPrompt.ts, lib/messagePrompt.ts: Anweisungen an das Sprachmodell im Kalender, bleiben deutsch
+  const skipFile = (f) => /data\/sample\.ts$|sprache\/texts\.ts$|lib\/wordJoints\.ts$|lib\/speechPrompt\.ts$|lib\/messagePrompt\.ts$|icons\/|i18n\//.test(f);
 
   const keys = new Map(); // Text → erster Fundort
   const all = new Map(); // Text → alle Fundorte (scripts/text-pages.mjs)

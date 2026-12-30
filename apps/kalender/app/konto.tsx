@@ -11,8 +11,11 @@ import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
-import { ClaudeConsent } from '../components/ClaudeConsent';
+import { ClaudeConsent, SpeechClaudeConsent } from '../components/ClaudeConsent';
+import { SPEECH_CLAUDE_READY } from '../lib/speechClaude';
 import { Mitteilungen } from '../components/Mitteilungen';
+import { SpeechSwitch } from '../components/SpeechSwitch';
+import { speechSupported } from '../lib/speech';
 import { CLAUDE_READY } from '../lib/readMessage';
 import { setSwipeOn, useSwipeOn } from '../lib/swipeSetting';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
@@ -64,6 +67,12 @@ export default function Account() {
         <FieldGroup heading label="Mitteilungen">
           <Mitteilungen />
         </FieldGroup>
+        {speechSupported ? (
+          <FieldGroup heading label="Sprechen">
+            <SpeechSwitch />
+            {SPEECH_CLAUDE_READY ? <SpeechClaudeConsent /> : null}
+          </FieldGroup>
+        ) : null}
         {/* Widerruf der Einwilligung aus „Mit Claude probieren“ (Datenschutz › Termine aus Nachrichten) */}
         {CLAUDE_READY ? (
           <FieldGroup heading label="Termine aus Nachrichten">

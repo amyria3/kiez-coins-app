@@ -1,0 +1,10 @@
+{
+  "name": "on-device-model",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Apples Sprachmodell auf dem iPhone (Foundation Models, iOS 26) zum Deuten gesprochener Sätze im Kalender",
+  "main": "index.ts",
+  "license": "UNLICENSED",
+  "author": "Maria Arkadieff",
+  "homepage": "https://kiezcoins.de"
+}

@@ -4,7 +4,7 @@ const { defineConfig, globalIgnores } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
 module.exports = defineConfig([
-  globalIgnores(['dist/*', 'website/*', 'public/*', 'scripts/site/*', 'supabase/functions/*', 'design/*']),
+  globalIgnores(['dist/*', 'website/*', 'public/*', 'apps/kalender/public/*', 'scripts/site/*', 'supabase/functions/*', 'design/*']),
   expoConfig,
   {
     // Diese Regeln gelten für den React Compiler, den die App nicht nutzt. Sie melden vor allem
@@ -14,6 +14,12 @@ module.exports = defineConfig([
       'react-hooks/set-state-in-effect': 'off',
       'react-hooks/purity': 'off',
     },
+  },
+  {
+    // whisper.rn nennt in `exports` nur Unterpfade (`./*`), keinen Wurzeleintrag; Metro und TypeScript finden
+    // `whisper.rn/index`, der Resolver von eslint-plugin-import nicht (Kalender, Sprechen, 2026-12-29)
+    files: ['apps/kalender/lib/speech.ts'],
+    rules: { 'import/no-unresolved': ['error', { ignore: ['^whisper\\.rn/'] }], 'import/namespace': 'off' },
   },
   {
     // Typografie gebunden (Daria, 2026-11-13): Schriftgröße, Zeilenhöhe und Schrift kommen aus den Rollen in `text`

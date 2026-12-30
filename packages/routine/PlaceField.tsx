@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TextField } from '@kiezcoins/ui/components/Form';
+import { revealFocused } from '@kiezcoins/ui/components/Nudge';
 import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Text } from '@kiezcoins/ui/components/T';
@@ -55,6 +56,7 @@ export function PlaceField({
   // Tippen auf einen Treffer nimmt dem Feld erst den Fokus. Dann soll nicht der vorausgewählte gewinnen.
   const choosing = useRef(false);
   const blurTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const list = useRef<View>(null);
 
   useEffect(() => {
     if (!typed) return;
@@ -131,7 +133,13 @@ export function PlaceField({
         autoComplete="street-address"
       />
       {shown ? (
-        <View style={[styles.list, { borderColor: accent }]} accessibilityRole="menu" accessibilityLabel={t('Vorschläge für den Ort')}>
+        <View
+          ref={list}
+          // Kommen oder ändern sich die Vorschläge, stehen Beschriftung, Feld und Vorschläge über der Tastatur (Maria
+          // Arkadieff, 2026-12-30: „Input, wenn Vorschläge, besser ausrichten“); passen nicht alle, bleibt das Feld oben
+          onLayout={() => revealFocused(list.current)}
+          style={[styles.list, { borderColor: accent }]}
+          accessibilityRole="menu" accessibilityLabel={t('Vorschläge für den Ort')}>
           {hits.map((place, i) => {
             const chosen = i === 0;
             return (

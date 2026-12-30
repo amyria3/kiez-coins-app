@@ -752,6 +752,25 @@ export function ChatReply({ label, sent, onPress, toggle }: { label: string; sen
   );
 }
 
+/**
+ * Gesagtes der Person rechts, nicht zum Antippen, z. B. der gesprochene Satz beim Sprechen im Kalender (Maria
+ * Arkadieff, 2026-12-29). Solange er noch ankommt (`done` false), steht er hell mit Linie; angekommen färbt er sich wie
+ * eine gesendete Antwort (dasselbe Aufleuchten wie `ChatReply`).
+ */
+export function SaidBubble({ said, done }: { said: string; done: boolean }) {
+  if (done) return <UserBubble purple disabled accessibilityState={{ disabled: true }} onPress={() => {}}>{said}</UserBubble>;
+  // Noch nicht angekommen: gestrichelt wie ein Entwurf und in Tinte statt Grau, damit es nicht wie eine Antwort zum
+  // Antippen aussieht
+  return (
+    <View style={[styles.question, styles.saidLive]}>
+      <HandFrame fill={color.bg.screen} line={color.text.primary} seed={1} tail="right" dashed />
+      <View style={styles.questionInner}>
+        <Text noTranslate style={[styles.questionText, styles.saidLiveText]}>{said}</Text>
+      </View>
+    </View>
+  );
+}
+
 /** Figma „InfoRow“: Wert links, Icon rechts in einer 24er-Box. */
 /** `placeholder`: graue, kursive Zeile für eine fehlende Angabe, z. B. im leeren Schaufenster (Daria, 2026-11-11) */
 export function InfoRow({ icon, value, placeholder }: { icon: IconName; value: string; placeholder?: boolean }) {
@@ -1165,6 +1184,8 @@ const styles = themed(() => StyleSheet.create({
   katerBubbleDrawn: { backgroundColor: 'transparent', borderWidth: 0 },
   /** Klartext: Fläche und Rand zeichnet `HandFrame` */
   bubbleDrawn: { backgroundColor: 'transparent', borderWidth: 0 },
+  saidLive: { backgroundColor: 'transparent', borderWidth: 0 },
+  saidLiveText: { color: color.text.primary },
   katerBubbleGradient: { overflow: 'hidden' },
   katerText: { ...text.readingLarge, color: color.kater.bubbleText ?? color.text.primary, flexShrink: 1 },
   // Kreuz ragt in den Innenabstand, damit die Blase nicht höher wird als der Text

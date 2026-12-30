@@ -102,6 +102,8 @@ jobs:
             ASC=$(node -e "console.log(require('./eas.json').submit?.production?.ios?.ascAppId ?? '')")
             if [ "${{ inputs.platform }}" = "ios" ] && [ -z "$ASC" ]; then echo "::error::$APP_DIR/eas.json hat noch keine ascAppId (App-Eintrag in App Store Connect). Ohne Hochladen bauen geht."; exit 1; fi
           fi
+          # Lädt der Code ein Paket, dessen nativer Teil im Build fehlt, stürzt die App beim Start ab (Build 4 und 5)
+          node ../../scripts/native-module-check.mjs ${{ inputs.platform }}
 
       - name: Schlüssel für App Store Connect bereitlegen
         if: inputs.platform == 'ios' && !inputs.nur_einrichten

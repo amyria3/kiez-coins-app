@@ -24,7 +24,7 @@ type ScrollTarget = {
   /** Führt `change` aus und hält die Ansicht dabei an ihrer Stelle auf dem Bildschirm. */
   holdView: (view: View | null, change: () => unknown) => void;
   /** iPhone und Android: aktives Feld und nächstes Feld nach der Regel in data/reveal.mjs ins Bild holen */
-  revealField: (field: View, next: View | null) => void;
+  revealField: (field: View, next: View | null, partial?: boolean) => void;
   /** Die Scrollfläche selbst: Nur sie darf ein Feld ins Bild holen, das in ihr liegt */
   node: () => View | null;
 };
@@ -109,14 +109,14 @@ export function useNudgeScroll(scrollRef: RefObject<ScrollView | null>) {
     [scrollRef],
   );
   const revealField = useCallback(
-    (field: View, next: View | null) => {
+    (field: View, next: View | null, partial = false) => {
       const scroll = scrollRef.current;
       if (!scroll) return;
       Promise.all([measureSpan(field), next ? measureSpan(next) : null, measureSpan(scroll as unknown as View)]).then(
         ([f, n, s]) => {
           // Die Tastatur verdeckt alles unterhalb von Bildschirmhöhe minus Tastaturhöhe
           const screen = Dimensions.get('window').height;
-          const delta = revealDelta(f, visibleSpan(s, { top: 0, bottom: screen - keyboardMetrics.height }), n);
+          const delta = revealDelta(f, visibleSpan(s, { top: 0, bottom: screen - keyboardMetrics.height }), n, 24, partial);
           if (Math.abs(delta) < 1) return;
           scroll.scrollTo({ y: Math.max(0, offset.current + delta), animated: true });
         },
@@ -280,9 +280,11 @@ export function useRevealOnOpen(key: string | boolean | null | undefined, delay 
  * Das aktive Feld ins Bild holen, nach der einen Regel in data/reveal.mjs (Daria, 2026-11-23): Beschriftung, Feld und
  * das nächste Feld darunter stehen mit Luft über der Tastatur. Aufgerufen, sobald die Tastatur steht (Keyboard.tsx),
  * beim Sprung ins nächste Feld und beim Aufklappen eines Formulars. Felder außerhalb von TextField (Kommentare, Chat,
- * Suche) kommen ohne nächstes Feld ins Bild.
+ * Suche) kommen ohne nächstes Feld ins Bild. Mit `suggestions` (Vorschläge unter dem Feld, z. B. Orte): Beschriftung,
+ * Feld und die Vorschläge stehen über der Tastatur; passen nicht alle, bleibt das Feld oben stehen (Maria Arkadieff,
+ * 2026-12-30: „Input, wenn Vorschläge, besser ausrichten“).
  */
-export function revealFocused() {
+export function revealFocused(suggestions?: View | null) {
   const input = Platform.OS === 'web' ? focusedEditable() : TextInput.State.currentlyFocusedInput();
   if (!input) return;
   // Browser: revealInBrowser sucht die Scrollfläche um das Feld selbst. iPhone und Android: die angemeldete Scrollfläche,
@@ -294,9 +296,10 @@ export function revealFocused() {
     if (!target) return;
     return target.fields.locate(input).then((found) => {
     const field = (found?.field.view.current ?? input) as unknown as View;
-    const next = found?.below?.view.current ?? null;
-    if (Platform.OS === 'web') revealInBrowser(field as unknown as HTMLElement, next as unknown as HTMLElement | null, keyboardMetrics.safeTop);
-    else target.scroll.revealField(field, next);
+    // Vorschläge zum Feld gehen dem nächsten Feld vor
+    const next = suggestions ?? found?.below?.view.current ?? null;
+    if (Platform.OS === 'web') revealInBrowser(field as unknown as HTMLElement, next as unknown as HTMLElement | null, keyboardMetrics.safeTop, !!suggestions);
+    else target.scroll.revealField(field, next, !!suggestions);
     });
   });
 }

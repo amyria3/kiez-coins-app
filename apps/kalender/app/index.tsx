@@ -63,11 +63,13 @@ import { StackList, type SwipeDelete, type TaskDrag } from '../components/StackL
 import { TimeGrid, type MoveTarget } from '../components/TimeGrid';
 import { wasOnboarded } from '../lib/onboarding';
 import { reminderMenu, rowMenu } from '../lib/rowMenu';
+import { SPEECH_DOCK_ROOM, SpeechDock } from '../components/SpeechDock';
 import { FeedList } from '../components/FeedList';
 import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/suggestStore';
 import { shownSuggestions } from '../lib/shownSuggestions';
 import { setFormSuggestSource } from '../lib/formSuggest';
 import { ARROW_SAVE, ViewSwitch, ViewSwitchClosed, closedWordExtra, useViewSwitch, useWideExtra, type CalendarView } from '../components/ViewSwitch';
+import { shareDayTimes } from '../modules/detox-share';
 
 type Data = {
   list: Reminder[];
@@ -119,6 +121,8 @@ function Day({ me }: { me: string }) {
   // Ausgeschaltete eigene Arten aus „Deine Kalender“ (Blatt F)
   const off = useHiddenCalendars();
   const [data, setData] = useState<Data | null>(null);
+  // Fragt die Krabbe nach Mitteilungen, macht das Sprechen-Fenster in Ruhe Platz (nichts liegt übereinander)
+  const [asking, setAsking] = useState(false);
   // Solange ein Vorschlag gegriffen ist, rollt die Seite nicht mit (`DragLock`)
   const [locked, setLocked] = useState(false);
   const [now, setNow] = useState(() => new Date());
@@ -245,6 +249,8 @@ function Day({ me }: { me: string }) {
         // Wann Du Aufgaben ohne Uhrzeit sonst erledigst (Blatt I); ohne Haken schlägt der Kalender nur Lücken vor
         suggestOn ? loadDoneTimes(all.filter((r) => !r.atTime).map((r) => r.id)).catch(() => new Map<string, string[]>()) : new Map<string, string[]>(),
       ]);
+      // Gespeicherte Zeiten an Digital Detox geben; die Vorgabe 08:00–21:00 (ohne Zeile oder Netz) nicht
+      if (times !== DAY_TIMES) shareDayTimes(times);
       setData({ list: all, events, saved, group: group ?? [], busy, stacks: stacks ?? [], habitDays, times, travel, suggest, suggestOn, doneTimes });
     });
   }, [me]);
@@ -772,7 +778,7 @@ function Day({ me }: { me: string }) {
           scrollEnabled={!locked}
           contentContainerStyle={[
             desktop ? styles.deskContent : [styles.content, span > 1 && styles.contentWide],
-            { paddingTop: insets.top + (desktop ? ROW_ONE : space[24]), paddingBottom: !desktop && opened ? 0 : insets.bottom + (desktop || view === 'stats' ? space[32] : size.control + space[48]) },
+            { paddingTop: insets.top + (desktop ? ROW_ONE : space[24]), paddingBottom: !desktop && opened ? 0 : insets.bottom + (desktop || view === 'stats' ? space[32] : size.control + space[48]) + SPEECH_DOCK_ROOM },
           ]}
         >
           {desktop ? (
@@ -972,7 +978,7 @@ function Day({ me }: { me: string }) {
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
         <StackDialogHost />
         {/* Krabbe fragt nach Mitteilungen (Blatt M), nur am Handy */}
-        {desktop ? null : <AskPush userId={me} />}
+        {desktop ? null : <AskPush userId={me} onOpenChange={setAsking} />}
         {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H); am Desktop steht sie in der linken Spalte */}
         {/* Stats hat im Entwurf keinen Knopf (Blatt H); der Grund unter dem Knopf deckt die Liste ab */}
         {desktop || view === 'stats' || opened ? null : (
@@ -982,6 +988,15 @@ function Day({ me }: { me: string }) {
             </View>
           </View>
         )}
+        {/* Sprechen (Maria Arkadieff, 2026-12-29): schwebend über dem Tag, am Handy über „Neuer Termin“, am Desktop unten in der Mitte */}
+        <SpeechDock
+          bottom={insets.bottom + (desktop || view === 'stats' ? space[24] : space[16] + size.control + space[12])}
+          hidden={asking}
+          entries={data?.list ?? []}
+          events={data?.events ?? []}
+          onChanged={load}
+          onOpenEntry={(id) => (desktop ? setOpened({ id, group: false }) : router.push(`/neu?id=${id}`))}
+        />
     </CalendarFrame>
   );
 }

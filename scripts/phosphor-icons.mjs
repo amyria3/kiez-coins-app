@@ -22,6 +22,8 @@ const regular = [
   'play',
   // Büroklammer: Anhang im Chat, Look Mono (Maria, 2026-12-23)
   'paperclip',
+  // Mikrofon: Sprechen im Kalender, bis Maria ein eigenes zeichnet (Maria Arkadieff, 2026-12-29)
+  'microphone',
 ];
 const fill = ['heart', 'bell', 'play'];
 
