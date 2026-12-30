@@ -1782,5 +1782,13 @@
   "Sprachnachricht, aufgeschrieben": "Голосовое сообщение, расшифровка",
   "Sprachnachricht wählen": "Выбрать голосовое сообщение",
   "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf, mit dem Sprachmodell des Kalenders. Die Aufnahme verlässt Dein Gerät nicht.": "Приложение расшифровывает голосовые сообщения длительностью до 5 минут прямо на твоём устройстве с помощью речевой модели календаря. Запись не покидает твоё устройство.",
-  "Den aufgeschriebenen Text liest die App danach wie eine Textnachricht. An Claude geht höchstens dieser Text, und nur, wenn Du auf „Mit Claude probieren“ tippst.": "Затем приложение читает расшифрованный текст как текстовое сообщение. Claude может получить самое большее этот текст, и только если ты нажмёшь «Попробовать с Claude»."
+  "Den aufgeschriebenen Text liest die App danach wie eine Textnachricht. An Claude geht höchstens dieser Text, und nur, wenn Du auf „Mit Claude probieren“ tippst.": "Затем приложение читает расшифрованный текст как текстовое сообщение. Claude может получить самое большее этот текст, и только если ты нажмёшь «Попробовать с Claude».",
+  "In welcher Sprache ist die Sprachnachricht?": "На каком языке голосовое сообщение?",
+  "Das System schreibt die Sprachnachricht auf {language} auf …": "Система расшифровывает голосовое сообщение, язык: {language} …",
+  "Andere Sprache": "Другой язык",
+  "Weiß ich nicht": "Не знаю",
+  "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf. Die Aufnahme verlässt Dein Gerät nicht.": "Приложение расшифровывает голосовые сообщения длительностью до 5 минут прямо на твоём устройстве. Запись не покидает твоё устройство.",
+  "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "На iPhone с iOS 26 и новее для этого используется распознавание речи Apple. Заранее выбран язык твоего iPhone, ты можешь выбрать другой. В первый раз твой iPhone загружает для этого языковые файлы от Apple. Во всех остальных случаях приложение использует речевую модель календаря.",
+  "Dein iPhone lädt Sprachdateien von Apple … {percent} %": "Твой iPhone загружает языковые файлы от Apple … {percent} %",
+  "Apples Spracherkennung kann die Sprachnachricht auf {language} nicht aufschreiben.": "Распознавание речи Apple не может расшифровать голосовое сообщение, язык: {language}."
 }
