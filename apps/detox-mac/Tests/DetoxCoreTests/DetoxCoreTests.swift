@@ -166,7 +166,7 @@ final class ReleaseTests: XCTestCase {
     XCTAssertNil(applyRelease(c, planId: "p", releaseId: "r", serverStatus: "offen", now: now, calendar: cal))
     let freed = applyRelease(c, planId: "p", releaseId: "r", serverStatus: "frei", now: now, calendar: cal)!
     XCTAssertFalse(freed.isBlocking(freed.plans[0], now: now, calendar: cal))
-    XCTAssertEqual(freed.plans[0].releasedUntil, cal.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 18)))
+    XCTAssertEqual(freed.plans[0].releasedUntil, cal.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 21)))
     // Dieselbe Freigabe ein zweites Mal: nein
     XCTAssertNil(applyRelease(freed, planId: "p", releaseId: "r", serverStatus: "frei", now: now, calendar: cal))
     XCTAssertEqual(Server.token(fromLink: "https://app.kiezcoins.de/detox/vertrauen?t=abcDEF1234567890xy"), "abcDEF1234567890xy")
