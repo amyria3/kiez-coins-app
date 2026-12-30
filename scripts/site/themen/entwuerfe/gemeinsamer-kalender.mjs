@@ -74,11 +74,11 @@ export const abschnitte = [
     h: ['Was Ihr davon habt', 'What you get'],
     haken: true,
     punkte: [
-      ['Einfacher koordinieren', 'Easier coordination'],
       ['Verfügbarkeit kommunizieren', 'Share your availability'],
-      ['Alle meine Aufgaben, Pläne und Deadlines in einer Ansicht', 'All my tasks, plans and deadlines in one view'],
       ['Zuständigkeiten klären', 'Clear up who does what'],
+      ['Einfacher koordinieren', 'Easier coordination'],
       ['Unsichtbare Arbeit sichtbar machen', 'Make invisible work visible'],
+      ['Alle meine Aufgaben, Pläne und Deadlines in einer Ansicht', 'All my tasks, plans and deadlines in one view'],
     ],
   },
   {
