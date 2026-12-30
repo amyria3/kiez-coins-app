@@ -8,7 +8,7 @@ import { FieldGroup, Notice, QuestionHint } from '@kiezcoins/ui/components/Conte
 import { Chip, ChipGroup, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
 import { ReminderExtrasFields, type Extras } from './ReminderExtras';
-import { TravelFields, useTravel } from './TravelFields';
+import { reported, TravelFields, useTravel } from './TravelFields';
 import { NoteField } from './NoteField';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';
 import { RemindChoice } from './RemindChoice';
@@ -416,8 +416,8 @@ export function ReminderForm({
     };
     if (editId) return !!(await replaceReminder(editId, input));
     const newId = await createReminder(input);
-    // Fahrzeit nach dem Termin; scheitert sie (z. B. Tabelle fehlt), ist der Termin trotzdem gespeichert
-    if (newId && travelShown && travel.value) await travel.save(newId).catch(() => false);
+    // Fahrzeit nach dem Termin; scheitert sie, ist der Termin trotzdem gespeichert, und die App sagt es (Maria, 30.12.2026)
+    if (newId && travelShown && travel.value) reported(await travel.save(newId).catch(() => false));
     return !!newId;
   };
 
