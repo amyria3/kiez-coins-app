@@ -26,7 +26,7 @@ jobs:
           const body = b64({ iss: process.env.ASC_ISSUER_ID, iat: now, exp: now + 1100, aud: 'appstoreconnect-v1' });
           const sig = crypto.sign('sha256', Buffer.from(`${head}.${body}`), { key: process.env.ASC_API_KEY_P8, dsaEncoding: 'ieee-p1363' }).toString('base64url');
           const jwt = `${head}.${body}.${sig}`;
-          const apps = { Kalender: ['6853542510', '9'] };
+          const apps = { Detox: ['6854088616', '4'] };
           let fertig = true;
           for (const [name, [id, nr]] of Object.entries(apps)) {
             const r = await fetch(`https://api.appstoreconnect.apple.com/v1/builds?filter[app]=${id}&filter[version]=${nr}&include=buildBetaDetail&limit=5`, { headers: { Authorization: `Bearer ${jwt}` } });
