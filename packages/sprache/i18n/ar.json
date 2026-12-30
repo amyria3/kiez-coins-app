@@ -2094,5 +2094,7 @@
   "Um 8:00 kommt ein Tagesplan mit allem, was heute ansteht, aber nur an Tagen, an denen etwas ansteht. Dazu vor jedem Termin mit Uhrzeit und jeder Frist wie „bis 18:00“, solange sie nicht erledigt oder ausgesetzt ist: ab Werk 1 Stunde vor einem Termin und 3 Stunden vor einer Frist, bei jeder Erinnerung unter „Erinnerung vorher?“ änderbar. Steht am Termin, wie Du hinkommst, kommt sie Fahrzeit und 20 Minuten vorher, wenn das früher ist. „x-mal pro Woche“ steht im Tagesplan, wenn die Woche knapp wird oder Dein Lieblingstag ist. Gemerkte Termine aus Schaufenstern und Termine aus eingebundenen Kalendern zählen mit; unter Funktionen › Kalender lässt sich das je Kalender abschalten.": "في الساعة 8:00 تصلك خطة اليوم بكل ما هو مقرر اليوم، ولكن فقط في الأيام التي يكون فيها شيء مقرر. وإضافة إلى ذلك، قبل كل موعد له وقت وكل مهلة مثل «حتى 18:00»، ما دامت لم تُنجز أو تُعلّق: افتراضيًا قبل ساعة من الموعد وقبل 3 ساعات من المهلة، ويمكن تغيير ذلك لكل تذكير من «تذكير مسبق؟». إذا كان الموعد يذكر كيف ستصل إليه، يصل الإشعار قبل مدة الطريق و20 دقيقة، إذا كان ذلك أبكر. يظهر «x مرات في الأسبوع» في خطة اليوم عندما يقترب الأسبوع من نهايته أو يكون يومك المفضل. وتُحتسب أيضًا المواعيد المحفوظة من واجهات العرض ومواعيد التقويمات المرتبطة؛ ويمكنك إيقاف ذلك لكل تقويم من الميزات › التقويم.",
   "ohne": "بدون",
   "Nachricht an Deine Vertrauensperson": "رسالة إلى الشخص الموثوق",
-  "Bis": "حتى"
+  "Bis": "حتى",
+  "Neu im Kalender. Stimmt das?": "جديد في التقويم. هل هذا صحيح؟",
+  "Das System konnte in diesem Satz keinen Ort erkennen.": "لم يتعرّف النظام على مكان في هذه الجملة."
 }

@@ -2069,5 +2069,7 @@
   "Um 8:00 kommt ein Tagesplan mit allem, was heute ansteht, aber nur an Tagen, an denen etwas ansteht. Dazu vor jedem Termin mit Uhrzeit und jeder Frist wie „bis 18:00“, solange sie nicht erledigt oder ausgesetzt ist: ab Werk 1 Stunde vor einem Termin und 3 Stunden vor einer Frist, bei jeder Erinnerung unter „Erinnerung vorher?“ änderbar. Steht am Termin, wie Du hinkommst, kommt sie Fahrzeit und 20 Minuten vorher, wenn das früher ist. „x-mal pro Woche“ steht im Tagesplan, wenn die Woche knapp wird oder Dein Lieblingstag ist. Gemerkte Termine aus Schaufenstern und Termine aus eingebundenen Kalendern zählen mit; unter Funktionen › Kalender lässt sich das je Kalender abschalten.": "ב־8:00 מגיעה תוכנית יומית עם כל מה שמתוכנן להיום, אבל רק בימים שבהם משהו מתוכנן. בנוסף, לפני כל פגישה עם שעה וכל מועד כמו \"עד 18:00\", כל עוד הוא לא בוצע או הושהה: כברירת מחדל שעה לפני פגישה ו־3 שעות לפני מועד, וניתן לשנות זאת לכל תזכורת תחת \"תזכורת מראש?\". אם בפגישה כתוב איך מגיעים, ההתראה מגיעה זמן נסיעה ועוד 20 דקות לפני, אם זה מוקדם יותר. \"x פעמים בשבוע\" מופיע בתוכנית היומית כשהשבוע מתקצר או כשזה היום האהוב עליך. פגישות שמורות מחלונות ראווה ופגישות מיומנים מחוברים נספרות גם הן; תחת תכונות › לוח שנה אפשר לכבות זאת לכל לוח שנה.",
   "ohne": "ללא",
   "Nachricht an Deine Vertrauensperson": "הודעה לאיש האמון שלך",
-  "Bis": "עד"
+  "Bis": "עד",
+  "Neu im Kalender. Stimmt das?": "חדש בלוח השנה. נכון?",
+  "Das System konnte in diesem Satz keinen Ort erkennen.": "המערכת לא זיהתה מקום במשפט הזה."
 }

@@ -30,7 +30,8 @@ export type Candidate = {
 
 export type Intent =
   | { kind: 'move'; id: string; title: string; onDate: string; atTime: string; untilTime: string | null }
-  | { kind: 'create'; title: string; onDate: string; atTime: string | null; untilTime: string | null }
+  /** `place`: nur aus den Feldern im Fenster, gesprochen wird kein Ort gedeutet */
+  | { kind: 'create'; title: string; onDate: string; atTime: string | null; untilTime: string | null; place?: string }
   | { kind: 'cancel'; id: string; title: string }
   | { kind: 'done'; id: string; title: string }
   /** Die letzte Änderung per Sprache zurücknehmen („Rückgängig“, „Ups, das war falsch“) */

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useGlobalSearchParams } from 'expo-router';
 
 import { errorText } from '@kiezcoins/daten/lib/errors';
+import type { FoundEvent } from '@kiezcoins/daten/data/messageEvents';
 import type { CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import {
   archiveReminder,
@@ -170,7 +171,11 @@ export function SpeechDock({
     pending.current = { said, intent };
     if (intent.kind === 'cancel') return setView({ step: 'confirm', said, question: t('„{title}“ absagen? Der Termin steht dann durchgestrichen im Kalender.', { title: intent.title }), yes: 'Ja, absagen' });
     if (intent.kind === 'move') return setView({ step: 'confirm', said, question: t('„{title}“ verschieben auf {when}?', { title: intent.title, when: inSentence(intent) }), yes: 'Ja, verschieben' });
-    if (intent.kind === 'create') return setView({ step: 'confirm', said, question: t('Neu im Kalender: „{title}“, {when}. Stimmt das?', { title: intent.title, when: inSentence(intent) }), yes: 'So eintragen' });
+    if (intent.kind === 'create') {
+      // Als Karte wie bei „Termin aus Nachricht“; fehlt der Ort, sind die Felder gleich offen (Maria Arkadieff, 2026-12-30)
+      const event = { title: intent.title, onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined, place: intent.place, text: said };
+      return setView({ step: 'confirm', said, question: 'Neu im Kalender. Stimmt das?', yes: 'So eintragen', event, editing: !event.place });
+    }
     if (intent.kind === 'undo') return setView({ step: 'confirm', said, question: t('Die letzte Änderung an „{title}“ zurücknehmen?', { title: intent.title }), yes: 'Ja, zurücknehmen' });
     return setView({ step: 'confirm', said, question: t('„{title}“ für heute abhaken?', { title: intent.title }), yes: 'Ja, abhaken' });
   };
@@ -201,7 +206,7 @@ export function SpeechDock({
       change = { id: intent.id, title: intent.title, kind: 'move', before: { onDate: before?.onDate, atTime: before?.atTime }, after: { onDate: intent.onDate, atTime: intent.atTime }, at: Date.now() };
       result = t('„{title}“ ist verschoben auf {when}.', { title: intent.title, when: inSentence(intent) });
     } else if (intent.kind === 'create') {
-      const id = await createReminder({ want: intent.title, onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined, required: true });
+      const id = await createReminder({ want: intent.title, onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined, place: intent.place, required: true });
       ok = !!id;
       if (id) undo.current = () => eraseReminder(id);
       if (id) change = { id, title: intent.title, kind: 'create', after: { onDate: intent.onDate, atTime: intent.atTime }, at: Date.now() };
@@ -227,6 +232,17 @@ export function SpeechDock({
     if (!wait) return;
     if (!yes) return setView({ step: 'done', said: wait.said, result: 'Gut, dann bleibt alles, wie es ist.' });
     await run(wait.said, wait.intent);
+  };
+
+  /** Neuer Termin: Felder auf oder zu, die Deutung wartet weiter auf das Ja */
+  const editCreate = (open: boolean) => setView((v) => (v.step === 'confirm' && v.event ? { ...v, editing: open } : v));
+
+  /** Neuer Termin mit den ergänzten Feldern: Speichern gilt als Ja */
+  const saveEdited = async (e: FoundEvent) => {
+    const wait = pending.current;
+    pending.current = null;
+    if (!wait) return;
+    await run(wait.said, { kind: 'create', title: e.title, onDate: e.onDate, atTime: e.atTime ?? null, untilTime: e.atTime ? (e.untilTime ?? null) : null, place: e.place });
   };
 
   const takeBack = async () => {
@@ -489,6 +505,8 @@ export function SpeechDock({
       onStopWaiting={stopWaiting}
       onPlayBack={view.step === 'unclear' && canPlayBack && heardAudio.current ? () => heardAudio.current && playBack(heardAudio.current) : undefined}
       onConfirm={confirm}
+      onEdit={editCreate}
+      onEdited={(e) => void saveEdited(e)}
       onClaude={view.step === 'unclear' && view.claude ? askClaude : undefined}
       onUndo={view.step === 'done' && undo.current ? takeBack : undefined}
       onClose={close}
