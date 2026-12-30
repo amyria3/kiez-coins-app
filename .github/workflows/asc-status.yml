@@ -37,6 +37,12 @@ jobs:
             console.log(name, 'Build', nr, b ? `${b.attributes.processingState}, abgelaufen=${b.attributes.expired}, intern=${d?.attributes.internalBuildState}` : 'noch nicht sichtbar');
             if (b?.attributes.processingState !== 'VALID') fertig = false;
           }
+          // Gruppen und Tester:innen je App (nur lesen)
+          for (const [name, [id]] of Object.entries(apps)) {
+            const g = await (await fetch(`https://api.appstoreconnect.apple.com/v1/apps/${id}/betaGroups?fields[betaGroups]=name,isInternalGroup,hasAccessToAllBuilds&include=betaTesters&limit=20`, { headers: { Authorization: `Bearer ${jwt}` } })).json();
+            for (const x of g.data ?? []) console.log(name, 'Gruppe', x.attributes.name, 'intern=' + x.attributes.isInternalGroup, 'alleBuilds=' + x.attributes.hasAccessToAllBuilds, 'Tester=' + (x.relationships?.betaTesters?.data?.length ?? '?'));
+            if (!g.data?.length) console.log(name, 'keine Testgruppe', JSON.stringify(g.errors?.map(e => e.detail) ?? ''));
+          }
           process.exit(fertig ? 0 : 3);
           JS
           for i in $(seq 1 40); do
