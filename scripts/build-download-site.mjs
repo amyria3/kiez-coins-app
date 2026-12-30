@@ -680,7 +680,7 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
   </div>
 </div>
 
-${appStoreMeldung(t, `${APP_URL}/${spracheParam(L)}`, appStoreAn() ? esc(config.appStoreUrl) : '')}
+${appStoreMeldung(t, `${APP_URL}/${spracheParam(L)}`, appStoreAn() ? esc(config.appStoreUrl) : '', { frei: '.hero' })}
 ${L === 'de' || L === 'en' ? `<!-- Pille für den geschlossenen Test bei Google Play (Daria, 03.12.2026): schwebt unten links, lässt sich mit Finger oder Maus
      verschieben. Ein Tipp ohne Verschieben öffnet /de/support-by-testing. Außen die Knopfform als Linie auf hellem Grund, darin die Frage
      und der Hauptknopf (gefüllt in Tinte). Die ganze Pille ist ein Link, der Knopf darin ist nur Optik. -->
@@ -2217,18 +2217,21 @@ ${HAND_JS}
       li.style.width = Math.ceil(z[0] + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 1) + 'px';
       li.style.rotate = '';
     }
-    // Thema als Oval um den Text: Der Text braucht in einer Ellipse etwa √2 seiner Breite und Höhe, sonst stoßen die Ecken
+    // Thema als Oval um Bild und Wort. Ein Rechteck passt bei √2 seiner Maße genau in eine Ellipse; darüber hinaus
+    // bleibt Luft zur Linie (Maria, 30.12.2026: „etwas mehr Padding nach innen“)
     function oval(k) {
       k.style.width = ''; k.style.height = ''; k.style.rotate = '0deg'; k.style.scale = '1';
-      var z = zeilen(k.querySelector('.cl-wort'));
-      var w = Math.ceil(z[0] * 1.3 + 30), h = Math.ceil(z[1] * 1.32 + 30);
+      var z = zeilen(k.querySelector('.cl-wort')), bild = k.querySelector('.cl-bild');
+      var bw = bild ? bild.offsetWidth : 0, bh = bild ? bild.offsetHeight + parseFloat(getComputedStyle(bild).marginBottom) : 0;
+      var iw = Math.max(z[0], bw), ih = z[1] + bh;
+      var w = Math.ceil(iw * 1.36 + 44), h = Math.ceil(ih * 1.4 + 34);
       // Flacher als etwa 2,4 : 1 wird jedes Oval eine Spindel (Icons-Thread, 29.12.): dann mehr Höhe
-      h = Math.max(h, Math.ceil(w / 2.4));
+      h = Math.max(h, Math.ceil(w / 2.3));
       k.style.width = w + 'px'; k.style.height = h + 'px';
       k.style.rotate = ''; k.style.scale = '';
     }
-    // Kästen auseinanderschieben (Abstand g), feste bleiben stehen; nur senkrecht, wenn nurY
-    function entzerren(B, W, g, nurY, yMin) {
+    // Kästen auseinanderschieben (Abstand g), feste bleiben stehen
+    function entzerren(B, W, g, yMin) {
       for (var it = 0; it < 80; it++) {
         var bewegt = false;
         for (var a = 0; a < B.length; a++) for (var c = a + 1; c < B.length; c++) {
@@ -2238,10 +2241,10 @@ ${HAND_JS}
           if (ox <= 0 || oy <= 0) continue;
           bewegt = true;
           var fp = p.fest ? 0 : q.fest ? 1 : 0.5, fq = 1 - fp;
-          if (nurY || oy < ox) { var sy = dy >= 0 ? 1 : -1; p.y -= sy * oy * fp; q.y += sy * oy * fq; }
+          if (oy < ox) { var sy = dy >= 0 ? 1 : -1; p.y -= sy * oy * fp; q.y += sy * oy * fq; }
           else { var sx = dx >= 0 ? 1 : -1; p.x -= sx * ox * fp; q.x += sx * ox * fq; }
         }
-        B.forEach(function (b) { if (!b.fest) { b.x = Math.max(0, Math.min(W - b.w, b.x)); b.y = Math.max(yMin || 0, b.y); } });
+        B.forEach(function (b) { if (!b.fest) { b.x = Math.max(0, Math.min(W - b.w, b.x)); b.y = Math.max(yMin, b.y); } });
         if (!bewegt) break;
       }
     }
@@ -2254,111 +2257,199 @@ ${HAND_JS}
       }
       return s;
     }
-    document.querySelectorAll('[data-cluster]').forEach(function (cl, ci) {
+    // Radius einer Ellipse (Halbachsen a, b) in Richtung (ux, uy)
+    function radius(a, b, ux, uy) { return 1 / Math.sqrt(ux * ux / (a * a) + uy * uy / (b * b)); }
+    // Zwei Körper weich auseinander, wenn sie sich näher als g kommen; feste geben nicht nach. Gibt die Überlappung zurück.
+    function stossen(p, q, g, weich) {
+      var dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 0.01, ux = dx / d, uy = dy / d;
+      var ueber = radius(p.a, p.b, ux, uy) + radius(q.a, q.b, ux, uy) + g - d;
+      if (ueber <= 0) return 0;
+      var fp = p.fest ? 0 : q.fest ? 1 : q.m / (p.m + q.m), fq = 1 - fp, k = ueber * weich;
+      p.x -= ux * k * fp; p.y -= uy * k * fp; q.x += ux * k * fq; q.y += uy * k * fq;
+      // Geschwindigkeit entlang der Stoßrichtung angleichen (weicher Stoß, kein Abprallen)
+      var rv = (q.vx - p.vx) * ux + (q.vy - p.vy) * uy;
+      if (rv < 0) { p.vx += ux * rv * fp; p.vy += uy * rv * fp; q.vx -= ux * rv * fq; q.vy -= uy * rv * fq; }
+      return ueber;
+    }
+
+    function start(cl, ci) {
       cl.classList.add('is-js');
       var kerne = [].slice.call(cl.querySelectorAll('.cl-kern'));
       var feld = function (k) { return document.getElementById(k.getAttribute('aria-controls')); };
       var punkte = function (k) { return [].slice.call(feld(k).querySelectorAll('li')); };
       var schleier = document.createElement('div'); schleier.className = 'cl-schleier'; schleier.setAttribute('aria-hidden', 'true');
       cl.insertBefore(schleier, cl.querySelector('.cl-felder'));
-      var offen = null, breit = false;
-      // Lockere Wolke: Ausgangslage je Thema (Anteil von Breite und Höhe), danach so weit auseinander, dass sich nichts berührt
-      var WOLKE = [[.16, .22], [.5, .12], [.84, .3], [.3, .7], [.7, .78]];
-      var SCHMAL = [[.3, .08], [.7, .28], [.32, .5], [.7, .7], [.36, .92]];
+      var offen = null, breit = false, W = 0, H = 0, G = 8;
+      // Körper: Themen und Sticker; x, y ist die Mitte, hx, hy der Platz in der Traube
+      var koerper = kerne.map(function (k, i) { return { el: k, kern: true, m: 1, i: i, x: 0, y: 0, vx: 0, vy: 0, sx: 0, sy: 0 }; });
+      var hindernisse = [];
+
+      // Traube (Maria, 30.12.2026: „am Anfang enge beieinander“, „als mehr als ein Ding wirken, weniger als isolierte Inseln“):
+      // alle Blasen zur Mitte gezogen, bis sie sich fast berühren. Breit zieht es senkrecht stärker, damit die Traube in die
+      // Breite geht; schmal begrenzt die Bühne die Breite.
+      function packen() {
+        var cx = W / 2, cy = 0, n = koerper.length;
+        koerper.forEach(function (b, i) {
+          var w = (i / n) * Math.PI * 2 + 0.6;
+          b.x = cx + Math.cos(w) * (breit ? 90 : 40); b.y = cy + Math.sin(w) * 40;
+        });
+        for (var it = 0; it < 500; it++) {
+          koerper.forEach(function (b) {
+            var zug = b.kern ? 0.03 : 0.012;
+            b.x += (cx - b.x) * zug * (breit ? 0.45 : 1); b.y += (cy - b.y) * zug * (breit ? 1.3 : 0.5);
+          });
+          for (var a = 0; a < n; a++) for (var c = a + 1; c < n; c++) stossen(koerper[a], koerper[c], G, 0.5);
+          koerper.forEach(function (b) { b.x = Math.max(b.a, Math.min(W - b.a, b.x)); });
+        }
+        var oben = Infinity, unten = -Infinity;
+        koerper.forEach(function (b) { oben = Math.min(oben, b.y - b.b); unten = Math.max(unten, b.y + b.b); });
+        koerper.forEach(function (b) { b.y += 10 - oben; b.hx = b.x; b.hy = b.y; b.vx = b.vy = 0; });
+        H = Math.ceil(unten - oben + 20);
+        cl.style.setProperty('--hoehe', H + 'px');
+      }
+
       function legen() {
-        var W = cl.clientWidth;
+        W = cl.clientWidth;
         breit = W >= 760;
+        G = breit ? 8 : 6;
         cl.classList.toggle('is-breit', breit);
         kerne.forEach(oval);
-        var H0 = breit ? 400 : 330, B = [];
-        kerne.forEach(function (k, i) {
-          var s = (breit ? WOLKE : SCHMAL)[i % 5], w = k.offsetWidth, h = k.offsetHeight;
-          B.push({ x: Math.max(0, Math.min(W - w, s[0] * W - w / 2)), y: Math.max(0, s[1] * H0 - h / 2), w: w, h: h });
+        koerper.forEach(function (b) {
+          b.w = b.el.offsetWidth; b.h = b.el.offsetHeight;
+          // Sticker sind rund; Themen als Ellipse etwas innerhalb des Rahmens (die Linie läuft am Rand)
+          b.a = b.kern ? b.w / 2 - 1 : b.w * 0.42; b.b = b.kern ? b.h / 2 - 1 : b.h * 0.42;
         });
-        entzerren(B, W, breit ? 28 : 12, false);
-        var hoch = 0;
+        packen();
+        // Punkte: Breite und Umriss hängen nicht von der Lage ab
         kerne.forEach(function (k, i) {
-          var b = B[i]; k.style.setProperty('--x', b.x + 'px'); k.style.setProperty('--y', b.y + 'px');
-          k._b = b; hoch = Math.max(hoch, b.y + b.h);
-        });
-        var ganzOben = 0;
-        // Punkte je Thema: rund um ihr Thema (breit) oder darüber und darunter (schmal), dicht daran; das Thema bleibt stehen
-        kerne.forEach(function (k, i) {
-          var f = feld(k), lis = punkte(k), war = f.classList.contains('is-offen'); f.classList.add('is-offen');
+          var f = feld(k), war = f.classList.contains('is-offen'); f.classList.add('is-offen');
           var PW = breit ? 330 : Math.min(340, W - 4);
-          lis.forEach(function (li) { li.style.setProperty('--w', PW + 'px'); enge(li); });
-          var t = k._b, cx = t.x + t.w / 2, cy = t.y + t.h / 2, n = lis.length, g = 12;
-          var P = lis.map(function (li) { return { w: li.offsetWidth, h: li.offsetHeight }; });
-          var best = null;
-          if (breit) {
-            // Kranz: Richtungen gleichmäßig verteilt, der ganze Kranz in 15°-Schritten gedreht; genommen wird die Lage,
-            // in der die Punkte am wenigsten verschoben werden müssen (am Rand dreht er sich zur offenen Seite)
-            var a = t.w / 2 - 2, bb = t.h / 2 - 2;
-            for (var rot = 0; rot < 360; rot += 15) {
-              var K = [{ x: t.x, y: t.y, w: t.w, h: t.h, fest: true }], ideal = [];
-              P.forEach(function (p, j) {
-                var wi = (rot + j * 360 / n - 90) * Math.PI / 180, dx = Math.cos(wi), dy = Math.sin(wi);
-                var re = 1 / Math.sqrt(dx * dx / (a * a) + dy * dy / (bb * bb));
-                var rb = Math.min(Math.abs(dx) > 1e-6 ? p.w / 2 / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? p.h / 2 / Math.abs(dy) : Infinity);
-                var d = re + rb + g, px = cx + dx * d - p.w / 2, py = cy + dy * d - p.h / 2;
-                ideal.push([px, py]); K.push({ x: px, y: py, w: p.w, h: p.h });
-              });
-              entzerren(K, W, g, false, -600);
-              var kosten = ueberlapp(K, 0) * 1000;
-              K.slice(1).forEach(function (q, j) {
-                kosten += Math.hypot(q.x - ideal[j][0], q.y - ideal[j][1]) * 2 + Math.hypot(q.x + q.w / 2 - cx, q.y + q.h / 2 - cy);
-                if (q.y < 0) kosten -= q.y * 14;   // über die Bühne hinaus: geht, aber dann wächst sie nach oben
-              });
-              if (!best || kosten < best.k) best = { k: kosten, L: K.slice(1) };
-            }
-          } else {
-            // Schmal: die kürzesten Punkte darüber (so viele, wie über dem Thema Platz haben, höchstens die Hälfte),
-            // der Rest darunter, jeweils gestapelt und dicht am Thema
-            var nachH = P.map(function (p, j) { return j; }).sort(function (a, c) { return P[a].h - P[c].h; });
-            for (var o = Math.ceil(n / 2); o >= 0; o--) {
-              var oben = nachH.slice(0, o).sort(function (a, c) { return a - c; }), unten = [], L = [], y = t.y - g;
-              for (var j = 0; j < n; j++) if (oben.indexOf(j) < 0) unten.push(j);
-              for (j = oben.length - 1; j >= 0; j--) { y -= P[oben[j]].h; L[oben[j]] = { y: y }; y -= g; }
-              if (y + g < 0 && o > 0) continue;
-              y = t.y + t.h + g;
-              unten.forEach(function (j) { L[j] = { y: y }; y += P[j].h + g; });
-              L.forEach(function (q, j) { q.w = P[j].w; q.h = P[j].h; q.x = Math.max(0, Math.min(W - q.w, cx - q.w / 2 + (j % 2 ? 10 : -10))); });
-              best = { L: L }; break;
-            }
-          }
-          best.L.forEach(function (q, j) {
-            var li = lis[j]; li._q = q;
-            li._dx = cx - (q.x + q.w / 2); li._dy = cy - (q.y + q.h / 2);
-            ganzOben = Math.min(ganzOben, q.y);
-          });
-          lis.forEach(function (li, j) { zeichnen(li, 503 + i * 41 + j * 13, false); });
+          punkte(k).forEach(function (li, j) { li.style.setProperty('--w', PW + 'px'); enge(li); li._w = li.offsetWidth; li._h = li.offsetHeight; zeichnen(li, 503 + i * 41 + j * 13, false); });
           if (!war) f.classList.remove('is-offen');
         });
-        // Braucht ein Kranz oben mehr Platz, als die Bühne hat, rückt alles nach unten (das Thema bleibt in seinem Kranz)
-        var schub = Math.max(0, -ganzOben);
-        kerne.forEach(function (k) {
-          k.style.setProperty('--y', (k._b.y + schub) + 'px');
-          punkte(k).forEach(function (li) {
-            var q = li._q; li.style.setProperty('--x', q.x + 'px'); li.style.setProperty('--y', (q.y + schub) + 'px');
-            hoch = Math.max(hoch, q.y + q.h);
-          });
-        });
-        cl.style.setProperty('--hoehe', Math.ceil(hoch + schub + 6) + 'px');
+        koerper.forEach(setzen);
         kerne.forEach(function (k, i) { zeichnen(k, 101 + ci * 31 + i * 17, true); });
+        if (offen) kranz(offen);
       }
-      var zu = null;
+      function setzen(b) {
+        // left/top statt transform: rotate, scale und das Schweben (translate) wirken sonst auch auf die Verschiebung
+        b.el.style.left = (b.x - b.w / 2).toFixed(1) + 'px'; b.el.style.top = (b.y - b.h / 2).toFixed(1) + 'px';
+      }
+
+      // Punkte rund um ihr Thema (breit) oder darüber und darunter (schmal), dicht daran; das Thema bleibt stehen.
+      // Sie dürfen über die Bühne hinausragen, der Schleier liegt dann über der ganzen Seite.
+      function kranz(k) {
+        // Gerechnet wird am Platz des Themas in der Traube; dorthin gleitet es beim Öffnen zurück
+        var t = koerper[kerne.indexOf(k)], lis = punkte(k), cx = t.hx, cy = t.hy, n = lis.length, g = 12;
+        var P = lis.map(function (li) { return { w: li._w, h: li._h }; });
+        var tb = { x: cx - t.w / 2, y: cy - t.h / 2, w: t.w, h: t.h }, best = null;
+        if (breit) {
+          // Kranz: Richtungen gleichmäßig verteilt, in 15°-Schritten gedreht; genommen wird die Lage, in der die Punkte am
+          // wenigsten verschoben werden müssen und möglichst auf der Bühne bleiben
+          var a = t.w / 2 - 2, bb = t.h / 2 - 2;
+          for (var rot = 0; rot < 360; rot += 15) {
+            var K = [{ x: tb.x, y: tb.y, w: tb.w, h: tb.h, fest: true }], ideal = [];
+            P.forEach(function (p, j) {
+              var wi = (rot + j * 360 / n - 90) * Math.PI / 180, dx = Math.cos(wi), dy = Math.sin(wi);
+              var re = radius(a, bb, dx, dy);
+              var rb = Math.min(Math.abs(dx) > 1e-6 ? p.w / 2 / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? p.h / 2 / Math.abs(dy) : Infinity);
+              var d = re + rb + g, px = cx + dx * d - p.w / 2, py = cy + dy * d - p.h / 2;
+              ideal.push([px, py]); K.push({ x: px, y: py, w: p.w, h: p.h });
+            });
+            entzerren(K, W, g, -600);
+            var kosten = ueberlapp(K, 0) * 1000;
+            K.slice(1).forEach(function (q, j) {
+              kosten += Math.hypot(q.x - ideal[j][0], q.y - ideal[j][1]) * 2 + Math.hypot(q.x + q.w / 2 - cx, q.y + q.h / 2 - cy);
+              if (q.y < 0) kosten -= q.y * 3;
+            });
+            if (!best || kosten < best.k) best = { k: kosten, L: K.slice(1) };
+          }
+        } else {
+          // Schmal: die kürzesten Punkte darüber (höchstens die Hälfte), der Rest darunter, gestapelt und dicht am Thema
+          var nachH = P.map(function (p, j) { return j; }).sort(function (a, c) { return P[a].h - P[c].h; });
+          var o = Math.min(Math.ceil(n / 2), Math.max(0, Math.floor(n * tb.y / Math.max(1, H)) + 1));
+          var oben = nachH.slice(0, o).sort(function (a, c) { return a - c; }), unten = [], L = [], y = tb.y - g;
+          for (var j = 0; j < n; j++) if (oben.indexOf(j) < 0) unten.push(j);
+          for (j = oben.length - 1; j >= 0; j--) { y -= P[oben[j]].h; L[oben[j]] = { y: y }; y -= g; }
+          y = tb.y + tb.h + g;
+          unten.forEach(function (j) { L[j] = { y: y }; y += P[j].h + g; });
+          L.forEach(function (q, j) { q.w = P[j].w; q.h = P[j].h; q.x = Math.max(0, Math.min(W - q.w, cx - q.w / 2 + (j % 2 ? 10 : -10))); });
+          best = { L: L };
+        }
+        hindernisse = [];
+        best.L.forEach(function (q, j) {
+          var li = lis[j];
+          li.style.setProperty('--x', q.x + 'px'); li.style.setProperty('--y', q.y + 'px');
+          li._dx = cx - (q.x + q.w / 2); li._dy = cy - (q.y + q.h / 2);
+          // Breit weichen die anderen Themen den Punkten aus (Ellipse um die Pille); schmal ist kein Platz dafür, dort
+          // liegen die Punkte nur über dem Schleier
+          if (breit) hindernisse.push({ x: q.x + q.w / 2, y: q.y + q.h / 2, a: q.w * 0.56, b: q.h * 0.62, fest: true, vx: 0, vy: 0, m: 9 });
+        });
+      }
+
+      // ---------- Bewegung: Feder zur Traube mit Dämpfung wie bei der Meldung „Im App Store“ ----------
+      var laeuft = false, letzte = 0, gezogen = null;
+      function wecken() { if (!laeuft && !ruhig.matches) { laeuft = true; letzte = performance.now(); requestAnimationFrame(schritt); } }
+      function schritt(jetzt) {
+        var dt = Math.min(0.033, (jetzt - letzte) / 1000); letzte = jetzt;
+        var ruhe = true;
+        koerper.forEach(function (b) {
+          if (b === gezogen) {
+            // Gegriffen: folgt dem Finger oder der Maus mit etwas Federn
+            b.vx += ((b.zx - b.x) * 420 - b.vx * 34) * dt; b.vy += ((b.zy - b.y) * 420 - b.vy * 34) * dt;
+          } else if (b.fest) {
+            // Offenes Thema: gibt beim Stoßen nicht nach, gleitet aber zügig an seinen Platz
+            b.vx += ((b.hx - b.x) * 160 - b.vx * 24) * dt; b.vy += ((b.hy - b.y) * 160 - b.vy * 24) * dt;
+          } else {
+            // Zurück in die Traube: weich, etwas träge (Federhärte je Blase verschieden, damit sie nicht im Gleichschritt gehen)
+            var k = 26 + (b.i % 3) * 5;
+            b.vx += ((b.hx - b.x) * k - b.vx * 7) * dt; b.vy += ((b.hy - b.y) * k - b.vy * 7) * dt;
+          }
+          b.x += b.vx * dt; b.y += b.vy * dt;
+        });
+        var alle = koerper.concat(hindernisse);
+        for (var r = 0; r < 3; r++) {
+          for (var a = 0; a < alle.length; a++) for (var c = a + 1; c < alle.length; c++) {
+            if (alle[a].fest && alle[c].fest) continue;
+            stossen(alle[a], alle[c], G, 0.6);
+          }
+        }
+        koerper.forEach(function (b) {
+          b.x = Math.max(b.a, Math.min(W - b.a, b.x));
+          setzen(b);
+          if (b === gezogen || Math.abs(b.vx) + Math.abs(b.vy) > 3 || Math.abs(b.hx - b.x) + Math.abs(b.hy - b.y) > 0.6) ruhe = false;
+        });
+        if (ruhe) { koerper.forEach(function (b) { b.x = b.hx; b.y = b.hy; b.vx = b.vy = 0; setzen(b); }); laeuft = false; return; }
+        requestAnimationFrame(schritt);
+      }
+      // Anstoßen: alle Körper bekommen einen Schub weg vom Punkt (x, y), nach Nähe abgestuft
+      function stupsen(x, y, kraft, ausser) {
+        koerper.forEach(function (b) {
+          if (b.fest || b === ausser) return;
+          var dx = b.x - x, dy = b.y - y, d = Math.hypot(dx, dy) || 1, s = kraft * Math.max(0, 1 - d / 420);
+          b.vx += dx / d * s; b.vy += dy / d * s;
+        });
+        wecken();
+      }
+
+      var zu = null, warte = null;
       function schliessen() {
-        clearTimeout(zu);
+        clearTimeout(zu); clearTimeout(warte);
         if (!offen) return;
         offen.setAttribute('aria-expanded', 'false'); feld(offen).classList.remove('is-offen');
-        offen = null; cl.classList.remove('is-auf');
+        koerper[kerne.indexOf(offen)].fest = false;
+        offen = null; hindernisse = []; cl.classList.remove('is-auf');
+        wecken();
       }
       function oeffne(k) {
-        clearTimeout(zu);
+        clearTimeout(zu); clearTimeout(warte);
         if (k === offen) return;
         schliessen();
         offen = k; k.setAttribute('aria-expanded', 'true');
+        var b = koerper[kerne.indexOf(k)]; b.fest = true;
+        kranz(k);
         var f = feld(k); f.classList.add('is-offen'); cl.classList.add('is-auf');
+        wecken();
         if (ruhig.matches || !f.animate) return;
         // Die Punkte schweben aus ihrem Thema heraus an ihren Platz, nacheinander, mit etwas Federn
         punkte(k).forEach(function (li, j) {
@@ -2366,21 +2457,125 @@ ${HAND_JS}
             { duration: 560, delay: j * 70, easing: 'cubic-bezier(.34,1.4,.64,1)', fill: 'backwards' });
         });
       }
-      // Maus: Drüberfahren öffnet; wer Thema und Punkte verlässt, schließt nach kurzer Zeit (Weg zwischen den Blasen)
-      var spaeter = function (e) { if (e.pointerType === 'mouse') { clearTimeout(zu); zu = setTimeout(schliessen, 320); } };
+
+      // ---------- Zeiger ----------
+      // Maus: kurz drüber verweilen öffnet; schnell hindurchfahren stupst die Blasen nur an. Wer Thema und Punkte
+      // verlässt, schließt nach kurzer Zeit (Weg zwischen den Blasen).
+      var maus = null, mausV = 0, nichtKlicken = false;
+      function lage(e) { var r = cl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+      cl.addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'mouse' || gezogen) return;
+        var p = lage(e), t = performance.now();
+        if (maus && t - maus[2] < 80) {
+          var vx = (p[0] - maus[0]) / Math.max(8, t - maus[2]) * 1000, vy = (p[1] - maus[1]) / Math.max(8, t - maus[2]) * 1000, v = Math.hypot(vx, vy);
+          mausV = v;
+          // Anstupsen: nur ein kleiner Schubs, höchstens etwa 420 px/s (Maria: „ein bisschen interaktiv“)
+          if (v > 500) koerper.forEach(function (b) {
+            if (b.fest) return;
+            var dx = p[0] - b.x, dy = p[1] - b.y, d = Math.hypot(dx, dy) || 1;
+            if (d < radius(b.a, b.b, dx / d, dy / d) + 6) { var s = Math.min(420, v * 0.16) / v; b.vx += vx * s; b.vy += vy * s; wecken(); }
+          });
+        } else mausV = 0;
+        maus = [p[0], p[1], t];
+      });
+      cl.addEventListener('pointerleave', function () { maus = null; });
+      var spaeter = function (e) { if (e.pointerType === 'mouse') { clearTimeout(warte); clearTimeout(zu); zu = setTimeout(schliessen, 320); } };
       var bleib = function (e) { if (e.pointerType === 'mouse') clearTimeout(zu); };
+
+      function greifbar(b) {
+        var el = b.el, druck = null;
+        el.addEventListener('pointerdown', function (e) {
+          if (e.button || ruhig.matches) return;
+          var p = lage(e);
+          druck = { id: e.pointerId, x: p[0], y: p[1], ox: p[0] - b.x, oy: p[1] - b.y, typ: e.pointerType };
+          // Ein Tippen stupst die Nachbarn an
+          if (e.pointerType !== 'mouse') stupsen(p[0], p[1], 90, b);
+        });
+        el.addEventListener('pointermove', function (e) {
+          if (!druck || druck.id !== e.pointerId) return;
+          var p = lage(e);
+          if (!gezogen && Math.hypot(p[0] - druck.x, p[1] - druck.y) > 6) {
+            gezogen = b; b.fest = false; schliessen(); cl.classList.add('is-ziehen'); el.classList.add('is-gezogen');
+            try { el.setPointerCapture(e.pointerId); } catch (x) {}
+          }
+          if (gezogen === b) { b.zx = p[0] - druck.ox; b.zy = p[1] - druck.oy; wecken(); }
+        });
+        function los(e) {
+          if (!druck || druck.id !== e.pointerId) return;
+          druck = null;
+          if (gezogen === b) {
+            gezogen = null; nichtKlicken = true; setTimeout(function () { nichtKlicken = false; }, 0);
+            cl.classList.remove('is-ziehen'); el.classList.remove('is-gezogen'); wecken();
+          }
+        }
+        el.addEventListener('pointerup', los);
+        el.addEventListener('pointercancel', los);
+      }
+      koerper.forEach(greifbar);
       kerne.forEach(function (k) {
-        k.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') oeffne(k); });
+        k.addEventListener('pointerenter', function (e) {
+          if (e.pointerType !== 'mouse' || gezogen) return;
+          clearTimeout(warte); clearTimeout(zu);
+          // Geöffnet wird erst, wenn die Maus auf dem Thema langsam wird; wer schnell hindurchfährt, stupst nur an
+          var pruefen = function () {
+            if (gezogen) return;
+            var steht = !maus || performance.now() - maus[2] > 90;
+            if (steht || mausV < 350 || offen) oeffne(k); else warte = setTimeout(pruefen, 60);
+          };
+          warte = setTimeout(pruefen, offen ? 0 : 140);
+        });
         k.addEventListener('pointerleave', spaeter);
         k.addEventListener('focus', function () { if (k.matches(':focus-visible')) oeffne(k); });
-        // Tippen öffnet, noch einmal Tippen schließt
-        k.addEventListener('click', function (e) { if (offen === k && e.pointerType && e.pointerType !== 'mouse') schliessen(); else oeffne(k); });
+        // Tippen öffnet, noch einmal Tippen schließt; nach dem Ziehen nichts
+        k.addEventListener('click', function (e) {
+          if (nichtKlicken) return;
+          if (offen === k && e.pointerType && e.pointerType !== 'mouse') schliessen(); else oeffne(k);
+        });
         punkte(k).forEach(function (li) { li.addEventListener('pointerenter', bleib); li.addEventListener('pointerleave', spaeter); });
       });
       schleier.addEventListener('click', schliessen);
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && offen) { var k = offen; schliessen(); k.focus({ preventScroll: true }); } });
       cl.addEventListener('focusout', function (e) { if (!cl.contains(e.relatedTarget)) schliessen(); });
+
+      // ---------- Scrollen: Die Blasen bleiben einen Moment zurück und schwingen dann nach, jede etwas anders ----------
+      var altY = scrollY, sichtbar = false;
+      if (window.IntersectionObserver) new IntersectionObserver(function (e) { sichtbar = e[0].isIntersecting; }).observe(cl);
+      addEventListener('scroll', function () {
+        var y = scrollY, dy = y - altY; altY = y;
+        if (!sichtbar || ruhig.matches || !dy) return;
+        dy = Math.max(-60, Math.min(60, dy));
+        koerper.forEach(function (b) {
+          if (b.fest || b === gezogen) return;
+          b.vy += dy * (2.2 + (b.i % 5) * 0.55); b.vx += dy * ((b.i % 2 ? 1 : -1) * 0.35);
+        });
+        wecken();
+      }, { passive: true });
+
+      // ---------- Sticker (Maria, 30.12.2026: „hier und da Sticker“): zwei aus der Sticker-Werkstatt der Seite, als Teil
+      // der Traube; man kann sie greifen und anstupsen wie die Blasen ----------
+      function sticker() {
+        if (!window.KcSticker || cl._sticker) return;
+        cl._sticker = true;
+        var farben = [['#F7B5D6', '#BBBCFF'], ['#C0DE71', '#F9A782']];
+        farben.forEach(function (fa, j) {
+          var el = document.createElement('span');
+          el.className = 'kc-sticker cl-sticker'; el.setAttribute('aria-hidden', 'true');
+          el.innerHTML = KcSticker.zeichnen(fa);
+          el.style.rotate = (j ? 14 : -12) + 'deg';
+          cl.insertBefore(el, schleier);
+          var b = { el: el, kern: false, m: 0.6, i: 5 + j, x: 0, y: 0, vx: 0, vy: 0 };
+          koerper.push(b); greifbar(b);
+          el.addEventListener('click', function () {
+            if (nichtKlicken || ruhig.matches || !el.animate) return;
+            el.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 0.94 }, { scale: 1 }], { duration: 420, easing: 'ease-out' });
+            stupsen(b.x, b.y, 160, b);
+          });
+        });
+        legen();
+      }
+
       legen();
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sticker); else sticker();
       // Ändert sich eine Blase später noch (Schrift geladen, Umbruch), wird ihr Umriss neu auf die Größe gezeichnet
       if (window.ResizeObserver) {
         var ro = new ResizeObserver(function (eintraege) {
@@ -2389,8 +2584,9 @@ ${HAND_JS}
         kerne.forEach(function (k) { ro.observe(k); punkte(k).forEach(function (li) { ro.observe(li); }); });
       }
       if (document.fonts) document.fonts.ready.then(legen);
-      var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { schliessen(); legen(); }, 120); });
-    });
+      var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { if (cl.clientWidth !== W) { schliessen(); legen(); } }, 120); });
+    }
+    document.querySelectorAll('[data-cluster]').forEach(start);
   })();
 </script>`;
 
@@ -2455,7 +2651,7 @@ const themaSeite = (key, L) => {
     <h2 id="cp-${i}">${esc(s.h[n])}</h2>
     <div class="cl" data-cluster>
       <div class="cl-kerne" role="group" aria-label="${esc(s.h[n])}">
-${s.cluster.map((c, k) => `        <button type="button" class="cl-kern" id="cl-${i}-${k}" data-n="${c.punkte.length}" aria-controls="cl-${i}-${k}-punkte" aria-expanded="false"><span class="cl-wort">${esc(c.name[n])}</span></button>`).join('\n')}
+${s.cluster.map((c, k) => `        <button type="button" class="cl-kern" id="cl-${i}-${k}" data-n="${c.punkte.length}" aria-controls="cl-${i}-${k}-punkte" aria-expanded="false">${c.bild ? `<span class="cl-bild" aria-hidden="true">${kt(c.bild, 'currentColor').svg}</span>` : ''}<span class="cl-wort">${esc(c.name[n])}</span></button>`).join('\n')}
       </div>
       <div class="cl-felder">
 ${s.cluster.map((c, k) => `        <div class="cl-feld" id="cl-${i}-${k}-punkte" aria-labelledby="cl-${i}-${k}">
@@ -2567,7 +2763,7 @@ ${
     ? `  <div class="faq-abschnitt cp-karte" data-zaehlen="karte">
     <div class="as-platz">
 ${stickerSkript(t)}
-${appStoreMeldung(t, th.app ? th.app.href[n] : `https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}`, appStoreAn() && !th.app ? esc(config.appStoreUrl) : '', { titel: esc(th.karte.titel[n]), text: esc(th.karte.text[n]), andocken: true, erscheinen: '.faq-liste .faq-frage:nth-child(2)' })}
+${appStoreMeldung(t, th.app ? th.app.href[n] : `https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}`, appStoreAn() && !th.app ? esc(config.appStoreUrl) : '', { titel: esc(th.karte.titel[n]), text: esc(th.karte.text[n]), andocken: true, erscheinen: '.faq-liste .faq-frage:nth-child(2)', frei: '.cp-kopf' })}
     </div>
   </div>
 `

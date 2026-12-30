@@ -1148,40 +1148,52 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
    ebenfalls schwebend handgezeichnete Bubbles mit einzelnen Punkten“; „Linie näher am Text“, „wackelige Hand“;
    22:37: „schwebende Bubbles … runder“, „die on hover eingeblendeten Bubbles über den anderen …, darunter ein overlay“,
    „Können sich die einzelnen Antworten um die Mutterbubble – Thema – herum gruppieren?“).
-   Themen: ovale Blasen, locker verteilt, jede schwebt in eigenem Takt. Offen: ein halb durchsichtiger Schleier im Ton der
+   30.12.: „am Anfang enge beieinander“, „mehr als ein Ding … weniger als isolierte Inseln“, „mehr Padding nach innen“,
+   Icons, „hier und da Sticker“, auf Scrollen „leicht verzögert“ reagieren, greifen und anstupsen.
+   Themen: ovale Blasen mit Icon als Traube, jede schwebt in eigenem Takt. Offen: ein halb durchsichtiger Schleier im Ton der
    Seite legt sich über die übrigen Themen, das gewählte Thema bleibt an seinem Platz (läuft der Maus nicht weg) und wird
    Senf, seine Punkte liegen als Pillen über allem rund um es herum; schmal darüber und darunter. Die Lage rechnet
    CLUSTER_SKRIPT (--x, --y), die Umrisse zeichnet es auf die echte Größe (scripts/site/blase-hand.mjs, Linie der
-   Klartext-Icons). Ein Objekt hat Linie oder Ton: Themen und Punkte Linie, offenes Thema Senf-Fläche.
+   Klartext-Icons). Themen und Punkte Linie, offenes Thema Senf-Fläche mit Linie (Maria, 30.12.2026: „Auch die gelbe
+   Blase bitte mit Stroke“).
    Ohne JavaScript stehen alle Punkte als Liste unter ihrem Thema. */
 .faq-abschnitt:has(.cl) { grid-template-columns: minmax(0, 1fr); gap: 26px; }
 .faq-abschnitt:has(.cl) > h2 { position: static; }
 .cl-kern { position: relative; isolation: isolate; border: 0; background: none; color: var(--text); padding: 8px 15px 8px 14px;
   font: 500 20px/1.2 var(--display); letter-spacing: -.01em; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cl-wort { display: inline-block; max-width: 8.5em; text-wrap: balance; }
+/* Icon des Themas (Klartext-Linie der App, 1,5 wie die Blase) über dem Namen */
+.cl-bild { display: block; margin: 0 auto 6px; line-height: 0; }
+.cl-bild svg { display: block; width: auto; height: 30px; margin: 0 auto; overflow: visible; }
 .cl-kern:focus-visible { outline: none; }
 .cl-kern:focus-visible .cl-hand .l { stroke-width: 2.5; }
 .cl-hand { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .cl-hand .l { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: opacity 180ms; }
 .cl-hand .f { fill: var(--senf); opacity: 0; transition: opacity 180ms; }
 .cl-kern[aria-expanded="true"] .cl-hand .f { opacity: 1; }
-.cl-kern[aria-expanded="true"] .cl-hand .l { opacity: 0; }
 /* Punkte: Pillen mit gezeichneter Linie auf der Fläche der Seite, damit sie über dem Schleier und anderen Themen lesbar bleiben.
    Rangfolge über Schrift: Themen 20/500, Punkte 16/400. */
 .cl-name { margin: 20px 0 12px; font: 400 12px/1.5 var(--mono); color: var(--muted); }
 .cl-punkte { list-style: none; margin: 0; padding: 0; }
-.cl-punkte li { position: relative; isolation: isolate; padding: 11px 20px 12px; font: 400 16px/1.4 var(--sans); text-wrap: pretty; }
+.cl-punkte li { position: relative; isolation: isolate; padding: 13px 24px 14px; font: 400 16px/1.4 var(--sans); text-wrap: pretty; }
 .cl-punkte strong { font-weight: 500; }
 .cl:not(.is-js) .cl-kerne { display: flex; flex-wrap: wrap; gap: 12px; }
 .cl:not(.is-js) .cl-punkte { display: grid; gap: 12px; }
 .cl.is-js { position: relative; height: var(--hoehe, 420px); }
 .cl.is-js .cl-name { display: none; }
 .cl.is-js .cl-feld:not(.is-offen) { display: none; }
-.cl.is-js .cl-kern { position: absolute; left: var(--x); top: var(--y); z-index: 1; display: flex; align-items: center; justify-content: center; padding: 0; }
+/* Lage setzt das Skript über left/top (Traube, Federn, Greifen); Schweben über translate, Neigung über rotate */
+.cl.is-js .cl-kern { position: absolute; left: 0; top: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.cl.is-js .cl-kern.is-gezogen, .cl-sticker.is-gezogen { z-index: 2; cursor: grabbing; }
+.cl-sticker { --s: 66px; z-index: 1; pointer-events: auto; cursor: grab; touch-action: pan-y; user-select: none; }
+.cl.is-js:not(.is-breit) .cl-sticker { --s: 52px; }
 .cl.is-js .cl-felder { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .cl.is-js .cl-punkte li { position: absolute; left: var(--x); top: var(--y); width: max-content; max-width: var(--w); pointer-events: auto; }
 .cl.is-js .cl-punkte li .cl-hand .f { opacity: 1; fill: var(--bg); }
-.cl-schleier { position: absolute; inset: -24px -24px; z-index: 2; background: color-mix(in srgb, var(--bg) 82%, transparent);
+/* Der Schleier liegt über der ganzen Seite, weil Punkte über die Bühne hinausragen dürfen */
+.cl.is-js.is-auf { z-index: 5; }
+.cl-schleier { position: fixed; inset: 0; z-index: 2; background: color-mix(in srgb, var(--bg) 82%, transparent);
   opacity: 0; pointer-events: none; transition: opacity 220ms ease; }
 .cl.is-auf .cl-schleier { opacity: 1; pointer-events: auto; }
 .cl.is-js .cl-kern[aria-expanded="true"] { z-index: 3; }
@@ -1196,7 +1208,7 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
 .cl.is-js .cl-punkte li:nth-child(4) { --takt: 6.7s; --ab: -1.9s; }
 @keyframes cl-schweben { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 .cl.is-js .cl-kern { rotate: var(--r, 0deg); transition: scale 260ms cubic-bezier(.34,1.56,.64,1); }
-.cl.is-js:not(.is-auf) .cl-kern:hover { scale: 1.05; }
+.cl.is-js:not(.is-auf):not(.is-ziehen) .cl-kern:hover { scale: 1.05; }
 .cl.is-js .cl-kern:nth-child(1) { --r: -2deg; }
 .cl.is-js .cl-kern:nth-child(2) { --r: 1.5deg; }
 .cl.is-js .cl-kern:nth-child(3) { --r: -1deg; }
@@ -1208,6 +1220,7 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
 .cl.is-js .cl-punkte li:nth-child(3) { --r: -.4deg; }
 .cl.is-js .cl-punkte li:nth-child(4) { --r: .6deg; }
 .cl.is-js:not(.is-breit) .cl-kern { font-size: 18px; }
+.cl.is-js:not(.is-breit) .cl-bild svg { height: 26px; }
 @media (prefers-reduced-motion: reduce) {
   .cl.is-js .cl-kern, .cl.is-js .cl-punkte li { animation: none; transition: none; }
   .cl-schleier { transition: none; }
@@ -1285,7 +1298,7 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
    stark wie dort. Fläche in Senf wie die Markierung unter „Gemeinschaft“. Lage und Neigung setzt das Skript über transform,
    das ruhige Schweben läuft über `translate`, damit sich beides nicht stört. */
 .as-meldung {
-  position: fixed; z-index: 890; left: 0; top: 0; width: max-content; box-sizing: border-box; padding: 26px 34px 30px; display: grid; justify-items: start; gap: 0;
+  position: fixed; z-index: 890; left: 0; top: 0; width: max-content; box-sizing: border-box; padding: 40px; display: grid; justify-items: start; gap: 0;
   border: 1px solid transparent; border-image: var(--hand-knopf-linie-senf) 19 31 fill / 16px 26px; color: #0D0E19; cursor: pointer;
   filter: drop-shadow(0 8px 16px var(--schatten)); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   opacity: 0; transition: opacity 300ms, scale 260ms var(--barrier); will-change: transform; pointer-events: none; }
@@ -1298,17 +1311,17 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
 /* Klick: kurzes Wackeln an Ort und Stelle (Daria, 09.12.2026: Wegfliegen ist unnütz) */
 .as-meldung.is-wackeln { animation: as-wackeln 420ms cubic-bezier(.3,.7,.4,1); }
 @keyframes as-wackeln { 0% { rotate: 0deg; scale: 1; } 18% { rotate: -1.8deg; scale: 1.02; } 38% { rotate: 1.4deg; } 58% { rotate: -.8deg; } 78% { rotate: .3deg; } 100% { rotate: 0deg; scale: 1; } }
-.as-zeile { margin: 0; padding-inline-end: 32px; font: 400 15px/1.4 var(--mono); white-space: nowrap; }
-.as-titel { margin: 6px 0 24px; font: 500 40px/1.05 var(--sans); letter-spacing: -.01em; white-space: nowrap; }
+.as-zeile { margin: 0; padding-inline-end: 40px; font: 400 15px/1.4 var(--mono); white-space: nowrap; }
+.as-titel { margin: 8px 0 32px; font: 500 36px/1.1 var(--sans); letter-spacing: -.01em; white-space: nowrap; }
 /* --ende wächst mit der Höhe wie beim Knopf der iPhone-Karte (Vorlage 46 hoch, Enden 30 breit) */
 .as-knopf { --ende: 34px; display: inline-flex; align-items: center; height: 52px; padding: 0 32px; font: 500 18px/1 var(--sans); color: #F8F7F3;
   text-decoration: none; border: 1px solid transparent; border-image: var(--hand-knopf) 0 30 fill / 0 var(--ende); cursor: pointer; }
 /* App Store klein darunter: reiner Textlink in Tinte, eine Kante mit dem Knopf */
-.as-store { position: relative; z-index: 2; margin-top: 14px; font: 400 15px/1.4 var(--sans); color: #0D0E19; text-decoration: underline;
+.as-store { position: relative; z-index: 2; margin-top: 16px; font: 400 15px/1.4 var(--sans); color: #0D0E19; text-decoration: underline;
   text-decoration-thickness: 1px; text-underline-offset: 3px; white-space: nowrap; }
 .as-store[hidden] { display: none; }
 @media (hover: hover) { .as-knopf:hover, .as-store:hover { opacity: .85; } .as-zu:hover { background: rgba(13,14,25,.08); } }
-.as-zu { position: absolute; top: 12px; inset-inline-end: 12px; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0;
+.as-zu { position: absolute; top: 16px; inset-inline-end: 16px; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0;
   border-radius: 50%; background: none; font: 400 24px/1 var(--sans); color: #0D0E19; cursor: pointer; }
 .as-knopf { position: relative; z-index: 2; }
 .as-zu { z-index: 2; }
@@ -1339,12 +1352,12 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
   clip-path: polygon(50% 0, 61% 36%, 100% 38%, 69% 60%, 80% 100%, 50% 76%, 20% 100%, 31% 60%, 0 38%, 39% 36%); }
 @keyframes as-schweben { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
 @media (max-width: 640px) {
-  .as-meldung { padding: 18px 22px 20px; }
+  .as-meldung { padding: 28px; }
   .as-zeile { font-size: 12px; }
-  .as-titel { font-size: 28px; margin-bottom: 16px; }
+  .as-titel { font-size: 28px; margin: 6px 0 24px; }
   .as-knopf { height: 44px; padding: 0 24px; font-size: 16px; --ende: 28px; }
-  .as-store { margin-top: 10px; font-size: 13px; }
-  .as-zu { top: 8px; inset-inline-end: 8px; }
+  .as-store { margin-top: 12px; font-size: 13px; }
+  .as-zu { top: 10px; inset-inline-end: 10px; }
   .as-pappe { width: 72px; height: 72px; margin: -36px 0 0 -36px; }
   .as-karte-sticker { --s: 60px; }
 }
@@ -1375,11 +1388,11 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
 .as-platz .as-meldung { position: relative; opacity: 1; pointer-events: auto; }
 .as-meldung.is-angedockt:not(.is-wackeln) { animation: none; }
 .as-meldung.is-angedockt .as-zu { display: none; }
-.as-text { justify-self: stretch; width: 0; min-width: 100%; margin: -8px 0 24px; font: 400 17px/1.4 var(--sans); text-wrap: pretty; }
+.as-text { justify-self: stretch; width: 0; min-width: 100%; margin: -16px 0 32px; font: 400 17px/1.4 var(--sans); text-wrap: pretty; }
 @media (max-width: 900px) { .cp-karte .as-platz { grid-column: auto; } }
 /* Am Handy passt sie mit Platz ganz in die Breite, auch eingeordnet; der Titel wird dafür etwas kleiner */
 @media (max-width: 640px) {
-  .as-text { font-size: 15px; margin: -4px 0 16px; }
+  .as-text { font-size: 15px; margin: -12px 0 24px; }
   .as-meldung.mit-platz { max-width: calc(100vw - 40px); }
   .mit-platz .as-titel { font-size: min(28px, 6.2vw); white-space: normal; }
 }

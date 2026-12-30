@@ -11,7 +11,7 @@ import { themed, color, radius, size, space, text, withAlpha } from '@kiezcoins/
 import { Avatar, hiddenText, useHideName } from './AuthorRow';
 import { ManageButton, resolveActions } from '@kiezcoins/ui/components/ActionMenu';
 import { COMMENT_MENU } from '@kiezcoins/ui/lib/actions';
-import { ComposerFrame, ComposerPhoto, composerInput, useGrowingInput } from './Composer';
+import { ComposerFrame, ComposerPhoto, composerStyles, useGrowingInput } from './Composer';
 import { DOUBLE_ENTER, doubleEnterText } from '../lib/doubleEnter';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
@@ -291,7 +291,7 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
     <ComposerFrame variant="comment" frameRef={drop.dropRef} focused={focused || drop.dragging}>
       <TextInput
         ref={inputRef}
-        style={[composerInput, grow.style]}
+        style={[composerStyles.input, grow.style]}
         placeholder={placeholder}
         placeholderTextColor={color.text.placeholder}
         value={value}

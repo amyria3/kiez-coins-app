@@ -177,16 +177,48 @@ export const appStoreMeldung = (t, browserUrl, storeUrl, opts = {}) => `<!-- Mel
   m.hidden = false;
   start();
   if (platz) beobachtePlatz();
-  // Auftauchen erst an dieser Stelle der Seite (Mitte der Fragen); wer schon unten ist, hat sie bereits im Platz
+  // Auftauchen erst an dieser Stelle der Seite (Mitte der Fragen); wer schon unten ist, hat sie bereits im Platz.
+  // Scrollt man wieder darüber hinaus nach oben, taucht sie ab, und solange der Kopf der Seite (opts.frei: Text,
+  // Telefon, Sprachmenü) zu sehen ist, bleibt sie weg. Sonst lag sie auf der Kalender-Seite über dem Telefon mit der
+  // App (Maria Arkadieff, 30.12.2026: „Ungünstig, dass die Karte über dem Telefon liegt“).
   var stelle = erscheinen && document.querySelector(erscheinen);
+  var frei = ${JSON.stringify(opts.frei ?? '')}, freiEl = frei && document.querySelector(frei);
+  var erreicht = false, freiSichtbar = false;
+  function zeigen() {
+    if (angedockt || modus === 'andocken') return;
+    var soll = erreicht && !freiSichtbar && !zu;
+    if (soll && !m.classList.contains('is-da')) { var h = heim(); px = zx = h[0]; py = zy = h[1]; vx = vy = 0; setzen(); m.classList.add('is-da'); }
+    else if (!soll && m.classList.contains('is-da')) { laeuft = false; modus = 'ruhe'; m.classList.remove('is-da', 'is-unterwegs'); }
+  }
+  // Startseite: ohne Stelle gilt sie als erreicht, es bleibt nur der freie Kopf (Telefon des Prototyps)
+  if (!stelle && freiEl) { erreicht = true; m.classList.remove('is-da'); }
   if (stelle) {
-    var io = new IntersectionObserver(function (e) {
-      if (!e[0].isIntersecting) return;
-      io.disconnect();
-      if (!angedockt && modus !== 'andocken') { var h = heim(); px = zx = h[0]; py = zy = h[1]; setzen(); m.classList.add('is-da'); }
-    }, { rootMargin: '0px 0px -40% 0px' });
-    io.observe(stelle);
+    new IntersectionObserver(function (e) {
+      var r = e[0].boundingClientRect;
+      if (e[0].isIntersecting || r.top < 0) erreicht = true; else erreicht = false;
+      zeigen();
+    }, { rootMargin: '0px 0px -40% 0px' }).observe(stelle);
   } else if (erscheinen) m.classList.add('is-da');
+  // Sichtbar heißt: im Fenster und nicht von späteren Abschnitten überdeckt (die Startseite stapelt sie per sticky
+  // über den Kopf, der dabei im Fenster bleibt). Geprüft an fünf Punkten des sichtbaren Teils.
+  function freiPruefen() {
+    var r = freiEl.getBoundingClientRect(), t = Math.max(0, r.top), b = Math.min(innerHeight, r.bottom);
+    var l = Math.max(0, r.left), rr = Math.min(innerWidth, r.right), da = false;
+    if (b - t > 24 && rr - l > 24) {
+      [[.5, .5], [.2, .2], [.8, .2], [.2, .8], [.8, .8]].some(function (q) {
+        var x = l + (rr - l) * q[0], y = t + (b - t) * q[1];
+        var hit = document.elementsFromPoint(x, y).filter(function (el) { return !m.contains(el); })[0];
+        return (da = !!hit && freiEl.contains(hit));
+      });
+    }
+    if (da !== freiSichtbar) { freiSichtbar = da; zeigen(); }
+  }
+  if (freiEl) {
+    var freiWartet = false;
+    addEventListener('scroll', function () { if (freiWartet) return; freiWartet = true; requestAnimationFrame(function () { freiWartet = false; freiPruefen(); }); }, { passive: true });
+    addEventListener('resize', freiPruefen);
+    freiSichtbar = true; freiPruefen();
+  }
 })();
 </script>`;
 

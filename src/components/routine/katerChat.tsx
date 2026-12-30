@@ -8,7 +8,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { useFeature } from '../../data/unlock';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, size, space, text } from '@kiezcoins/ui/theme/tokens';
-import { ComposerFrame, ComposerSend, composerInput, useGrowingInput } from '../Composer';
+import { ComposerFrame, ComposerSend, composerStyles, useGrowingInput } from '../Composer';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { DOUBLE_ENTER, doubleEnterText } from '../../lib/doubleEnter';
@@ -124,7 +124,7 @@ export function KaterComposer({
         }
       >
         <TextInput
-          style={[composerInput, grow.style]}
+          style={[composerStyles.input, grow.style]}
           onContentSizeChange={grow.onContentSizeChange}
           onLayout={grow.onLayout}
           {...grow.webRows}

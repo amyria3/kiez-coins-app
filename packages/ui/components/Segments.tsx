@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, I18nManager, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, G, Mask, Path, Rect } from 'react-native-svg';
 
-import { Text, withKarlaSpacing } from './T';
+import { MAX_FONT_SCALE, Text, withKarlaSpacing } from './T';
 import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from './handSwitch';
 import { isRtl, t } from '@kiezcoins/sprache/texts';
 import { fitSpacing, fullWidth, labelCap, restLayouts, trackWidths, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
@@ -375,6 +375,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
                 <View style={styles.measureRow}>
                   <Text
                     numberOfLines={1}
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
                     style={[styles.label, styles.labelSelected]}
                     // Am iPhone und unter Android zählt die Breite der gesetzten Zeile (`onTextLayout`), nicht die Hülle des
                     // Texts: Die Hülle meldete dort nicht die Breite der Schrift, und die Spuren schrumpften auf einen Punkt
@@ -439,6 +440,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
                   <View style={styles.inner}>
                     <Animated.Text
                       numberOfLines={1}
+                      maxFontSizeMultiplier={MAX_FONT_SCALE}
                       style={withKarlaSpacing([
                         styles.label,
                         (!selected || maxWidth) && styles.shrink,

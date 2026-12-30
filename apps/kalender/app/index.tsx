@@ -42,7 +42,7 @@ import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Pill } from '@kiezcoins/ui/components/Pill';
-import { Text } from '@kiezcoins/ui/components/T';
+import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { appLook, useLook } from '@kiezcoins/ui/theme/look';
 import { color, font, groundStyle, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { DESKTOP_DAY_WIDTH, DESKTOP_SIDE_WIDTH, DESKTOP_SWITCH_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
@@ -708,7 +708,7 @@ function Day({ me }: { me: string }) {
               <View style={[styles.heading, !desktop && { minWidth: titleWidth, flexWrap: 'wrap' }]}>
                 {themed ? (
                   <>
-                    <Text style={styles.title} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
+                    <Text style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
                       {view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : view === 'feed' ? 'Feed' : 'Stats'}
                     </Text>
                     {view === 'stats' ? (
@@ -719,7 +719,7 @@ function Day({ me }: { me: string }) {
                   </>
                 ) : span === 1 ? (
                   <>
-                    <Text style={styles.title} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
+                    <Text style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
                       {offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}
                     </Text>
                     {barShown() ? null : (
@@ -729,7 +729,7 @@ function Day({ me }: { me: string }) {
                     )}
                   </>
                 ) : (
-                  <Text noTranslate style={styles.title} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
+                  <Text noTranslate style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
                     {desktop ? rangeLong(days) : rangeLabel(days)}
                   </Text>
                 )}
@@ -823,6 +823,9 @@ function Day({ me }: { me: string }) {
             ) : null}
           </View>
         </ScrollView>
+        {/* Statusleiste am Handy: Die Liste läuft beim Rollen darunter, nicht über die Uhrzeit des Telefons
+            (Simulator am Mac, 2026-12-30); wie in KiezCoins endet der Inhalt an ihrer Unterkante */}
+        {desktop ? null : <View pointerEvents="none" style={[styles.statusCover, groundStyle, { height: insets.top }]} />}
         </DragLock.Provider>
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
         <StackDialogHost />
@@ -833,7 +836,7 @@ function Day({ me }: { me: string }) {
         {desktop || view === 'stats' ? null : (
           <View style={[styles.bottom, groundStyle, { paddingBottom: insets.bottom + space[16] }]}>
             <View style={styles.bottomInner}>
-              <Button label={newLabel} icon="plus" onPress={create} />
+              <Button label={newLabel} icon="plus" onPress={create} maxScale={MAX_FONT_SCALE} />
             </View>
           </View>
         )}
@@ -967,6 +970,7 @@ const styles = themed(() =>
     // Absolut gesetzt wirkt `alignSelf` nicht: die Leiste geht über die ganze Breite, der Knopf steht mittig darin
     bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: space[12], paddingHorizontal: space[16], alignItems: 'center', backgroundColor: color.bg.screen },
     bottomInner: { width: '100%', maxWidth: LIST_WIDTH },
+    statusCover: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: color.bg.screen },
   }),
 );
 
