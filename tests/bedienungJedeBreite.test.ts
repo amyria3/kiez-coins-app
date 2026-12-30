@@ -105,3 +105,14 @@ describe('Raster bei großer Systemschrift (Simulator 2026-12-30)', () => {
     assert.match(grid, /\(cell - HEAD_PAD - space\[4\]\) \/ \(probe\.date \+ probe\.weekday\)/);
   });
 });
+
+describe('Eine Zeile wächst nur so weit, wie der Kasten hoch ist (Simulator 2026-12-30)', () => {
+  it('aus der Höhe innen, nicht als feste Zahl', () => {
+    assert.match(grid, /const oneScale = Math\.max\(1, Math\.min\(MAX_FONT_SCALE, oneInner \/ oneLine\)\);/);
+    assert.match(grid, /<CardTitle text=\{row\.title\} lines=\{lines\} maxScale=\{titleScale\}/);
+    assert.match(grid, /<Text maxFontSizeMultiplier=\{titleScale\} noTranslate numberOfLines=\{1\}/);
+  });
+  it('Frist in der Spur: bei großer Schrift nur der Titel', () => {
+    assert.match(grid, /\{compact \|\| narrow \|\| scaled \? null : \(/);
+  });
+});
