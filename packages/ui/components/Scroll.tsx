@@ -6,7 +6,7 @@ import {
   type ScrollViewProps,
 } from 'react-native';
 
-import { endPadding, fitsWithoutEnd } from '../lib/scrollEnd';
+import { endPadding, fitsWithoutEnd, freeEnd } from '../lib/scrollEnd';
 
 /**
  * ScrollView der ganzen App, mit einer Regel (Maria, 2026-12-29: „hier wird gescrollt, obwohl darunter nichts mehr ist.
@@ -18,6 +18,9 @@ import { endPadding, fitsWithoutEnd } from '../lib/scrollEnd';
  * Abstand am Ende ist das Polster des Inhalts (`contentContainerStyle`) unten, beim waagerechten Rollen rechts.
  * Abstände aus leeren Views zählen als Inhalt. Alle Seiten importieren `ScrollView` von hier statt aus react-native
  * (scripts/test.mjs prüft das).
+ *
+ * `coveredEnd`: wie viel vom Abstand am Ende unter schwebenden Knöpfen liegt. Dieser Teil ist kein bloßer Abstand,
+ * er hält den Inhalt über dem Knopf frei, und die Fläche rollt, sobald Inhalt darunter läge.
  */
 export type ScrollView = RNScrollView;
 
@@ -28,8 +31,9 @@ export function ScrollView({
   contentContainerStyle,
   onLayout,
   onContentSizeChange,
+  coveredEnd = 0,
   ...props
-}: ScrollViewProps & { ref?: RefObject<RNScrollView | null> | ((r: RNScrollView | null) => void) }) {
+}: ScrollViewProps & { ref?: RefObject<RNScrollView | null> | ((r: RNScrollView | null) => void); coveredEnd?: number }) {
   const [box, setBox] = useState(0);
   const [content, setContent] = useState(0);
   const own = useRef<RNScrollView | null>(null);
@@ -43,7 +47,7 @@ export function ScrollView({
   );
 
   // Vor dem ersten Messen nichts sperren
-  const fits = fitsWithoutEnd(box, content, endPadding(StyleSheet.flatten(contentContainerStyle), horizontal));
+  const fits = fitsWithoutEnd(box, content, freeEnd(endPadding(StyleSheet.flatten(contentContainerStyle), horizontal), coveredEnd));
   // Ziehen zum Neuladen braucht die Rollfläche auch bei kurzem Inhalt
   const enabled = scrollEnabled && (!fits || !!props.refreshControl);
   // Gesperrt, nachdem schon gerollt war (Fenster größer, Inhalt kleiner): zurück an den Anfang

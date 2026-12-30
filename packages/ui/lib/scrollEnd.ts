@@ -30,3 +30,12 @@ export function endPadding(style: Pad | null | undefined, horizontal?: boolean |
 export function fitsWithoutEnd(box: number, content: number, end: number): boolean {
   return box > 0 && content > 0 && content - end <= box + 0.5;
 }
+
+/**
+ * Abstand am Ende, der nur Abstand ist: ohne den Teil, über dem ein schwebender Knopf liegt („Neuer Termin“ am Handy).
+ * Dieser Teil hält den Inhalt frei und zählt wie Inhalt. Sonst lag die letzte Zeile der Tagesliste ganz unter dem Knopf,
+ * wenn die Liste ohne Abstand gerade in die Fläche passte, und ließ sich nicht hervorrollen (iPhone 17e, 2026-12-30).
+ */
+export function freeEnd(end: number, covered = 0): number {
+  return Math.max(0, end - Math.max(0, covered));
+}
