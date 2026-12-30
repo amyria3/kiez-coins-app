@@ -57,6 +57,8 @@ export function TimeGrid({
   wide,
   onOpen,
   onMove,
+  todayOnly,
+  todayFrom,
   menuOf,
   travel,
   dropAtRef,
@@ -69,6 +71,13 @@ export function TimeGrid({
   onOpen: (row: DayRow) => void;
   /** Am Desktop: Eintrag auf einen anderen Tag oder eine andere Uhrzeit gezogen */
   onMove?: (row: DayRow, to: MoveTarget) => void;
+  /**
+   * Heute greifbar wie in der Tagesliste, aber nur für heute eingeschoben (Habits, Vorschläge): bleibt beim Ziehen in
+   * seiner Spalte, denn eingeschoben wird nur für heute (Koordinator 2026-12-30, Funktionen überall gleich)
+   */
+  todayOnly?: (row: DayRow) => boolean;
+  /** Frühestens für `todayOnly` (Minute des Tages): jetzt, wie `Place.from` in der Tagesliste */
+  todayFrom?: number;
   /** Menü am Kasten wie an der Zeile im Tag: Halten, mit Maus dazu ••• beim Darüberfahren */
   menuOf?: (row: DayRow) => ActionItem[];
   /** Fahrzeiten je Eintrag: gestrichelter Pfeil „18 Min.“ über dem Termin (Blatt F) */
@@ -251,7 +260,15 @@ export function TimeGrid({
                 compact={compact}
                 wide={wide}
                 onOpen={onOpen}
-                drag={drag && movable(item.row) ? drag : undefined}
+                drag={
+                  !drag
+                    ? undefined
+                    : d.day === today && todayOnly?.(item.row)
+                      ? { ...drag, oneDay: true, from: todayFrom }
+                      : movable(item.row)
+                        ? drag
+                        : undefined
+                }
                 menu={menuOf?.(item.row) ?? []}
                 mouse={mouse}
               />
@@ -356,19 +373,24 @@ function Box({
     dayAt: (fromDay: string, dx: number) => string;
     onMove: (row: DayRow, to: MoveTarget) => void;
     lift: (day: string | null) => void;
+    byHold?: boolean;
+    oneDay?: boolean;
+    from?: number;
   };
   menu?: ActionItem[];
   /** Maus da: Darüberfahren zeigt ••• */
   mouse?: boolean;
 }) {
-  const own = { item, day, top, height, compact, wide, onOpen, drag, mouse };
+  // Gezogen liegt der Kasten über den anderen: Im Rahmen des Menüs gilt die Ebene des Rahmens, nicht die des Kastens
+  const [up, setUp] = useState(false);
+  const own = { item, day, top, height, compact, wide, onOpen, drag, mouse, onUp: setUp };
   if (!menu.length) return <BoxBody {...own} />;
   // Das Menü misst seinen Rahmen, um sich daneben zu öffnen: Der Rahmen liegt darum genau auf dem Kasten
   return (
     <ManageButton
       items={menu}
       label="Mehr zu diesem Eintrag"
-      style={[styles.place, placeOf(item, top, height)]}
+      style={[styles.place, placeOf(item, top, height), up && styles.upFrame]}
       trigger={(open) => <BoxBody {...own} openMenu={open} framed />}
     />
   );
@@ -386,6 +408,7 @@ function BoxBody({
   mouse,
   openMenu,
   framed,
+  onUp,
 }: {
   item: GridItem;
   day: string;
@@ -399,11 +422,17 @@ function BoxBody({
     onMove: (row: DayRow, to: MoveTarget) => void;
     lift: (day: string | null) => void;
     byHold?: boolean;
+    /** Bleibt in seiner Spalte (`todayOnly`) */
+    oneDay?: boolean;
+    /** Frühestens (Minute des Tages): heute Eingeschobenes nicht in die Vergangenheit, wie in der Tagesliste */
+    from?: number;
   };
   mouse?: boolean;
   openMenu?: () => void;
   /** Liegt im Rahmen des Menüs, der schon die Lage trägt */
   framed?: boolean;
+  /** Gezogen oder angehoben: Der Rahmen kommt nach vorn */
+  onUp?: (up: boolean) => void;
 }) {
   const { row } = item;
   const [hover, setHover] = useState(false);
@@ -411,7 +440,10 @@ function BoxBody({
   // dass die Uhrzeit eine eigene Zeile belegt und der Titel nach einer Zeile abbricht (Blatt F, Woche)
   const [narrow, setNarrow] = useState(false);
   const [shift, setShift] = useState<{ dx: number; dy: number; minutes: number } | null>(null);
-  const snapped = (dy: number) => Math.round(((dy / HOUR) * 60) / SNAP) * SNAP;
+  useEffect(() => {
+    onUp?.(!!shift);
+  }, [!!shift]); // eslint-disable-line react-hooks/exhaustive-deps
+  const snapped = (dy: number) => Math.max(Math.round(((dy / HOUR) * 60) / SNAP) * SNAP, (drag?.from ?? 0) - item.start);
   // Nach dem Ablegen öffnet der Eintrag nicht (das Klicken des Browsers beim Loslassen zählt nicht)
   const tapAfterDrag = useRef(dragTap()).current;
   const byHold = !!drag?.byHold;
@@ -479,13 +511,13 @@ function BoxBody({
               held.current.dragging = true;
               drag.lift(day);
             },
-            onPanResponderMove: (_e, g) => setShift({ dx: g.dx, dy: (snapped(g.dy) / 60) * HOUR, minutes: snapped(g.dy) }),
+            onPanResponderMove: (_e, g) => setShift({ dx: drag.oneDay ? 0 : g.dx, dy: (snapped(g.dy) / 60) * HOUR, minutes: snapped(g.dy) }),
             onPanResponderRelease: (_e, g) => {
               if (drag.byHold) settle();
               setShift(null);
               drag.lift(null);
               const minute = Math.max(0, Math.min(24 * 60 - SNAP, item.start + snapped(g.dy)));
-              const to = { day: drag.dayAt(day, g.dx), minute };
+              const to = { day: drag.oneDay ? day : drag.dayAt(day, g.dx), minute };
               if (to.day !== day || minute !== item.start) drag.onMove(row, to);
             },
             onPanResponderTerminate: () => {
@@ -589,7 +621,8 @@ function BoxBody({
         ) : short ? (
           // Zu niedrig für zwei Zeilen: Zeit und Titel in einer
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[phone ? styles.titleCompact : styles.titleShort, quiet && styles.quiet]}>
-            {narrow ? null : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet]}>{`${meta}  `}</Text>}
+            {/* Halb breit am Handy: der Titel statt der Uhrzeit, wie bei den höheren Kästen daneben (Simulator 2026-12-30) */}
+            {narrow || (phone && item.lanes > 1) ? null : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet]}>{`${meta}  `}</Text>}
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={row.cancelled && styles.struck}>
               {capitalize(row.title)}
             </Text>
@@ -784,6 +817,7 @@ const styles = themed(() =>
     pressed: { opacity: 0.6 },
     grab: { cursor: 'grab' } as object,
     dragging: { zIndex: 5, opacity: 0.9 },
+    upFrame: { zIndex: 5 },
     grabbing: { cursor: 'grabbing' } as object,
     grip: { position: 'absolute', top: 5, right: 6 },
     boxMore: { position: 'absolute', right: 4, bottom: 3, width: 24, height: 20, alignItems: 'center', justifyContent: 'center' },

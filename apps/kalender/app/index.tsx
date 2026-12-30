@@ -25,7 +25,7 @@ import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
 import { takeDayAfterSave } from '../lib/dayAfterSave';
 import { loadHabitDays, loadMonth } from '@kiezcoins/daten/data/habitDays';
 import { monthDays } from '@kiezcoins/daten/data/monthStats';
-import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
+import { habitsToTick, isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
 import { endBreakToday, startBreak } from '@kiezcoins/daten/data/habitBreaks';
 import { archiveReminder, canPostpone, canSkip, loadDoneTimes, loadSuggestTimes, markReminderDone, moveReminder, pausesLeft, postponeReminder, restoreReminder, setReminderDate, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip } from '@kiezcoins/daten/data/reminders';
 import { capitalize, kindOf } from '@kiezcoins/daten/data/reminderDates';
@@ -56,7 +56,8 @@ import { DesktopSide, useRailChoice } from '@kiezcoins/ui/components/DesktopSide
 import { useEdgeSwipeBack } from '@kiezcoins/ui/lib/edgeSwipe';
 import { CalendarSources } from '../components/CalendarSources';
 import { laterSuggestions } from '@kiezcoins/daten/data/laterSuggest';
-import { DayList, type LeftHow, type Place, type Yielded } from '../components/DayList';
+import { DayList, type Place, type Yielded } from '../components/DayList';
+import type { LeftHow, PickItem, Selection } from '../components/Pick';
 import { AskPush } from '../components/AskPush';
 import { ENTRY_ASIDE_WIDTH, EntryAside, type OpenEntry } from '../components/EntryAside';
 import { STACK_ASIDE_WIDTH, StackAside } from '../components/StackAside';
@@ -386,12 +387,20 @@ function Day({ me }: { me: string }) {
   // nicht, die sagt man ab statt sie zu löschen (`appointmentMenu`). Habits lassen sich gemeinsam heute pausieren, aber
   // nicht über die Auswahl löschen, ihr Verlauf ginge mit (Maria Arkadieff, 2026-12-30, „Ja“ auf die Frage, ob Habits
   // wählbar sein sollen, etwa um mehrere heute zu pausieren).
+  // Seit 2026-12-30 auch in den Ansichten Stapel und Habits: Regel „Die Funktionen sind überall gleich“ (Maria
+  // Arkadieff, 2026-12-30). Dort ist jede Zeile eine Erinnerung. Nicht im Stapel rechts neben 3 Tagen und Woche: Die
+  // Spalte ist so schmal, dass die Kästchen-Spalte Titel mitten im Wort umbrechen ließ („Telefonnum/mer“), und dort ist
+  // Ziehen ins Raster die Aufgabe der Zeile.
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [left, setLeft] = useState<Map<string, LeftHow>>(new Map());
   const anchor = useRef<string | null>(null);
-  const canPick = (row: DayRow) => {
-    const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
-    return !!r && kindOf(r) !== 'termin';
+  const pickWhere = !pointer ? null : span === 1 && !themed ? 'day' : view === 'stapel' ? 'stack' : view === 'habits' ? 'habits' : null;
+  const canPick = (item: PickItem) => {
+    const r = !item.source || item.source === 'reminder' ? data?.list.find((x) => x.id === item.id) : undefined;
+    // Was im Tag mit dem gefüllten Punkt als Termin erscheint, ist nicht wählbar: auch „von … bis“ mit Datum ohne Stapel
+    // (`dayRows`: Zeichen „termin“), sonst trug „Blutabnahme 9:30 bis 10:15“ ein Kästchen, „Zahnarzt 12:30“ nicht
+    // (Prüfung des Koordinators am Mockup, 2026-12-30)
+    return !!r && kindOf(r) !== 'termin' && !(r.onDate && r.atTime && r.untilTime && !r.stackId) && !(item.source && 'sign' in item && item.sign === 'termin');
   };
   // Mit Auswahl oder „Rückgängig“ steht die Leiste rechts im Kopf; das Datum macht ihr Platz
   const barShown = () => !!selection && (picked.size > 0 || leftRows.length > 0);
@@ -401,9 +410,18 @@ function Day({ me }: { me: string }) {
     : span === 1 ? (offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag') : rangeLabel(days);
   const headDate = () => (!themed && span === 1 && !barShown() ? dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)) : '');
   const dayList = list?.rows ?? [];
-  const leftRows = dayList.filter((r) => left.has(r.key));
-  const pick = (row: DayRow, how: 'toggle' | 'range') => {
-    const rows = dayList.filter((r) => canPick(r) && !left.has(r.key));
+  const asItem = (r: Reminder): PickItem => ({ key: r.id, id: r.id });
+  const pool: PickItem[] =
+    pickWhere === 'day'
+      ? dayList
+      : pickWhere === 'stack' && data
+        ? stackShelf(data.list, data.stacks, now).flatMap((s) => s.cards).map(asItem)
+        : pickWhere === 'habits' && data
+          ? (({ today, week }) => [...today, ...week])(habitsToTick(data.list, now)).map(asItem)
+          : [];
+  const leftRows = pool.filter((r) => left.has(r.key));
+  const pick = (row: PickItem, how: 'toggle' | 'range') => {
+    const rows = pool.filter((r) => canPick(r) && !left.has(r.key));
     setPicked((old) => {
       const next = new Set(old);
       const from = anchor.current ? rows.findIndex((r) => r.key === anchor.current) : -1;
@@ -420,18 +438,20 @@ function Day({ me }: { me: string }) {
     anchor.current = null;
   };
   // Ein Termin über mehrere Zeilen ist eine Erinnerung: je Erinnerung einmal
-  const idsOf = (rows: DayRow[]) => [...new Set(rows.map((r) => r.id))];
-  const keysOf = (ids: string[]) => dayList.filter((r) => ids.includes(r.id)).map((r) => r.key);
-  const pickedRows = dayList.filter((r) => picked.has(r.key));
+  const idsOf = (rows: PickItem[]) => [...new Set(rows.map((r) => r.id))];
+  const keysOf = (ids: string[]) => pool.filter((r) => ids.includes(r.id)).map((r) => r.key);
+  const pickedRows = pool.filter((r) => picked.has(r.key));
+  // Im Tag gilt „Auf morgen“ und „Pausentag“ nur für heute; Stapel und Habits zeigen immer heute
+  const today = pickWhere !== 'day' || offset === 0;
   const reminderOf = (id: string) => data?.list.find((x) => x.id === id);
   // Auf morgen geht nur, was es auch einzeln im Menü kann (`canPostpone`); der Rest bleibt ausgewählt
-  const movable = offset === 0 ? idsOf(pickedRows).filter((id) => { const r = reminderOf(id); return !!r && canPostpone(r, now); }) : [];
+  const movable = today ? idsOf(pickedRows).filter((id) => { const r = reminderOf(id); return !!r && canPostpone(r, now); }) : [];
   // Löschen nur Aufgaben; gewählte Habits bleiben gewählt
   const deletable = idsOf(pickedRows).filter((id) => { const r = reminderOf(id); return !!r && !isHabit(r); });
-  // Pausentag nehmen: wie einzeln im Menü (`canSkip`), aus dem gemeinsamen Vorrat der Woche, also höchstens so viele,
+  // Pausentag: wie einzeln im Menü (`canSkip`), aus dem gemeinsamen Vorrat der Woche, also höchstens so viele,
   // wie er noch hat; der Rest bleibt gewählt
   const pauseLeft = pausesLeft(data?.list ?? []);
-  const pausable = offset === 0 ? idsOf(pickedRows).filter((id) => { const r = reminderOf(id); return !!r && isHabit(r) && canSkip(r, pauseLeft, now); }).slice(0, Math.max(0, pauseLeft)) : [];
+  const pausable = today ? idsOf(pickedRows).filter((id) => { const r = reminderOf(id); return !!r && isHabit(r) && canSkip(r, pauseLeft, now); }).slice(0, Math.max(0, pauseLeft)) : [];
   const leave = (ids: string[], how: LeftHow, run: (id: string) => Promise<boolean>) => {
     const keys = keysOf(ids);
     setLeft((m) => new Map([...m, ...keys.map((k) => [k, how] as const)]));
@@ -459,7 +479,7 @@ function Day({ me }: { me: string }) {
   const [countW, setCountW] = useState(0);
   const countFits = !barRoom || !actsW || barRoom - titleWidth - space[16] >= actsW + space[12] + countW;
   const pausePicked = () => leave(pausable, 'paused', (id) => skipReminderToday(id));
-  const bringBack = (rows: DayRow[]) => {
+  const bringBack = (rows: PickItem[]) => {
     const ids = idsOf(rows);
     void Promise.all(
       ids.map((id) => {
@@ -475,7 +495,7 @@ function Day({ me }: { me: string }) {
     });
   };
   const leftCount = (how: LeftHow) => idsOf(leftRows.filter((r) => left.get(r.key) === how)).length;
-  const selection = pointer && span === 1 && !themed ? { keys: picked, can: canPick, pick, left, restore: (row: DayRow) => bringBack([row]) } : undefined;
+  const selection: Selection | undefined = pickWhere ? { keys: picked, can: canPick, pick, left, restore: (row) => bringBack([row]) } : undefined;
   // Anderer Tag oder andere Ansicht: Auswahl und Gelöschtes gelten nur hier
   useEffect(() => {
     unpick();
@@ -509,7 +529,9 @@ function Day({ me }: { me: string }) {
   // Am Desktop gezogen (Blatt F): neuer Tag und neue Uhrzeit, ein Ende wandert mit
   const move = (row: DayRow, to: MoveTarget) => {
     // Ein Vorschlag oder heute Eingeschobenes bleibt im Raster wie im Tag ein Einschieben, keine feste Uhrzeit
-    if (to.day === day && (row.suggestion || data?.suggest.placed[row.key])) return insertAt(row, to.minute);
+    if (to.day === day && (row.suggestion || data?.suggest.placed[row.key] || (data && placeOf(data).can(row)))) return insertAt(row, to.minute);
+    // Habits gelten jeden Tag: Nie die Uhrzeit für alle Tage ändern, nur heute einschieben
+    if (row.sign === 'habit' || row.sign === 'habitDone') return;
     const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     const minutesOf = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
     const length = row.time && row.endTime ? minutesOf(row.endTime) - minutesOf(row.time) : null;
@@ -518,8 +540,8 @@ function Day({ me }: { me: string }) {
   };
   // Stapel neben 3 Tagen und Woche (Desktop): Aufgabe ins Raster ziehen plant sie ein. Eingeplant bleibt sie eine
   // Aufgabe auf ihrem Stapel, mit „von … bis“ (Zeichen ○) so lang wie ihre geschätzte Dauer, sonst eine Stunde.
-  const [stackShown, setStackShown] = useState(true);
   // Rechte Spalte am Desktop: Stapel neben 3 Tagen und Woche, darunter die Zelle; die Spalte wächst mit ihr in die Breite
+  const [stackShown, setStackShown] = useState(true);
   const stackSide = desktop && span > 1 && !themed && stackShown && stackRoom && !!data;
   const asideWidth = opened ? ENTRY_ASIDE_WIDTH : stackSide ? STACK_ASIDE_WIDTH : 0;
   const [asideHeight, setAsideHeight] = useState(0);
@@ -1033,7 +1055,7 @@ function Day({ me }: { me: string }) {
               shown && data ? (
                 view === 'stapel' ? (
                   <>
-                    <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={stackItemMenu} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop={pointer} swipeDelete={swipeDelete} />
+                    <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={stackItemMenu} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop={pointer} swipeDelete={swipeDelete} pick={pickWhere === 'stack' ? selection : undefined} />
                     {/* „Neuer Stapel“ als letzte Zeile unter den Stapeln, gebaut wie „Kalender teilen“: „+“ und leiser Text
                         (Maria, 2026-12-29: „"Neue Stapel" sollten nicht neben dem Avatar stehen“). Vorher rechts neben
                         dem Titel, am Handy direkt neben dem Profilkreis. */}
@@ -1045,7 +1067,7 @@ function Day({ me }: { me: string }) {
                     </Pressable>
                   </>
                 ) : view === 'habits' ? (
-                  <HabitList list={data.list} now={now} onTick={tick} onOpen={openHabit} menuOf={habitMenuOf} desktop={pointer} />
+                  <HabitList list={data.list} now={now} onTick={tick} onOpen={openHabit} menuOf={habitMenuOf} desktop={pointer} pick={pickWhere === 'habits' ? selection : undefined} />
                 ) : (
                   <MonthStats
                     habits={data.list.filter(isHabit)}
@@ -1069,10 +1091,10 @@ function Day({ me }: { me: string }) {
                     ) : (
                       'An diesem Tag steht nichts im Kalender.'
                     )}</Text> : null}
-                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={pointer} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} selection={selection} yielded={offset === 0 ? (yielded ?? undefined) : undefined} /> : null}
+                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={pointer} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} selection={pickWhere === 'day' ? selection : undefined} yielded={offset === 0 ? (yielded ?? undefined) : undefined} /> : null}
               </View>
             ) : grid ? (
-              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} menuOf={menuOf} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
+              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} todayOnly={data ? (row: DayRow) => (row.sign === 'habit' || row.sign === 'habitDone') && placeOf(data).can(row) : undefined} todayFrom={data ? Math.ceil(placeOf(data).from / 5) * 5 : undefined} menuOf={menuOf} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
             ) : null}
           </View>
           {desktop ? null : (
