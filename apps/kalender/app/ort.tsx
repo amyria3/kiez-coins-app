@@ -133,8 +133,9 @@ function Form({ place, done }: { place: TravelPlace | null; done: () => void }) 
           </ChipGroup>
         </FieldGroup>
       </NudgeArea>
+      {/* Maria Arkadieff, 2026-12-30: „Dieser Zeitplan gilt …“ ersetzt „Wie oft?“ */}
       {days.length ? (
-        <FieldGroup label="Wie oft?">
+        <FieldGroup label="Dieser Zeitplan gilt …">
           <ChipGroup>
             <Chip label="Jede Woche" selected={rhythm === 1} onPress={() => setRhythm(1)} />
             <Chip label="Jede zweite Woche" selected={rhythm === 2} onPress={() => setRhythm(2)} />
