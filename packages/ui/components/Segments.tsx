@@ -179,6 +179,8 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
         )
       : undefined;
   const metrics: SegmentMetrics = { ...METRICS, extra };
+  // PROBE (vorübergehend)
+  (globalThis as any).__segDebug?.(`${entries.length}:${selectedKey}`, { content, rowWidth, boxes, fitWidths, spacing });
   const full = allMeasured ? fullWidth(tracks.map((members) => members.map((i) => widths[i]!)), TRACK_GAP, METRICS) : 0;
   useEffect(() => {
     if (full) onFullWidth?.(full);
