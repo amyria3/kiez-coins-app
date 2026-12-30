@@ -62,12 +62,25 @@ export async function saveHome(point: Point | null): Promise<boolean> {
   return !error;
 }
 
-type PlaceRow = { id: string; name: string; latitude: number; longitude: number; weekdays: number[] | null; from_time: string | null; until_time: string | null };
+type PlaceRow = {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  weekdays: number[] | null;
+  from_time: string | null;
+  until_time: string | null;
+  week_rhythm?: number | null;
+  week_from?: string | null;
+};
 const hhmm = (v: string | null) => (v ? v.slice(0, 5) : undefined);
 
 /** Deine Orte (`travel_places`, Migration 20261230000500), älteste zuerst; leer bei einem Fehler oder ohne Tabelle */
 export async function loadPlaces(): Promise<TravelPlace[]> {
-  const { data, error } = await supabase.from('travel_places').select('id, name, latitude, longitude, weekdays, from_time, until_time').order('created_at');
+  // Jede zweite Woche seit Migration 20261230002000; ohne die Spalten noch einmal ohne sie
+  const base = 'id, name, latitude, longitude, weekdays, from_time, until_time';
+  const full = await supabase.from('travel_places').select(`${base}, week_rhythm, week_from`).order('created_at');
+  const { data, error } = full.error ? await supabase.from('travel_places').select(base).order('created_at') : full;
   if (error || !data) return [];
   return (data as PlaceRow[]).map((r) => ({
     id: r.id,
@@ -76,6 +89,7 @@ export async function loadPlaces(): Promise<TravelPlace[]> {
     weekdays: r.weekdays?.length ? r.weekdays : undefined,
     from: hhmm(r.from_time),
     until: hhmm(r.until_time),
+    everyOtherFrom: r.week_rhythm === 2 && r.week_from ? r.week_from : undefined,
   }));
 }
 
@@ -88,6 +102,8 @@ export async function savePlace(place: Omit<TravelPlace, 'id'> & { id?: string }
     weekdays: place.weekdays?.length ? place.weekdays : null,
     from_time: place.weekdays?.length && place.from && place.until ? place.from : null,
     until_time: place.weekdays?.length && place.from && place.until ? place.until : null,
+    week_rhythm: place.everyOtherFrom ? 2 : 1,
+    week_from: place.everyOtherFrom ?? null,
     updated_at: new Date().toISOString(),
   };
   if (place.id) {

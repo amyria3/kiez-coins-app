@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isAt, placeWhen, startFor, type TravelPlace } from '../packages/daten/data/travelStart';
+import { inWeek, isAt, mondayOf, placeWhen, startFor, type TravelPlace } from '../packages/daten/data/travelStart';
 
 const home = { latitude: 51.34, longitude: 12.33 };
 const work: TravelPlace = { id: 'w', name: 'Arbeit', point: { latitude: 51.3, longitude: 12.4 }, weekdays: [1, 2, 3, 4, 5], from: '09:00', until: '17:00' };
@@ -30,11 +30,23 @@ describe('Deine Orte: wovon der Kalender rechnet', () => {
     assert.equal(isAt(night, new Date(2027, 0, 3, 5, 0)), true);
     assert.equal(isAt(night, new Date(2027, 0, 3, 23, 0)), false);
   });
+  it('Jede zweite Woche: nur in geraden Abständen zur Startwoche, auch über den Jahreswechsel', () => {
+    const atelier: TravelPlace = { id: 'a', name: 'Atelier', point: home, weekdays: [3], from: '10:00', until: '18:00', everyOtherFrom: '2026-12-28' };
+    assert.equal(isAt(atelier, new Date(2026, 11, 30, 12, 0)), true);
+    assert.equal(isAt(atelier, new Date(2027, 0, 6, 12, 0)), false);
+    assert.equal(isAt(atelier, new Date(2027, 0, 13, 12, 0)), true);
+    assert.equal(isAt(atelier, new Date(2026, 11, 23, 12, 0)), false);
+    // Über die Zeitumstellung im März hinweg bleibt der Rhythmus
+    assert.equal(inWeek(atelier, new Date(2027, 2, 31, 12, 0)), false);
+    assert.equal(inWeek(atelier, new Date(2027, 3, 7, 12, 0)), true);
+    assert.equal(mondayOf(new Date(2027, 0, 3, 23, 0)).getDate(), 28);
+  });
   it('Zeile in der Liste', () => {
     const short = (d: number) => ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][d - 1];
     assert.equal(placeWhen(work, short), 'Mo–Fr · 9–17 Uhr');
     assert.equal(placeWhen({ weekdays: [1, 3], from: '08:30', until: '12:00' }, short), 'Mo, Mi · 8:30–12 Uhr');
     assert.equal(placeWhen({ weekdays: [1, 2, 3, 4, 5, 6, 7] }, short), 'täglich');
     assert.equal(placeWhen({}, short), '');
+    assert.equal(placeWhen({ weekdays: [3], from: '10:00', until: '18:00', everyOtherFrom: '2026-12-28' }, short), 'Mi, jede 2. Woche · 10–18 Uhr');
   });
 });
