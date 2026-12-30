@@ -10,7 +10,7 @@ import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMe
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Text } from '@kiezcoins/ui/components/T';
-import { color, palette, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { color, font, palette, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
 
 /**
@@ -119,6 +119,9 @@ function NowLine({ time }: { time: string }) {
   );
 }
 
+/** Feste Termine (eigene, verbundene, gemerkte, aus Gruppen) mit Uhrzeit: Zeit fett (Maria Arkadieff, 2026-12-30: „feste termine fett“) */
+const fixed = (row: DayRow) => !!row.time && !row.until && !row.suggestion && (row.sign === 'termin' || row.sign === 'linked' || row.sign === 'saved');
+
 /** Abhakbar: Aufgaben und Habits, eigene und aus Gruppen; Termine, Verbundenes und Gemerktes nicht */
 export const tickable = (row: DayRow) =>
   (row.source === 'reminder' || row.source === 'group') && row.sign !== 'termin' && !row.cancelled && row.group?.myAnswer !== 'no';
@@ -190,7 +193,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           <Text style={[styles.time, styles.until]}>bis</Text>
         ) : null}
         {row.time ? (
-          <Text noTranslate style={[styles.time, { color: quiet || row.suggestion ? color.text.secondary : color.text.primary }]}>
+          <Text noTranslate style={[styles.time, fixed(row) && styles.timeFixed, { color: quiet || row.suggestion ? color.text.secondary : color.text.primary }]}>
             {row.time}
           </Text>
         ) : null}
@@ -319,9 +322,10 @@ const styles = themed(() =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
     way: { flexDirection: 'row', alignItems: 'baseline', paddingTop: space[12], marginBottom: -space[4] },
-    wayLabel: { ...text.caption, flex: 1, marginLeft: space[12] },
-    wayHook: { width: 12, height: 8, marginTop: 2, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.secondary },
-    wayText: { color: color.text.secondary },
+    // „Losfahren“ dünn und in der Farbe der Schrift (Maria Arkadieff, 2026-12-30), Zeichen in derselben Farbe
+    wayLabel: { ...text.caption, fontFamily: font.light, flex: 1, marginLeft: space[12] },
+    wayHook: { width: 12, height: 8, marginTop: 2, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.primary },
+    wayText: { color: color.text.primary },
     section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: 1, borderBottomColor: LINE() },
     sectionLabel: { ...text.body, color: color.text.primary },
     // Linien so kräftig wie im Raster und in Blatt F (Tinte mit 10 %)
@@ -335,6 +339,7 @@ const styles = themed(() =>
     opened: { backgroundColor: withAlpha(color.paper, 0.6), marginHorizontal: -space[8], paddingHorizontal: space[8] },
     timeCol: { width: 64, paddingTop: 2 },
     time: { ...text.meta, color: color.text.primary },
+    timeFixed: { fontFamily: font.metaStrong },
     until: { color: color.text.secondary },
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },

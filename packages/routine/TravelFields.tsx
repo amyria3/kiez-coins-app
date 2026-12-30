@@ -114,15 +114,24 @@ export function TravelFields({
     setMode(next);
     persist('travelMode', travel.valueFor(next));
   };
+  // Zu Fuß heißt es Wegzeit, wie „Losgehen“ im Tag (Kalender-Test 2026-12-30)
+  const walk = mode === 'walk';
+  // Ohne Minuten und ohne Schätzung speichert `travel_times` nichts (minutes not null): das sagt der Hinweis
   const helper = !mode
     ? undefined
-    : home === null
-      ? t('Mit Deinem Zuhause im Konto schlägt der Kalender eine Fahrzeit vor.')
-      : !hasPlace
-        ? t('Mit einem Ort schlägt der Kalender eine Fahrzeit vor.')
-        : estimate
-          ? t('Leer lassen für die Schätzung aus der Luftlinie.')
-          : undefined;
+    : estimate
+      ? t('Leer lassen für die Schätzung aus der Luftlinie.')
+      : typedMinutes(minutes)
+        ? undefined
+        : home === null
+          ? walk
+            ? t('Um die Wahl zu behalten, trag die Minuten ein. Mit Deinem Zuhause im Konto schlägt der Kalender eine Wegzeit vor.')
+            : t('Um die Wahl zu behalten, trag die Minuten ein. Mit Deinem Zuhause im Konto schlägt der Kalender eine Fahrzeit vor.')
+          : !hasPlace
+            ? walk
+              ? t('Um die Wahl zu behalten, trag die Minuten ein. Mit einem Ort schlägt der Kalender eine Wegzeit vor.')
+              : t('Um die Wahl zu behalten, trag die Minuten ein. Mit einem Ort schlägt der Kalender eine Fahrzeit vor.')
+            : undefined;
   return (
     <>
       <FieldGroup label={label} saveState={mark?.('travelMode')}>
@@ -134,7 +143,7 @@ export function TravelFields({
       </FieldGroup>
       {mode ? (
         <TextField
-          label="Fahrzeit in Minuten"
+          label={walk ? 'Wegzeit in Minuten' : 'Fahrzeit in Minuten'}
           placeholder={estimate ? t('ca. {count}', { count: estimate }) : t('z. B. 15')}
           value={minutes}
           onChangeText={(v) => setMinutes(v.replace(/[^0-9]/g, '').slice(0, 3))}

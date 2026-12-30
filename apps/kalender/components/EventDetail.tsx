@@ -130,7 +130,10 @@ function OwnTravel({ e, start }: { e: CalendarEvent; start: string }) {
       {v ? (
         <Section label="Erinnerung">
           <Text noTranslate style={detail.value}>
-            {t('Fahrzeit und 20 Minuten vorher · um {time}', { time: leaveAt(start, v.minutes + BUFFER) })}
+            {/* Maria Arkadieff, 2026-12-30: „geschätzte Fahrzeit +“; eigene Minuten sind keine Schätzung */}
+            {v.estimated
+              ? t('Geschätzte Fahrzeit + 20 Minuten vorher · um {time}', { time: leaveAt(start, v.minutes + BUFFER) })
+              : t('Fahrzeit + 20 Minuten vorher · um {time}', { time: leaveAt(start, v.minutes + BUFFER) })}
           </Text>
         </Section>
       ) : null}

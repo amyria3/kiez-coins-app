@@ -1511,6 +1511,8 @@ const kiezFont = {
   onPhotoLight: 'Unbounded_300Light',
   /** Angaben am Rand (Ort, Zeit, Zählung): im Kiez-Look dieselbe Schrift wie der Text */
   meta: 'Karla_400Regular',
+  /** Angabe am Rand, hervorgehoben: Uhrzeit fester Termine im Kalender (Maria Arkadieff, 2026-12-30: „feste termine fett“) */
+  metaStrong: 'Karla_600SemiBold',
 };
 
 // Felder und Auswahlknöpfe
@@ -1544,6 +1546,7 @@ const klartextFont: typeof kiezFont = {
   onPhoto: 'SpaceGrotesk_400Regular',
   onPhotoLight: 'SpaceMono_400Regular',
   meta: 'SpaceMono_400Regular',
+  metaStrong: 'SpaceMono_700Bold',
 };
 export const font: typeof kiezFont = live(() => (appLook.isKlartext ? klartextFont : kiezFont));
 
