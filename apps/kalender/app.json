@@ -77,6 +77,19 @@
           "enableBackgroundPlayback": false
         }
       ],
+      [
+        "expo-share-intent",
+        {
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsText": true,
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1
+          },
+          "iosShareExtensionDisplayName": "KiezCoins Calendar",
+          "androidIntentFilters": [
+            "text/*"
+          ]
+        }
+      ],
       "./plugins/sprechen"
     ],
     "experiments": {
@@ -89,7 +102,24 @@
     "extra": {
       "supportsRTL": true,
       "eas": {
-        "projectId": "bb4758e8-f8ec-420c-af4a-2ed0d358f874"
+        "projectId": "bb4758e8-f8ec-420c-af4a-2ed0d358f874",
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "ShareExtension",
+                  "bundleIdentifier": "de.kiezcoins.calendar.share-extension",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.de.kiezcoins.calendar"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
       }
     },
     "updates": {
