@@ -19,7 +19,7 @@ import { useLiftDrag, type DragTrack } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
-import { PICK_COL, PickBox, PickSpace, pickClick, useKeyFocus, type LeftHow, type Selection } from './Pick';
+import { PICK_COL, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type LeftHow, type Selection } from './Pick';
 import { useSwipeOn } from '../lib/swipeSetting';
 import { swipeKinds, tickable, type SwipeKind } from '../lib/rowSwipe';
 
@@ -882,13 +882,15 @@ export function Sign({ sign, quiet, important }: { sign: DaySign | 'aufgabeDone'
 
 const styles = themed(() =>
   StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
-    way: { flexDirection: 'row', alignItems: 'baseline', paddingTop: space[12], marginBottom: -space[4] },
+    // Jede Zeile hat in jedem Zustand dieselbe Breite und denselben Innenabstand; Fläche und Trennlinie enden an derselben
+    // Kante, es ändert sich nur die Farbe (Maria Arkadieff, 2026-12-30: Längen und Breiten ergeben sich aus dem Layout)
+    row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12], paddingHorizontal: ROW_INSET },
+    way: { flexDirection: 'row', alignItems: 'baseline', paddingTop: space[12], paddingHorizontal: ROW_INSET, marginBottom: -space[4] },
     // „Losfahren“ dünn und in der Farbe der Schrift (Maria Arkadieff, 2026-12-30), Zeichen in derselben Farbe
     wayLabel: { ...text.caption, fontFamily: font.light, flex: 1, marginLeft: space[12] },
     wayHook: { width: 12, height: 8, marginTop: 2, borderTopWidth: 1, borderRightWidth: 1, borderStyle: 'dashed', borderColor: color.text.primary },
     wayText: { color: color.text.primary },
-    section: { paddingTop: space[24], paddingBottom: space[8], borderBottomWidth: 1, borderBottomColor: LINE() },
+    section: { paddingTop: space[24], paddingBottom: space[8], paddingHorizontal: ROW_INSET, borderBottomWidth: 1, borderBottomColor: LINE() },
     sectionLabel: { ...text.body, color: color.text.primary },
     // Linien so kräftig wie im Raster und in Blatt F (Tinte mit 10 %)
     rowLine: { borderTopWidth: 1, borderTopColor: LINE() },
@@ -897,8 +899,6 @@ const styles = themed(() =>
     // Angehoben (Greifen): Papier mit Schatten wie die angehobene Karte in KiezCoins, so breit wie die geöffnete Zeile
     lifted: {
       backgroundColor: color.paper,
-      marginHorizontal: -space[8],
-      paddingHorizontal: space[8],
       borderRadius: radius.sm,
       borderTopColor: 'transparent',
       shadowColor: color.shade.black,
@@ -922,9 +922,9 @@ const styles = themed(() =>
     wayOpened: { marginBottom: 0 },
     rowAfterWay: { paddingTop: space[8] },
     // Hell hinterlegt wie im Entwurf (Papier mit 60 % auf dem Grund), etwas breiter als die Zeile
-    opened: { backgroundColor: withAlpha(color.paper, 0.6), marginHorizontal: -space[8], paddingHorizontal: space[8] },
+    opened: { backgroundColor: withAlpha(color.paper, 0.6) },
     // Ausgewählt: wie markierter Text (Textmarker, `color.selection`), gleich breit wie die geöffnete Zeile
-    selected: { backgroundColor: color.selection.fill, marginHorizontal: -space[8], paddingHorizontal: space[8] },
+    selected: { backgroundColor: color.selection.fill },
     goneRow: { alignItems: 'center' },
     goneTime: { paddingTop: 0 },
     goneTitle: { color: color.text.secondary },
@@ -958,7 +958,7 @@ const styles = themed(() =>
     yielding: { opacity: 0.35 },
     suggest: { width: SIGN + 4, height: SIGN + 4, borderRadius: (SIGN + 4) / 2, borderWidth: 1, borderColor: color.text.secondary, alignItems: 'center', justifyContent: 'center' },
     dashed: { borderStyle: 'dashed' },
-    now: { flexDirection: 'row', alignItems: 'center', height: 16, marginVertical: -8, zIndex: 1 },
+    now: { flexDirection: 'row', alignItems: 'center', height: 16, marginVertical: -8, paddingHorizontal: ROW_INSET, zIndex: 1 },
     // Die Jetzt-Linie liegt auf der Trennlinie darunter (marginVertical -8): Die Uhrzeit deckt sie mit dem Grund ab,
     // sonst lief die graue Linie durch „00:11“ (Prüfung 2026-12-30). Abstand als Polster, damit auch die Lücke deckt
     nowTime: { paddingRight: space[8], backgroundColor: color.bg.screen },

@@ -20,7 +20,7 @@ import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, palette, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { useSwipeOn } from '../lib/swipeSetting';
 import { Sign, SwipeFields } from './DayList';
-import { LeftLine, PickBox, PickSpace, pickClick, useKeyFocus, type Selection } from './Pick';
+import { LeftLine, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type Selection } from './Pick';
 
 /** Ziehen einer Aufgabe ins Raster (Desktop): Lage des Zeigers im Fenster, `end` lässt sie dort los */
 export type TaskDrag = (r: Reminder, at: { x: number; y: number }, phase: 'move' | 'end' | 'cancel') => void;
@@ -382,12 +382,12 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
 const styles = themed(() =>
   StyleSheet.create({
     all: { gap: space[32] },
-    head: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingBottom: space[8] },
+    head: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingBottom: space[8], paddingHorizontal: ROW_INSET },
     grow: { flex: 1 },
     name: { ...text.cardTitle, color: color.text.primary, flexShrink: 1 },
     count: { ...text.body, color: color.text.secondary },
     rows: { borderTopWidth: 1, borderTopColor: color.line.hairline, borderBottomWidth: 1, borderBottomColor: color.line.hairline },
-    row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
+    row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12], paddingHorizontal: ROW_INSET },
     rowLine: { borderTopWidth: 1, borderTopColor: color.line.hairline },
     pressed: { opacity: 0.6 },
     // Wie ••• daneben (`dots` in ActionMenu)
@@ -407,7 +407,7 @@ const styles = themed(() =>
     quiet: { color: color.text.secondary },
     sub: { ...text.small, color: color.text.secondary },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
-    emptyStack: { ...text.small, color: color.text.secondary, paddingVertical: space[12] },
+    emptyStack: { ...text.small, color: color.text.secondary, paddingVertical: space[12], paddingHorizontal: ROW_INSET },
     // Abgehakt: grün wie das geschaffte Habit, rund wie die Aufgabe (wie `aufgabeDone` im Tag)
     doneDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.green },
     // Wie ••• in der Zeile des Tags (DayList)
@@ -415,6 +415,6 @@ const styles = themed(() =>
     moreHidden: { opacity: 0 },
     moreAfterEdit: { marginLeft: 0 },
     // Spalte des Kästchens vorn, sobald Auswählen geht (wie im Tag); ausgewählt Textmarker, 8 über die Kanten
-    selected: { backgroundColor: color.selection.fill, marginHorizontal: -space[8], paddingHorizontal: space[8] },
+    selected: { backgroundColor: color.selection.fill },
   }),
 );

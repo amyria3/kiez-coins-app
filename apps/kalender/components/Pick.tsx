@@ -26,6 +26,9 @@ export type Selection = {
   restore: (item: PickItem) => void;
 };
 
+/** Innenabstand jeder Zeile links und rechts, in jedem Zustand gleich: Flächen (offen, ausgewählt) füllen genau die Zeile */
+export const ROW_INSET = space[8];
+
 /** Spalte des Kästchens vorn an jeder Zeile: Kästchen 24 breit und 8 Luft bis zum Rest der Zeile */
 export const PICK_COL = space[24] + space[8];
 
@@ -118,7 +121,7 @@ const styles = themed(() =>
     box: { width: 16, height: 16, borderRadius: 4, borderWidth: 1.5, borderColor: color.text.secondary, alignItems: 'center', justifyContent: 'center' },
     boxOn: { backgroundColor: color.selection.fill, borderColor: color.text.primary },
     // Wie die Zeilen in Stapel und Habits: Zeichen 18 breit, Titel 12 dahinter
-    left: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[12] },
+    left: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[12], paddingHorizontal: ROW_INSET },
     leftLine: { borderTopWidth: 1, borderTopColor: color.line.hairline },
     sign: { width: 18 },
     leftBody: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
