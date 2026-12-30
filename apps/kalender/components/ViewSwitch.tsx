@@ -4,8 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { t } from '@kiezcoins/sprache/texts';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Segments, type SegmentTab } from '@kiezcoins/ui/components/Segments';
+import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';
-import { color, size, space, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 export type CalendarView = '1' | '3' | '7' | 'stapel' | 'habits' | 'stats' | 'feed';
 
@@ -61,6 +62,12 @@ const DAYS = TABS.filter((tab) => tab.track === 'tage');
 const TOPICS = TABS.filter((tab) => tab.track === 'themen');
 const FEED = TABS.filter((tab) => tab.track === 'feed');
 const REST = [...TOPICS, ...FEED];
+/**
+ * Der gewählte Tag-Reiter sagt, was er zeigt, wenn die Reihe dafür Platz hat (Maria, 2026-12-30: „1 Tag (für den
+ * ausgewählten Knopf und wenn Platz reicht“). Sonst bleibt die Zahl: Für das längere Wort wird kein anderer Reiter
+ * gekürzt und keine zweite Zeile aufgemacht.
+ */
+const WIDE: Partial<Record<CalendarView, string>> = { '1': '1 Tag', '3': '3 Tage', '7': '7 Tage' };
 const GAP = space[8];
 
 export function ViewSwitch({
@@ -80,6 +87,12 @@ export function ViewSwitch({
   const [full, setFull] = useState<[number, number, number]>([0, 0, 0]);
   const fromAll = useCallback((w: number[]) => setFull((old) => (old.join() === w.join() ? old : [w[0], w[1], w[2]])), []);
   const fromRest = useCallback((w: number[]) => setFull((old) => (old[1] === w[0] && old[2] === w[1] ? old : [old[0], w[0], w[1]])), []);
+  // Ganze Reihe ungekürzt mit den Zahlen, wie Segments sie meldet (hängt nicht vom Platz ab), und wie viel breiter
+  // der gewählte Reiter mit Wort ist
+  const [shortFull, setShortFull] = useState(0);
+  const [probe, setProbe] = useState({ wide: 0, short: 0 });
+  const wideLabel = WIDE[view];
+  const extra = wideLabel && probe.wide > probe.short ? Math.ceil(probe.wide - probe.short) + 1 : 0;
   const change = (key: CalendarView) => {
     touch();
     if (READY.has(key)) onChange(key);
@@ -90,6 +103,18 @@ export function ViewSwitch({
   // gewählt sogar zweimal „St…“. Bei normaler Schrift bleibt alles in einer Zeile wie immer (Daria, 2026-12-12).
   const split = room > 0 && least > 0 && room < least;
   const third = split && full[1] > 0 && full[1] + GAP + full[2] > room;
+  const wide = !split && extra > 0 && shortFull > 0 && shortFull + extra <= room;
+  // Meldungen kommen nach dem Zeichnen: Gezählt wird nur, was mit Zahlen gezeichnet war
+  const shownWide = useRef(false);
+  shownWide.current = wide;
+  const tabs = wide ? TABS.map((tab) => (tab.key === view ? { ...tab, label: wideLabel! } : tab)) : TABS;
+  const reportFull = useCallback(
+    (w: number) => {
+      if (!shownWide.current) setShortFull(w);
+      onFullWidth?.(w);
+    },
+    [onFullWidth],
+  );
   const line = (tabs: SegmentTab<CalendarView>[], width?: number, report?: (w: number[]) => void) => (
     <View style={width ? { width, maxWidth: '100%' } : null}>
       <Segments tabs={tabs} selectedKey={view} accent fitTracks allowNone onChange={change} onTrackWidths={report} />
@@ -110,8 +135,18 @@ export function ViewSwitch({
           )}
         </View>
       ) : (
-        <Segments tabs={TABS} selectedKey={view} accent fitTracks onChange={change} onFullWidth={onFullWidth} onMinWidth={setLeast} onTrackWidths={fromAll} />
+        <Segments tabs={tabs} selectedKey={view} accent fitTracks onChange={change} onFullWidth={reportFull} onMinWidth={setLeast} onTrackWidths={fromAll} />
       )}
+      {wideLabel ? (
+        <View pointerEvents="none" style={styles.probe} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.probeText} onLayout={(e) => { const w = e.nativeEvent.layout.width; setProbe((p) => (p.wide === w ? p : { ...p, wide: w })); }}>
+            {t(wideLabel)}
+          </Text>
+          <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.probeText} onLayout={(e) => { const w = e.nativeEvent.layout.width; setProbe((p) => (p.short === w ? p : { ...p, short: w })); }}>
+            {view}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -139,6 +174,8 @@ const styles = themed(() =>
   StyleSheet.create({
     room: { alignSelf: 'stretch' },
     lines: { gap: GAP },
+    probe: { position: 'absolute', opacity: 0, flexDirection: 'row', alignItems: 'flex-start' },
+    probeText: { ...text.labelSm },
     closed: { flexDirection: 'row', alignItems: 'center', marginRight: space[8] },
     arrow: { minWidth: size.touchTarget, minHeight: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
   }),
