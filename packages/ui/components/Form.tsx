@@ -16,6 +16,7 @@ import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { useWordScale } from '@kiezcoins/ui/components/WordFit';
 import { isRtl, t } from '@kiezcoins/sprache/texts';
 import { SaveMark, type SaveState } from '@kiezcoins/ui/components/SaveMark';
+import { textHeight } from '@kiezcoins/ui/lib/textHeight';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
@@ -160,23 +161,27 @@ export function TextField({
     if (node && typeof node.scrollLeft === 'number') node.scrollLeft = node.scrollWidth;
   }, [showEnd, focused, value, inputRef]);
   // Mehrzeilig im Browser: Höhe in einem Schritt messen. Feld kurz auf 0 setzen, dann ist scrollHeight die Höhe des
-  // Texts samt Innenabstand, dazu der Rand. Die gemeldete contentSize ist nie kleiner als das Feld selbst; nach dem
-  // Ausschneiden eines langen Texts schrumpfte das Feld deshalb in 4-px-Schritten, ein Rendern pro Schritt, bis React
-  // abbrach (Fehler #185, Absturz beim Ausschneiden, Daria 01.12.2026). Gemessen wird auch bei jeder Änderung, weil
+  // Texts samt Innenabstand, dazu der Rand (textHeight). Die gemeldete contentSize zählt nicht: Sie ist nie kleiner als
+  // das Feld selbst, misst also die eigene Höhe mit. Nach dem Ausschneiden eines langen Texts schrumpfte das Feld deshalb
+  // in 4-px-Schritten, ein Rendern pro Schritt, bis React abbrach (Fehler #185, Daria 01.12.2026). Und solange die
+  // Eingabe gerade keinen Verweis aufs Feld hat (beim Neuverbinden der Refs nach einem Rendern), lief das Formular über
+  // genau diesen Wert in die Schleife und stürzte ab, oder das Feld wuchs über die ganze Seite (Maria Arkadieff,
+  // 2026-12-30). Fehlt der Verweis, wird ein Bild später gemessen. Gemessen wird auch bei jeder Änderung, weil
   // contentSize beim Schrumpfen nicht mehr gemeldet wird.
-  const fitHeight = (reported?: number) => {
+  const retryFit = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(retryFit.current), []);
+  const fitHeight = () => {
     const node = inputRef.current as unknown as HTMLTextAreaElement | null;
-    let next = reported;
-    if (node?.style && typeof node.scrollHeight === 'number') {
-      const { height, minHeight } = node.style;
-      node.style.height = '0px';
-      node.style.minHeight = '0px';
-      next = node.scrollHeight + (node.offsetHeight - node.clientHeight);
-      node.style.height = height;
-      node.style.minHeight = minHeight;
+    if (!node?.style || typeof node.scrollHeight !== 'number') {
+      if (!retryFit.current && typeof requestAnimationFrame === 'function') {
+        retryFit.current = requestAnimationFrame(() => {
+          retryFit.current = 0;
+          fitHeight();
+        });
+      }
+      return;
     }
-    if (next === undefined) return;
-    const h = next;
+    const h = textHeight(node);
     // Hysterese: Rundungsabweichungen der Pixeldichte (±1–2 px) lösen kein neues Rendern aus
     setContentHeight((prev) => (Math.abs(h - prev) > 2 ? h : prev));
   };
@@ -208,11 +213,13 @@ export function TextField({
       accessibilityHint={helper ? t(helper) : helper}
       multiline={multiline}
       scrollEnabled={multiline ? false : undefined}
-      onContentSizeChange={
-        multiline && Platform.OS === 'web'
-          ? (e) => fitHeight(Math.round(e.nativeEvent.contentSize.height) + 2)
-          : undefined
-      }
+      onContentSizeChange={multiline && Platform.OS === 'web' ? () => fitHeight() : undefined}
+      // Breite ändert sich ohne neues Rendern (Spalten wachsen animiert, wer schreibt, bekommt mehr Platz): Dann bricht
+      // der Text anders um, und die Höhe muss neu gemessen werden, sonst schneidet das Feld ihn ab
+      onLayout={(e) => {
+        if (multiline && Platform.OS === 'web') fitHeight();
+        inputProps.onLayout?.(e);
+      }}
       placeholderTextColor={tone.secondary === color.text.secondary ? color.text.placeholder : withAlpha(tone.secondary, 0.45)}
       selectionColor={accent}
       onChangeText={(v) => {
