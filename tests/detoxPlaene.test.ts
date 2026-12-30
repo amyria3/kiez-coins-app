@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { describe, describeDays, describeSelection, isRunning, limitStartNotBefore, lineIndex, moments, newPlan, nextStarts, periodEnd, planFromLink, problem, warningHead, WARNING_LINES, reblockAt, releaseEnd, schedules, stillRunningAt, type Plan } from '../apps/detox/lib/plans';
+import { describe, describeDays, describeSelection, isRunning, limitStartNotBefore, lineIndex, moments, newPlan, nextStarts, periodEnd, planFromLink, problem, shieldTexts, warningHead, WARNING_LINES, reblockAt, releaseEnd, schedules, stillRunningAt, type Plan } from '../apps/detox/lib/plans';
 
 const day = { start: '08:00', end: '18:00' };
 const t = (key: string, params?: Record<string, string | number>) => key.replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ''));
@@ -197,4 +197,11 @@ test('Vorwarnung: nie zweimal hintereinander derselbe Satz', () => {
   const daily = schedules(plan({ mode: 'times', from: '21:00', to: '22:00', days: [0, 1, 2, 3, 4, 5, 6] }), day)[0];
   const n = nextStarts(daily, at('2026-12-30T21:30:00'), 3);
   assert.deepEqual(n.map((d) => d.toDateString()), ['Thu Dec 31 2026', 'Fri Jan 01 2027', 'Sat Jan 02 2027']);
+});
+
+test('Sperrfläche: App, Ende, Name und ein Satz', () => {
+  const p = plan({ name: 'Abends ohne Handy sein', mode: 'times', from: '22:00', to: '07:00' });
+  assert.deepEqual(shieldTexts(p, day, t, 1), { title: '{applicationOrDomainDisplayName} ist bis 7:00 gesperrt', subtitle: 'Abends ohne Handy sein\nDenk daran: Babysteps.' });
+  assert.equal(shieldTexts(plan({ mode: 'always' }), day, t, 0).title, '{applicationOrDomainDisplayName} ist gesperrt');
+  assert.deepEqual(shieldTexts(plan({ mode: 'limit' }), day, t, 2), { title: 'Deine Zeit für {applicationOrDomainDisplayName} ist für heute um', subtitle: 'Test\nAb 0:00 geht es wieder.\nDenk daran: Was wir eigentlich wollen, ist Nähe. Nur das.' });
 });

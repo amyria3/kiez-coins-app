@@ -2098,5 +2098,9 @@
   "In 5 Minuten beginnt Deine Sperrzeit, bis {until}.": "Через 5 минут начнётся твоя блокировка до {until}.",
   "Einatmen auf eins, ausatmen auf zwei, drei, vier. Und nochmal.": "Вдох на раз, выдох на два, три, четыре. И ещё раз.",
   "Denk daran: Babysteps.": "Помни: маленькими шагами.",
-  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "Помни: на самом деле мы хотим близости. Только этого."
+  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "Помни: на самом деле мы хотим близости. Только этого.",
+  "{app} ist gesperrt": "{app} заблокировано",
+  "Deine Zeit für {app} ist für heute um": "Твоё время для {app} на сегодня закончилось",
+  "{app} ist bis {bis} gesperrt": "{app} заблокировано до {bis}",
+  "Ab 0:00 geht es wieder.": "С 0:00 снова можно."
 }
