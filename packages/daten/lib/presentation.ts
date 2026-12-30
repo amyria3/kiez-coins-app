@@ -14,8 +14,7 @@ import { Platform } from 'react-native';
  * - darf nur dieser Pfad in fremde Seiten eingebettet werden (web-app/vercel.json, frame-ancestors).
  * Der Modus steht beim Laden fest und gilt bis zum Neuladen der Seite.
  */
-export const PRESENTATION =
-  Platform.OS === 'web' && typeof window !== 'undefined' && window.location.pathname.slice(webBase().length).startsWith('/vorfuehrung');
+export const PRESENTATION = true; // PROBE (vorübergehend)
 
 /** Läuft hier KiezCoins Calendar (apps/kalender)? Am Namen der App, nicht an der Adresse, die sich ändern kann */
 export const IS_KALENDER = Constants.expoConfig?.slug === 'kiezcoins-calendar';
