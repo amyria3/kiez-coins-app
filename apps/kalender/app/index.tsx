@@ -64,7 +64,7 @@ import { FeedList } from '../components/FeedList';
 import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/suggestStore';
 import { shownSuggestions } from '../lib/shownSuggestions';
 import { setFormSuggestSource } from '../lib/formSuggest';
-import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
+import { ViewSwitch, ViewSwitchClosed, useViewSwitch, useWideExtra, type CalendarView } from '../components/ViewSwitch';
 
 type Data = {
   list: Reminder[];
@@ -123,6 +123,10 @@ function Day({ me }: { me: string }) {
   const [now, setNow] = useState(() => new Date());
   // Breite des Titels im Kopf (Handy): So schmal wird der Titelblock nie, das Datum rückt vorher darunter
   const [titleWidth, setTitleWidth] = useState(0);
+  // Platz für „1 Tag“ im eingeklappten Knopf (Maria, 2026-12-30): Breite des Kopfs, des Datums und der Knöpfe mit Zahl
+  const [headWidth, setHeadWidth] = useState(0);
+  const [dateWidth, setDateWidth] = useState(0);
+  const [controlsShort, setControlsShort] = useState(0);
   const [switchFull, setSwitchFull] = useState(0);
   const [deskWidth, setDeskWidth] = useState(0);
   const deskNarrow = deskWidth > 0 && switchFull > 0 && deskWidth < switchFull + space[4] + size.touchTarget;
@@ -181,6 +185,19 @@ function Day({ me }: { me: string }) {
   const switcher = useViewSwitch(locked);
   // Blatt F: Nur im Tag blendet die Switch aus, in 3 Tagen, Woche, Stapel, Habits und Stats steht sie ganz über dem Kopf
   const barOpen = switcher.open || view !== '1';
+  // Der Kopf hat drei Stufen: alles in einer Zeile; das Datum unter dem Titel; die Knöpfe in eigener Zeile. Das Wort
+  // darf nur den Platz nehmen, der in der Stufe, die mit Zahl gilt, übrig ist: Es lässt nichts weiter umbrechen.
+  const headingNatural = titleWidth + (dateWidth ? space[8] + dateWidth : 0);
+  const closedRoom =
+    headWidth > 0 && titleWidth > 0 && controlsShort > 0
+      ? headingNatural + space[4] + controlsShort <= headWidth
+        ? headWidth - space[4] - headingNatural - controlsShort
+        : titleWidth + space[4] + controlsShort <= headWidth
+          ? headWidth - space[4] - titleWidth - controlsShort
+          : headWidth - controlsShort
+      : -1;
+  const closedWord = useWideExtra(view);
+  const closedWide = !barOpen && closedWord.extra > 0 && closedWord.extra <= closedRoom;
   const { desktop } = useDesktop();
   const { width: windowWidth } = useWindowDimensions();
   // Stapel rechts nur, wenn die Kopfleiste daneben ganz Platz hat (wie die rechte Spalte in KiezCoins erst ab einer Breite)
@@ -701,7 +718,7 @@ function Day({ me }: { me: string }) {
             </View>
           ) : null}
           <View style={desktop ? [styles.deskInner, (span > 1 && !themed) || opened ? styles.deskInnerWide : null] : undefined}>
-            <View style={[styles.head, !desktop && styles.headPhone]}>
+            <View style={[styles.head, !desktop && styles.headPhone]} onLayout={desktop ? undefined : (e) => setHeadWidth(Math.floor(e.nativeEvent.layout.width))}>
               {/* Am Handy (Maria, 2026-12-30: „Layoutproblem“, der Pfeil lag auf dem Datum): Titel, Pfeile, Ansichtswahl und
                   Profilkreis überdecken sich nie. Fehlt Platz, rückt zuerst das Datum unter den Titel, erst dann die
                   Knöpfe in eine eigene Zeile rechts. Dafür hält der Titelblock mindestens die Breite des Titels. */}
@@ -723,7 +740,7 @@ function Day({ me }: { me: string }) {
                       {offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}
                     </Text>
                     {barShown() ? null : (
-                      <Text noTranslate style={styles.date}>
+                      <Text noTranslate style={styles.date} onLayout={(e) => setDateWidth(Math.ceil(e.nativeEvent.layout.width))}>
                         {dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))}
                       </Text>
                     )}
@@ -754,7 +771,7 @@ function Day({ me }: { me: string }) {
                 </View>
               ) : null}
               {desktop ? null : (
-                <View style={styles.headControls}>
+                <View style={styles.headControls} onLayout={(e) => setControlsShort(Math.ceil(e.nativeEvent.layout.width) - (closedWide ? closedWord.extra : 0))}>
                   {view === 'stats' ? monthArrows : null}
                   {/* Am Handy blättern ‹ › in jeder Tagesansicht, auch im einzelnen Tag (Maria, 2026-12-30: „ich kann auch
                       nicht zum nächsten Tag gehen“). Kein Wischen dafür: waagerechtes Wischen ist für „Erledigt“ geplant. Der
@@ -765,7 +782,8 @@ function Day({ me }: { me: string }) {
                       <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => Math.min(14 - span, o + span))} />
                     </>
                   )}
-                  {barOpen ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
+                  {barOpen ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} wide={closedWide} />}
+                  {barOpen ? null : closedWord.probe}
                   {/* Profilkreis heißt in beiden Apps „Dein Konto“, oben rechts in jeder Ansicht */}
                   <IconButton icon="profile-circle" iconSize={windowWidth < SMALL_PHONE ? (appLook.isMono ? 16 : 26) : undefined} accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
                 </View>

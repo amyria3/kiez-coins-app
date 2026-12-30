@@ -39,14 +39,23 @@ export default function Releases() {
   }, []);
   useFocusEffect(load);
 
-  const reply = (r: Request, yes: boolean) => answer(r.id, yes).then(load, (e) => Alert.alert(t('Nicht gesendet'), errorText(e)));
+  // Bestätigung, damit klar ist, dass die Antwort angekommen ist; die Person bekommt eine Mitteilung (Simulator, 2026-12-30)
+  const reply = (r: Request, yes: boolean) =>
+    answer(r.id, yes).then(
+      () => {
+        Alert.alert(yes ? t('Freigegeben') : t('Abgelehnt'), t('Sie bekommt eine Mitteilung.'));
+        load();
+      },
+      (e) => Alert.alert(t('Nicht gesendet'), errorText(e)),
+    );
 
   const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   return (
     <SubScreen title="Bitten um Freigabe" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Deinen Sperrzeiten">
       {people && people.length === 0 ? <Notice message={t('Du bist für niemanden Vertrauensperson.')} /> : null}
       {(people ?? []).map((p) => {
-        const name = p.name || t('Ohne Namen');
+        // Ohne Namen eingeladen: wie in der Mitteilung (Function detox, „bitten“)
+        const name = p.name || t('Jemand, der Dir vertraut');
         const open = requests.filter((r) => r.person === p.person);
         return (
           <FieldGroup key={p.person} label={name}>

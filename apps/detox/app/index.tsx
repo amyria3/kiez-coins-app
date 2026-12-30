@@ -81,10 +81,13 @@ export default function Plans() {
       ]);
     if (on) return save(plans.map((o) => (o.id === p.id ? { ...o, on: true, offFrom: undefined } : o)));
     if (p.mode === 'always') {
+      const offFrom = nextMidnight(new Date()).toISOString();
+      // Im Notfall freigegeben: Die Apps sind schon frei, also ohne die Warnung (Simulator, 2026-12-30)
+      if (p.releasedUntil && new Date() < new Date(p.releasedUntil)) return save(plans.map((o) => (o.id === p.id ? { ...o, on: false, offFrom } : o)));
       // „Immer“ wirkt erst ab dem nächsten 0:00 (Vorschlag 2026-12-29, bestätigt 2026-12-30)
       Alert.alert(t('Ab 0:00 aus?'), t('Bis dahin bleiben die Apps gesperrt.'), [
         { text: t('Abbrechen'), style: 'cancel' },
-        { text: t('Ab 0:00 aus'), onPress: () => save(plans.map((o) => (o.id === p.id ? { ...o, on: false, offFrom: nextMidnight(new Date()).toISOString() } : o))) },
+        { text: t('Ab 0:00 aus'), onPress: () => save(plans.map((o) => (o.id === p.id ? { ...o, on: false, offFrom } : o))) },
       ]);
       return;
     }
@@ -140,9 +143,9 @@ export default function Plans() {
           </KaterCard>
         </View>
         <View style={{ marginTop: CHAT_GAP_CHANGE, gap: CHAT_GAP_SAME }}>
-          <ChatReply label={t('Vertrauenspersonen')} sent={trusted} onPress={() => router.push('/vertrauen')} />
+          <ChatReply label={t('Vertrauenspersonen')} sent={trusted} toggle onPress={() => router.push('/vertrauen')} />
           <ChatReply label={t('Löschen der App erschweren')} sent={false} onPress={() => router.push('/loeschen-erschweren')} />
-          <ChatReply label={t('Vorwarnung 5 Minuten vor der Sperre')} sent={warning} onPress={toggleWarning} />
+          <ChatReply label={t('Vorwarnung 5 Minuten vor der Sperre')} sent={warning} toggle onPress={toggleWarning} />
         </View>
       </View>
     </SubScreen>

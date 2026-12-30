@@ -215,7 +215,16 @@ Deno.serve(async (req) => {
       if (!r || r.status !== 'offen') return reply({ error: 'abgelaufen' }, 410);
       const { data: trust } = await db.from('detox_trust').select('trusted').eq('device', r.device).maybeSingle();
       if (!trust || trust.trusted !== device) return reply({ error: 'auth' }, 403);
-      await db.from('detox_releases').update({ status: input.ja === true ? 'frei' : 'abgelehnt' }).eq('id', text(input.id, 36));
+      const yes = input.ja === true;
+      await db.from('detox_releases').update({ status: yes ? 'frei' : 'abgelehnt' }).eq('id', text(input.id, 36));
+      // Die Person erfährt es sofort, nicht erst beim nächsten Öffnen (Simulator, 2026-12-30); die Liste löst die Antwort ein
+      const { data: asker } = await db.from('detox_devices').select('push_token').eq('id', r.device).maybeSingle();
+      await push(
+        asker?.push_token ?? null,
+        yes ? 'Freigegeben' : 'Abgelehnt',
+        yes ? 'Deine Vertrauensperson hat die Sperre bis zu ihrem Ende aufgehoben.' : 'Deine Vertrauensperson hat abgelehnt. Die Sperre bleibt bis zu ihrem Ende.',
+        '/',
+      );
       return reply({ ok: true });
     }
     case 'nachrichten':
