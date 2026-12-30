@@ -106,7 +106,7 @@ export function DayList({
 
 /** Wohin ein gegriffener Vorschlag darf und was beim Ablegen geschieht (Uhrzeit in Minuten seit Mitternacht) */
 /** Was mit einer ausgewählten Zeile geschah, solange „Rückgängig“ an ihrer Stelle steht */
-export type LeftHow = 'deleted' | 'moved';
+export type LeftHow = 'deleted' | 'moved' | 'paused';
 
 export type Selection = {
   keys: ReadonlySet<string>;
@@ -789,11 +789,11 @@ function LeftRow({ how, title, time, until, line, onUndo }: { how: LeftHow; titl
         ) : null}
       </View>
       <View style={styles.signCol} />
-      <View style={styles.body} accessible accessibilityLiveRegion="polite" accessibilityLabel={how === 'deleted' ? t('„{name}“ gelöscht', { name }) : t('„{name}“ auf morgen', { name })}>
+      <View style={styles.body} accessible accessibilityLiveRegion="polite" accessibilityLabel={how === 'deleted' ? t('„{name}“ gelöscht', { name }) : how === 'paused' ? t('„{name}“ Pausentag', { name }) : t('„{name}“ auf morgen', { name })}>
         <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={TITLE_SCALE} style={[styles.title, styles.goneTitle, how === 'deleted' && styles.struck]}>
           {name}
         </Text>
-        {how === 'moved' ? <Text style={styles.sub}>Auf morgen</Text> : null}
+        {how === 'moved' ? <Text style={styles.sub}>Auf morgen</Text> : how === 'paused' ? <Text style={styles.sub}>Pausentag</Text> : null}
       </View>
       <View style={styles.trail}>
         <Pill label="Rückgängig" small onPress={onUndo} />

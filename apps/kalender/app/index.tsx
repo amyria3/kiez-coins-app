@@ -382,14 +382,16 @@ function Day({ me }: { me: string }) {
   // Stapels standen noch im Tag und ließen sich nur einzeln löschen). ⌘- oder Strg-Klick wählt, ⇧-Klick wählt alles
   // dazwischen, „Auswählen“ im Menü ist der sichtbare Weg; danach wählt ein einfacher Klick weiter. „Löschen“ und
   // „Auf morgen“ (Maria, 2026-12-30: „zweiter Knopf morgen Planen“) ohne Rückfrage wie im Stapel: an jeder Stelle bleibt
-  // die Zeile mit „Rückgängig“ stehen, bis die Ansicht neu lädt. Nur eigene Aufgaben (auch Vorschläge): Habits nicht,
-  // deren Verlauf ginge beim Löschen mit; Termine nicht, die sagt man ab statt sie zu löschen (`appointmentMenu`).
+  // die Zeile mit „Rückgängig“ stehen, bis die Ansicht neu lädt. Eigene Aufgaben (auch Vorschläge) und Habits; Termine
+  // nicht, die sagt man ab statt sie zu löschen (`appointmentMenu`). Habits lassen sich gemeinsam heute pausieren, aber
+  // nicht über die Auswahl löschen, ihr Verlauf ginge mit (Maria Arkadieff, 2026-12-30, „Ja“ auf die Frage, ob Habits
+  // wählbar sein sollen, etwa um mehrere heute zu pausieren).
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [left, setLeft] = useState<Map<string, LeftHow>>(new Map());
   const anchor = useRef<string | null>(null);
   const canPick = (row: DayRow) => {
     const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
-    return !!r && !isHabit(r) && kindOf(r) !== 'termin';
+    return !!r && kindOf(r) !== 'termin';
   };
   // Mit Auswahl oder „Rückgängig“ steht die Leiste rechts im Kopf; das Datum macht ihr Platz
   const barShown = () => !!selection && (picked.size > 0 || leftRows.length > 0);
@@ -424,6 +426,12 @@ function Day({ me }: { me: string }) {
   const reminderOf = (id: string) => data?.list.find((x) => x.id === id);
   // Auf morgen geht nur, was es auch einzeln im Menü kann (`canPostpone`); der Rest bleibt ausgewählt
   const movable = offset === 0 ? idsOf(pickedRows).filter((id) => { const r = reminderOf(id); return !!r && canPostpone(r, now); }) : [];
+  // Löschen nur Aufgaben; gewählte Habits bleiben gewählt
+  const deletable = idsOf(pickedRows).filter((id) => { const r = reminderOf(id); return !!r && !isHabit(r); });
+  // Pausentag nehmen: wie einzeln im Menü (`canSkip`), aus dem gemeinsamen Vorrat der Woche, also höchstens so viele,
+  // wie er noch hat; der Rest bleibt gewählt
+  const pauseLeft = pausesLeft(data?.list ?? []);
+  const pausable = offset === 0 ? idsOf(pickedRows).filter((id) => { const r = reminderOf(id); return !!r && isHabit(r) && canSkip(r, pauseLeft, now); }).slice(0, Math.max(0, pauseLeft)) : [];
   const leave = (ids: string[], how: LeftHow, run: (id: string) => Promise<boolean>) => {
     const keys = keysOf(ids);
     setLeft((m) => new Map([...m, ...keys.map((k) => [k, how] as const)]));
@@ -437,7 +445,7 @@ function Day({ me }: { me: string }) {
     });
   };
   const deletePicked = () => {
-    leave(idsOf(pickedRows), 'deleted', (id) => archiveReminder(id, 'deleted'));
+    leave(deletable, 'deleted', (id) => archiveReminder(id, 'deleted'));
     anchor.current = null;
   };
   // Alter Tag für „Rückgängig“: `postponeReminder` setzt bei Aufgaben mit Datum den Tag auf morgen
@@ -446,13 +454,18 @@ function Day({ me }: { me: string }) {
     movable.forEach((id) => before.current.set(id, reminderOf(id)?.onDate ?? null));
     leave(movable, 'moved', (id) => { const r = reminderOf(id); return r ? postponeReminder(r) : Promise.resolve(false); });
   };
+  const [barRoom, setBarRoom] = useState(0);
+  const [actsW, setActsW] = useState(0);
+  const [countW, setCountW] = useState(0);
+  const countFits = !barRoom || !actsW || barRoom - titleWidth - space[16] >= actsW + space[12] + countW;
+  const pausePicked = () => leave(pausable, 'paused', (id) => skipReminderToday(id));
   const bringBack = (rows: DayRow[]) => {
     const ids = idsOf(rows);
     void Promise.all(
       ids.map((id) => {
         const how = left.get(rows.find((r) => r.id === id)!.key);
         const onDate = before.current.get(id);
-        const run = how === 'deleted' ? restoreReminder(id) : onDate ? setReminderDate(id, onDate) : undoPostpone(id);
+        const run = how === 'deleted' ? restoreReminder(id) : how === 'paused' ? undoReminderSkip(id) : onDate ? setReminderDate(id, onDate) : undoPostpone(id);
         return run.then((ok) => (ok ? id : null));
       }),
     ).then((res) => {
@@ -898,7 +911,14 @@ function Day({ me }: { me: string }) {
             </View>
           )}
           <View style={desktop ? [styles.deskInner, (span > 1 && !themed) || opened ? styles.deskInnerWide : null] : undefined}>
-            <View style={[styles.head, !desktop && styles.headPhone]} onLayout={(e) => (desktop ? setDeskHeadHeight(Math.round(e.nativeEvent.layout.height)) : setHeadWidth(Math.floor(e.nativeEvent.layout.width)))}>
+            <View
+              style={[styles.head, !desktop && styles.headPhone]}
+              onLayout={(e) => {
+                setBarRoom(Math.floor(e.nativeEvent.layout.width));
+                if (desktop) setDeskHeadHeight(Math.round(e.nativeEvent.layout.height));
+                else setHeadWidth(Math.floor(e.nativeEvent.layout.width));
+              }}
+            >
               {/* Am Handy (Maria, 2026-12-30: „Layoutproblem“, der Pfeil lag auf dem Datum): Titel, Pfeile, Ansichtswahl und
                   Profilkreis überdecken sich nie. Fehlt Platz, rückt zuerst das Datum unter den Titel, erst dann die
                   Knöpfe in eine eigene Zeile rechts. Dafür hält der Titelblock mindestens die Breite des Titels. */}
@@ -949,15 +969,24 @@ function Day({ me }: { me: string }) {
                 <View style={styles.picked}>
                   {picked.size ? (
                     <>
-                      <Text style={styles.pickedCount}>{t('{count} ausgewählt', { count: idsOf(pickedRows).length })}</Text>
-                      {movable.length ? <Pill label="Auf morgen" small onPress={movePicked} /> : null}
-                      <Pill label="Löschen" small onPress={deletePicked} />
-                      <IconButton icon="close" accessibilityLabel={t('Auswahl aufheben')} onPress={unpick} />
+                      {/* Die Zahl weicht, wenn neben dem Titel nicht genug Platz für sie und alle Knöpfe ist (drei Knöpfe,
+                          wenn Aufgaben und Habits gewählt sind); die gelbe Fläche zeigt die Auswahl auch so */}
+                      {countFits ? (
+                        <Text style={styles.pickedCount} onLayout={(e) => setCountW(Math.ceil(e.nativeEvent.layout.width))}>
+                          {t('{count} ausgewählt', { count: idsOf(pickedRows).length })}
+                        </Text>
+                      ) : null}
+                      <View style={styles.pickedActs} onLayout={(e) => setActsW(Math.ceil(e.nativeEvent.layout.width))}>
+                        {movable.length ? <Pill label="Auf morgen" small onPress={movePicked} /> : null}
+                        {pausable.length ? <Pill label="Pausentag" small onPress={pausePicked} /> : null}
+                        {deletable.length ? <Pill label="Löschen" small onPress={deletePicked} /> : null}
+                        <IconButton icon="close" accessibilityLabel={t('Auswahl aufheben')} onPress={unpick} />
+                      </View>
                     </>
                   ) : (
                     <>
                       <Text style={styles.pickedCount}>
-                        {[leftCount('deleted') ? t('{count} gelöscht', { count: leftCount('deleted') }) : '', leftCount('moved') ? t('{count} auf morgen', { count: leftCount('moved') }) : ''].filter(Boolean).join(' · ')}
+                        {[leftCount('deleted') ? t('{count} gelöscht', { count: leftCount('deleted') }) : '', leftCount('moved') ? t('{count} auf morgen', { count: leftCount('moved') }) : '', leftCount('paused') ? t('{count} pausiert', { count: leftCount('paused') }) : ''].filter(Boolean).join(' · ')}
                       </Text>
                       <Pill label="Alle zurückholen" small onPress={() => bringBack(leftRows)} />
                     </>
@@ -1190,6 +1219,7 @@ const styles = themed(() =>
     pendingDesk: { marginTop: -space[8] },
     // Liegt über dem Kopf, ohne ihn höher zu machen: Titel und Liste springen nicht, wenn die Auswahl beginnt
     controlsUnder: { opacity: 0 },
+    pickedActs: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
     picked: { position: 'absolute', right: 0, top: 0, bottom: space[16], flexDirection: 'row', alignItems: 'center', gap: space[12] },
     pickedCount: { ...text.body, color: color.text.secondary },
     heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
