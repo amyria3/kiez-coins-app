@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
-import { FieldGroup, Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
+import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
 import { ChoiceRow, RadioGroup, RadioOption, SwitchRow } from '@kiezcoins/ui/components/Form';
 import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { Text } from '@kiezcoins/ui/components/T';
@@ -185,17 +185,6 @@ export function GroupCalendarSection({ group, isFounder, shares, onShared, setCa
             />
           ) : null}
         </SwitchRow>
-      ) : null}
-      {on ? (
-        // „FAQ muss den Code spiegeln“: `calendar_busy` liest nur Termine mit Uhrzeit aus der Routine
-        <QuestionHint
-          question="Welche Termine sehen die anderen?"
-          answer={
-            inCalendar
-              ? 'Nur Deine eigenen Termine mit Uhrzeit. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle in der Gruppe.'
-              : 'Nur Termine mit Uhrzeit aus Deiner Routine. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle in der Gruppe.'
-          }
-        />
       ) : null}
       {error ? <Notice variant="warning" message={error} onClose={() => setError(null)} /> : null}
     </FieldGroup>
