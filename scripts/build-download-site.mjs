@@ -2134,7 +2134,7 @@ ${s.items
 const themen = {
   crossposting: await import('./site/crossposting.mjs'),
   ...Object.fromEntries(
-    await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'visitenkarte', 'nachbarschaft', 'cafe', 'buffer-alternative', 'ki-posten'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
+    await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'gemeinsamer-kalender', 'visitenkarte', 'nachbarschaft', 'cafe', 'buffer-alternative', 'ki-posten'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
   ),
 };
 // Entwürfe (scripts/site/themen/entwuerfe/, Plan „Suchseiten“ vom 28.12.2026) baut nur KC_ENTWURF=1 zum Ansehen, immer
@@ -2703,11 +2703,14 @@ ${s.cluster.map((c) => `      <li><strong>${esc(c.name[n])}.</strong> ${c.punkte
     </ul>
   </section>`;
     const liste = s.nummeriert ? 'ol' : 'ul';
+    // `haken`: kurze Punkte ohne Beschreibung, je mit dem Haken aus den App-Icons (Maria, 30.12.2026: „Ohne
+    // Beschreibungen, eher mit nem Hacken-Icon“)
+    const haken = s.haken ? `<span class="cp-haken" aria-hidden="true">${icon('check', 'currentColor').svg}</span>` : '';
     return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
     <h2 id="cp-${i}">${esc(s.h[n])}</h2>
-    <${liste} class="cp-punkte">
-${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
-    </${liste}>
+${s.antwort ? `    <div>\n    <p class="cp-antwort">${verlinkt(s.antwort[n])}</p>\n` : ''}    <${liste} class="cp-punkte${s.haken ? ' cp-mit-haken' : ''}">
+${s.punkte.map((p) => `      <li>${haken}${verlinkt(p[n])}</li>`).join('\n')}
+    </${liste}>${s.antwort ? '\n    </div>' : ''}
   </section>`;
   };
   // Seiten mit `nichtInListe` (Buffer-Alternative, Posten mit KI, 27.12.2026) stehen nur auf ihren eigenen Seiten
@@ -2768,23 +2771,45 @@ ${th.abschnitte
 ${th.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}</summary><ul><li>${verlinkt(f.a[n])}</li></ul></details>`).join('\n')}
     </div>
   </section>
-  <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr" data-zaehlen="auch-in-kiezcoins">
-    <h2 id="cp-mehr">${t('Auch in KiezCoins', 'Also in KiezCoins')}</h2>
-    <ul class="cp-punkte">
 ${(() => {
+  // Listen nach App (Maria, 30.12.2026): Seiten, deren Knöpfe in den Kalender führen (`app`), gehören zu KiezCoins
+  // Calendar, Schaufenster und Visitenkarte zu KiezCoins Network, alle übrigen zu KiezCoins Social. Die Liste der
+  // eigenen App steht zuerst und heißt „Auch in …“, die übrigen behalten ihre Reihenfolge.
   const link = ([k, o]) => `<a href="${o.pfad[n]}" data-klick="mehr-${k}">${esc(o.kurz[n])}</a>`;
   const zeile = th.mehrZeile;
-  const inZeile = andere.filter(([k]) => zeile?.seiten.includes(k));
-  const einzeln = andere.filter(([k]) => !zeile?.seiten.includes(k)).map((e) => `      <li>${link(e)}</li>`);
-  // Mehrere Themenseiten als eine Zeile: „A, B & C (Beta)“
-  if (inZeile.length) {
-    const l = inZeile.map(link);
-    einzeln.push(`      <li>${l.length > 1 ? `${l.slice(0, -1).join(', ')} &amp; ${l[l.length - 1]}` : l[0]} ${esc(zeile.zusatz[n])}</li>`);
-  }
-  return einzeln.join('\n');
-})()}
+  const punkte = (liste) => {
+    const inZeile = liste.filter(([k]) => zeile?.seiten.includes(k));
+    const einzeln = liste.filter(([k]) => !zeile?.seiten.includes(k)).map((e) => `      <li>${link(e)}</li>`);
+    // Mehrere Themenseiten als eine Zeile: „A, B & C (Beta)“
+    if (inZeile.length) {
+      const l = inZeile.map(link);
+      einzeln.push(`      <li>${l.length > 1 ? `${l.slice(0, -1).join(', ')} &amp; ${l[l.length - 1]}` : l[0]} ${esc(zeile.zusatz[n])}</li>`);
+    }
+    return einzeln.join('\n');
+  };
+  // KiezCoins Network: Schaufenster und Digitale Visitenkarte (Maria, 30.12.2026: „Ergänze um KiezCoins Network“)
+  const NETWORK = ['visitenkarte', 'cafe'];
+  const appVon = (k, o) => (o.app ? 'calendar' : NETWORK.includes(k) ? 'network' : 'social');
+  const eigene = appVon(key, th);
+  const gruppen = [
+    { id: 'calendar', name: 'KiezCoins Calendar' },
+    { id: 'social', name: 'KiezCoins Social' },
+    { id: 'network', name: 'KiezCoins Network' },
+  ]
+    .map((g) => ({ ...g, seiten: andere.filter(([k, o]) => appVon(k, o) === g.id), eigen: g.id === eigene }))
+    .filter((g) => g.seiten.length)
+    .sort((a, b) => Number(b.eigen) - Number(a.eigen));
+  return gruppen
+    .map(
+      (g) => `  <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr-${g.id}" data-zaehlen="${g.eigen ? 'auch-in-kiezcoins' : `in-${g.id}`}">
+    <h2 id="cp-mehr-${g.id}">${g.eigen ? t(`Auch in ${g.name}`, `Also in ${g.name}`) : t(`In ${g.name}`, `In ${g.name}`)}</h2>
+    <ul class="cp-punkte">
+${punkte(g.seiten)}
     </ul>
-  </nav>
+  </nav>`,
+    )
+    .join('\n');
+})()}
 ${
   th.karte
     ? `  <div class="faq-abschnitt cp-karte" data-zaehlen="karte">

@@ -45,17 +45,5 @@ export const myEdensteine = (group: Group, challenges: Challenge[], userId: stri
   leaderboard(group, challenges).find((e) => e.userId === userId)?.edensteine ?? 0;
 
 // Einladungslink und -text liegen im Paket, damit auch der Kalender einladen kann (Blatt E)
-export { WEB_APP_URL, inviteLink, inviteMessage } from '@kiezcoins/daten/data/groupInvite';
+export { WEB_APP_URL, inviteLink, inviteMessage, parseInviteCode } from '@kiezcoins/daten/data/groupInvite';
 
-/**
- * Findet den Einladungscode in eingefügtem Text: im Link (`?code=…`), als ganze Nachricht
- * oder als eingetippten Code. Liefert null, wenn kein Code erkennbar ist.
- */
-export function parseInviteCode(input: string): string | null {
-  const fromLink = input.match(/[?&]code=([A-Za-z2-9]{6})\b/);
-  if (fromLink) return fromLink[1].toUpperCase();
-  const plain = input.replace(/\s+/g, '');
-  if (/^[A-Za-z2-9]{6}$/.test(plain)) return plain.toUpperCase();
-  const token = input.match(/(?:^|\s)([A-Z2-9]{6})(?=\s|$)/);
-  return token ? token[1] : null;
-}

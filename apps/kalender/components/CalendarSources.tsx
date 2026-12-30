@@ -20,6 +20,8 @@ import { Sign } from './DayList';
 
 /** „Kalender teilen“ legt im Kalender selbst einen gemeinsamen Kalender an (Seite `teilen`, Blatt E) */
 export const shareCalendar = () => router.push('/teilen');
+/** „Mit Passcode beitreten“: Seite `beitreten` ohne Code (2026-12-30) */
+export const joinCalendar = () => router.push('/beitreten');
 
 /** Gruppen in KiezCoins Social: dort werden sie gegründet, verlassen und eingestellt */
 const NETWORK_GROUPS = 'https://app.kiezcoins.de/network/groups';
@@ -132,7 +134,15 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
       {part(
         'Geteilte Kalender',
         <>
-          {compact ? null : <Text style={styles.explain}>Kalender, die Du mit „Kalender teilen“ angelegt hast. Alle darin sehen sie und tragen ein.</Text>}
+          {/* Beitreten mit Passcode (2026-12-30): Ein Weg im Text ist immer ein Link (design/UX_UI_Regeln.md) */}
+          {compact ? null : (
+            <Text style={styles.explain}>
+              {t('Kalender, die Du mit „Kalender teilen“ angelegt hast oder in die Dich jemand eingeladen hat. Alle darin sehen sie und tragen ein.')}{' '}
+              <Text style={styles.inlineLink} accessibilityRole="link" onPress={joinCalendar}>
+                {t('Mit Passcode beitreten')}
+              </Text>
+            </Text>
+          )}
           {groupRows(shared.filter((g) => g.createdIn === 'calendar'))}
           {compact ? (
             // „+“ in der Spalte der Zeichen, der Text an der Kante der Namen (Blatt F, Desktop)
@@ -141,6 +151,12 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
                 <Text style={styles.shareLink}>+</Text>
               </View>
               <Text style={styles.shareLink}>Kalender teilen</Text>
+            </Pressable>
+          ) : null}
+          {compact ? (
+            <Pressable style={({ pressed }) => [styles.share, pressed && styles.pressed]} accessibilityRole="link" onPress={joinCalendar}>
+              <View style={[styles.lead, lead]} />
+              <Text style={styles.shareLink}>Mit Passcode beitreten</Text>
             </Pressable>
           ) : null}
         </>,
@@ -272,5 +288,6 @@ const styles = themed(() =>
     initial: { fontFamily: font.meta, color: color.text.primary },
     share: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingVertical: space[8] },
     shareLink: { ...text.caption, color: color.text.secondary },
+    inlineLink: { textDecorationLine: 'underline' },
   }),
 );
