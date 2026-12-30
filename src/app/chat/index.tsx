@@ -14,8 +14,8 @@ import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
 import { ChatThreadView } from '../../components/ChatThreadView';
 import { KaterProfilbild } from '../../components/icons/KaterProfilbild';
 import { KaterTalk } from '../../components/KaterTalk';
-import { ROW_TWO, useColumnAir, useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
-import { pageHeadDeskTop } from '@kiezcoins/ui/components/SubScreen';
+import { useColumnAir, useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
+import { titleTopWithoutBar } from '@kiezcoins/ui/components/SubScreen';
 import { useDesktop, usePageGutter, DESKTOP_COLUMN_AIR, FEED_INSET } from '@kiezcoins/ui/theme/layout';
 import { loadConversations, subscribeMessages, type ChatMessage, type Conversation } from '../../data/chat';
 import { formatRelative } from '../../data/format';
@@ -56,11 +56,11 @@ const RAIL_DWELL_MS = 350;
 const RAIL_FLY_MS = 220;
 /**
  * Desktop: Der Titel steht in Zeile 2 des Rasters auf derselben Höhe und im selben Rang wie auf jeder anderen Seite
- * (`ROW_TWO` + `pageHeadDeskTop`, Rang `pageTitleLong` wie lange Titel im PageHead). Die Zeile 1 auf Höhe des Logos gehört Pfeil und Schaltern,
+ * (Vorlage `titleTopWithoutBar`, Rang `pageTitleLong` wie lange Titel im PageHead). Die Zeile 1 auf Höhe des Logos gehört Pfeil und Schaltern,
  * nie dem Titel (Maria, 21.12.2026: „Seit wann setzen wir H2 auf dieselbe Stufe wie das Logo“). Der Kopf des
  * Gesprächs rechts steht mittig auf derselben Titelzeile (`ChatThreadView`, `embedded`).
  */
-const chatDesktopTop = () => ROW_TWO + pageHeadDeskTop(text.pageTitleLong);
+const chatDesktopTop = () => titleTopWithoutBar(text.pageTitleLong);
 
 /** Zuletzt geladene Liste: Beim Wechsel von `/chat` auf `/chat/<id>` am Desktop steht sie gleich wieder da */
 let lastData: { userId: string; data: { conversations: Conversation[]; lists: FriendLists } } | undefined;

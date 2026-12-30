@@ -10,8 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SectionBlock, SectionLabel } from '@kiezcoins/ui/components/Content';
 import { DesktopAside } from '@kiezcoins/ui/components/DesktopAside';
 import { SectionIndexAside, SectionIndexProvider, useSectionIndex } from '@kiezcoins/ui/components/SectionIndex';
-import { PageHead, pageHeadDeskTop } from '@kiezcoins/ui/components/SubScreen';
-import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
+import { PageHead, titleTopWithoutBar } from '@kiezcoins/ui/components/SubScreen';
 import { NudgeScrollProvider, useNudgeScroll } from '@kiezcoins/ui/components/Nudge';
 import { Cat, CrownIcon } from '@kiezcoins/ui/components/icons/Brand';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
@@ -303,9 +302,9 @@ const styles = themed(() => StyleSheet.create({
   saying: { ...text.saying, color: color.text.primary },
   // Desktop: Überschrift in Zeile 2 des Rasters wie auf allen Seiten, mit ihren Kleinbuchstaben auf der Linie des
   // ersten Icons der Seitenleiste und von „Auf dieser Seite“ (Maria, 2026-12-21: „bei Text immer die Line-Height so
-  // setzen, dass die kleinen Buchstaben die Höhe ausfüllen“). Dieselbe Rechnung wie im Chat (`ROW_TWO` +
-  // `pageHeadDeskTop`); die 24 oben in `content` heben `headBleed` (−8) und der PageHead am Desktop (−16) auf.
-  heroDesk: { paddingTop: ROW_TWO + pageHeadDeskTop() },
+  // setzen, dass die kleinen Buchstaben die Höhe ausfüllen“). Dieselbe Vorlage wie im Chat
+  // (`titleTopWithoutBar`); die 24 oben in `content` heben `headBleed` (−8) und der PageHead am Desktop (−16) auf.
+  heroDesk: { paddingTop: titleTopWithoutBar() },
   // Klartext: Icons stehen mit einem Wortabstand zum Text, nie eingeklemmt (Daria, 2026-11-29)
   // Mittig und mit Luft darüber und darunter (Daria, 2026-12-02: „zentrieren und mehr Space“)
   community: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', columnGap: appLook.isKlartext ? space[6] : 3, rowGap: space[8], paddingVertical: space[24] },
