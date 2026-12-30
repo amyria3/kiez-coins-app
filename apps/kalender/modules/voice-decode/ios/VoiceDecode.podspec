@@ -16,7 +16,8 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
-  s.frameworks = 'AVFoundation'
+  # Speech: SpeechAnalyzer erst ab iOS 26, im Code mit #available geschützt
+  s.frameworks = 'AVFoundation', 'Speech'
 
   s.source_files = "**/*.{h,m,swift}"
   s.pod_target_xcconfig = {
