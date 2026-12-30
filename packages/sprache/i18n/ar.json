@@ -1743,5 +1743,16 @@
   "Gerade kein Netz – Du siehst den letzten gespeicherten Stand!": "لا يوجد اتصال الآن – أنت ترى آخر حالة محفوظة!",
   "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "لم تعد صورة كانت تنتظر الاتصال موجودة على هذا الجهاز. سيظهر المنشور بدونها.",
   "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "لم يقبل الخادم صورة كانت تنتظر الاتصال.",
-  "Wartet auf Netz": "بانتظار الشبكة"
+  "Wartet auf Netz": "بانتظار الشبكة",
+  "Deine Kalender ausfahren": "إظهار تقويماتك",
+  "Deine Kalender einfahren": "إخفاء تقويماتك",
+  "Calendar": "Calendar",
+  "Aus einer Nachricht übernehmen": "أخذه من رسالة",
+  "Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst.": "لكي يقترح التطبيق وقتًا مناسبًا للمهام والعادات التي لا وقت لها، يتذكر متى تنجز عادةً مهامًا مشابهة.",
+  "Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.": "سيظهر بعدها في خلاصة KiezCoins. هنا في التقويم ترى فقط ما هو لك وحدك.",
+  "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "لكي يذكّرك التطبيق بالمواعيد أو المهام أو العادات، يحتاج إلى إذنك بالإشعارات. يمكنك السماح بها لاحقًا في الإعدادات أيضًا.",
+  "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "هنا تظهر منشوراتك التي تراها أنت فقط. أنشئ أولها عبر „منشور جديد“.",
+  "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "لا مكدسات بعد. أنشئ واحدًا في „المكدسات“، مثلًا لكل ما يتعلق بالانتقال إلى منزل جديد.",
+  "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "لا مكدسات بعد. أنشئ واحدًا عبر „مكدس جديد“، مثلًا لكل ما يتعلق بالانتقال إلى منزل جديد.",
+  "Neuer Stapel": "مكدس جديد"
 }

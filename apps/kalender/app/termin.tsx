@@ -28,6 +28,8 @@ export default function EventPage() {
 
   if (loading) return null;
   if (!session) return <Redirect href="/willkommen" />;
+  // Ohne id (Link unvollständig) zurück zum Tag statt einer leeren Seite, wie /eintrag (2026-12-30)
+  if (!id) return <Redirect href="/" />;
   if (state && !state.e) return <Redirect href="/" />;
   const e = state?.e;
   return (

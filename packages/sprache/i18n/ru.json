@@ -1701,5 +1701,16 @@
   "Gerade kein Netz – Du siehst den letzten gespeicherten Stand!": "Сейчас нет сети – ты видишь последнее сохранённое состояние!",
   "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "Фото, которое ждало сети, больше нет на этом устройстве. Пост появится без него.",
   "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "Сервер не принял фото, которое ждало сети.",
-  "Wartet auf Netz": "Ждёт сети"
+  "Wartet auf Netz": "Ждёт сети",
+  "Deine Kalender ausfahren": "Показать твои календари",
+  "Deine Kalender einfahren": "Скрыть твои календари",
+  "Calendar": "Calendar",
+  "Aus einer Nachricht übernehmen": "Взять из сообщения",
+  "Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst.": "Чтобы предлагать подходящее время для задач и привычек без времени, приложение запоминает, когда ты обычно делаешь похожие задачи.",
+  "Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.": "Тогда это появится в ленте KiezCoins. Здесь, в календаре, ты видишь только то, что только для тебя.",
+  "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "Чтобы напоминать тебе о встречах, задачах или привычках, приложению нужно твоё разрешение на уведомления. Его можно дать и позже в настройках.",
+  "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "Здесь твои посты, которые видишь только ты. Первый создашь кнопкой «Новый пост».",
+  "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Стопок пока нет. Создай стопку в разделе «Стопки», например для всего, что связано с переездом.",
+  "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Стопок пока нет. Создай стопку кнопкой «Новая стопка», например для всего, что связано с переездом.",
+  "Neuer Stapel": "Новая стопка"
 }

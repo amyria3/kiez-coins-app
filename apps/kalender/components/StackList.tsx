@@ -25,8 +25,15 @@ type RowActions = { onOpen: (r: Reminder) => void; onTick: (r: Reminder) => void
  * Reihenfolge von KiezCoins (`stackShelf`). Bedienung wie im Tag: das Zeichen antippen hakt ab, der Titel öffnet,
  * Halten (am Desktop ••• beim Darüberfahren) öffnet das Menü der Karte aus KiezCoins. Erledigtes steht grau am Ende.
  */
-export function StackList({ shelf, now, stackMenuOf, ...actions }: { shelf: ShelfStack[]; now: Date; stackMenuOf: (s: Stack) => ActionItem[] } & RowActions) {
-  if (!shelf.length) return <Text style={styles.empty}>Noch kein Stapel. Lege oben rechts einen an, zum Beispiel für alles rund um einen Umzug.</Text>;
+export function StackList({ shelf, now, stackMenuOf, aside = false, ...actions }: { shelf: ShelfStack[]; now: Date; stackMenuOf: (s: Stack) => ActionItem[]; aside?: boolean } & RowActions) {
+  // Leer: der Weg zum ersten Stapel. „Neuer Stapel“ steht seit #1409 unter den Stapeln, nicht mehr oben rechts; in der
+  // rechten Spalte neben 3 Tagen und Woche gibt es den Knopf nicht, dort führt der Satz zur Ansicht Stapel (2026-12-30)
+  if (!shelf.length)
+    return (
+      <Text style={styles.empty}>
+        {aside ? 'Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.' : 'Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.'}
+      </Text>
+    );
   return (
     <View style={styles.all}>
       {shelf.map(({ stack, cards, open }) => (

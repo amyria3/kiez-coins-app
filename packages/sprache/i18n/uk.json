@@ -1719,5 +1719,16 @@
   "Gerade kein Netz – Du siehst den letzten gespeicherten Stand!": "Зараз немає мережі – ти бачиш останній збережений стан!",
   "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "Фото, що чекало на мережу, більше немає на цьому пристрої. Допис з’явиться без нього.",
   "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "Сервер не прийняв фото, що чекало на мережу.",
-  "Wartet auf Netz": "Чекає на мережу"
+  "Wartet auf Netz": "Чекає на мережу",
+  "Deine Kalender ausfahren": "Показати твої календарі",
+  "Deine Kalender einfahren": "Сховати твої календарі",
+  "Calendar": "Calendar",
+  "Aus einer Nachricht übernehmen": "Взяти з повідомлення",
+  "Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst.": "Щоб пропонувати зручний час для завдань і звичок без часу, застосунок запам’ятовує, коли ти зазвичай робиш схожі завдання.",
+  "Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.": "Тоді це з’явиться у стрічці KiezCoins. Тут, у календарі, ти бачиш лише те, що лише для тебе.",
+  "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "Щоб нагадувати тобі про зустрічі, завдання чи звички, застосунку потрібен твій дозвіл на сповіщення. Його можна дати й пізніше в налаштуваннях.",
+  "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "Тут твої дописи, які бачиш лише ти. Перший створиш кнопкою «Новий допис».",
+  "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Ще немає стосу. Створи його в розділі «Стоси», наприклад для всього, що стосується переїзду.",
+  "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Ще немає стосу. Створи його кнопкою «Новий стос», наприклад для всього, що стосується переїзду.",
+  "Neuer Stapel": "Новий стос"
 }
