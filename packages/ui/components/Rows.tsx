@@ -1,5 +1,5 @@
 import { cloneElement, isValidElement, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { MAX_FONT_SCALE, Text } from './T';
 import { FieldSuggestions } from './FieldSuggestions';
 
@@ -219,6 +219,8 @@ export function NavList({ children }: { children: ReactNode }) {
 
 /** Figma „NavRow“ (Default, Danger): Zeile, die zu einem anderen Screen führt. */
 export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-right', muted, leading, note, marks, onPress }: NavRowProps) {
+  // Große Systemschrift: Zeile unter dem Namen bricht um statt abzuschneiden (2026-12-30, Simulator Englisch/Russisch)
+  const { fontScale } = useWindowDimensions();
   return (
     <Pressable
       style={({ pressed }) => [styles.row, styles.navRow, muted && styles.muted, pressed && styles.pressed]}
@@ -233,7 +235,7 @@ export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-righ
       {note ? (
         <View style={styles.texts}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.value, tone === 'danger' && { color: color.accent.signal }]}>{label}</Text>
-          <Text style={styles.navDescription} numberOfLines={1}>
+          <Text style={styles.navDescription} numberOfLines={fontScale > 1 ? undefined : 1}>
             {marks?.length ? <Marked text={note} marks={marks} /> : note}
           </Text>
         </View>

@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { HEADING_SCALE, MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 
 import { themed, color, page, size, space, text, groundStyle, stroke } from '@kiezcoins/ui/theme/tokens';
@@ -79,6 +79,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
   // Der Name des Wegs zurück weicht dem Feld; der Pfeil bleibt und sagt ihn weiter an (`accessibilityLabel`). Auch am
   // Desktop: Die Inhaltsspalte ist 420 breit, neben „Zurück zum Feed“ blieben dem Feld 210, zu wenig für den Platzhalter.
   const named = !!label && !toolWide;
+  const { fontScale } = useWindowDimensions();
   const bar = useRef<View>(null);
   const [menuTop, setMenuTop] = useState<number | null>(null);
   const openSections = () =>
@@ -136,7 +137,8 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
           hitSlop={{ top: 4, bottom: 4 }}
         >
           <Icon name="chevron-left" />
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.backText} numberOfLines={1}>
+          {/* Große Systemschrift: Zeile bricht um statt „Back to your lock tim…“ (2026-12-30, Simulator Englisch/Russisch) */}
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.backText} numberOfLines={fontScale > 1 ? undefined : 1}>
             {label}
           </Text>
         </Pressable>
