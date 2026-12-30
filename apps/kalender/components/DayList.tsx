@@ -345,6 +345,10 @@ const TIME_COL = 64;
  * leiser als er (Simulator am Mac, 2026-12-30).
  */
 const TIME_SCALE = 1.5;
+/** Titel und Unterzeile wachsen mit der Systemschrift deutlich mit, aber nur so weit, dass übliche lange Wörter
+ *  („Blutabnahme“, „Elternabend“) am iPhone in eine Zeile passen; ab der größten Stufe brachen sie sonst mitten im Wort
+ *  (Simulator am Mac, 2026-12-30). Was dann nicht passt, kürzt die dritte Zeile mit „…“. */
+const TITLE_SCALE = 1.6;
 
 function NowLine({ time }: { time: string }) {
   const { fontScale } = useWindowDimensions();
@@ -531,11 +535,11 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         </View>
       )}
       <View pointerEvents="none" style={styles.body}>
-        <Text noTranslate style={[styles.title, { color: ink }, row.cancelled && styles.struck]}>
+        <Text noTranslate numberOfLines={3} maxFontSizeMultiplier={TITLE_SCALE} style={[styles.title, { color: ink }, row.cancelled && styles.struck]}>
           {capitalize(row.title)}
         </Text>
         {live || subOf(row) ? (
-          <Text noTranslate style={styles.sub}>
+          <Text noTranslate numberOfLines={2} maxFontSizeMultiplier={TITLE_SCALE} style={styles.sub}>
             {live ? liveSub(row, live) : subOf(row)}
           </Text>
         ) : null}
@@ -621,7 +625,7 @@ function LeftRow({ how, title, time, until, line, onUndo }: { how: LeftHow; titl
       </View>
       <View style={styles.signCol} />
       <View style={styles.body} accessible accessibilityLiveRegion="polite" accessibilityLabel={how === 'deleted' ? t('„{name}“ gelöscht', { name }) : t('„{name}“ auf morgen', { name })}>
-        <Text noTranslate numberOfLines={1} style={[styles.title, styles.goneTitle, how === 'deleted' && styles.struck]}>
+        <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={TITLE_SCALE} style={[styles.title, styles.goneTitle, how === 'deleted' && styles.struck]}>
           {name}
         </Text>
         {how === 'moved' ? <Text style={styles.sub}>Auf morgen</Text> : null}
