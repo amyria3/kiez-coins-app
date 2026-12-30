@@ -89,7 +89,8 @@ export const abschnitte = [
     ],
   },
   {
-    h: ['So richtest Du einen gemeinsamen Kalender ein', 'How to set up a shared calendar'],
+    h: ['Wie lange dauert die Einrichtung?', 'How long does setup take?'],
+    antwort: ['Rund 3 Minuten.', 'About 3 minutes.'],
     nummeriert: true,
     punkte: [
       [`Öffne <a href="${kalenderLink(0)}">KiezCoins Calendar</a> im Browser und lege ein kostenloses Konto an.`, `Open <a href="${kalenderLink(1)}">KiezCoins Calendar</a> in your browser and create a free account.`],

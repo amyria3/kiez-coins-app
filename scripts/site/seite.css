@@ -1143,6 +1143,9 @@ html:has(.cp-kopf) { --bg: #FAF4D8; }
 .cp-punkte a { color: var(--text); }
 ol.cp-punkte li { counter-increment: cp; padding-inline-start: 28px; }
 .cp-mit-haken li { padding-inline-start: 28px; }
+/* `antwort`: die Antwort auf die Frage in der Überschrift, vor der Liste (Maria, 30.12.2026: Einrichtung in Minuten) */
+.cp-antwort { margin: 0; border-top: 1px solid var(--line-grund); padding: 18px 0; font: 500 18px/1.35 var(--sans); }
+.cp-antwort + .cp-punkte li:first-child { border-top-color: var(--line-grund); }
 .cp-haken { position: absolute; inset-inline-start: 0; top: 21px; width: 18px; height: 18px; color: var(--text); }
 .cp-haken svg { display: block; width: 100%; height: 100%; }
 ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline-start: 0; top: 18px; font: 400 12px/2.05 var(--mono); color: var(--muted); }

@@ -2681,9 +2681,9 @@ ${s.cluster.map((c) => `      <li><strong>${esc(c.name[n])}.</strong> ${c.punkte
     const haken = s.haken ? `<span class="cp-haken" aria-hidden="true">${icon('check', 'currentColor').svg}</span>` : '';
     return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
     <h2 id="cp-${i}">${esc(s.h[n])}</h2>
-    <${liste} class="cp-punkte${s.haken ? ' cp-mit-haken' : ''}">
+${s.antwort ? `    <div>\n    <p class="cp-antwort">${verlinkt(s.antwort[n])}</p>\n` : ''}    <${liste} class="cp-punkte${s.haken ? ' cp-mit-haken' : ''}">
 ${s.punkte.map((p) => `      <li>${haken}${verlinkt(p[n])}</li>`).join('\n')}
-    </${liste}>
+    </${liste}>${s.antwort ? '\n    </div>' : ''}
   </section>`;
   };
   // Seiten mit `nichtInListe` (Buffer-Alternative, Posten mit KI, 27.12.2026) stehen nur auf ihren eigenen Seiten
@@ -2744,23 +2744,40 @@ ${th.abschnitte
 ${th.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}</summary><ul><li>${verlinkt(f.a[n])}</li></ul></details>`).join('\n')}
     </div>
   </section>
-  <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr" data-zaehlen="auch-in-kiezcoins">
-    <h2 id="cp-mehr">${t('Auch in KiezCoins', 'Also in KiezCoins')}</h2>
-    <ul class="cp-punkte">
 ${(() => {
+  // Zwei Listen nach App (Maria, 30.12.2026: „Auch in KiezCoins Calendar“ und „In KiezCoins Network“): Seiten, deren
+  // Knöpfe in den Kalender führen (`app`), gehören zu KiezCoins Calendar, alle übrigen zu KiezCoins Network. Die Liste
+  // der eigenen App steht zuerst und heißt „Auch in …“.
   const link = ([k, o]) => `<a href="${o.pfad[n]}" data-klick="mehr-${k}">${esc(o.kurz[n])}</a>`;
   const zeile = th.mehrZeile;
-  const inZeile = andere.filter(([k]) => zeile?.seiten.includes(k));
-  const einzeln = andere.filter(([k]) => !zeile?.seiten.includes(k)).map((e) => `      <li>${link(e)}</li>`);
-  // Mehrere Themenseiten als eine Zeile: „A, B & C (Beta)“
-  if (inZeile.length) {
-    const l = inZeile.map(link);
-    einzeln.push(`      <li>${l.length > 1 ? `${l.slice(0, -1).join(', ')} &amp; ${l[l.length - 1]}` : l[0]} ${esc(zeile.zusatz[n])}</li>`);
-  }
-  return einzeln.join('\n');
-})()}
+  const punkte = (liste) => {
+    const inZeile = liste.filter(([k]) => zeile?.seiten.includes(k));
+    const einzeln = liste.filter(([k]) => !zeile?.seiten.includes(k)).map((e) => `      <li>${link(e)}</li>`);
+    // Mehrere Themenseiten als eine Zeile: „A, B & C (Beta)“
+    if (inZeile.length) {
+      const l = inZeile.map(link);
+      einzeln.push(`      <li>${l.length > 1 ? `${l.slice(0, -1).join(', ')} &amp; ${l[l.length - 1]}` : l[0]} ${esc(zeile.zusatz[n])}</li>`);
+    }
+    return einzeln.join('\n');
+  };
+  const imKalender = ([, o]) => Boolean(o.app);
+  const gruppen = [
+    { id: 'calendar', name: 'KiezCoins Calendar', seiten: andere.filter(imKalender), eigen: Boolean(th.app) },
+    { id: 'network', name: 'KiezCoins Network', seiten: andere.filter((e) => !imKalender(e)), eigen: !th.app },
+  ]
+    .filter((g) => g.seiten.length)
+    .sort((a, b) => Number(b.eigen) - Number(a.eigen));
+  return gruppen
+    .map(
+      (g) => `  <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr-${g.id}" data-zaehlen="${g.eigen ? 'auch-in-kiezcoins' : `in-${g.id}`}">
+    <h2 id="cp-mehr-${g.id}">${g.eigen ? t(`Auch in ${g.name}`, `Also in ${g.name}`) : t(`In ${g.name}`, `In ${g.name}`)}</h2>
+    <ul class="cp-punkte">
+${punkte(g.seiten)}
     </ul>
-  </nav>
+  </nav>`,
+    )
+    .join('\n');
+})()}
 ${
   th.karte
     ? `  <div class="faq-abschnitt cp-karte" data-zaehlen="karte">
