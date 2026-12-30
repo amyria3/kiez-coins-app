@@ -46,3 +46,8 @@ select format('grant %s (%s) on table %s to %s;', p, string_agg(quote_ident(a.at
 select format('insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values (%L, %L, %L, %s, %L) on conflict (id) do nothing;',
               id, name, public, coalesce(file_size_limit::text, 'null'), allowed_mime_types)
   from storage.buckets;
+-- Die Schalter des Notaus (public.notaus) sind Einstellungen, keine Daten von Personen; ihre Zeilen legen Migrationen
+-- an, der Abzug ohne Zeilen lässt sie aus. Test notaus.sql braucht sie. Alle eingeschaltet, ohne Grund.
+select format('insert into public.notaus (key, name, beschreibung, pfade) values (%L, %L, %L, %L) on conflict (key) do nothing;',
+              key, name, beschreibung, pfade)
+  from public.notaus;
