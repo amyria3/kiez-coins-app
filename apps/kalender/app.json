@@ -13,7 +13,7 @@
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSSpeechRecognitionUsageDescription": "KiezCoins Calendar schreibt Sprachnachrichten, die Du teilst, mit Apples Spracherkennung auf Deinem iPhone auf. Der Ton verlässt es nicht.",
+        "NSSpeechRecognitionUsageDescription": "KiezCoins Calendar schreibt Sprachnachrichten, die Du teilst, mit Apples Spracherkennung auf Deinem iPhone auf. Die Aufnahme verlässt es nicht.",
         "UIViewControllerBasedStatusBarAppearance": true,
         "CFBundleDevelopmentRegion": "de",
         "CFBundleLocalizations": [
