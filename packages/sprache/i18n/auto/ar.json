@@ -2869,5 +2869,10 @@
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
   "„{want}“ verschwindet für alle in „{group}“. Alle, die dabei sind, bekommen eine Mitteilung.": "سيختفي «{want}» لدى الجميع في «{group}». سيتلقى كل المشاركين إشعارًا.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Deine persönliche Visitenkarte gibt es schon": "بطاقتك الشخصية موجودة بالفعل",
+  "Wir bieten 1 persönliche Visitenkarte pro Person, Deine heißt „{name}“.": "نقدم بطاقة شخصية واحدة لكل شخص. بطاقتك اسمها «{name}».",
+  "Auch jede Deiner Gruppen hat bereits eine Visitenkarte. Du kannst aber neue Gruppen für Vereine etc. erstellen. Mit ihnen bekommst Du neue Slots für weitere Visitenkarten, sobald sie auf „Etwas exklusiver“ stehen.": "كل مجموعة من مجموعاتك لديها بطاقة بالفعل أيضًا. يمكنك إنشاء مجموعات جديدة للجمعيات وغيرها. كل مجموعة جديدة تمنحك مكانًا لبطاقة إضافية عندما تكون على «أكثر حصرية قليلًا».",
+  "Zu meiner persönlichen Visitenkarte": "إلى بطاقتي الشخصية",
+  "Deine Visitenkarten lassen sich gerade nicht laden.": "لا يمكن تحميل بطاقاتك الآن."
 }

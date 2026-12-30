@@ -2241,5 +2241,10 @@
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
   "„{want}“ verschwindet für alle in „{group}“. Alle, die dabei sind, bekommen eine Mitteilung.": "“{want}” will disappear for everyone in “{group}”. Everyone taking part will get a notification.",
-  "• Liste": "• List"
+  "• Liste": "• List",
+  "Deine persönliche Visitenkarte gibt es schon": "You already have a personal business card",
+  "Wir bieten 1 persönliche Visitenkarte pro Person, Deine heißt „{name}“.": "We offer 1 personal business card per person. Yours is called “{name}”.",
+  "Auch jede Deiner Gruppen hat bereits eine Visitenkarte. Du kannst aber neue Gruppen für Vereine etc. erstellen. Mit ihnen bekommst Du neue Slots für weitere Visitenkarten, sobald sie auf „Etwas exklusiver“ stehen.": "Each of your groups already has a business card too. You can create new groups for clubs and the like. Each one gives you a slot for another business card once it is set to “A bit more exclusive”.",
+  "Zu meiner persönlichen Visitenkarte": "Go to my personal business card",
+  "Deine Visitenkarten lassen sich gerade nicht laden.": "Your business cards can’t be loaded right now."
 }

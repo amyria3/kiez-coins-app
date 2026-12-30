@@ -2893,5 +2893,10 @@
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
   "„{want}“ verschwindet für alle in „{group}“. Alle, die dabei sind, bekommen eine Mitteilung.": "«{want}» исчезнет для всех в «{group}». Все участники получат уведомление.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Deine persönliche Visitenkarte gibt es schon": "Твоя личная визитка уже есть",
+  "Wir bieten 1 persönliche Visitenkarte pro Person, Deine heißt „{name}“.": "Мы предлагаем 1 личную визитку на человека. Твоя называется «{name}».",
+  "Auch jede Deiner Gruppen hat bereits eine Visitenkarte. Du kannst aber neue Gruppen für Vereine etc. erstellen. Mit ihnen bekommst Du neue Slots für weitere Visitenkarten, sobald sie auf „Etwas exklusiver“ stehen.": "У каждой из твоих групп тоже уже есть визитка. Ты можешь создать новые группы для клубов и т. п. Каждая даёт место для ещё одной визитки, как только у неё уровень «Немного эксклюзивнее».",
+  "Zu meiner persönlichen Visitenkarte": "К моей личной визитке",
+  "Deine Visitenkarten lassen sich gerade nicht laden.": "Твои визитки сейчас не удаётся загрузить."
 }
