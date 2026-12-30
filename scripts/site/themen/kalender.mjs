@@ -55,10 +55,12 @@ export const abschnitte = [
     h: ['Was Du damit machen kannst', 'What you can do with it'],
     // Als schwebende Themen (Maria, 29.12.2026: „schwebende Themencluster … Geht jemand drüber, erscheinen ebenfalls
     // schwebend handgezeichnete Bubbles mit einzelnen Punkten“). Ein Satz je Blase.
+    // `bild`: Klartext-Icon der App über dem Namen (Maria, 30.12.2026: „Icons und Zeichnungen … für diese großen Themen“).
     cluster: [
       {
         // Maria, 2026-12-29, 22:35 (Pin auf „Dein Tag“)
         name: ['Exzellent organisiert durch den Tag', 'Excellently organized all day'],
+        bild: 'crown',
         punkte: [
           ['Termine, Aufgaben und Habits stehen nach Uhrzeit in einer Ansicht, für <strong>einen Tag, drei Tage oder eine Woche</strong>.', 'Events, tasks and habits appear by time in one view, for <strong>one day, three days or a week</strong>.'],
           ['Für Aufgaben ohne Uhrzeit schlägt die App eine <strong>passende Zeit</strong> vor, in der Du frei bist.', 'For tasks without a time, the app suggests a <strong>good time</strong> when you’re free.'],
@@ -67,6 +69,7 @@ export const abschnitte = [
       },
       {
         name: ['Termine', 'Events'],
+        bild: 'calendar',
         punkte: [
           ['Hat ein Termin einen Ort, schlägt die App die <strong>Fahrzeit</strong> von zu Hause vor, auf Grundlage des Verkehrsmittels: Fahrrad, Bus und Bahn, Auto oder zu Fuß.', 'When an event has a place, the app suggests the <strong>travel time</strong> from home based on how you get there: bike, public transit, car or on foot.'],
           ['Beginnt ein Termin in den nächsten 12 Stunden, kann die App die Wegzeit auch <strong>von dort, wo Du gerade bist</strong>, schätzen.', 'When an event starts within the next 12 hours, the app can also estimate the travel time <strong>from where you are right now</strong>.'],
@@ -77,6 +80,7 @@ export const abschnitte = [
       },
       {
         name: ['Aufgaben und Habits', 'Tasks and habits'],
+        bild: 'thumbs-up',
         punkte: [
           ['Aufgaben ohne Datum kannst Du auf <strong>Stapel</strong> verteilen, zum Beispiel „Haushalt“ oder „Arbeit“.', 'You can sort tasks without a date into <strong>stacks</strong>, for example “Home” or “Work”.'],
           ['Du kannst <strong>Habits</strong> für feste Wochentage oder x-mal pro Woche anlegen und mit einem Tippen abhaken.', 'You can set up <strong>habits</strong> for fixed weekdays or a number of times per week and check them off with one tap.'],
@@ -85,6 +89,7 @@ export const abschnitte = [
       },
       {
         name: ['Gemeinsam', 'Together'],
+        bild: 'friends',
         punkte: [
           ['Du kannst einen <strong>Kalender mit Familie, Freunden oder einer Gruppe teilen</strong>.', 'You can <strong>share a calendar with family, friends or a group</strong>.'],
           ['Bei gemeinsamen Terminen können Menschen in Deiner Gruppe <strong>ab- oder zusagen</strong>.', 'For shared events, people in your group can <strong>accept or decline</strong>.'],
@@ -93,6 +98,7 @@ export const abschnitte = [
       {
         // Maria, 2026-12-29, 22:35: „Alle Kalender an einem Ort (bei uns)“; „bei uns“ gelesen als Erläuterung, nicht als Teil des Namens
         name: ['Alle Kalender an einem Ort', 'All your calendars in one place'],
+        bild: 'map-pin',
         punkte: [
           ['Du kannst in wenigen Sekunden Termine aus <strong>Google Kalender, iCloud und Outlook</strong> importieren.', 'You can import events from <strong>Google Calendar, iCloud and Outlook</strong> in a few seconds.'],
           ['Über einen <strong>Abo-Link</strong> siehst Du Deine Termine aus KiezCoins Calendar auch in Deinem gewohnten Kalender.', 'With a <strong>subscription link</strong>, your KiezCoins Calendar events also show up in the calendar you already use.'],
