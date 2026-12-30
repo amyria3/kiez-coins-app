@@ -2228,7 +2228,7 @@ ${HAND_JS}
       k.style.rotate = ''; k.style.scale = '';
     }
     // Kästen auseinanderschieben (Abstand g), feste bleiben stehen; nur senkrecht, wenn nurY
-    function entzerren(B, W, g, nurY) {
+    function entzerren(B, W, g, nurY, yMin) {
       for (var it = 0; it < 80; it++) {
         var bewegt = false;
         for (var a = 0; a < B.length; a++) for (var c = a + 1; c < B.length; c++) {
@@ -2241,7 +2241,7 @@ ${HAND_JS}
           if (nurY || oy < ox) { var sy = dy >= 0 ? 1 : -1; p.y -= sy * oy * fp; q.y += sy * oy * fq; }
           else { var sx = dx >= 0 ? 1 : -1; p.x -= sx * ox * fp; q.x += sx * ox * fq; }
         }
-        B.forEach(function (b) { if (!b.fest) { b.x = Math.max(0, Math.min(W - b.w, b.x)); b.y = Math.max(0, b.y); } });
+        B.forEach(function (b) { if (!b.fest) { b.x = Math.max(0, Math.min(W - b.w, b.x)); b.y = Math.max(yMin || 0, b.y); } });
         if (!bewegt) break;
       }
     }
@@ -2281,6 +2281,7 @@ ${HAND_JS}
           var b = B[i]; k.style.setProperty('--x', b.x + 'px'); k.style.setProperty('--y', b.y + 'px');
           k._b = b; hoch = Math.max(hoch, b.y + b.h);
         });
+        var ganzOben = 0;
         // Punkte je Thema: rund um ihr Thema (breit) oder darüber und darunter (schmal), dicht daran; das Thema bleibt stehen
         kerne.forEach(function (k, i) {
           var f = feld(k), lis = punkte(k), war = f.classList.contains('is-offen'); f.classList.add('is-offen');
@@ -2302,11 +2303,11 @@ ${HAND_JS}
                 var d = re + rb + g, px = cx + dx * d - p.w / 2, py = cy + dy * d - p.h / 2;
                 ideal.push([px, py]); K.push({ x: px, y: py, w: p.w, h: p.h });
               });
-              entzerren(K, W, g, false);
+              entzerren(K, W, g, false, -600);
               var kosten = ueberlapp(K, 0) * 1000;
               K.slice(1).forEach(function (q, j) {
                 kosten += Math.hypot(q.x - ideal[j][0], q.y - ideal[j][1]) * 2 + Math.hypot(q.x + q.w / 2 - cx, q.y + q.h / 2 - cy);
-                if (q.y < 0) kosten += 1e5;
+                if (q.y < 0) kosten -= q.y * 14;   // über die Bühne hinaus: geht, aber dann wächst sie nach oben
               });
               if (!best || kosten < best.k) best = { k: kosten, L: K.slice(1) };
             }
@@ -2326,15 +2327,23 @@ ${HAND_JS}
             }
           }
           best.L.forEach(function (q, j) {
-            var li = lis[j];
-            li.style.setProperty('--x', q.x + 'px'); li.style.setProperty('--y', q.y + 'px');
+            var li = lis[j]; li._q = q;
             li._dx = cx - (q.x + q.w / 2); li._dy = cy - (q.y + q.h / 2);
-            hoch = Math.max(hoch, q.y + q.h);
+            ganzOben = Math.min(ganzOben, q.y);
           });
           lis.forEach(function (li, j) { zeichnen(li, 503 + i * 41 + j * 13, false); });
           if (!war) f.classList.remove('is-offen');
         });
-        cl.style.setProperty('--hoehe', Math.ceil(hoch + 6) + 'px');
+        // Braucht ein Kranz oben mehr Platz, als die Bühne hat, rückt alles nach unten (das Thema bleibt in seinem Kranz)
+        var schub = Math.max(0, -ganzOben);
+        kerne.forEach(function (k) {
+          k.style.setProperty('--y', (k._b.y + schub) + 'px');
+          punkte(k).forEach(function (li) {
+            var q = li._q; li.style.setProperty('--x', q.x + 'px'); li.style.setProperty('--y', (q.y + schub) + 'px');
+            hoch = Math.max(hoch, q.y + q.h);
+          });
+        });
+        cl.style.setProperty('--hoehe', Math.ceil(hoch + schub + 6) + 'px');
         kerne.forEach(function (k, i) { zeichnen(k, 101 + ci * 31 + i * 17, true); });
       }
       var zu = null;
