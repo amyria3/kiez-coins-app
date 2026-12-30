@@ -1098,7 +1098,9 @@ const styles = themed(() => StyleSheet.create({
   katerColumnStacked: { maxWidth: '100%', alignSelf: 'stretch' },
   // Mehrere Nachrichten: Spalte statt Blase nimmt die 88 %, dazwischen der kleine Abstand derselben Seite
   face: { width: KATER_AVATAR, height: KATER_AVATAR, borderRadius: KATER_AVATAR / 2 },
-  katerColumn: { flexShrink: 1, maxWidth: '88%', gap: CHAT_GAP_SAME, alignItems: 'flex-start' },
+  // flexGrow (2026-12-30): Ohne ihn maß Yoga am iPhone die Spalte ohne Breite, alle Blasen standen leer und 52 pt schmal
+  // (Simulator, Digital Detox). Die Blasen darin bleiben so breit wie ihr Text (alignItems).
+  katerColumn: { flexGrow: 1, flexShrink: 1, maxWidth: '88%', gap: CHAT_GAP_SAME, alignItems: 'flex-start' },
   katerBubbleInColumn: { maxWidth: '100%' },
   katerBubble: {
     flexDirection: 'row',

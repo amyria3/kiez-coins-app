@@ -41,7 +41,9 @@ export const GRENZEN = {
   'visitenkarte-mail': { einzeln: 20, alle: 300 },
   'konto-ohne-mail': { einzeln: 10, alle: 200 },
   // Notfall in Digital Detox (2026-12-30): Anmelden, Koppeln, Bitten, Nachsehen, ob freigegeben ist
-  detox: { einzeln: 60, alle: 1500 },
+  // Digital Detox (2026-12-30): Nachsehen alle 10 s in Unterhaltung und Notfall, oft zwei Geräte am selben WLAN.
+  // 60 sperrte im Simulator nach 2,5 Minuten Freigeben und Nachrichten aus; Schreiben und Bitten haben eigene Grenzen.
+  detox: { einzeln: 600, alle: 6000 },
   download: { einzeln: 20, alle: 1000 },
   'linkedin-anmeldung': { einzeln: 20, alle: 500 },
   'meta-anmeldung': { einzeln: 20, alle: 500 },
