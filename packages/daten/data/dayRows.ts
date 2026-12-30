@@ -317,8 +317,11 @@ function arrange({ top, untimed, timed }: Parts, { day, today, isToday, nowTime,
     // Frist heute ohne Uhrzeit steht wie in Blatt M mit „bis 23:59“ in der Zeitspalte
     for (const r of due) Object.assign(r, { deadline: true, ...(r.time ? {} : { time: '23:59', until: true }) });
     for (const r of tomorrow) r.waiting = true;
-    const lead = [...head, ...started, ...late, ...coming, ...due, ...stay];
-    return { rows: [...lead, ...tomorrow], nowAt: at + started.length, section: tomorrow.length ? { at: lead.length, kind: 'tomorrow' } : undefined };
+    // Vorbei und eingeschoben steht zu seiner Uhrzeit zwischen dem, was schon war, nicht hinter allem (Koordinator,
+    // Simulator 2026-12-30: „Lesen 21:30“ stand vor „Pflanzen gießen 21:22“)
+    const past = [...top, ...doneUntimed, ...byTime([...before, ...started])];
+    const lead = [...past, ...late, ...coming, ...due, ...stay];
+    return { rows: [...lead, ...tomorrow], nowAt: past.length, section: tomorrow.length ? { at: lead.length, kind: 'tomorrow' } : undefined };
   }
   if (plan) return planned(head, after, openUntimed, { now, nowTime, at, times: times ?? DAY_TIMES, plan });
   // Überfälliges ist nicht eingeschoben, es war für einen Tag angesetzt

@@ -110,6 +110,17 @@ describe('Aufgaben ohne Uhrzeit lassen sich immer greifen', () => {
     assert.equal(r?.inserted, true);
     assert.ok(view.rows.indexOf(r!) >= (view.nowAt ?? 0));
   });
+  it('nach Feierabend: vorbei Eingeschobenes steht nach Uhrzeit zwischen dem, was schon war (Simulator 30.12., 21:40)', () => {
+    const lesen = rem({ id: 'lesen', want: 'Lesen', perWeek: 7, atTime: '21:30' });
+    const all = { ...shown, list: [...list, lesen] };
+    const now = new Date(2026, 11, 30, 21, 40);
+    const key = dayRows('2026-12-30', now, all).rows.find((x) => x.id === 'haendler')?.key as string;
+    const view = dayRows('2026-12-30', now, { ...all, plan: { on: true, placed: { [key]: '21:22' } } });
+    const at = (id: string) => view.rows.findIndex((x) => x.id === id);
+    assert.ok(at('haendler') >= 0 && at('lesen') >= 0);
+    assert.ok(at('haendler') < at('lesen'), 'Händlerstatus 21:22 vor Lesen 21:30');
+    assert.ok(at('lesen') < (view.nowAt ?? 0), 'beide vor der Linie');
+  });
   const index = readFileSync('apps/kalender/app/index.tsx', 'utf8');
   const dayList = readFileSync('apps/kalender/components/DayList.tsx', 'utf8');
   it('Greifen erlaubt: Vorschlag, Eingeschobenes, ohne Uhrzeit, nach Feierabend Wartendes', () => {
