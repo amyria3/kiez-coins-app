@@ -90,9 +90,8 @@ export function ViewSwitch({
   // Ganze Reihe ungekürzt mit den Zahlen, wie Segments sie meldet (hängt nicht vom Platz ab), und wie viel breiter
   // der gewählte Reiter mit Wort ist
   const [shortFull, setShortFull] = useState(0);
-  const [probe, setProbe] = useState({ wide: 0, short: 0 });
   const wideLabel = WIDE[view];
-  const extra = wideLabel && probe.wide > probe.short ? Math.ceil(probe.wide - probe.short) + 1 : 0;
+  const { extra, probe } = useWideExtra(view);
   const change = (key: CalendarView) => {
     touch();
     if (READY.has(key)) onChange(key);
@@ -137,23 +136,25 @@ export function ViewSwitch({
       ) : (
         <Segments tabs={tabs} selectedKey={view} accent fitTracks onChange={change} onFullWidth={reportFull} onMinWidth={setLeast} onTrackWidths={fromAll} />
       )}
-      {wideLabel ? (
-        <View pointerEvents="none" style={styles.probe} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.probeText} onLayout={(e) => { const w = e.nativeEvent.layout.width; setProbe((p) => (p.wide === w ? p : { ...p, wide: w })); }}>
-            {t(wideLabel)}
-          </Text>
-          <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.probeText} onLayout={(e) => { const w = e.nativeEvent.layout.width; setProbe((p) => (p.short === w ? p : { ...p, short: w })); }}>
-            {view}
-          </Text>
-        </View>
-      ) : null}
+      {probe}
     </View>
   );
 }
 
 /** Ausgeblendet: der gewählte Reiter als eigene Spur, der Pfeil nach unten wie bei „Auffächern“ */
-export function ViewSwitchClosed({ view, onOpen }: { view: CalendarView; onOpen: () => void }) {
-  const tab = TABS.find((x) => x.key === view) ?? TABS[0];
+export function ViewSwitchClosed({
+  view,
+  onOpen,
+  wide,
+}: {
+  view: CalendarView;
+  onOpen: () => void;
+  /** Mit Wort („1 Tag“) statt Zahl; entscheidet der Kopf, der den Platz kennt (`useWideExtra`) */
+  wide?: boolean;
+}) {
+  const wideLabel = WIDE[view];
+  const base = TABS.find((x) => x.key === view) ?? TABS[0];
+  const tab = wide ? { ...base, label: wideLabel! } : base;
   // Die Switch füllt sonst die Zeile: so breit wie ihr Reiter, gemeldet von `onFullWidth`
   const [width, setWidth] = useState(0);
   return (
@@ -166,6 +167,28 @@ export function ViewSwitchClosed({ view, onOpen }: { view: CalendarView; onOpen:
           <Icon name="chevron-right" size={12} color={color.text.primary} />
         </View>
       </Pressable>
+    </View>
+  );
+}
+
+/** Wie viel breiter der Reiter mit Wort ist als mit Zahl, und die unsichtbare Probe, die das misst */
+export function useWideExtra(view: CalendarView) {
+  const [probe, setProbe] = useState({ wide: 0, short: 0 });
+  const wideLabel = WIDE[view];
+  const extra = wideLabel && probe.wide > probe.short ? Math.ceil(probe.wide - probe.short) + 1 : 0;
+  return { extra, probe: wideLabel ? <LabelProbe wide={wideLabel} short={view} onMeasure={setProbe} /> : null };
+}
+
+/** Unsichtbar: misst den Reiter mit Wort und mit Zahl in der Schrift der Reiter */
+function LabelProbe({ wide, short, onMeasure }: { wide: string; short: string; onMeasure: (f: (p: { wide: number; short: number }) => { wide: number; short: number }) => void }) {
+  return (
+    <View pointerEvents="none" style={styles.probe} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.probeText} onLayout={(e) => { const w = e.nativeEvent.layout.width; onMeasure((p) => (p.wide === w ? p : { ...p, wide: w })); }}>
+        {t(wide)}
+      </Text>
+      <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.probeText} onLayout={(e) => { const w = e.nativeEvent.layout.width; onMeasure((p) => (p.short === w ? p : { ...p, short: w })); }}>
+        {short}
+      </Text>
     </View>
   );
 }
