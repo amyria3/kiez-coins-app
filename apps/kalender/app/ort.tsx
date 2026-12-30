@@ -15,6 +15,7 @@ import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup, TextField } from '@kiezcoins/ui/components/Form';
 import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
+import { useLiveForm } from '@kiezcoins/ui/components/SaveMark';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
@@ -30,6 +31,8 @@ const dayMonth = (d: Date) => `${d.getDate()}.${d.getMonth() + 1}.`;
  * Ein Ort aus „Deine Orte“ anlegen oder ändern (Maria Arkadieff, 2026-12-30): Name, Ort, Tage und auf Wunsch
  * Uhrzeiten, zu denen die Person dort ist. Wie beim Zuhause wird nur ein auf 100 m gerundeter Punkt gespeichert; die
  * Adresse bleibt im Feld, bis die Seite zugeht. Ohne `?id=` legt die Seite einen neuen Ort an.
+ * Anlegen mit „Speichern“; einen bestehenden Ort speichert die Seite live wie „Erinnerung bearbeiten“ (Maria Arkadieff,
+ * 2026-12-30, „ja passt“): Textfelder beim Verlassen, Tage und Wahl sofort, danach „✓ Gespeichert“ an der Zeile.
  */
 export default function Ort() {
   useLook();
@@ -52,12 +55,13 @@ export default function Ort() {
       backLabel="Zurück zu Deinen Orten"
       column={DESKTOP_MENU_WIDTH}
     >
-      <Form place={place} done={goBack} />
+      <Form place={place} done={goBack} renamed={(name) => setPlace((p) => (p ? { ...p, name } : p))} />
     </SubScreen>
   );
 }
 
-function Form({ place, done }: { place: TravelPlace | null; done: () => void }) {
+/** `renamed`: der neue Name ist gespeichert, damit die Überschrift ihn zeigt */
+function Form({ place, done, renamed }: { place: TravelPlace | null; done: () => void; renamed: (name: string) => void }) {
   const [name, setName] = useState(place?.name ?? '');
   const [address, setAddress] = useState('');
   const [days, setDays] = useState<number[]>(place?.weekdays ?? []);
@@ -70,6 +74,13 @@ function Form({ place, done }: { place: TravelPlace | null; done: () => void }) 
   const [rhythm, setRhythm] = useState<1 | 2>(place?.everyOtherFrom ? 2 : 1);
   const [startsNext, setStartsNext] = useState(place?.everyOtherFrom ? !inWeek(place, thisMonday) : false);
   const [busy, setBusy] = useState(false);
+  // Bestehender Ort: live speichern. Punkt des gespeicherten Orts, bis eine neue Adresse ihn ersetzt.
+  const live = !!place;
+  const [point, setPoint] = useState(place?.point ?? null);
+  // Adresse, zu der `point` gehört: Live-Speichern sucht dieselbe Adresse nicht bei jedem Speichern neu
+  const [pointOf, setPointOf] = useState('');
+  const saves = useLiveForm(live);
+  const { request: requestSave, autosave } = saves;
 
   const fromOk = !from.trim() || TIME.test(from.trim());
   const untilOk = !until.trim() || TIME.test(until.trim());
@@ -86,28 +97,48 @@ function Form({ place, done }: { place: TravelPlace | null; done: () => void }) 
     else if (!days.length) daysField.nudge('Wähl die Tage, an denen Du dort bist.');
     else if (!timesOk) timesField.nudge('Prüf die Uhrzeiten.');
   };
-  const flip = (d: number) => setDays((all) => (all.includes(d) ? all.filter((x) => x !== d) : [...all, d].sort((a, b) => a - b)));
+  const flip = (d: number) => {
+    setDays((all) => (all.includes(d) ? all.filter((x) => x !== d) : [...all, d].sort((a, b) => a - b)));
+    requestSave('days');
+  };
 
-  const save = async () => {
-    setBusy(true);
-    const point = address.trim().length >= 3 ? await placePoint(address).catch(() => null) : (place?.point ?? null);
-    if (!point) {
-      setBusy(false);
-      return Alert.alert(t('Hat nicht geklappt'), t('Diesen Ort finden wir nicht. Versuch es mit Straße und Ort.'));
+
+  // Schreibt den Stand der Felder; eine neue Adresse sucht vorher ihren Punkt. Gibt zurück, ob gespeichert ist.
+  const write = async (): Promise<boolean> => {
+    const typed = address.trim();
+    const found = typed.length >= 3 && typed !== pointOf ? await placePoint(typed).catch(() => null) : point;
+    if (!found) {
+      Alert.alert(t('Hat nicht geklappt'), t('Diesen Ort finden wir nicht. Versuch es mit Straße und Ort.'));
+      return false;
     }
     const ok = await savePlace({
       id: place?.id,
       name,
-      point,
+      point: found,
       weekdays: days.length ? days : undefined,
       everyOtherFrom: rhythm === 2 ? localDate(startsNext ? nextMonday : thisMonday) : undefined,
       from: from.trim() ? hhmm(from) : undefined,
       until: until.trim() ? hhmm(until) : undefined,
     });
-    setBusy(false);
-    if (!ok) return Alert.alert(t('Hat nicht geklappt'), t('Der Ort ist nicht gespeichert.'));
-    done();
+    if (!ok) {
+      Alert.alert(t('Hat nicht geklappt'), t('Der Ort ist nicht gespeichert.'));
+      return false;
+    }
+    setPoint(found);
+    setPointOf(typed);
+    renamed(name.trim());
+    return true;
   };
+
+  const save = async () => {
+    setBusy(true);
+    const ok = await write();
+    setBusy(false);
+    if (ok) done();
+  };
+
+  // Woran Live-Speichern einen neuen Stand erkennt: Ist er unverändert, schreibt es nichts
+  const snapshot = JSON.stringify([name.trim(), address.trim(), days, from.trim(), until.trim(), rhythm, startsNext]);
 
   const remove = async () => {
     if (!place) return;
@@ -117,15 +148,15 @@ function Form({ place, done }: { place: TravelPlace | null; done: () => void }) 
 
   return (
     <View style={styles.all}>
-      <TextField nudge={nameField} label="Name" placeholder={t('z. B. Arbeit')} value={name} onChangeText={setName} maxLength={40} />
+      <TextField nudge={nameField} {...autosave('name')} label="Name" placeholder={t('z. B. Arbeit')} value={name} onChangeText={setName} maxLength={40} />
       <View style={styles.place}>
         {place ? <Text style={styles.state}>{t('Der Ort ist gespeichert. Ein neuer Ort ersetzt ihn.')}</Text> : null}
         <NudgeArea nudge={placeField}>
-          <PlaceField value={address} onChange={setAddress} />
+          <PlaceField value={address} onChange={setAddress} {...autosave('place')} onPick={() => requestSave('place')} />
         </NudgeArea>
       </View>
       <NudgeArea nudge={daysField}>
-        <FieldGroup label="Wann bist Du dort?">
+        <FieldGroup label="Wann bist Du dort?" saveState={saves.mark('days')}>
           <ChipGroup>
             {WEEKDAYS.map((d, i) => (
               <Chip key={d} label={weekdayShort(i + 1)} selected={days.includes(i + 1)} onPress={() => flip(i + 1)} />
@@ -140,6 +171,7 @@ function Form({ place, done }: { place: TravelPlace | null; done: () => void }) 
             <View style={styles.time}>
               <TextField
                 label="Von"
+                {...autosave('from')}
                 placeholder="Format 9:00"
                 value={from}
                 onChangeText={setFrom}
@@ -151,6 +183,7 @@ function Form({ place, done }: { place: TravelPlace | null; done: () => void }) 
             <View style={styles.time}>
               <TextField
                 label="Bis"
+                {...autosave('until')}
                 placeholder="Format 17:00"
                 value={until}
                 onChangeText={setUntil}
@@ -164,22 +197,22 @@ function Form({ place, done }: { place: TravelPlace | null; done: () => void }) 
       ) : null}
       {/* Maria Arkadieff, 2026-12-30: „Dieser Zeitplan gilt …“ ersetzt „Wie oft?“ */}
       {days.length ? (
-        <FieldGroup label="Dieser Zeitplan gilt …">
+        <FieldGroup label="Dieser Zeitplan gilt …" saveState={saves.mark('rhythm')}>
           <ChipGroup>
-            <Chip label="Jede Woche" selected={rhythm === 1} onPress={() => setRhythm(1)} />
-            <Chip label="Jede zweite Woche" selected={rhythm === 2} onPress={() => setRhythm(2)} />
+            <Chip label="Jede Woche" selected={rhythm === 1} onPress={() => saves.choose('rhythm', setRhythm)(1)} />
+            <Chip label="Jede zweite Woche" selected={rhythm === 2} onPress={() => saves.choose('rhythm', setRhythm)(2)} />
           </ChipGroup>
         </FieldGroup>
       ) : null}
       {days.length && rhythm === 2 ? (
-        <FieldGroup label="Ab welcher Woche?">
+        <FieldGroup label="Ab welcher Woche?" saveState={saves.mark('week')}>
           <ChipGroup>
-            <Chip label={t('Diese Woche · ab {date}', { date: dayMonth(thisMonday) })} selected={!startsNext} onPress={() => setStartsNext(false)} />
-            <Chip label={t('Nächste Woche · ab {date}', { date: dayMonth(nextMonday) })} selected={startsNext} onPress={() => setStartsNext(true)} />
+            <Chip label={t('Diese Woche · ab {date}', { date: dayMonth(thisMonday) })} selected={!startsNext} onPress={() => saves.choose('week', setStartsNext)(false)} />
+            <Chip label={t('Nächste Woche · ab {date}', { date: dayMonth(nextMonday) })} selected={startsNext} onPress={() => saves.choose('week', setStartsNext)(true)} />
           </ChipGroup>
         </FieldGroup>
       ) : null}
-      <Button label="Speichern" disabled={!ready} whyDisabled={whyDisabled} busy={busy} onPress={() => void save()} />
+      {live ? saves.element({ ready, snapshot, write }) : <Button label="Speichern" disabled={!ready} whyDisabled={whyDisabled} busy={busy} onPress={() => void save()} />}
       {place ? <Button label="Ort entfernen" variant="secondary" onPress={() => void remove()} /> : null}
     </View>
   );

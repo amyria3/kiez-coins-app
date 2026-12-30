@@ -1760,5 +1760,13 @@
   "Das System konnte in diesem Text keinen Ort erkennen.": "Система не смогла распознать место в этом тексте.",
   "Das System konnte in diesem Text nicht erkennen, worum es geht.": "Система не смогла распознать, о чём идёт речь в этом тексте.",
   "Oh no!": "Ой, нет!",
-  "Deine Entscheidung konnte nicht gespeichert werden.": "Твой выбор не удалось сохранить."
+  "Deine Entscheidung konnte nicht gespeichert werden.": "Твой выбор не удалось сохранить.",
+  "Telefon": "Телефон",
+  "Mail": "Почта",
+  "Link": "Ссылка",
+  "Wort": "Слово",
+  "Das geht an Claude. Markiertes bleibt auf Deinem Telefon. Tipp auf ein Wort, um es auch zu entfernen.": "Это уйдёт к Claude. Отмеченное остаётся на твоём телефоне. Нажми на слово, чтобы тоже его убрать.",
+  "{word} wieder mitschicken": "Снова отправить {word}",
+  "Um die Nachricht auswerten zu können, schickt KiezCoins diesen Text an Anthropic, den Anbieter von Claude. Namen und Gesundheitsangaben erkennt die App nicht immer. KiezCoins speichert den Text nicht.": "Чтобы разобрать сообщение, KiezCoins отправляет этот текст компании Anthropic, поставщику Claude. Приложение не всегда распознаёт имена и данные о здоровье. KiezCoins не сохраняет текст.",
+  "An Claude schicken": "Отправить Claude"
 }

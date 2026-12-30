@@ -1801,5 +1801,13 @@
   "Das System konnte in diesem Text keinen Ort erkennen.": "لم يتمكن النظام من التعرّف على مكان في هذا النص.",
   "Das System konnte in diesem Text nicht erkennen, worum es geht.": "لم يتمكن النظام من التعرّف على موضوع هذا النص.",
   "Oh no!": "أوه، لا!",
-  "Deine Entscheidung konnte nicht gespeichert werden.": "تعذّر حفظ اختيارك."
+  "Deine Entscheidung konnte nicht gespeichert werden.": "تعذّر حفظ اختيارك.",
+  "Telefon": "هاتف",
+  "Mail": "بريد",
+  "Link": "رابط",
+  "Wort": "كلمة",
+  "Das geht an Claude. Markiertes bleibt auf Deinem Telefon. Tipp auf ein Wort, um es auch zu entfernen.": "هذا ما سيُرسل إلى Claude. ما هو مُعلَّم يبقى على هاتفك. اضغط على كلمة لإزالتها أيضًا.",
+  "{word} wieder mitschicken": "إرسال {word} مجددًا",
+  "Um die Nachricht auswerten zu können, schickt KiezCoins diesen Text an Anthropic, den Anbieter von Claude. Namen und Gesundheitsangaben erkennt die App nicht immer. KiezCoins speichert den Text nicht.": "لتحليل الرسالة، يرسل KiezCoins هذا النص إلى Anthropic، مزوّد Claude. لا يتعرّف التطبيق دائمًا على الأسماء والمعلومات الصحية. لا يحفظ KiezCoins النص.",
+  "An Claude schicken": "إرسال إلى Claude"
 }
