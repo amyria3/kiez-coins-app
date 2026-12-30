@@ -2089,5 +2089,14 @@
   "Apps sperren": "Блокировка приложений",
   "Bis Feierabend": "До конца дня",
   "Ab Feierabend": "После конца дня",
-  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "Укажи начало и конец, например 22:00 и 7:00."
+  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "Укажи начало и конец, например 22:00 и 7:00.",
+  "1 Kategorie": "1 категория",
+  "{n} Kategorien": "Категорий: {n}",
+  "1 Webseite": "1 сайт",
+  "{n} Webseiten": "Сайтов: {n}",
+  "In 5 Minuten beginnt Deine Sperrzeit für {what}, bis {until}.": "Через 5 минут начнётся твоя блокировка до {until} ({what}).",
+  "In 5 Minuten beginnt Deine Sperrzeit, bis {until}.": "Через 5 минут начнётся твоя блокировка до {until}.",
+  "Einatmen auf eins, ausatmen auf zwei, drei, vier. Und nochmal.": "Вдох на раз, выдох на два, три, четыре. И ещё раз.",
+  "Denk daran: Babysteps.": "Помни: маленькими шагами.",
+  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "Помни: на самом деле мы хотим близости. Только этого."
 }

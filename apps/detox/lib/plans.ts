@@ -292,3 +292,73 @@ export function planFromLink(link: PlanLink, id: string, existing: Plan[]): { pl
   if (days.length) plan.days = [...new Set(days)].sort((a, b) => a - b);
   return { plan, editing: false };
 }
+
+/**
+ * Sätze nach der Vorwarnung, im Wechsel, nie zweimal hintereinander derselbe (Maria Arkadieff, 2026-12-30, wörtlich).
+ * App-Namen kennt nur Apples Sperrfläche: Die Vorwarnung kommt aus der Erweiterung „Activity Monitor“, die nur
+ * verschlüsselte Kennungen sieht (Apple, `Application.localizedDisplayName`). Darum nennt sie die Anzahl.
+ */
+export const WARNING_LINES = ['Einatmen auf eins, ausatmen auf zwei, drei, vier. Und nochmal.', 'Denk daran: Babysteps.', 'Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.'];
+
+export type SelectionCounts = { apps: number; categories: number; sites: number };
+
+/** „3 Apps“, „1 App und 2 Kategorien“, „2 Apps, 1 Kategorie und 1 Webseite“ */
+export function describeSelection(c: SelectionCounts, t: Translate): string {
+  const parts = [
+    c.apps ? (c.apps === 1 ? t('1 App') : t('{n} Apps', { n: c.apps })) : '',
+    c.categories ? (c.categories === 1 ? t('1 Kategorie') : t('{n} Kategorien', { n: c.categories })) : '',
+    c.sites ? (c.sites === 1 ? t('1 Webseite') : t('{n} Webseiten', { n: c.sites })) : '',
+  ].filter(Boolean);
+  if (parts.length < 2) return parts[0] ?? '';
+  return t('{list} und {last}', { list: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] });
+}
+
+/** Erster Satz der Vorwarnung: „In 5 Minuten beginnt Deine Sperrzeit für 3 Apps, bis 22:00.“ */
+export function warningHead(plan: Plan, day: DayTimes, counts: SelectionCounts, t: Translate): string {
+  const w = window(plan, day);
+  const what = describeSelection(counts, t);
+  const until = w ? fromMinutes(w.to) : undefined;
+  if (what && until) return t('In 5 Minuten beginnt Deine Sperrzeit für {what}, bis {until}.', { what, until });
+  if (until) return t('In 5 Minuten beginnt Deine Sperrzeit, bis {until}.', { until });
+  return t('In 5 Minuten beginnt Deine Sperrzeit.');
+}
+
+// Montag, 2026-01-05, 0:00 Ortszeit: Zählbeginn für die Reihenfolge der Sätze
+const LINE_EPOCH = new Date(2026, 0, 5);
+const DAY_MS = 86_400_000;
+
+/**
+ * Welcher Satz zu einem Beginn gehört: die laufende Nummer dieses Beginns unter allen Beginnen der Sperrzeit, modulo 3.
+ * Zwei aufeinanderfolgende Beginne haben aufeinanderfolgende Nummern, also nie denselben Satz, auch über das
+ * Wochenende und nach erneutem Anmelden (die Nummer hängt nur vom Tag ab).
+ */
+export function lineIndex(plan: Plan, start: Date): number {
+  const days = plan.days.length === 7 || plan.days.length === 0 ? ALL_DAYS : ALL_DAYS.filter((d) => plan.days.includes(d));
+  const date = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const daysSince = Math.round((date.getTime() - LINE_EPOCH.getTime()) / DAY_MS);
+  const weeks = Math.floor(daysSince / 7);
+  // Montag zuerst: 1 … 6, 0
+  const order = (d: number) => (d + 6) % 7;
+  const before = days.filter((d) => order(d) < order(date.getDay())).length;
+  const n = weeks * days.length + before;
+  return ((n % WARNING_LINES.length) + WARNING_LINES.length) % WARNING_LINES.length;
+}
+
+/**
+ * Die nächsten Beginne eines Zeitplans, ab jetzt, höchstens `count`. Die Vorwarnung plant Detox vorab: Je Beginn ein
+ * Satz, damit der Wechsel auch bei täglich wiederkehrenden Zeiten klappt, ohne dass Detox geöffnet wird.
+ */
+export function nextStarts(s: Schedule, now: Date, count: number): Date[] {
+  const first = moments(s, 'start', now).map((d) => (d.getTime() - 5 * 60_000 < now.getTime() ? new Date(d.getTime() + 7 * DAY_MS) : d));
+  const step = s.start.weekday ? 7 : 1;
+  const base = s.start.weekday ? first : [first.sort((a, b) => a.getTime() - b.getTime())[0]];
+  const out: Date[] = [];
+  for (let k = 0; out.length < count; k++) {
+    for (const b of base) {
+      const d = new Date(b);
+      d.setDate(d.getDate() + k * step);
+      out.push(d);
+    }
+  }
+  return out.sort((a, b) => a.getTime() - b.getTime()).slice(0, count);
+}

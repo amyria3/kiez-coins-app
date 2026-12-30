@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { describe, describeDays, isRunning, limitStartNotBefore, moments, newPlan, periodEnd, planFromLink, problem, reblockAt, releaseEnd, schedules, stillRunningAt, type Plan } from '../apps/detox/lib/plans';
+import { describe, describeDays, describeSelection, isRunning, limitStartNotBefore, lineIndex, moments, newPlan, nextStarts, periodEnd, planFromLink, problem, warningHead, WARNING_LINES, reblockAt, releaseEnd, schedules, stillRunningAt, type Plan } from '../apps/detox/lib/plans';
 
 const day = { start: '08:00', end: '18:00' };
 const t = (key: string, params?: Record<string, string | number>) => key.replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ''));
@@ -171,4 +171,30 @@ test('Sperrzeit aus einem Link des Kalenders', () => {
   const odd = planFromLink({ art: 'kaputt', von: '25:00' }, 'n', []);
   assert.equal(odd.plan.mode, 'untilEvening');
   assert.equal(odd.plan.from, '22:00');
+});
+
+test('Vorwarnung: Anzahl, Ende, richtige Einzahl', () => {
+  const c = (apps: number, categories = 0, sites = 0) => ({ apps, categories, sites });
+  assert.equal(describeSelection(c(1), t), '1 App');
+  assert.equal(describeSelection(c(3, 1), t), '3 Apps und 1 Kategorie');
+  assert.equal(describeSelection(c(2, 2, 1), t), '2 Apps, 2 Kategorien und 1 Webseite');
+  assert.equal(warningHead(plan({ mode: 'times', from: '21:00', to: '22:00' }), day, c(3), t), 'In 5 Minuten beginnt Deine Sperrzeit für 3 Apps, bis 22:00.');
+  assert.equal(warningHead(plan({}), day, c(1), t), 'In 5 Minuten beginnt Deine Sperrzeit für 1 App, bis 18:00.');
+  assert.equal(warningHead(plan({ mode: 'fromEvening' }), day, c(0), t), 'In 5 Minuten beginnt Deine Sperrzeit, bis 8:00.');
+  assert.equal(WARNING_LINES.length, 3);
+});
+
+test('Vorwarnung: nie zweimal hintereinander derselbe Satz', () => {
+  for (const days of [[0, 1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5], [1, 3, 5], [6, 0], [1, 2, 3, 4], [2]] as const) {
+    const p = plan({ mode: 'times', from: '21:00', to: '22:00', days: [...days] });
+    const starts = schedules(p, day).flatMap((s) => nextStarts(s, at('2026-12-30T12:00:00'), 20)).sort((a, b) => a.getTime() - b.getTime());
+    const lines = starts.map((s) => lineIndex(p, s));
+    if (days.length > 1) for (let i = 1; i < lines.length; i++) assert.notEqual(lines[i], lines[i - 1], `${days} ${starts[i].toDateString()}`);
+    // Alle drei Sätze kommen vor
+    if (days.length > 1) assert.equal(new Set(lines).size, 3);
+  }
+  // Täglich: die nächsten Beginne liegen je einen Tag auseinander, heute ab jetzt
+  const daily = schedules(plan({ mode: 'times', from: '21:00', to: '22:00', days: [0, 1, 2, 3, 4, 5, 6] }), day)[0];
+  const n = nextStarts(daily, at('2026-12-30T21:30:00'), 3);
+  assert.deepEqual(n.map((d) => d.toDateString()), ['Thu Dec 31 2026', 'Fri Jan 01 2027', 'Sat Jan 02 2027']);
 });

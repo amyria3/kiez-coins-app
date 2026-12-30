@@ -2787,5 +2787,14 @@
   "Apps sperren": "Block apps",
   "Bis Feierabend": "Until end of day",
   "Ab Feierabend": "From end of day",
-  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "Enter a start and an end, e.g. 22:00 and 7:00."
+  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "Enter a start and an end, e.g. 22:00 and 7:00.",
+  "1 Kategorie": "1 category",
+  "{n} Kategorien": "{n} categories",
+  "1 Webseite": "1 website",
+  "{n} Webseiten": "{n} websites",
+  "In 5 Minuten beginnt Deine Sperrzeit für {what}, bis {until}.": "Your lock time for {what} starts in 5 minutes, until {until}.",
+  "In 5 Minuten beginnt Deine Sperrzeit, bis {until}.": "Your lock time starts in 5 minutes, until {until}.",
+  "Einatmen auf eins, ausatmen auf zwei, drei, vier. Und nochmal.": "Breathe in on one, out on two, three, four. And again.",
+  "Denk daran: Babysteps.": "Remember: baby steps.",
+  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "Remember: what we really want is closeness. Only that."
 }

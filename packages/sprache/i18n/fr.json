@@ -2112,5 +2112,14 @@
   "Apps sperren": "Bloquer des apps",
   "Bis Feierabend": "Jusqu’à la fin de journée",
   "Ab Feierabend": "Après la fin de journée",
-  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "Indique un début et une fin, p. ex. 22:00 et 7:00."
+  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "Indique un début et une fin, p. ex. 22:00 et 7:00.",
+  "1 Kategorie": "1 catégorie",
+  "{n} Kategorien": "{n} catégories",
+  "1 Webseite": "1 site web",
+  "{n} Webseiten": "{n} sites web",
+  "In 5 Minuten beginnt Deine Sperrzeit für {what}, bis {until}.": "Ta plage de blocage pour {what} commence dans 5 minutes, jusqu’à {until}.",
+  "In 5 Minuten beginnt Deine Sperrzeit, bis {until}.": "Ta plage de blocage commence dans 5 minutes, jusqu’à {until}.",
+  "Einatmen auf eins, ausatmen auf zwei, drei, vier. Und nochmal.": "Inspire sur un, expire sur deux, trois, quatre. Et encore.",
+  "Denk daran: Babysteps.": "Souviens-toi : petit à petit.",
+  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "Souviens-toi : ce que nous voulons vraiment, c’est de la proximité. Rien que ça."
 }

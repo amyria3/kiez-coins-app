@@ -12,7 +12,7 @@ import * as RNDA from 'react-native-device-activity';
 
 import { t } from '@kiezcoins/sprache/texts';
 
-import { fromMinutes, isRunning, length, limitStartNotBefore, moments, reblockAt, releaseEnd, schedules, window, type DayTimes, type Plan } from './plans';
+import { WARNING_LINES, fromMinutes, isRunning, lineIndex, nextStarts, warningHead, type Schedule, length, limitStartNotBefore, moments, reblockAt, releaseEnd, schedules, window, type DayTimes, type Plan } from './plans';
 
 export type Access = 'approved' | 'denied' | 'notDetermined' | 'unavailable';
 
@@ -178,11 +178,7 @@ export function applyPlans(plans: Plan[], day: DayTimes, warning: boolean) {
         RNDA.configureActions({ activityName: s.name, callbackName: 'intervalDidStart', actions: [blockUnlessReleased(plan, now)] });
         RNDA.configureActions({ activityName: s.name, callbackName: 'intervalDidEnd', actions: unblockKeeping(plan, moments(s, 'end', now), ready, day, now) });
         if (warning) {
-          RNDA.configureActions({
-            activityName: s.name,
-            callbackName: 'intervalWillStartWarning',
-            actions: [{ type: 'sendNotification', payload: { title: plan.name, body: t('In 5 Minuten beginnt Deine Sperrzeit.'), sound: 'default' } }],
-          });
+          RNDA.configureActions({ activityName: s.name, callbackName: 'intervalWillStartWarning', actions: warningActions(plan, s, day, now) });
         }
       }
       start(
@@ -193,6 +189,30 @@ export function applyPlans(plans: Plan[], day: DayTimes, warning: boolean) {
       );
     }
   }
+}
+
+// Beginne, für die Detox die Vorwarnung vorab plant: acht Wochen täglich, bei einzelnen Wochentagen ein gutes Jahr
+const WARNINGS_AHEAD = 56;
+const SLACK_MS = 30 * 60_000;
+
+/**
+ * Vorwarnung 5 Minuten vor dem Beginn, mit Anzahl der Apps, Ende und einem von Marias Sätzen im Wechsel. Je Beginn eine
+ * Mitteilung, die nur zu diesem Beginn feuert: frühestens kurz davor (`neverTriggerBefore`) und nicht mehr, wenn die
+ * Vorwarnung schon nach diesem Zeitpunkt kam (`skipIfAlreadyTriggeredBetween`). Nach dem letzten geplanten
+ * Beginn gilt der Satz des nächsten, bis Detox wieder geöffnet wird und neu plant.
+ */
+function warningActions(plan: Plan, s: Schedule, day: DayTimes, now: Date) {
+  const meta = selectionToken(plan.id) ? RNDA.activitySelectionMetadata({ activitySelectionId: selectionId(plan.id) }) : undefined;
+  const head = warningHead(plan, day, { apps: meta?.applicationCount ?? plan.appCount, categories: meta?.categoryCount ?? 0, sites: meta?.webDomainCount ?? 0 }, t);
+  const note = (start: Date) => ({ type: 'sendNotification' as const, payload: { title: plan.name, body: `${head} ${t(WARNING_LINES[lineIndex(plan, start)])}`, sound: 'default' as const } });
+  const starts = nextStarts(s, now, WARNINGS_AHEAD);
+  const each = starts.map((start) => {
+    const from = new Date(start.getTime() - 5 * 60_000 - SLACK_MS);
+    return { ...note(start), neverTriggerBefore: from, skipIfAlreadyTriggeredBetween: { fromDate: from } };
+  });
+  const last = starts[starts.length - 1];
+  const after = new Date(last.getTime() + (s.start.weekday ? 7 : 1) * 86_400_000);
+  return [...each, { ...note(after), neverTriggerBefore: new Date(last.getTime() + SLACK_MS) }];
 }
 
 /** Anmelden bei Apple. Ein abgelehnter Plan (etwa zu kurz) darf die übrigen nicht aufhalten. */

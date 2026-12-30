@@ -2130,5 +2130,14 @@
   "Apps sperren": "حظر التطبيقات",
   "Bis Feierabend": "حتى نهاية العمل",
   "Ab Feierabend": "بعد نهاية العمل",
-  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "أدخل البداية والنهاية، مثلًا 22:00 و7:00."
+  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "أدخل البداية والنهاية، مثلًا 22:00 و7:00.",
+  "1 Kategorie": "فئة واحدة",
+  "{n} Kategorien": "الفئات: {n}",
+  "1 Webseite": "موقع واحد",
+  "{n} Webseiten": "المواقع: {n}",
+  "In 5 Minuten beginnt Deine Sperrzeit für {what}, bis {until}.": "يبدأ وقت الحظر بعد 5 دقائق حتى {until} ({what}).",
+  "In 5 Minuten beginnt Deine Sperrzeit, bis {until}.": "يبدأ وقت الحظر بعد 5 دقائق حتى {until}.",
+  "Einatmen auf eins, ausatmen auf zwei, drei, vier. Und nochmal.": "شهيق على واحد، زفير على اثنين، ثلاثة، أربعة. ومرة أخرى.",
+  "Denk daran: Babysteps.": "تذكّر: خطوة صغيرة بعد خطوة.",
+  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "تذكّر: ما نريده حقًا هو القرب. هذا فقط."
 }
