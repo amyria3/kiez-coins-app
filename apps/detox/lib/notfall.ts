@@ -75,6 +75,16 @@ export async function registerPush(ask: boolean): Promise<boolean> {
   return true;
 }
 
+/**
+ * Schlüssel, mit dem der Kalender Detox nach geänderten Tageszeiten weckt (Aktion `wecken`). Taugt nur dafür.
+ * Meldet das Gerät beim Server an, falls es noch nicht bekannt ist.
+ */
+export async function wakeKey(): Promise<{ device: string; key: string }> {
+  const me = await device();
+  const { schluessel } = await call<{ schluessel: string }>({ aktion: 'weckschluessel', ...me });
+  return { device: me.geraet, key: schluessel };
+}
+
 export const invite = (name: string) => act<{ token: string }>('einladen', { name });
 export const accept = (token: string) => act<{ ok: true }>('annehmen', { token });
 export type Person = { person: string; name: string };
