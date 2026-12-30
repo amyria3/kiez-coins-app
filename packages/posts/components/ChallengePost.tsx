@@ -268,7 +268,7 @@ function KiezPost({
 
   // Die ganze Karte öffnet den Post wie das Bild, Knöpfe und Name behalten ihre Aktion (Daria, 2026-12-01)
   return (
-    <View style={styles.post}>
+    <View style={[styles.post, env.inset !== undefined && { paddingHorizontal: env.inset }]}>
       <PostPressArea onPress={tap}>
       <GalleryFrame footer={inCard ? null : actionsBar}>
       {textPages ? (

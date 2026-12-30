@@ -84,19 +84,21 @@ export function Dropdown({
           onPress={o.onPress}
           style={({ pressed }) => [styles.option, (pressed || o.busy) && styles.pressed]}
         >
-          {/* Linie innerhalb der Form, auf Abstand zum Rand wie der Text; zum Knopf hin */}
-          <View style={[styles.divider, up ? styles.dividerBelow : styles.dividerAbove]} />
-          {/* Gewählter Eintrag mit Textmarker hinterlegt wie die gewählte Gruppe in der Liste (Daria, 02.12.2026:
-              „Könnte man die ausgewählte noch farblich hinterlegen“) */}
-          <View style={styles.optionWrap}>
-            <View style={[styles.marker, o.selected && styles.markerOn]}>
-              <Text noTranslate={o.noTranslate} style={[styles.optionText, o.selected && styles.optionSelected]} numberOfLines={1}>
-                {o.label}
-              </Text>
+          {/* Linie innerhalb der Form, auf Abstand zum Rand wie der Text, zum Knopf hin: als Rand der Zeile im Einzug,
+              nicht frei darübergelegt (Maria Arkadieff, 2026-12-30: „jedes Item … flex oder grid“) */}
+          <View style={[styles.optionRow, up ? styles.dividerBelow : styles.dividerAbove]}>
+            {/* Gewählter Eintrag mit Textmarker hinterlegt wie die gewählte Gruppe in der Liste (Daria, 02.12.2026:
+                „Könnte man die ausgewählte noch farblich hinterlegen“) */}
+            <View style={styles.optionWrap}>
+              <View style={[styles.marker, o.selected && styles.markerOn]}>
+                <Text noTranslate={o.noTranslate} style={[styles.optionText, o.selected && styles.optionSelected]} numberOfLines={1}>
+                  {o.label}
+                </Text>
+              </View>
             </View>
+            {o.selected ? <Icon name="check" size={size.icon} color={color.accent.confirmation} /> : null}
+            {o.icon && !o.selected ? <Icon name={o.icon} size={16} color={color.text.primary} /> : null}
           </View>
-          {o.selected ? <Icon name="check" size={size.icon} color={color.accent.confirmation} /> : null}
-          {o.icon && !o.selected ? <Icon name={o.icon} size={16} color={color.text.primary} /> : null}
         </Pressable>
       ))}
     </View>
@@ -122,10 +124,12 @@ const styles = themed(() => StyleSheet.create({
   // Zeile der Pille: gleiche Höhe, gleicher Einzug wie zu
   head: { flexDirection: 'row', alignItems: 'center', gap: space[6], minHeight: size.touchTarget, paddingHorizontal: space[16] },
   headText: { ...text.body, color: color.text.primary, flexShrink: 1 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: size.touchTarget, paddingHorizontal: space[16] },
-  divider: { position: 'absolute', left: space[16], right: space[16], height: stroke.ultraThin, backgroundColor: color.line.hairline },
-  dividerAbove: { top: 0 },
-  dividerBelow: { bottom: 0 },
+  option: { paddingHorizontal: space[16] },
+  // Zeile im Einzug: Ihr Rand ist die Linie, so lang wie der Text eingerückt ist, die Höhe bleibt 44 samt Linie
+  optionRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: size.touchTarget, borderColor: color.line.hairline },
+  // Gegenüber gleich viel Polster wie die Linie dick ist: Der Text bleibt genau mittig in der Zeile
+  dividerAbove: { borderTopWidth: stroke.ultraThin, paddingBottom: stroke.ultraThin },
+  dividerBelow: { borderBottomWidth: stroke.ultraThin, paddingTop: stroke.ultraThin },
   optionWrap: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   // Fläche hinter dem Text, links um ihren Innenabstand vorgezogen, damit die Schrift in der Flucht bleibt
   marker: { maxWidth: '100%', paddingHorizontal: space[8], paddingVertical: space[4], marginLeft: -space[8] },

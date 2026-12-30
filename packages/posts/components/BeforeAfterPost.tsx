@@ -237,6 +237,7 @@ function Actions({ challenge, onPress, onCommentPress, onLike, onManage, end }: 
 function KiezBeforeAfter(props: ChallengePostProps) {
   const { challenge, author, distance, onPress } = props;
   const { before, after, beforeText, afterText, duration } = useParts(props);
+  const { inset } = usePostEnv();
   const framed = useGalleryFramed();
   const photoHeight = useGalleryPhotoHeight(KIEZ_HEIGHT);
   const overlay = (
@@ -253,7 +254,7 @@ function KiezBeforeAfter(props: ChallengePostProps) {
     </Pressable>
   );
   return (
-    <View style={styles.post}>
+    <View style={[styles.post, inset !== undefined && { paddingHorizontal: inset }]}>
       {/* Die ganze Karte öffnet den Post, Knöpfe und Name behalten ihre Aktion (Daria, 2026-12-01) */}
       <PostPressArea onPress={onPress}>
       <GalleryFrame footer={<Actions {...props} />}>

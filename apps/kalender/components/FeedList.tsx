@@ -75,7 +75,8 @@ export function FeedList({ me }: { me: string }) {
   useOfflineSynced(load);
   useEffect(load, [load]);
 
-  const env = useMemo(() => kalenderPostEnv(me, kiez, feed), [me, kiez, feed]);
+  // Rand gibt die Spalte: Die Karte steht bündig mit dem Titel, ohne eigenen Innenrand (`inset: 0`)
+  const env = useMemo(() => ({ ...kalenderPostEnv(me, kiez, feed), inset: 0 }), [me, kiez, feed]);
 
   // Herz sofort umschalten, gespeichert wird danach; schlägt es fehl, zeigt das Neuladen den echten Stand
   const like = (c: Challenge) => {
@@ -103,19 +104,17 @@ export function FeedList({ me }: { me: string }) {
   const meUser = feed.users.find((u) => u.id === me);
   return (
     <PostEnvProvider value={env}>
-      <View style={styles.edge}>
-        <View style={styles.list}>
-          {feed.posts.map((c) => (
-            <ChallengePost
-              key={c.id}
-              challenge={c}
-              author={meUser ?? { id: me, name: '', firstName: '' }}
-              onPress={() => openInKiezCoins(`/challenge/${c.id}`)}
-              onCommentPress={() => openInKiezCoins(`/challenge/${c.id}?kommentare=1`)}
-              onLike={() => like(c)}
-            />
-          ))}
-        </View>
+      <View style={styles.list}>
+        {feed.posts.map((c) => (
+          <ChallengePost
+            key={c.id}
+            challenge={c}
+            author={meUser ?? { id: me, name: '', firstName: '' }}
+            onPress={() => openInKiezCoins(`/challenge/${c.id}`)}
+            onCommentPress={() => openInKiezCoins(`/challenge/${c.id}?kommentare=1`)}
+            onLike={() => like(c)}
+          />
+        ))}
       </View>
     </PostEnvProvider>
   );
@@ -123,10 +122,9 @@ export function FeedList({ me }: { me: string }) {
 
 const styles = themed(() =>
   StyleSheet.create({
-    // Die Post-Karte bringt ihren Rand mit (FEED_INSET wie im KiezCoins-Feed): so steht sie bündig mit dem Titel
-    edge: { marginHorizontal: -FEED_INSET },
     // Am Desktop links unter dem Titel statt mittig in der breiten Spalte
-    list: { gap: space[24], width: '100%', maxWidth: FEED_POST_MAX_WIDTH },
+    // Ohne eigenen Innenrand der Karte so breit wie vorher ihr Inhalt: höchstens die Feed-Breite ohne beide Ränder
+    list: { gap: space[24], width: '100%', maxWidth: FEED_POST_MAX_WIDTH - 2 * FEED_INSET },
     empty: { ...text.body, color: color.text.secondary },
   }),
 );

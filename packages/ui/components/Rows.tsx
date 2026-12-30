@@ -118,12 +118,15 @@ export function EditableRow({ label, value, onSave, renderEditor, maxLength, all
         }}
       >
         <View style={styles.texts}>
-          <Text style={styles.label}>{label}</Text>
-          {saves.mark('value') ? (
-            <View style={styles.saveMark} pointerEvents="none">
-              <SaveMark state={saves.mark('value')} />
-            </View>
-          ) : null}
+          {/* Beschriftung und „Gespeichert“ in einer Zeile (Maria Arkadieff, 2026-12-30: „jedes Item … flex oder grid“) */}
+          <View style={styles.labelRow}>
+            <Text style={[styles.label, styles.labelText]}>{label}</Text>
+            {saves.mark('value') ? (
+              <View pointerEvents="none">
+                <SaveMark state={saves.mark('value')} />
+              </View>
+            ) : null}
+          </View>
           <Text style={[styles.value, !value && placeholder ? { color: color.text.secondary } : null]}>{value || placeholder}</Text>
         </View>
       </Pressable>
@@ -341,8 +344,9 @@ const styles = themed(() => StyleSheet.create({
   texts: { flex: 1, gap: space[2] },
   flex: { flex: 1 },
   label: { ...text.caption, color: color.text.secondary },
-  // Neben der Beschriftung, ohne die Zeile zu verschieben
-  saveMark: { position: 'absolute', top: 0, right: 0 },
+  // Beschriftung links, „Gespeichert“ rechts auf ihrer Mittellinie; beide in Größe `caption`, die Zeile wird nicht höher
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[8] },
+  labelText: { flexShrink: 1, minWidth: 0 },
   value: { ...text.body, color: color.text.primary },
   input: { padding: 0 },
   // So hoch wie ein Vorschlag (FieldSuggestions), Text mittig: Er steht dort, wo die Schrift des Chips stand
