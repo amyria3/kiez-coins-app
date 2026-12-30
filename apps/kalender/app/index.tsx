@@ -509,7 +509,9 @@ function Day({ me }: { me: string }) {
   // Am Desktop gezogen (Blatt F): neuer Tag und neue Uhrzeit, ein Ende wandert mit
   const move = (row: DayRow, to: MoveTarget) => {
     // Ein Vorschlag oder heute Eingeschobenes bleibt im Raster wie im Tag ein Einschieben, keine feste Uhrzeit
-    if (to.day === day && (row.suggestion || data?.suggest.placed[row.key])) return insertAt(row, to.minute);
+    if (to.day === day && (row.suggestion || data?.suggest.placed[row.key] || (data && placeOf(data).can(row)))) return insertAt(row, to.minute);
+    // Habits gelten jeden Tag: Nie die Uhrzeit für alle Tage ändern, nur heute einschieben
+    if (row.sign === 'habit' || row.sign === 'habitDone') return;
     const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     const minutesOf = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
     const length = row.time && row.endTime ? minutesOf(row.endTime) - minutesOf(row.time) : null;
@@ -1072,7 +1074,7 @@ function Day({ me }: { me: string }) {
                 {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={pointer} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} selection={selection} yielded={offset === 0 ? (yielded ?? undefined) : undefined} /> : null}
               </View>
             ) : grid ? (
-              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} menuOf={menuOf} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
+              <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} todayOnly={data ? (row: DayRow) => (row.sign === 'habit' || row.sign === 'habitDone') && placeOf(data).can(row) : undefined} menuOf={menuOf} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
             ) : null}
           </View>
           {desktop ? null : (
