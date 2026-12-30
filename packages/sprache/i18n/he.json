@@ -1771,5 +1771,7 @@
   "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "כל מי שביומן רואים את הרשומות המשותפות ביומן שלהם.",
   "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "כל מי שביומן יכולים להוסיף רשומות. את היומן מגדיר מי שייסד אותו.",
   "Die gemeinsamen Einträge stehen in Deinem Kalender.": "הרשומות המשותפות מופיעות ביומן שלך.",
-  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "הרשומות המשותפות לא מופיעות ביומן שלך."
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "הרשומות המשותפות לא מופיעות ביומן שלך.",
+  "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "המערכת לא הצליחה לזהות יום בטקסט הזה. הצעה:",
+  "Das System konnte in diesem Text keinen Tag erkennen.": "המערכת לא הצליחה לזהות יום בטקסט הזה."
 }

@@ -1796,5 +1796,7 @@
   "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "يرى كل من في التقويم الإدخالات المشتركة في تقويمه.",
   "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "يمكن لكل من في التقويم الإضافة. ومن أسّسه يضبط التقويم.",
   "Die gemeinsamen Einträge stehen in Deinem Kalender.": "الإدخالات المشتركة موجودة في تقويمك.",
-  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "الإدخالات المشتركة غير موجودة في تقويمك."
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "الإدخالات المشتركة غير موجودة في تقويمك.",
+  "Das System konnte in diesem Text keinen Tag erkennen. Vorschlag:": "لم يتمكن النظام من التعرّف على يوم في هذا النص. اقتراح:",
+  "Das System konnte in diesem Text keinen Tag erkennen.": "لم يتمكن النظام من التعرّف على يوم في هذا النص."
 }

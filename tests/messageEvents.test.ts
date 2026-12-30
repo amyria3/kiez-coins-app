@@ -154,3 +154,18 @@ it('Einladung ohne Thema: Zweck und Absender werden der Titel', () => {
   assert.equal(plain.title, 'Treffen');
   assert.equal(plain.place, 'Ali');
 });
+
+it('Uhrzeit ohne Tag: Vorschlag am nächsten Tag, an dem die Uhrzeit noch kommt (Maria, 2026-12-30)', () => {
+  const morning = new Date(2026, 11, 30, 9, 43);
+  const found = findEvents('Ok dann vielleicht so um 10:00 (Kosmos)', morning);
+  assert.equal(found.events.length, 0);
+  assert.deepEqual(found.guess && [found.guess.title, found.guess.onDate, found.guess.atTime, found.guess.place], ['Treffen', '2026-12-30', '10:00', 'Kosmos']);
+  // Schon vorbei: morgen; mit Kopfzeile kommt der Name in den Titel
+  const later = findEvents('[30.12.26, 11:02] Esra: Ok dann vielleicht so um 10:00 (Kosmos)', new Date(2026, 11, 30, 11, 5)).guess;
+  assert.deepEqual(later && [later.title, later.onDate], ['Treffen mit Esra', '2026-12-31']);
+  // Zwei Uhrzeiten oder keine: kein Vorschlag
+  assert.equal(findEvents('um 10 oder um 11 Uhr?', morning).guess, undefined);
+  assert.equal(findEvents('Ruf mich an', morning).guess, undefined);
+  // Mit Tag gibt es den Termin, keinen Vorschlag
+  assert.equal(findEvents('Morgen um 10:00 (Kosmos)', morning).guess, undefined);
+});
