@@ -316,6 +316,7 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
         multiline
         {...grow.webRows}
         onContentSizeChange={grow.onContentSizeChange}
+        onLayout={grow.onLayout}
         maxLength={500}
         accessibilityLabel={t('Kommentar schreiben')}
       />
@@ -332,6 +333,7 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
       {/* Senden geht erst mit dem ersten Buchstaben oder einem Bild, ohne Meldung (Maria Arkadieff, 2026-12-24: „In diesem
           einen Fall ist es ok“); bis dahin matt wie andere inaktive Knöpfe */}
       <IconButton icon="submit" accessibilityLabel={t('Kommentar senden')} onPress={() => send()} iconSize={size.icon} disabled={!value.trim() && !photo} />
+      {grow.mirror}
     </ComposerFrame>
     </View>
   );

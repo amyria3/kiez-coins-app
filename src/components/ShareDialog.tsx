@@ -366,8 +366,10 @@ function NoteField({ value, onChange }: { value: string; onChange: (v: string) =
   const focusColor = useFocusColor();
   // Höchstens 3 Zeilen: Der Dialog steht mit Vorschau und Knöpfen über der Tastatur, die Notiz ist ein kurzer Satz
   // (Vorschlag 2026-12-29, Maria entscheidet je Feld)
-  const grow = useGrowingInput(value, 3, 2 * (appLook.isMono ? stroke.primary : 1));
+  const edge = 2 * (appLook.isMono ? stroke.primary : 1);
+  const grow = useGrowingInput(value, 3, edge, edge + 2 * space[12]);
   return (
+    <>
     <TextInput
       value={value}
       onChangeText={onChange}
@@ -380,9 +382,12 @@ function NoteField({ value, onChange }: { value: string; onChange: (v: string) =
       multiline
       {...grow.webRows}
       onContentSizeChange={grow.onContentSizeChange}
+      onLayout={grow.onLayout}
       accessibilityLabel={t('Notiz zum Post')}
       style={[text.body, styles.note, appLook.isMono && styles.noteMono, focused && { borderColor: focusColor }, grow.style]}
     />
+    {grow.mirror}
+    </>
   );
 }
 
