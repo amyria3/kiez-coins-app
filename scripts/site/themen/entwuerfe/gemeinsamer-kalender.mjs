@@ -64,7 +64,7 @@ export const abschnitte = [
   {
     h: ['Für wen', 'Who it’s for'],
     punkte: [
-      ['<strong>Familien:</strong> Elternabend, Fußballtraining und der Besuch bei Oma stehen bei allen im Kalender. So wissen alle, was ansteht.', '<strong>Families:</strong> parent-teacher night, soccer practice and the visit to Grandma appear in everyone’s calendar. Everyone knows what is coming up.'],
+      ['<strong>Familien:</strong> Elternabend, Fußballtraining und der Besuch bei Oma stehen bei allen im Kalender.', '<strong>Families:</strong> parent-teacher night, soccer practice and the visit to Grandma appear in everyone’s calendar.'],
       ['<strong>Paare:</strong> „Samstag ins Kino?“ steht im Kalender. Mit einem Tippen sagt Ihr beide zu oder ab.', '<strong>Couples:</strong> “Movie on Saturday?” is in the calendar. With one tap, you both say whether you are coming.'],
       ['<strong>WGs:</strong> „Müll hinausbringen“ steht jeden Dienstag im Kalender. Wer die Aufgabe erledigt, hakt sie für alle ab. Alle sehen, wer sie erledigt hat.', '<strong>Roommates:</strong> “Take out the trash” is in the calendar every Tuesday. Whoever does it checks it off for everyone. Everyone can see who did it.'],
       ['<strong>Gruppen und Vereine:</strong> Proben, Treffen und Dienstpläne für bis zu 27 Personen stehen an einem Ort.', '<strong>Groups and clubs:</strong> rehearsals, meetings and schedules for up to 27 people in one place.'],
@@ -73,9 +73,8 @@ export const abschnitte = [
   {
     h: ['Was Ihr davon habt', 'What you get'],
     punkte: [
-      ['<strong>Ein gemeinsamer Überblick:</strong> Gemeinsame Termine stehen bei allen im eigenen Kalender, neben den übrigen Terminen.', '<strong>A shared overview:</strong> shared events appear in each person’s own calendar, next to their other events.'],
       ['<strong>Klare Zusagen:</strong> Bei jedem Termin antwortet jede Person mit „Bin dabei“ oder „Kann nicht“.', '<strong>Clear answers:</strong> for every event, each person answers “I’m in” or “Can’t make it”.'],
-      ['<strong>Zeigen, wann Du frei bist:</strong> Du kannst Menschen in Deiner Gruppe zeigen, wann Du frei bist. Einfach gemeinsam planen! Was Du vorhast, sehen die anderen nur, wenn Du es freigibst.', '<strong>Show when you are free:</strong> you can show people in your group when you are free. Planning together made easy! Others only see what you have planned if you choose to share it.'],
+      ['<strong>Zeigen, wann Du frei bist:</strong> Du kannst Menschen in Deiner Gruppe zeigen, wann Du frei bist. Einfach gemeinsam planen!', '<strong>Show when you are free:</strong> you can show people in your group when you are free. Planning together made easy!'],
       ['<strong>Alles in einem Tag:</strong> Deine Termine, Aufgaben und Habits stehen neben den gemeinsamen. Auch Termine aus Google Kalender, iCloud oder Outlook erscheinen dort.', '<strong>Everything in one day:</strong> your events, tasks and habits appear next to the shared ones. Events from Google Calendar, iCloud or Outlook appear there too.'],
     ],
   },
