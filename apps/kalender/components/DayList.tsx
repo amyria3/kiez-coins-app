@@ -351,7 +351,9 @@ const styles = themed(() =>
     suggest: { width: SIGN + 4, height: SIGN + 4, borderRadius: (SIGN + 4) / 2, borderWidth: 1, borderColor: color.text.secondary, alignItems: 'center', justifyContent: 'center' },
     dashed: { borderStyle: 'dashed' },
     now: { flexDirection: 'row', alignItems: 'center', height: 16, marginVertical: -8, zIndex: 1 },
-    nowTime: { marginRight: space[8] },
+    // Die Jetzt-Linie liegt auf der Trennlinie darunter (marginVertical -8): Die Uhrzeit deckt sie mit dem Grund ab,
+    // sonst lief die graue Linie durch „00:11“ (Prüfung 2026-12-30). Abstand als Polster, damit auch die Lücke deckt
+    nowTime: { paddingRight: space[8], backgroundColor: color.bg.screen },
     nowLine: { flex: 1, height: 2, backgroundColor: color.text.primary },
   }),
 );

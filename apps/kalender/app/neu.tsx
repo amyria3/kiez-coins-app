@@ -19,7 +19,11 @@ export default function NewEntry() {
   const goBack = useGoBack();
   // `stapel`: aus dem Menü eines Stapels, die neue Aufgabe liegt gleich darauf
   // `aus=nachricht`: Vorlage aus einer Nachricht (Seite „Aus einer Nachricht“, wenn sie keinen Termin fand)
-  const { id, gruppe, tag, von, stapel, einplanen, aus } = useLocalSearchParams<{ id?: string; gruppe?: string; tag?: string; von?: string; stapel?: string; einplanen?: string; aus?: string }>();
+  // `art`: aus dem Knopf unten in Habits und Stats („habit“) oder Stapel („aufgabe“), damit das Formular so heißt wie der
+  // Knopf (Prüfung 2026-12-30: „Neues Habit“ öffnete „Neuer Termin“ mit „Einmal“)
+  const { id, gruppe, tag, von, stapel, einplanen, aus, art } = useLocalSearchParams<{ id?: string; gruppe?: string; tag?: string; von?: string; stapel?: string; einplanen?: string; aus?: string; art?: string }>();
+  const habit = !id && !gruppe && !von && art === 'habit';
+  const task = !id && !gruppe && !von && art === 'aufgabe';
   const [prefill] = useState(() => {
     const d = aus === 'nachricht' ? takeMessageDraft() : undefined;
     return d ? { ...d, description: d.description ?? d.text } : undefined;
@@ -34,11 +38,12 @@ export default function NewEntry() {
       day={tag}
       prefill={prefill}
       stack={stapel}
+      habit={habit}
       onSaved={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       shell={({ fields, save, copyOfWant }) => (
-        <SubScreen title={gruppe ? 'Eintrag bearbeiten' : id && einplanen ? 'Aufgabe einplanen' : id ? 'Termin bearbeiten' : copyOfWant ? t('Kopie von „{want}“', { want: capitalize(copyOfWant) }) : stapel ? 'Neue Aufgabe' : 'Neuer Termin'} navigation="close" onLeadingPress={goBack} actions={save} column={DESKTOP_CONTENT_WIDTH}>
+        <SubScreen title={gruppe ? 'Eintrag bearbeiten' : id && einplanen ? 'Aufgabe einplanen' : id ? 'Termin bearbeiten' : copyOfWant ? t('Kopie von „{want}“', { want: capitalize(copyOfWant) }) : stapel || task ? 'Neue Aufgabe' : habit ? 'Neues Habit' : 'Neuer Termin'} navigation="close" onLeadingPress={goBack} actions={save} column={DESKTOP_CONTENT_WIDTH}>
           {/* Nur bei einem ganz neuen Termin: der andere Weg dorthin, aus einer Nachricht (2026-12-29). Als eigene Antwort zum Antippen wie „Wofür ist die Beschreibung?“ im selben Formular */}
-          {!id && !gruppe && !von && !stapel && !prefill ? <ChatReply label="Aus einer Nachricht übernehmen" sent={false} onPress={() => router.replace('/aus-nachricht')} /> : null}
+          {!id && !gruppe && !von && !stapel && !prefill && !habit && !task ? <ChatReply label="Aus einer Nachricht übernehmen" sent={false} onPress={() => router.replace('/aus-nachricht')} /> : null}
           {/* Aus einer Nachricht ohne erkannten Termin: Das Formular sagt es oben, die Nachricht steht in der Beschreibung */}
           {prefill?.nothingFound ? <Notice message={t('Das System konnte in diesem Text keinen Termin erkennen.')} /> : null}
           {fields}

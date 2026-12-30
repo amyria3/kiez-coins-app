@@ -1718,5 +1718,15 @@
   "Gerade kein Netz – Du siehst den letzten gespeicherten Stand!": "אין חיבור כרגע – אתה רואה את המצב השמור האחרון!",
   "Ein Foto, das ohne Netz wartete, ist nicht mehr auf diesem Gerät. Der Post erscheint ohne dieses Foto.": "תמונה שחיכתה לחיבור כבר לא נמצאת במכשיר הזה. הפוסט יופיע בלעדיה.",
   "Ein Foto, das ohne Netz wartete, hat der Server nicht angenommen.": "השרת לא קיבל תמונה שחיכתה לחיבור.",
-  "Wartet auf Netz": "ממתינה לרשת"
+  "Wartet auf Netz": "ממתינה לרשת",
+  "Deine Kalender ausfahren": "להציג את היומנים שלך",
+  "Deine Kalender einfahren": "להסתיר את היומנים שלך",
+  "Calendar": "Calendar",
+  "Aus einer Nachricht übernehmen": "לקחת מהודעה",
+  "Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst.": "כדי להציע זמן מתאים למשימות ולהרגלים בלי שעה, האפליקציה זוכרת מתי בדרך כלל עושים אצלך משימות דומות.",
+  "Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.": "זה יופיע אז בפיד של KiezCoins. כאן ביומן רואים רק מה שרק בשבילך.",
+  "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "כדי להזכיר לך פגישות, משימות או הרגלים, האפליקציה צריכה הרשאה להתראות. אפשר לאשר אותן גם אחר כך בהגדרות.",
+  "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "כאן מופיעים הפוסטים שלך שגלויים רק לך. יוצרים את הראשון עם „פוסט חדש“.",
+  "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "עדיין אין ערימה. אפשר ליצור אחת תחת „ערימות“, למשל לכל מה שקשור למעבר דירה.",
+  "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "עדיין אין ערימה. אפשר ליצור אחת עם „ערימה חדשה“, למשל לכל מה שקשור למעבר דירה."
 }
