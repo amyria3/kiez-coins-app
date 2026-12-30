@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { useHabitDetail } from './HabitPanel';
 import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { CALENDAR_ENTRY_WIDTH, CalendarAside, calendarAside } from '@kiezcoins/ui/components/CalendarFrame';
 
@@ -29,6 +32,8 @@ export type OpenEntry = {
   /** Gemeinsamer Eintrag zum Ansehen (Blatt E) statt gleich das Formular; `day`: an diesem Tag geöffnet */
   view?: boolean;
   day?: string;
+  /** Habit zum Ansehen (Blatt H) aus Habits und Stats; „Bearbeiten“ öffnet dann das Formular */
+  habit?: boolean;
 };
 
 /**
@@ -46,6 +51,8 @@ export function EntryAside({
   onChanged,
   myEmail,
   barHeight,
+  fill,
+  contentStyle,
 }: {
   entry: OpenEntry;
   groupEntry?: GroupEntry;
@@ -57,14 +64,20 @@ export function EntryAside({
   myEmail?: string;
   /** Höhe der Kopfleiste links daneben: „Schließen“ steht auf ihrer Mittellinie */
   barHeight?: number;
+  /** In der Zelle fürs Bearbeiten (`GrowCell`): ohne eigene Spalte, füllt die Zelle; Ränder aus `contentStyle` */
+  fill?: boolean;
+  contentStyle?: object;
 }) {
   const bar = barHeight ? { height: barHeight } : null;
+  const Column = fill ? FillColumn : CalendarAside;
+  const content = [calendarAside.content, contentStyle];
+  if (entry.habit) return <HabitAside id={entry.id} Column={Column} content={content} bar={bar} onClose={onClose} onEdit={onEdit} onChanged={onChanged} />;
   // Eintrag eines gemeinsamen Kalenders (Blatt E, Desktop): „Schließen“ links, „Bearbeiten“ rechts, unten die Antwort
   if (entry.view && groupEntry) {
     const day = entry.day ?? localDate();
     return (
-      <CalendarAside width={ENTRY_ASIDE_WIDTH}>
-        <ScrollView contentContainerStyle={calendarAside.content}>
+      <Column width={ENTRY_ASIDE_WIDTH}>
+        <ScrollView contentContainerStyle={content}>
           <View style={[styles.head, bar]}>
             <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
               Schließen
@@ -86,14 +99,14 @@ export function EntryAside({
             <GroupEntryActions e={groupEntry} me={me} day={day} onChanged={onChanged ?? onSaved} split />
           </View>
         </ScrollView>
-      </CalendarAside>
+      </Column>
     );
   }
   // Termin aus einem verbundenen Kalender (Blatt G unten): nur ansehen, geändert wird er dort, wo er herkommt
   if (entry.event)
     return (
-      <CalendarAside width={ENTRY_ASIDE_WIDTH}>
-        <ScrollView contentContainerStyle={calendarAside.content}>
+      <Column width={ENTRY_ASIDE_WIDTH}>
+        <ScrollView contentContainerStyle={content}>
           <View style={[styles.head, bar]}>
             <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
               Schließen
@@ -109,10 +122,10 @@ export function EntryAside({
           </View>
           <EventDetail e={entry.event} travel={entry.travel} myEmail={myEmail} compact />
         </ScrollView>
-      </CalendarAside>
+      </Column>
     );
   return (
-    <CalendarAside width={ENTRY_ASIDE_WIDTH}>
+    <Column width={ENTRY_ASIDE_WIDTH}>
       <ReminderForm
         withTravel
         suggestTime={suggestForForm}
@@ -122,7 +135,7 @@ export function EntryAside({
         autoFocus={false}
         onSaved={onSaved}
         shell={({ fields, save, entryKind }) => (
-          <ScrollView contentContainerStyle={calendarAside.content} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled">
             <View style={[styles.head, bar]}>
               <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
                 Schließen
@@ -136,7 +149,51 @@ export function EntryAside({
           </ScrollView>
         )}
       />
-    </CalendarAside>
+    </Column>
+  );
+}
+
+function FillColumn({ children }: { width: number; children: ReactNode }) {
+  return <View style={styles.fill}>{children}</View>;
+}
+
+/** Habit in der Zelle: wie die Seite `/habit`, oben „Schließen“ und „Bearbeiten“, unten „Heute geschafft“ */
+function HabitAside({ id, Column, content, bar, onClose, onEdit, onChanged }: { id: string; Column: (p: { width: number; children: ReactNode }) => ReactNode; content: (object | undefined)[]; bar: object | null; onClose: () => void; onEdit?: () => void; onChanged?: () => void }) {
+  const habit = useHabitDetail(id);
+  const r = habit.r;
+  return (
+    <Column width={ENTRY_ASIDE_WIDTH}>
+      <ScrollView contentContainerStyle={content}>
+        <View style={[styles.head, bar]}>
+          <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
+            Schließen
+          </Text>
+          {r ? (
+            <Text style={styles.close} accessibilityRole="button" onPress={onEdit}>
+              {ACTIONS.edit.label}
+            </Text>
+          ) : null}
+        </View>
+        {r ? (
+          <View>
+            <Text noTranslate style={styles.title} accessibilityRole="header">
+              {capitalize(r.want)}
+            </Text>
+            {habit.subtitle ? (
+              <Text noTranslate style={styles.when}>
+                {habit.subtitle}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+        {habit.body}
+        {r ? (
+          <View style={styles.save}>
+            <Button label={r.doneToday ? ACTIONS.undo.label : ACTIONS.done.label} onPress={() => habit.tick(onChanged)} disabled={habit.busy} />
+          </View>
+        ) : null}
+      </ScrollView>
+    </Column>
   );
 }
 
@@ -145,6 +202,7 @@ const styles = themed(() =>
     close: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingVertical: space[12] },
     title: { ...text.headline, color: color.text.primary },
     save: { flexDirection: 'row', justifyContent: 'flex-end' },
+    fill: { flex: 1 },
     // Erste Zeile auf der Mittellinie der Kopfleiste links daneben (Raster, Maria 2026-12-29)
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     answer: { flexDirection: 'row', gap: space[8] },

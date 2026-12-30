@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { retryPendingNow, useOfflinePending, useOfflineSynced } from '@kiezcoins/daten/lib/offline';
 import { PendingHint } from '@kiezcoins/ui/components/PendingHint';
-import { Alert, Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, Animated, BackHandler, Easing, Linking, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { GROW_MS, GrowCell } from '@kiezcoins/ui/components/GrowCell';
+import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { ScrollView } from '@kiezcoins/ui/components/Scroll';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -262,7 +264,10 @@ function Day({ me }: { me: string }) {
   };
   const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-  // Am Desktop öffnet ein Eintrag rechts neben dem Kalender (Blatt G), am Handy als eigene Seite
+  // Ein Eintrag öffnet sich in der Zelle fürs Bearbeiten (Maria Arkadieff, 2026-12-30, grobes Layout „passt so“): eine
+  // Zelle, die auf 0 steht und aufwächst, am Desktop als rechte Spalte, am Handy unter der Liste in derselben Spalte.
+  // Was darüber stand, wird verschluckt und bleibt scrollbar. Die Seiten /neu, /termin, /eintrag und /habit bleiben
+  // für Links von außen und fürs Anlegen.
   const [opened, setOpened] = useState<OpenEntry | null>(null);
   // Offener Eintrag rechts und zu wenig Platz für Kopfleiste und Seitenleiste: Die Seitenleiste tritt zurück, solange
   // der Eintrag offen ist (wie die rechte Spalte in KiezCoins erst ab einer Breite erscheint)
@@ -274,18 +279,45 @@ function Day({ me }: { me: string }) {
     if (row.source === 'event') {
       const event = data?.events.find((x) => x.id === row.id);
       if (!event) return;
-      return desktop ? setOpened({ id: row.id, group: false, event, travel: data?.travel.get(travelKey('calendar', row.id)) }) : router.push(`/termin?id=${encodeURIComponent(row.id)}`);
+      return setOpened({ id: row.id, group: false, event, travel: data?.travel.get(travelKey('calendar', row.id)) });
     }
     // Eintrag eines gemeinsamen Kalenders (Blatt E): erst ansehen und antworten, „Bearbeiten“ öffnet das Formular
-    if (row.source === 'group') return desktop ? setOpened({ id: row.id, group: true, view: true, day: days[0] }) : router.push(`/eintrag?id=${row.id}&tag=${days[0]}`);
-    return desktop ? setOpened({ id: row.id, group: false }) : router.push(`/neu?id=${row.id}`);
+    if (row.source === 'group') return setOpened({ id: row.id, group: true, view: true, day: days[0] });
+    return setOpened({ id: row.id, group: false });
   };
   // „Bearbeiten“ im Menü: gleich das Formular, auch bei gemeinsamen Einträgen
   const edit = (row: DayRow) =>
-    row.source === 'group' ? (desktop ? setOpened({ id: row.id, group: true }) : router.push(`/neu?gruppe=${row.id}`)) : open(row);
-  const openReminder = (r: Reminder) => (desktop ? setOpened({ id: r.id, group: false }) : router.push(`/neu?id=${r.id}`));
-  // Habit geöffnet (Blatt H): Stats öffnet die Seite des Habits, „Bearbeiten“ dort das Formular
-  const openHabit = (r: Reminder) => router.push(`/habit?id=${r.id}`);
+    row.source === 'group' ? setOpened({ id: row.id, group: true }) : open(row);
+  const openReminder = (r: Reminder) => setOpened({ id: r.id, group: false });
+  // Habit geöffnet (Blatt H) aus Habits und Stats: erst ansehen, „Bearbeiten“ dort das Formular
+  const openHabit = (r: Reminder) => setOpened({ id: r.id, group: false, habit: true });
+  // Am Handy schließt die Zurück-Taste von Android die Zelle wie „Schließen“
+  useEffect(() => {
+    if (desktop || !opened || Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setOpened(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [desktop, opened]);
+  // Höhe der Liste am Handy: so hoch wächst die Zelle; währenddessen rollt die Liste mit, damit die Zelle oben ankommt
+  const scrollRef = useRef<{ scrollToEnd: (o?: { animated?: boolean }) => void; scrollTo: (o: { y: number; animated?: boolean }) => void } | null>(null);
+  const [viewHeight, setViewHeight] = useState(0);
+  // Wo die Liste stand, als die Zelle aufging: Beim Schließen rollt sie dorthin zurück
+  const scrollY = useRef(0);
+  const scrollAtOpen = useRef<number | null>(null);
+  const followCell = useCallback(() => {
+    if (opened) scrollRef.current?.scrollToEnd({ animated: false });
+    else if (scrollAtOpen.current !== null) scrollRef.current?.scrollTo({ y: Math.min(scrollY.current, scrollAtOpen.current), animated: false });
+  }, [opened]);
+  useEffect(() => {
+    if (desktop) return;
+    if (opened && scrollAtOpen.current === null) scrollAtOpen.current = scrollY.current;
+    if (!opened) {
+      const t = setTimeout(() => (scrollAtOpen.current = null), GROW_MS + 50);
+      return () => clearTimeout(t);
+    }
+  }, [opened, desktop]);
   // Antippen = heute geschafft, noch einmal nimmt es zurück (wie der Haken in KiezCoins)
   const tick = (r: Reminder) =>
     (r.doneToday ? undoReminderDone(r.id) : markReminderDone(r.id))
@@ -417,6 +449,14 @@ function Day({ me }: { me: string }) {
   // Stapel neben 3 Tagen und Woche (Desktop): Aufgabe ins Raster ziehen plant sie ein. Eingeplant bleibt sie eine
   // Aufgabe auf ihrem Stapel, mit „von … bis“ (Zeichen ○) so lang wie ihre geschätzte Dauer, sonst eine Stunde.
   const [stackShown, setStackShown] = useState(true);
+  // Rechte Spalte am Desktop: Stapel neben 3 Tagen und Woche, darunter die Zelle; die Spalte wächst mit ihr in die Breite
+  const stackSide = desktop && span > 1 && !themed && stackShown && stackRoom && !!data;
+  const asideWidth = opened ? ENTRY_ASIDE_WIDTH : stackSide ? STACK_ASIDE_WIDTH : 0;
+  const [asideHeight, setAsideHeight] = useState(0);
+  const asideRef = useRef<{ scrollToEnd: (o?: { animated?: boolean }) => void } | null>(null);
+  const followAside = useCallback(() => {
+    if (opened) asideRef.current?.scrollToEnd({ animated: false });
+  }, [opened]);
   const dropAtRef = useRef<((x: number, y: number) => MoveTarget | null) | null>(null);
   const [dragging, setDragging] = useState<{ title: string; length: number; x: number; y: number; at: MoveTarget | null } | null>(null);
   const lengthOf = (r: Reminder) => r.durationMax ?? r.durationMin ?? 60;
@@ -597,6 +637,25 @@ function Day({ me }: { me: string }) {
   const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : view === 'feed' ? 'Neuer Post' : 'Neuer Termin';
   // Im Feed legt der Knopf einen Post an (Blatt H, Seite „Neuer Post“), sonst einen Termin, eine Aufgabe oder ein Habit
   // Das Formular heißt wie der Knopf: „Neue Aufgabe“ aus Stapel, „Neues Habit“ aus Habits und Stats (2026-12-30)
+  const entryAside = (phone: boolean) =>
+    opened ? (
+      <EntryAside
+        fill
+        contentStyle={phone ? { paddingLeft: 0, paddingRight: 0, paddingTop: insets.top + space[24], paddingBottom: insets.bottom + space[32] } : undefined}
+        barHeight={phone ? undefined : barHeight}
+        myEmail={session?.user.email}
+        entry={opened}
+        groupEntry={opened.view ? data?.group.find((x) => x.id === opened.id) : undefined}
+        me={me}
+        onEdit={() => setOpened(opened.habit ? { id: opened.id, group: false } : { id: opened.id, group: true })}
+        onChanged={load}
+        onClose={() => setOpened(null)}
+        onSaved={() => {
+          setOpened(null);
+          load();
+        }}
+      />
+    ) : null;
   const create = () => router.push(view === 'feed' ? '/post' : view === 'stapel' ? '/neu?art=aufgabe' : view === 'habits' || view === 'stats' ? '/neu?art=habit' : '/neu');
   return (
     <CalendarFrame
@@ -624,26 +683,20 @@ function Day({ me }: { me: string }) {
         </DesktopSide>
       }
       aside={
-        opened ? (
-          <EntryAside
-            barHeight={barHeight}
-            myEmail={session?.user.email}
-            entry={opened}
-            groupEntry={opened.view ? data?.group.find((x) => x.id === opened.id) : undefined}
-            me={me}
-            onEdit={() => setOpened({ id: opened.id, group: true })}
-            onChanged={load}
-            onClose={() => setOpened(null)}
-            onSaved={() => {
-              setOpened(null);
-              load();
-            }}
-          />
-        ) : span > 1 && !themed && stackShown && stackRoom && data ? (
-          <StackAside onHide={() => setStackShown(false)} barHeight={barHeight}>
-            <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={stackItemMenu} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop onDrag={dragTask} aside swipeDelete={swipeDelete} />
-          </StackAside>
-        ) : null
+        <AsideColumn width={asideWidth} onHeight={setAsideHeight}>
+          <ScrollView ref={asideRef as never} scrollEnabled={!!opened} showsVerticalScrollIndicator={false} style={{ height: asideHeight }}>
+            {stackSide ? (
+              <View style={{ height: asideHeight }}>
+                <StackAside onHide={() => setStackShown(false)} barHeight={barHeight}>
+                  <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={stackItemMenu} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop onDrag={dragTask} aside swipeDelete={swipeDelete} />
+                </StackAside>
+              </View>
+            ) : null}
+            <GrowCell axis="height" size={asideHeight} open={!!opened} onFrame={followAside}>
+              {entryAside(false)}
+            </GrowCell>
+          </ScrollView>
+        </AsideColumn>
       }
       overlay={
         /* Außerhalb des Rasters folgt die gezogene Aufgabe dem Zeiger; darüber rastet sie in der Spalte ein */
@@ -658,10 +711,14 @@ function Day({ me }: { me: string }) {
     >
         <DragLock.Provider value={setLocked}>
         <ScrollView
+          ref={scrollRef as never}
+          onLayout={(e) => setViewHeight(Math.round(e.nativeEvent.layout.height))}
+          onScroll={desktop ? undefined : (e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={desktop ? undefined : 16}
           scrollEnabled={!locked}
           contentContainerStyle={[
             desktop ? styles.deskContent : [styles.content, span > 1 && styles.contentWide],
-            { paddingTop: insets.top + (desktop ? ROW_ONE : space[24]), paddingBottom: insets.bottom + (desktop || view === 'stats' ? space[32] : size.control + space[48]) },
+            { paddingTop: insets.top + (desktop ? ROW_ONE : space[24]), paddingBottom: !desktop && opened ? 0 : insets.bottom + (desktop || view === 'stats' ? space[32] : size.control + space[48]) },
           ]}
         >
           {desktop ? (
@@ -805,7 +862,7 @@ function Day({ me }: { me: string }) {
                     </Pressable>
                   </>
                 ) : view === 'habits' ? (
-                  <HabitList list={data.list} now={now} onTick={tick} onOpen={(r) => router.push(`/habit?id=${r.id}&von=habits`)} menuOf={habitMenuOf} desktop={desktop} />
+                  <HabitList list={data.list} now={now} onTick={tick} onOpen={openHabit} menuOf={habitMenuOf} desktop={desktop} />
                 ) : (
                   <MonthStats
                     habits={data.list.filter(isHabit)}
@@ -835,6 +892,11 @@ function Day({ me }: { me: string }) {
               <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />
             ) : null}
           </View>
+          {desktop ? null : (
+            <GrowCell axis="height" size={viewHeight} open={!!opened} onFrame={followCell}>
+              {entryAside(true)}
+            </GrowCell>
+          )}
         </ScrollView>
         {/* Statusleiste am Handy: Die Liste läuft beim Rollen darunter, nicht über die Uhrzeit des Telefons
             (Simulator am Mac, 2026-12-30); wie in KiezCoins endet der Inhalt an ihrer Unterkante */}
@@ -846,7 +908,7 @@ function Day({ me }: { me: string }) {
         {desktop ? null : <AskPush userId={me} />}
         {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H); am Desktop steht sie in der linken Spalte */}
         {/* Stats hat im Entwurf keinen Knopf (Blatt H); der Grund unter dem Knopf deckt die Liste ab */}
-        {desktop || view === 'stats' ? null : (
+        {desktop || view === 'stats' || opened ? null : (
           <View style={[styles.bottom, groundStyle, { paddingBottom: insets.bottom + space[16] }]}>
             <View style={styles.bottomInner}>
               <Button label={newLabel} icon="plus" onPress={create} maxScale={MAX_FONT_SCALE} />
@@ -996,3 +1058,29 @@ function planOf(data: Data): DayPlan {
     travel: (row) => travelOf(row, data.travel)?.minutes,
   };
 }
+
+/**
+ * Rechte Spalte am Desktop: so breit wie ihr Inhalt (Stapel oder offener Eintrag), sonst 0. Die Breite gleitet wie die
+ * Zelle darin (`GROW_MS`), mit „Bewegung reduzieren“ springt sie. Die Linie zur Mitte steht nur, solange die Spalte da ist.
+ */
+function AsideColumn({ width, onHeight, children }: { width: number; onHeight: (h: number) => void; children: React.ReactNode }) {
+  const reduce = useReduceMotion();
+  const w = useRef(new Animated.Value(width)).current;
+  useEffect(() => {
+    w.stopAnimation();
+    if (reduce) w.setValue(width);
+    else Animated.timing(w, { toValue: width, duration: GROW_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start();
+  }, [width, reduce, w]);
+  return (
+    <Animated.View style={[asideStyles.column, { width: w }, width === 0 && asideStyles.gone]} onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}>
+      {children}
+    </Animated.View>
+  );
+}
+
+const asideStyles = themed(() =>
+  StyleSheet.create({
+    column: { overflow: 'hidden', borderLeftWidth: 1, borderLeftColor: color.line.hairline },
+    gone: { borderLeftWidth: 0 },
+  }),
+);
