@@ -12,7 +12,7 @@ import * as RNDA from 'react-native-device-activity';
 
 import { t } from '@kiezcoins/sprache/texts';
 
-import { fromMinutes, isRunning, length, moments, nextMidnight, schedules, stillRunningAt, window, type DayTimes, type Plan } from './plans';
+import { fromMinutes, isRunning, length, limitStartNotBefore, moments, reblockAt, releaseEnd, schedules, window, type DayTimes, type Plan } from './plans';
 
 export type Access = 'approved' | 'denied' | 'notDetermined' | 'unavailable';
 
@@ -100,23 +100,23 @@ function shieldFor(plan: Plan, day: DayTimes) {
 const block = (plan: Plan) => ({ type: 'blockSelection' as const, familyActivitySelectionId: selectionId(plan.id), shieldId: selectionId(plan.id) });
 const unblock = (plan: Plan) => ({ type: 'unblockSelection' as const, familyActivitySelectionId: selectionId(plan.id) });
 
-/** Im Notfall freigegeben bis … (in der Zukunft), sonst undefined */
-const releasedUntil = (plan: Plan, now: Date) => (plan.releasedUntil && new Date(plan.releasedUntil) > now ? new Date(plan.releasedUntil) : undefined);
-
 /**
  * Sperren, solange die Freigabe im Notfall nicht abgelaufen ist, nicht. Apple ruft `intervalDidStart` auch, wenn Detox
  * einen Zeitplan mitten in seinem Fenster neu anmeldet (bei jedem Öffnen): ohne diese Schranke wäre eine Freigabe
  * gleich wieder gesperrt (Betriebsprüfung 2026-12-30).
  */
 const blockUnlessReleased = (plan: Plan, now: Date) => {
-  const until = releasedUntil(plan, now);
+  const until = releaseEnd(plan, now);
   return until ? { ...block(plan), neverTriggerBefore: until } : block(plan);
 };
 
 /** Freigeben, dann die Apps anderer Sperrzeiten, die zu diesen Zeitpunkten laufen, gleich wieder sperren */
 const unblockKeeping = (plan: Plan, at: Date[], plans: Plan[], day: DayTimes, now: Date) => [
   unblock(plan),
-  ...stillRunningAt(at, plan, plans, day).filter((o) => !!selectionToken(o.id)).map((o) => blockUnlessReleased(o, now)),
+  ...reblockAt(at, plan, plans, day, now).map(({ id, notBefore }) => {
+    const again = block(plans.find((o) => o.id === id)!);
+    return notBefore ? { ...again, neverTriggerBefore: notBefore } : again;
+  }),
 ];
 
 /**
@@ -139,7 +139,7 @@ export function applyPlans(plans: Plan[], day: DayTimes, warning: boolean) {
   for (const plan of ready) {
     if (plan.mode === 'always') {
       // Im Notfall freigegeben: um 0:00 sperrt ein einmaliger Plan wieder, auch wenn Detox geschlossen bleibt (Prüfung 2026-12-30)
-      const until = releasedUntil(plan, now);
+      const until = releaseEnd(plan, now);
       if (plan.on && until) {
         const end = until;
         const after = new Date(end.getTime() + 20 * 60_000);
@@ -170,7 +170,7 @@ export function applyPlans(plans: Plan[], day: DayTimes, warning: boolean) {
       if (plan.mode === 'limit') {
         // Freigeben zu Tagesbeginn erst ab dem nächsten 0:00: Beim Neuanmelden mitten am Tag ruft Apple `intervalDidStart`
         // gleich, und eine erreichte Nutzungsdauer wäre sonst schon beim Öffnen von Detox wieder frei (2026-12-30)
-        const dayStart = new Date(nextMidnight(now).getTime() - 60_000);
+        const dayStart = limitStartNotBefore(now);
         RNDA.configureActions({ activityName: s.name, callbackName: 'intervalDidStart', actions: unblockKeeping(plan, moments(s, 'start', now), ready, day, now).map((a, i) => (i === 0 ? { ...a, neverTriggerBefore: dayStart } : a)) });
         RNDA.configureActions({ activityName: s.name, callbackName: 'eventDidReachThreshold', eventName: 'dauer', actions: [blockUnlessReleased(plan, now)] });
         RNDA.configureActions({ activityName: s.name, callbackName: 'intervalDidEnd', actions: unblockKeeping(plan, moments(s, 'end', now), ready, day, now) });

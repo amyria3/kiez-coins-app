@@ -231,7 +231,26 @@ export function stillRunningAt(at: Date[], self: Plan, plans: Plan[], day: DayTi
   );
 }
 
-/** Darf der Schalter gerade auf „aus“?Nein, solange die Sperre läuft (Maria, 2026-12-29). */
+/** Im Notfall freigegeben bis … (noch nicht vorbei), sonst `undefined` */
+export function releaseEnd(plan: Plan, now: Date): Date | undefined {
+  return plan.releasedUntil && new Date(plan.releasedUntil) > now ? new Date(plan.releasedUntil) : undefined;
+}
+
+/**
+ * Was das Ende (oder bei Nutzungsdauer der Tagesbeginn) von `self` zu diesen Zeitpunkten wieder sperrt: je andere
+ * laufende Sperrzeit ihre id und, wenn sie im Notfall freigegeben ist, ab wann erst (`notBefore`).
+ */
+export function reblockAt(at: Date[], self: Plan, plans: Plan[], day: DayTimes, now: Date): { id: string; notBefore?: Date }[] {
+  return stillRunningAt(at, self, plans, day).map((o) => ({ id: o.id, notBefore: releaseEnd(o, now) }));
+}
+
+/**
+ * Ab wann der Tagesbeginn einer Nutzungsdauer freigeben darf: kurz vor dem nächsten 0:00. Apple ruft `intervalDidStart`
+ * auch beim Neuanmelden mitten am Tag (jedes Öffnen von Detox); eine erreichte Dauer bliebe sonst nicht gesperrt.
+ */
+export const limitStartNotBefore = (now: Date) => new Date(nextMidnight(now).getTime() - 60_000);
+
+/** Darf der Schalter gerade auf „aus“? Nein, solange die Sperre läuft (Maria, 2026-12-29). */
 export const canSwitchOff = (plan: Plan, now: Date, day: DayTimes, limitReached = false) => !isRunning(plan, now, day, limitReached);
 
 /** Neue Sperrzeit mit den Werten, mit denen das Formular öffnet */
