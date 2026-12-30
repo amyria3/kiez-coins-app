@@ -138,14 +138,14 @@ declare
   v_fire timestamptz := ((now() at time zone 'Europe/Berlin')::date + time '17:30') at time zone 'Europe/Berlin';
 begin
   perform public.queue_due_reminders(v_fire + interval '1 minute');
-  if (select count(*) from public.push_outbox where title = 'Um 18:30: Müll rausbringen' and body = 'Familie, in einer Stunde.'
+  if (select count(*) from public.push_outbox where title = 'Aus Familie: Müll rausbringen' and body = 'In einer Stunde.'
         and user_id in ('00000000-0000-4000-e100-00000000000a', '00000000-0000-4000-e100-00000000000b')) <> 2 then
     raise exception 'FAIL: Nicht beide bekommen die Erinnerung: %', (select json_agg(o) from public.push_outbox o
       where user_id in ('00000000-0000-4000-e100-00000000000a', '00000000-0000-4000-e100-00000000000b'));
   end if;
   -- Ein zweiter Lauf schickt nichts doppelt
   perform public.queue_due_reminders(v_fire + interval '2 minutes');
-  if (select count(*) from public.push_outbox where title = 'Um 18:30: Müll rausbringen') <> 2 then
+  if (select count(*) from public.push_outbox where title = 'Aus Familie: Müll rausbringen') <> 2 then
     raise exception 'FAIL: Erinnerung doppelt';
   end if;
   -- Tagesplan zählt den gemeinsamen Eintrag mit

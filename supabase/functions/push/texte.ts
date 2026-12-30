@@ -118,6 +118,21 @@ export const TITLES: Rule[] = [
   rule(SC, 'Neuer Termin bei „{gruppe}“', { en: 'New event at “{gruppe}”', fr: 'Nouveau rendez-vous chez « {gruppe} »', uk: 'Нова подія у «{gruppe}»', ru: 'Новое событие у «{gruppe}»', ar: 'موعد جديد لدى «{gruppe}»', he: 'אירוע חדש ב־“{gruppe}”' }),
   rule('news', 'Neu: {text}', { en: 'New: {text}', fr: 'Nouveau : {text}', uk: 'Нове: {text}', ru: 'Новое: {text}', ar: 'جديد: {text}', he: 'חדש: {text}' }),
   rule('mentions', '{name} hat Dich erwähnt', { en: '{name} mentioned you', fr: '{name} t’a mentionné(e)', uk: '{name} згадав(-ла) тебе', ru: '{name} упомянул(а) тебя', ar: 'أشار إليك {name}', he: '{name} הזכיר/ה אותך' }),
+  // Kalender nach Blatt G (Migration 20261230003000_kalender_mitteilungen): „Chorprobe um 16:00“, „Morgen: …“,
+  // „Aus Familie: Jonas abholen“, Morgenübersicht „Du hast heute 5 Termine“. „Morgen:“ und „Aus“ vor „… um …“.
+  rule(RM, 'Morgen: {ding} um {zeit}', { en: 'Tomorrow: {ding} at {zeit}', fr: 'Demain : {ding} à {zeit}', uk: 'Завтра: {ding} о {zeit}', ru: 'Завтра: {ding} в {zeit}', ar: 'غدًا: {ding} الساعة {zeit}', he: 'מחר: {ding} ב־{zeit}' }),
+  rule(RM, 'Aus {gruppe}: {ding}', { en: 'From {gruppe}: {ding}', fr: 'De {gruppe} : {ding}', uk: 'З {gruppe}: {ding}', ru: 'Из {gruppe}: {ding}', ar: 'من {gruppe}: {ding}', he: 'מ־{gruppe}: {ding}' }),
+  rule(RM, 'Du hast heute keine Termine', { en: 'No appointments today', fr: 'Aucun rendez-vous aujourd’hui', uk: 'Сьогодні в тебе немає зустрічей', ru: 'Сегодня у тебя нет встреч', ar: 'ليس لديك مواعيد اليوم', he: 'אין לך פגישות היום' }),
+  rule(RM, 'Du hast heute einen Termin', { en: 'You have one appointment today', fr: 'Tu as un rendez-vous aujourd’hui', uk: 'Сьогодні в тебе одна зустріч', ru: 'Сегодня у тебя одна встреча', ar: 'لديك موعد واحد اليوم', he: 'יש לך פגישה אחת היום' }),
+  rule(RM, 'Du hast heute {n} Termine', {
+    en: (v) => `You have ${v.n} appointments today`,
+    fr: (v) => `Tu as ${v.n} rendez-vous aujourd’hui`,
+    uk: (v) => `Сьогодні в тебе ${plural('uk', v.n, { one: '{n} зустріч', few: '{n} зустрічі', many: '{n} зустрічей', other: '{n} зустрічі' })}`,
+    ru: (v) => `Сегодня у тебя ${plural('ru', v.n, { one: '{n} встреча', few: '{n} встречи', many: '{n} встреч', other: '{n} встречи' })}`,
+    ar: (v) => `لديك ${v.n} مواعيد اليوم`,
+    he: (v) => `יש לך ${v.n} פגישות היום`,
+  }),
+  rule(RM, '{ding} um {zeit}', { en: '{ding} at {zeit}', fr: '{ding} à {zeit}', uk: '{ding} о {zeit}', ru: '{ding} в {zeit}', ar: '{ding} الساعة {zeit}', he: '{ding} ב־{zeit}' }),
   // Erinnerungen (`reminder_pushes_due`): „Morgen “ davor, „um“ oder „bis“, `capitalized` macht „Um“ und „Bis“
   rule(RM, 'Morgen um {zeit}: {ding}', { en: 'Tomorrow at {zeit}: {ding}', fr: 'Demain à {zeit} : {ding}', uk: 'Завтра о {zeit}: {ding}', ru: 'Завтра в {zeit}: {ding}', ar: 'غدًا الساعة {zeit}: {ding}', he: 'מחר ב־{zeit}: {ding}' }),
   rule(RM, 'Morgen bis {zeit}: {ding}', { en: 'Tomorrow by {zeit}: {ding}', fr: 'Demain avant {zeit} : {ding}', uk: 'Завтра до {zeit}: {ding}', ru: 'Завтра до {zeit}: {ding}', ar: 'غدًا قبل {zeit}: {ding}', he: 'מחר עד {zeit}: {ding}' }),
@@ -219,6 +234,8 @@ export const BODIES: Rule[] = [
   rule(RM, 'In einer Stunde.', { en: 'In an hour.', fr: 'Dans une heure.', uk: 'Через годину.', ru: 'Через час.', ar: 'بعد ساعة.', he: 'בעוד שעה.' }),
   rule(RM, 'In drei Stunden.', { en: 'In three hours.', fr: 'Dans trois heures.', uk: 'Через три години.', ru: 'Через три часа.', ar: 'بعد ثلاث ساعات.', he: 'בעוד שלוש שעות.' }),
   rule(RM, 'Morgen ist es so weit.', { en: 'It’s tomorrow.', fr: 'C’est demain.', uk: 'Це вже завтра.', ru: 'Это уже завтра.', ar: 'الموعد غدًا.', he: 'זה מחר.' }),
+  // Gibt die Anreise den Ausschlag (Blatt G); der Satz zur Anreise dahinter steht in TRAVEL
+  rule(RM, 'Dein nächster Termin.', { en: 'Your next appointment.', fr: 'Ton prochain rendez-vous.', uk: 'Твоя наступна зустріч.', ru: 'Твоя следующая встреча.', ar: 'موعدك التالي.', he: 'הפגישה הבאה שלך.' }),
   rule(RM, 'In {n} Minuten.', {
     en: (v) => `In ${minutes.en(v.n)}.`,
     fr: (v) => `Dans ${minutes.fr(v.n)}.`,
@@ -264,6 +281,44 @@ const PLAN_ITEMS: Rule[] = [
   rule(RM, '{ding} bis {zeit}', { en: '{ding} by {zeit}', fr: '{ding} avant {zeit}', uk: '{ding} до {zeit}', ru: '{ding} до {zeit}', ar: '{ding} قبل {zeit}', he: '{ding} עד {zeit}' }),
 ];
 const DAY_PLAN_TITLE = 'Heute in Deiner Routine';
+
+/** Satz zur Anreise hinter dem Vorlauf (`push_travel_text`): Verkehrsmittel, „ca.“ bei geschätzter Zeit */
+const TRAVEL_MODES: [string, Record<L, string>][] = [
+  ['Mit dem Fahrrad', { en: 'By bike it takes you', fr: 'À vélo, il te faut', uk: 'На велосипеді тобі потрібно', ru: 'На велосипеде тебе нужно', ar: 'بالدراجة تحتاج', he: 'באופניים זה לוקח לך' }],
+  ['Mit den Öffentlichen', { en: 'By public transport it takes you', fr: 'En transports en commun, il te faut', uk: 'Громадським транспортом тобі потрібно', ru: 'На общественном транспорте тебе нужно', ar: 'بالمواصلات العامة تحتاج', he: 'בתחבורה ציבורית זה לוקח לך' }],
+  ['Mit dem Auto', { en: 'By car it takes you', fr: 'En voiture, il te faut', uk: 'На машині тобі потрібно', ru: 'На машине тебе нужно', ar: 'بالسيارة تحتاج', he: 'ברכב זה לוקח לך' }],
+  ['Zu Fuß', { en: 'On foot it takes you', fr: 'À pied, il te faut', uk: 'Пішки тобі потрібно', ru: 'Пешком тебе нужно', ar: 'سيرًا على الأقدام تحتاج', he: 'ברגל זה לוקח לך' }],
+];
+const ABOUT: Record<L, string> = { en: 'about ', fr: 'environ ', uk: 'близько ', ru: 'примерно ', ar: 'حوالي ', he: 'בערך ' };
+const TRAVEL: Rule[] = TRAVEL_MODES.flatMap(([de, t]) =>
+  [false, true].map((about) =>
+    rule(RM, `${de} brauchst Du ${about ? 'ca. ' : ''}{n} Minuten.`, Object.fromEntries(
+      OTHER.map((l) => [l, (v: Vals) => `${t[l]} ${about ? ABOUT[l] : ''}${minutes[l](v.n)}.`]),
+    ) as Tr),
+  ),
+);
+
+/** Morgenübersicht (`reminder_day_overview`): erster Satz, dann „Und Du hast vor: …“ mit Einträgen wie PLAN_ITEMS */
+const DAY_FIRST: Rule[] = [
+  rule(RM, 'Dein erster Termin ist schon um {zeit} (oh je!).', { en: 'Your first appointment is already at {zeit} (oh dear!).', fr: 'Ton premier rendez-vous est déjà à {zeit} (aïe !).', uk: 'Твоя перша зустріч уже о {zeit} (ой-ой!).', ru: 'Твоя первая встреча уже в {zeit} (ой-ой!).', ar: 'موعدك الأول مبكر، الساعة {zeit} (يا للهول!).', he: 'הפגישה הראשונה שלך כבר ב־{zeit} (אוי ואבוי!).' }),
+  rule(RM, 'Dein erster Termin ist um {zeit}.', { en: 'Your first appointment is at {zeit}.', fr: 'Ton premier rendez-vous est à {zeit}.', uk: 'Твоя перша зустріч о {zeit}.', ru: 'Твоя первая встреча в {zeit}.', ar: 'موعدك الأول الساعة {zeit}.', he: 'הפגישה הראשונה שלך ב־{zeit}.' }),
+  rule(RM, 'Dein einziger Termin heute ist um {zeit}.', { en: 'Your only appointment today is at {zeit}.', fr: 'Ton seul rendez-vous aujourd’hui est à {zeit}.', uk: 'Твоя єдина зустріч сьогодні о {zeit}.', ru: 'Твоя единственная встреча сегодня в {zeit}.', ar: 'موعدك الوحيد اليوم الساعة {zeit}.', he: 'הפגישה היחידה שלך היום ב־{zeit}.' }),
+];
+const DAY_PLANS: Record<'and' | 'alone', { de: string; t: Record<L, string> }> = {
+  and: { de: ' Und Du hast vor: ', t: { en: ' And you plan to: ', fr: ' Et tu prévois : ', uk: ' І ти плануєш: ', ru: ' И ты планируешь: ', ar: ' وتنوي: ', he: ' ובתוכנית שלך: ' } },
+  alone: { de: 'Du hast vor: ', t: { en: 'You plan to: ', fr: 'Tu prévois : ', uk: 'Ти плануєш: ', ru: 'Ты планируешь: ', ar: 'تنوي: ', he: 'בתוכנית שלך: ' } },
+};
+/** Vorlagen der Morgenübersicht für die Prüfung der Bausteine (tests/pushTexte.test.ts) */
+const DAY_TEMPLATES: Rule[] = [
+  ...DAY_FIRST,
+  rule(RM, 'Und Du hast vor: {liste}.', { en: '', fr: '', uk: '', ru: '', ar: '', he: '' }),
+  rule(RM, 'Du hast vor: {liste}.', { en: '', fr: '', uk: '', ru: '', ar: '', he: '' }),
+];
+const listOf = (lang: L, items: string) =>
+  items
+    .split(', ')
+    .map((item) => apply(PLAN_ITEMS, lang, RM, item) ?? item)
+    .join(lang === 'ar' ? '، ' : ', ');
 
 const PLACE: Record<L, string> = { en: ' Place: {ort}.', fr: ' Lieu : {ort}.', uk: ' Місце: {ort}.', ru: ' Место: {ort}.', ar: ' المكان: {ort}.', he: ' מקום: {ort}.' };
 
@@ -343,15 +398,29 @@ function translateBody(lang: L, category: string, title: string, body: string): 
       .map((item) => apply(PLAN_ITEMS, lang, category, item) ?? item)
       .join(lang === 'ar' ? '، ' : ', ');
   }
+  // Morgenübersicht (Blatt G): erster Satz, dann „Und Du hast vor: …“
+  if (category === RM && /^Du hast heute /.test(title)) {
+    const m = /^(Dein [^(]*?(?:\(oh je!\))?\.)?(?:( Und Du hast vor: |Du hast vor: )(.+)\.)?$/s.exec(body);
+    if (m && (m[1] || m[3])) {
+      const first = m[1] ? apply(DAY_FIRST, lang, category, m[1]) : '';
+      if (first !== null) {
+        const plans = m[3] ? DAY_PLANS[m[2] === DAY_PLANS.and.de ? 'and' : 'alone'].t[lang] + listOf(lang, m[3]) + '.' : '';
+        return first + plans;
+      }
+    }
+    return body;
+  }
   const direct = apply(BODIES, lang, category, body);
   if (direct !== null) return direct;
-  // Erinnerung mit Ort: „In einer Stunde. Ort: Küche.“
+  // Erinnerung mit Anreise und Ort: „Dein nächster Termin. Mit dem Fahrrad brauchst Du 12 Minuten. Ort: Küche.“
   if (category === RM) {
     const place = /^(.*) Ort: (.+)\.$/s.exec(body);
-    if (place) {
-      const head = apply(BODIES, lang, category, place[1]);
-      if (head !== null) return head + PLACE[lang].replace('{ort}', place[2]);
-    }
+    const rest = place ? place[1] : body;
+    const placeText = place ? PLACE[lang].replace('{ort}', place[2]) : '';
+    const travel = /^(.*?) ((?:Mit dem Fahrrad|Mit den Öffentlichen|Mit dem Auto|Zu Fuß) brauchst Du .+)$/s.exec(rest);
+    const head = apply(BODIES, lang, category, travel ? travel[1] : rest);
+    const way = travel ? apply(TRAVEL, lang, category, travel[2]) : '';
+    if (head !== null && way !== null && (place || travel)) return head + (travel ? ' ' + way : '') + placeText;
   }
   return body;
 }
@@ -377,9 +446,9 @@ export function translatePush(
 /** Für den Test: alle deutschen Vorlagen je Teil */
 export const TEMPLATES = {
   titles: TITLES.map((r) => ({ de: r.de, cats: r.cats })),
-  bodies: [...BODIES, ...PLAN_ITEMS].map((r) => ({ de: r.de, cats: r.cats })),
+  bodies: [...BODIES, ...PLAN_ITEMS, ...TRAVEL, ...DAY_TEMPLATES].map((r) => ({ de: r.de, cats: r.cats })),
   matches: (part: 'title' | 'body', category: string, text: string) =>
-    (part === 'title' ? TITLES : [...BODIES, ...PLAN_ITEMS]).some((r) => r.cats.includes(category) && r.re.test(text)),
+    (part === 'title' ? TITLES : [...BODIES, ...PLAN_ITEMS, ...TRAVEL, ...DAY_TEMPLATES]).some((r) => r.cats.includes(category) && r.re.test(text)),
 };
 
 /** Für den Test: Ersatzwörter und Meldegründe, die einzeln übersetzt werden */

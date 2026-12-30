@@ -78,8 +78,19 @@ const KATER = {
   description: 'Wenn ein Wochenziel hinterherhinkt und abends, wenn heute noch etwas offen ist, höchstens zweimal am Tag',
 };
 
+/**
+ * Unter-Schalter von „Erinnerungen und Termine“ (Maria, 2026-12-28: „Bauen wir das fertig“, Plan „Kalender gemeinsam
+ * nutzen“; Migration 20261230003000_kalender_mitteilungen): Mitteilungen aus gemeinsamen Kalendern laufen über die Art
+ * `reminders`. Daneben bleibt der Schalter je Kalender auf der Seite der Gruppe.
+ */
+const SHARED_CALENDARS = {
+  key: 'sharedCalendars' as const,
+  label: 'Gemeinsame Kalender',
+  description: 'Wenn Dich jemand einträgt, ein Eintrag sich ändert oder ausfällt, und vor gemeinsamen Terminen',
+};
+
 const REMINDERS_ANSWER =
-  'Um 8:00 kommt ein Tagesplan mit allem, was heute ansteht, aber nur an Tagen, an denen etwas ansteht. Dazu vor jedem Termin mit Uhrzeit und jeder Frist wie „bis 18:00“, solange sie nicht erledigt oder ausgesetzt ist: ab Werk 1 Stunde vor einem Termin und 3 Stunden vor einer Frist, bei jeder Erinnerung unter „Erinnerung vorher?“ änderbar. „x-mal pro Woche“ steht im Tagesplan, wenn die Woche knapp wird oder Dein Lieblingstag ist. Gemerkte Termine aus Schaufenstern und Termine aus eingebundenen Kalendern zählen mit; unter Funktionen › Kalender lässt sich das je Kalender abschalten.';
+  'Um 8:00 kommt ein Tagesplan mit allem, was heute ansteht, aber nur an Tagen, an denen etwas ansteht. Dazu vor jedem Termin mit Uhrzeit und jeder Frist wie „bis 18:00“, solange sie nicht erledigt oder ausgesetzt ist: ab Werk 1 Stunde vor einem Termin und 3 Stunden vor einer Frist, bei jeder Erinnerung unter „Erinnerung vorher?“ änderbar. Steht am Termin, wie Du hinkommst, kommt sie Fahrzeit und 20 Minuten vorher, wenn das früher ist. „x-mal pro Woche“ steht im Tagesplan, wenn die Woche knapp wird oder Dein Lieblingstag ist. Gemerkte Termine aus Schaufenstern und Termine aus eingebundenen Kalendern zählen mit; unter Funktionen › Kalender lässt sich das je Kalender abschalten.';
 
 const KATER_ANSWER =
   'Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.';
@@ -217,6 +228,12 @@ export default function Notifications() {
                     >
                       <QuestionHint question="Wann meldet sich der Kater?" answer={KATER_ANSWER} />
                     </SwitchRow>
+                    <SwitchRow
+                      label={SHARED_CALENDARS.label}
+                      description={SHARED_CALENDARS.description}
+                      value={settings.sharedCalendars}
+                      onValueChange={(on) => toggleCategory(SHARED_CALENDARS.key, on)}
+                    />
                   </>
                 ) : undefined}
               </SwitchRow>

@@ -33,11 +33,13 @@ export default function GroupPage() {
   const goBack = useGoBack();
   const router = useRouter();
   const { session, loading } = useSession();
-  const { id, neu } = useLocalSearchParams<{ id?: string; neu?: string }>();
+  const { id, neu, beigetreten } = useLocalSearchParams<{ id?: string; neu?: string; beigetreten?: string }>();
   // Gerade angelegt („Kalender teilen“): Bestätigung oben mit dem nächsten Schritt, unten ein Knopf, der den Ablauf
   // abschließt, wie „Zum Feed der Gruppe“ nach dem Gründen in KiezCoins (Maria, 2026-12-29: „Es ist kein Knopf und
   // keine Erfolgsmeldung da“). Die Einstellungen darunter speichern sofort.
   const fresh = neu === '1';
+  // Gerade über eine Einladung beigetreten („Kalender beitreten“, 2026-12-30): dieselbe Bestätigung mit dem nächsten Schritt
+  const joined = beigetreten === '1';
   const me = session?.user.id;
   const [group, setGroup] = useState<CalendarGroupPage | null | undefined>(undefined);
   const load = useCallback(() => {
@@ -66,11 +68,12 @@ export default function GroupPage() {
       onLeadingPress={goBack}
       backLabel="Zurück zu Deinen Kalendern"
       column={DESKTOP_MENU_WIDTH}
-      actions={fresh && group ? <Button label="Zum Kalender" variant="secondary" icon="this-way" onPress={() => router.dismissTo('/')} /> : undefined}
+      actions={(fresh || joined) && group ? <Button label="Zum Kalender" variant="secondary" icon="this-way" onPress={() => router.dismissTo('/')} /> : undefined}
     >
       {group ? (
         <View style={styles.page}>
           {fresh ? <Notice message={t('Der Kalender „{name}“ ist angelegt. Lade jetzt die anderen ein.', { name: group.name })} /> : null}
+          {joined ? <Notice message={t('Du bist jetzt im Kalender „{name}“. Lege fest, was die anderen von Deinem Kalender sehen.', { name: group.name })} /> : null}
           <Section label="Wer gehört dazu">
             {members.map((m) => {
               const name = m.userId === me ? t('Du') : m.name;
@@ -86,7 +89,7 @@ export default function GroupPage() {
               );
             })}
           </Section>
-          <InviteFan group={group} max={MAX_MEMBERS} inColumn />
+          <InviteFan group={group} max={MAX_MEMBERS} inColumn calendar />
           <GroupCalendarSection
             group={group}
             isFounder={group.founderId === me}

@@ -12,6 +12,7 @@ import * as crossposting from '../scripts/site/crossposting.mjs';
 import * as toDoListe from '../scripts/site/themen/to-do-liste.mjs';
 import * as habitTracker from '../scripts/site/themen/habit-tracker.mjs';
 import * as kalender from '../scripts/site/themen/kalender.mjs';
+import * as gemeinsamerKalender from '../scripts/site/themen/gemeinsamer-kalender.mjs';
 import * as visitenkarte from '../scripts/site/themen/visitenkarte.mjs';
 import * as nachbarschaft from '../scripts/site/themen/nachbarschaft.mjs';
 import * as cafe from '../scripts/site/themen/cafe.mjs';
@@ -23,7 +24,7 @@ import * as kiPosten from '../scripts/site/themen/ki-posten.mjs';
 // /kater tragen weiter noindex. Die Themenseiten (#1104) kommen mit ihren Pfaden aus denselben Dateien, aus denen
 // build-download-site.mjs sie baut, damit eine neue Themenseite nicht in der Sitemap fehlt (fehlte bis 23.12.2026).
 // Themenseiten mit `export const noindex = true` bleiben draußen.
-export const THEMEN = [crossposting, toDoListe, habitTracker, kalender, visitenkarte, nachbarschaft, cafe, bufferAlternative, kiPosten];
+export const THEMEN = [crossposting, toDoListe, habitTracker, kalender, gemeinsamerKalender, visitenkarte, nachbarschaft, cafe, bufferAlternative, kiPosten];
 export const SEITEN = ['/', '/en/', '/fr/', '/ar/', '/he/', '/ru/', '/uk/', ...THEMEN.filter((t) => !t.noindex).flatMap((t) => t.pfad), '/de/faq', '/en/faq'];
 
 // Keine Digitalen Visitenkarten: Sie sind ausschließlich über ihren Link erreichbar (Maria, 09.12.2026,

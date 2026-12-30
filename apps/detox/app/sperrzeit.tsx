@@ -95,7 +95,7 @@ export default function PlanForm() {
   // Uhrzeiten aus dem Kalender öffnen; ohne Kalender-App sagt die Meldung, woher die Zeiten kommen
   const openDeinTag = () =>
     Linking.openURL('kiezcoinscalendar:///dein-tag').catch(() =>
-      Alert.alert(t('Tagesbeginn und Feierabend'), t('Detox übernimmt sie aus „Dein Tag“ in der App KiezCoins Calendar. Ohne die App gelten 8:00 und 18:00.')),
+      Alert.alert(t('Tagesbeginn und Feierabend'), t('Detox übernimmt sie aus „Dein Tag“ in der App KiezCoins Calendar. Ohne die App gelten 8:00 und 21:00.')),
     );
 
   const evening = plan.mode === 'untilEvening' || plan.mode === 'fromEvening';

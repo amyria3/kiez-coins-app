@@ -37,7 +37,8 @@ export type Plan = {
 /** Tagesbeginn und Feierabend aus „Dein Tag“ im Kalender */
 export type DayTimes = { start: string; end: string };
 
-export const DEFAULT_DAY_TIMES: DayTimes = { start: '08:00', end: '18:00' };
+/** Wie der Kalender ohne gespeicherten Tag (packages/daten DAY_TIMES), sonst sperrt Detox ab 18:00, wo der Kalender 21:00 zeigt (Prüfung 2026-12-30) */
+export const DEFAULT_DAY_TIMES: DayTimes = { start: '08:00', end: '21:00' };
 export const ALL_DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 0];
 export const WORK_DAYS: Weekday[] = [1, 2, 3, 4, 5];
 export const LIMITS = [15, 30, 60, 120] as const;
@@ -127,7 +128,7 @@ export function describeDays(days: Weekday[], t: (key: string) => string): strin
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 
 /** Unterzeile in „Deine Sperrzeiten“: „Mo–Fr, Tagesbeginn bis Feierabend · 3 Apps“ (Maria, 2026-12-30) */
-export function describe(plan: Plan, t: Translate): string {
+export function describe(plan: Plan, t: Translate, now = new Date()): string {
   const apps = plan.appCount === 1 ? t('1 App') : t('{n} Apps', { n: plan.appCount });
   const days = describeDays(plan.days, t);
   let when: string;
@@ -144,7 +145,8 @@ export function describe(plan: Plan, t: Translate): string {
       break;
     }
     case 'always':
-      when = plan.on ? t('immer') : t('aus ab 0:00');
+      // Ausgeschaltet und schon frei (im Notfall freigegeben oder nach 0:00): „aus“, nicht mehr „aus ab 0:00“ (Simulator, 2026-12-30)
+      when = plan.on ? t('immer') : isRunning(plan, now, DEFAULT_DAY_TIMES) ? t('aus ab 0:00') : t('aus');
       break;
     case 'limit': {
       const limit = limitLabel(plan.limitMinutes ?? 30, t);

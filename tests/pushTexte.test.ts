@@ -65,6 +65,28 @@ describe('Mitteilungen übersetzen', () => {
       'Yoga à 7:00, Steuer avant 12:00, Laufen (encore 2× cette semaine), Geburtstag',
     );
   });
+  it('Kalender nach Blatt G: Anreise, gemeinsame Kalender, Morgenübersicht (2026-12-30)', () => {
+    assert.deepEqual(
+      translatePush('en', 'reminders', 'Chorprobe um 16:00', 'Dein nächster Termin. Mit dem Fahrrad brauchst Du 12 Minuten. Ort: Philippuskirche.'),
+      { title: 'Chorprobe at 16:00', body: 'Your next appointment. By bike it takes you 12 minutes. Place: Philippuskirche.' },
+    );
+    assert.equal(
+      translatePush('ru', 'reminders', 'Zahnarzt um 12:30', 'In einer Stunde. Mit den Öffentlichen brauchst Du ca. 21 Minuten.').body,
+      'Через час. На общественном транспорте тебе нужно примерно 21 минуту.',
+    );
+    assert.deepEqual(translatePush('fr', 'reminders', 'Aus Familie: Jonas abholen', 'In 30 Minuten. Ort: Sporthalle.'), {
+      title: 'De Familie : Jonas abholen',
+      body: 'Dans 30 minutes. Lieu : Sporthalle.',
+    });
+    assert.equal(translatePush('en', 'reminders', 'Morgen: Yoga um 7:00', 'Morgen ist es so weit.').title, 'Tomorrow: Yoga at 7:00');
+    assert.deepEqual(
+      translatePush('en', 'reminders', 'Du hast heute 5 Termine', 'Dein erster Termin ist schon um 9:30 (oh je!). Und Du hast vor: Yoga (noch 2× diese Woche), Steuer bis 18:00.'),
+      { title: 'You have 5 appointments today', body: 'Your first appointment is already at 9:30 (oh dear!). And you plan to: Yoga (2× more this week), Steuer by 18:00.' },
+    );
+    assert.equal(translatePush('uk', 'reminders', 'Du hast heute 2 Termine', 'x').title, 'Сьогодні в тебе 2 зустрічі');
+    assert.equal(translatePush('en', 'reminders', 'Du hast heute keine Termine', 'Du hast vor: Klavier üben.').body, 'You plan to: Klavier üben.');
+    assert.equal(translatePush('en', 'reminders', 'Du hast heute einen Termin', 'Dein einziger Termin heute ist um 14:00.').body, 'Your only appointment today is at 14:00.');
+  });
   it('Kater-Schubser', () => {
     assert.equal(
       translatePush('en', 'reminders', 'Cat The Cäptn', 'Laufen: 1 von 3 diese Woche. Heute wäre gut.').body,
@@ -138,6 +160,8 @@ describe('Vorlagen decken alle Bausteine der Migrationen', () => {
       .map(([n]) => n);
     // Bausteine, die in Hilfsfunktionen entstehen
     names.push('reminder_pushes_due', 'reminder_day_plan', 'push_title', 'push_name', 'push_report_reason');
+    // Kalender nach Blatt G (Migration 20261230003000_kalender_mitteilungen)
+    names.push('group_entry_pushes_due', 'reminder_day_overview', 'push_travel_text', 'push_lead_text', 'push_start_text');
     assert.ok(names.length > 20, `nur ${names.length} Funktionen gefunden`);
     const missing: string[] = [];
     for (const n of names) for (const lit of literals(fns.get(n) ?? '')) if (!covered(lit)) missing.push(`${n}: '${lit}'`);
