@@ -179,8 +179,6 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
         )
       : undefined;
   const metrics: SegmentMetrics = { ...METRICS, extra };
-  // PROBE (vorübergehend)
-  (globalThis as any).__segDebug?.(`${entries.length}:${selectedKey}`, { content, rowWidth, boxes, fitWidths, spacing });
   const full = allMeasured ? fullWidth(tracks.map((members) => members.map((i) => widths[i]!)), TRACK_GAP, METRICS) : 0;
   useEffect(() => {
     if (full) onFullWidth?.(full);
@@ -305,8 +303,9 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
               styles.track,
               // Mit `fitTracks` nimmt auch die Spur mit einem Reiter ihre gerechnete Breite: Natürlich breiter als
               // gerechnet ragte „Feed“ über die Zeile hinaus unter den Profilkreis (Kalender am Desktop, 29.12.2026).
-              // Als `width`, nicht als `flexBasis`: Am iPhone kam die nachgereichte `flexBasis` nicht an, die Spuren blieben
-              // bei `flexBasis: 0` und schrumpften auf ihren Rand (Maria, 2026-12-30, im iOS-Simulator nachgestellt).
+              // Als `width`, nicht als `flexBasis`: Am iPhone übernahm das Layout die nachgereichte `flexBasis` nicht, die
+              // Spuren „1 · 3 · 7“ und „Stapel · Habits · Stats“ blieben 8 pt breit (Foto von Maria, 2026-12-30, im
+              // iOS-Simulator nachgemessen).
               fitWidths
                 ? { width: fitWidths[n], flexGrow: 0, flexShrink: 0 }
                 : L.solo
