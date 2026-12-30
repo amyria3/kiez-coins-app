@@ -177,15 +177,26 @@ export const appStoreMeldung = (t, browserUrl, storeUrl, opts = {}) => `<!-- Mel
   m.hidden = false;
   start();
   if (platz) beobachtePlatz();
-  // Auftauchen erst an dieser Stelle der Seite (Mitte der Fragen); wer schon unten ist, hat sie bereits im Platz
+  // Auftauchen erst an dieser Stelle der Seite (Mitte der Fragen); wer schon unten ist, hat sie bereits im Platz.
+  // Scrollt man wieder darüber hinaus nach oben, taucht sie ab, und solange der Kopf der Seite (opts.frei: Text,
+  // Telefon, Sprachmenü) zu sehen ist, bleibt sie weg. Sonst lag sie auf der Kalender-Seite über dem Telefon mit der
+  // App (Maria Arkadieff, 30.12.2026: „Ungünstig, dass die Karte über dem Telefon liegt“).
   var stelle = erscheinen && document.querySelector(erscheinen);
+  var frei = ${JSON.stringify(opts.frei ?? '')}, freiEl = frei && document.querySelector(frei);
+  var erreicht = false, freiSichtbar = false;
+  function zeigen() {
+    if (angedockt || modus === 'andocken') return;
+    var soll = erreicht && !freiSichtbar && !zu;
+    if (soll && !m.classList.contains('is-da')) { var h = heim(); px = zx = h[0]; py = zy = h[1]; vx = vy = 0; setzen(); m.classList.add('is-da'); }
+    else if (!soll && m.classList.contains('is-da')) { laeuft = false; modus = 'ruhe'; m.classList.remove('is-da', 'is-unterwegs'); }
+  }
   if (stelle) {
-    var io = new IntersectionObserver(function (e) {
-      if (!e[0].isIntersecting) return;
-      io.disconnect();
-      if (!angedockt && modus !== 'andocken') { var h = heim(); px = zx = h[0]; py = zy = h[1]; setzen(); m.classList.add('is-da'); }
-    }, { rootMargin: '0px 0px -40% 0px' });
-    io.observe(stelle);
+    new IntersectionObserver(function (e) {
+      var r = e[0].boundingClientRect;
+      if (e[0].isIntersecting || r.top < 0) erreicht = true; else erreicht = false;
+      zeigen();
+    }, { rootMargin: '0px 0px -40% 0px' }).observe(stelle);
+    if (freiEl) new IntersectionObserver(function (e) { freiSichtbar = e[0].isIntersecting; zeigen(); }).observe(freiEl);
   } else if (erscheinen) m.classList.add('is-da');
 })();
 </script>`;
