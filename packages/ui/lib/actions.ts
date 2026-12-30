@@ -255,7 +255,8 @@ export function savedEventMenu(): ActionId[] {
  * Vorschlag einer passenden Zeit (Blatt I, „Vorschlag antippen · von selbst ändert sich nichts“): einschieben, andere
  * Zeit, heute nicht, warum. Erst Einschieben macht ihn zu einem gewöhnlichen Eintrag.
  */
-export const SUGGESTION_MENU: ActionId[] = ['insertAt', 'otherTime', 'notToday', 'whyTime'];
+// „Löschen“ zuletzt (Maria, 2026-12-30: Aufgaben eines gelöschten Stapels standen als Vorschläge im Tag, ohne Löschen)
+export const SUGGESTION_MENU: ActionId[] = ['insertAt', 'otherTime', 'notToday', 'whyTime', 'delete'];
 
 /** Termin im Schaufenster, fürs Team: Absagen, solange er weder abgesagt noch vorbei ist, dann Löschen */
 export function showcaseEventMenu(e: { cancelled: boolean; past: boolean }): ActionId[] {

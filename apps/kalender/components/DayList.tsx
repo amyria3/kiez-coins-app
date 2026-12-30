@@ -69,9 +69,10 @@ export function DayList({
     const line = i > 0 && i !== nowAt && i !== section?.at;
     // Unter einem Vorschlag ist die Linie gestrichelt: noch nicht fest (Blatt I)
     const dashed = line && !!rows[i - 1]?.suggestion;
-    // Gelöscht: an der Stelle der Zeile der Titel durchgestrichen und „Rückgängig“, wie im Stapel
-    if (selection?.gone.has(row.key)) {
-      blocks.push({ key: row.key, kind: 'gone', node: <GoneRow title={row.title} time={row.time} until={!!row.until} line={line} onUndo={() => selection.restore(row)} /> });
+    // Gelöscht oder auf morgen: an der Stelle der Zeile „Rückgängig“, wie im Stapel
+    const how = selection?.left.get(row.key);
+    if (how) {
+      blocks.push({ key: row.key, kind: 'gone', node: <LeftRow how={how} title={row.title} time={row.time} until={!!row.until} line={line} onUndo={() => selection!.restore(row)} /> });
       return;
     }
     const can = !!selection?.can(row);
@@ -94,12 +95,15 @@ export function DayList({
 }
 
 /** Wohin ein gegriffener Vorschlag darf und was beim Ablegen geschieht (Uhrzeit in Minuten seit Mitternacht) */
+/** Was mit einer ausgewählten Zeile geschah, solange „Rückgängig“ an ihrer Stelle steht */
+export type LeftHow = 'deleted' | 'moved';
+
 export type Selection = {
   keys: ReadonlySet<string>;
   /** Nur eigene Aufgaben und Termine (Regel: Handlungen an mehreren nur in der eigenen Datenbank) */
   can: (row: DayRow) => boolean;
   pick: (row: DayRow, how: 'toggle' | 'range') => void;
-  gone: ReadonlySet<string>;
+  left: ReadonlyMap<string, LeftHow>;
   restore: (row: DayRow) => void;
 };
 
@@ -562,11 +566,16 @@ export function SwipeFields({ drag, right, left, children }: { drag: { pos: { x:
 
 type Swipe = { label: string; run: () => void };
 
-/** An der Stelle der gelöschten Zeile, so hoch wie eine Zeile: Uhrzeit und Titel leise und durchgestrichen, rechts „Rückgängig“ (wie `Gone` im Stapel) */
-function GoneRow({ title, time, until, line, onUndo }: { title: string; time?: string; until: boolean; line: boolean; onUndo: () => void }) {
+/**
+ * An der Stelle einer ausgewählten Zeile, nachdem sie gelöscht oder auf morgen gelegt ist, so hoch wie eine Zeile:
+ * Uhrzeit und Titel leise, gelöscht durchgestrichen wie `Gone` im Stapel, auf morgen mit „Auf morgen“ darunter; rechts
+ * „Rückgängig“.
+ */
+function LeftRow({ how, title, time, until, line, onUndo }: { how: LeftHow; title: string; time?: string; until: boolean; line: boolean; onUndo: () => void }) {
+  const name = capitalize(title);
   return (
     <View style={[styles.row, styles.goneRow, line && styles.rowLine]}>
-      <View style={[styles.timeCol, { paddingTop: 0 }]}>
+      <View style={[styles.timeCol, styles.goneTime]}>
         {time ? (
           <Text noTranslate style={[styles.time, styles.until]}>
             {until ? `bis ${time}` : time}
@@ -574,10 +583,11 @@ function GoneRow({ title, time, until, line, onUndo }: { title: string; time?: s
         ) : null}
       </View>
       <View style={styles.signCol} />
-      <View style={styles.body} accessible accessibilityLiveRegion="polite" accessibilityLabel={t('„{name}“ gelöscht', { name: capitalize(title) })}>
-        <Text noTranslate numberOfLines={1} style={[styles.title, styles.struck, { color: color.text.secondary }]}>
-          {capitalize(title)}
+      <View style={styles.body} accessible accessibilityLiveRegion="polite" accessibilityLabel={how === 'deleted' ? t('„{name}“ gelöscht', { name }) : t('„{name}“ auf morgen', { name })}>
+        <Text noTranslate numberOfLines={1} style={[styles.title, styles.goneTitle, how === 'deleted' && styles.struck]}>
+          {name}
         </Text>
+        {how === 'moved' ? <Text style={styles.sub}>Auf morgen</Text> : null}
       </View>
       <View style={styles.trail}>
         <Pill label="Rückgängig" small onPress={onUndo} />
@@ -713,6 +723,8 @@ const styles = themed(() =>
     // Ausgewählt: wie markierter Text (Textmarker, `color.selection`), gleich breit wie die geöffnete Zeile
     selected: { backgroundColor: color.selection.fill, marginHorizontal: -space[8], paddingHorizontal: space[8] },
     goneRow: { alignItems: 'center' },
+    goneTime: { paddingTop: 0 },
+    goneTitle: { color: color.text.secondary },
     timeCol: { width: 64, paddingTop: 2 },
     time: { ...text.meta, color: color.text.primary },
     timeFixed: { fontFamily: font.metaStrong },

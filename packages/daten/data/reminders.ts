@@ -744,6 +744,11 @@ export async function postponeReminder(r: Reminder): Promise<boolean> {
   }
   return savePostponed(r.id, localDate());
 }
+/** „Rückgängig“ nach „Auf morgen“ an einer Aufgabe mit Datum: zurück auf ihren alten Tag (Auswahl am Desktop, 2026-12-30) */
+export async function setReminderDate(id: string, onDate: string): Promise<boolean> {
+  const { error } = await supabase.from('reminders').update({ on_date: onDate }).eq('id', id);
+  return !error;
+}
 /** Zurück auf heute, ohne Rückfrage wie der Haken. Nur für „x-mal pro Woche“; eine einmalige steht dann morgen im Kalender. */
 export const undoPostpone = (id: string) => savePostponed(id, null);
 
