@@ -2096,5 +2096,8 @@
   "Nachricht an Deine Vertrauensperson": "رسالة إلى الشخص الموثوق",
   "Bis": "حتى",
   "Neu im Kalender. Stimmt das?": "جديد في التقويم. هل هذا صحيح؟",
-  "Das System konnte in diesem Satz keinen Ort erkennen.": "لم يتعرّف النظام على مكان في هذه الجملة."
+  "Das System konnte in diesem Satz keinen Ort erkennen.": "لم يتعرّف النظام على مكان في هذه الجملة.",
+  "„{title}“ steht im Kalender: {when}, {place}.": "«{title}» في التقويم: {when}، {place}.",
+  "Termin im Kalender bearbeiten": "تعديل الموعد في التقويم",
+  "Aufgabe im Kalender bearbeiten": "تعديل المهمة في التقويم"
 }

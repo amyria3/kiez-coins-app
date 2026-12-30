@@ -78,6 +78,8 @@ export function SpeechPanel({
   onEdited,
   onClaude,
   onUndo,
+  openLabel,
+  onOpen,
   onClose,
 }: {
   view: SpeechView;
@@ -104,6 +106,9 @@ export function SpeechPanel({
   onClaude?: () => void;
   /** Fehlt, solange die Änderung nicht zurückgenommen werden kann (Testfassung ändert noch nichts) */
   onUndo?: () => void;
+  /** Nach dem Anlegen: „Termin im Kalender bearbeiten“ oder „Aufgabe …“, öffnet das Formular und schließt das Fenster */
+  openLabel?: string;
+  onOpen?: () => void;
   onClose: () => void;
 }) {
   useLook();
@@ -208,7 +213,7 @@ export function SpeechPanel({
         // Höhe über der Tastatur, abzüglich Kopf und Blasen darüber; der Rest der Felder scrollt
         const room = Math.max(220, screen.height - keyboard - bottom - 300);
         rows.push(
-          <FieldScrollView key="felder" style={[styles.change, styles.card, { maxHeight: room }]} keyboardShouldPersistTaps="handled">
+          <FieldScrollView key="felder" style={[styles.change, styles.cardFrame, { maxHeight: room }]} contentContainerStyle={styles.cardInner} keyboardShouldPersistTaps="handled">
             <EventEditor event={e} onSave={onEdited} onCancel={noPlace ? undefined : () => onEdit?.(false)} />
           </FieldScrollView>,
         );
@@ -240,7 +245,8 @@ export function SpeechPanel({
         </View>,
       );
       if (onUndo) rows.push(<Reply key="zurueck" label="Rückgängig" onPress={onUndo} first />);
-      rows.push(<Reply key="schliessen" label="Konversation schließen" onPress={onClose} first={!onUndo} />);
+      if (openLabel && onOpen) rows.push(<Reply key="bearbeiten" label={openLabel} onPress={onOpen} first={!onUndo} />);
+      rows.push(<Reply key="schliessen" label="Konversation schließen" onPress={onClose} first={!onUndo && !openLabel} />);
     } else if (view.step === 'unclear') {
       rows.push(
         <View key="unklar" style={styles.change}>
@@ -433,6 +439,9 @@ const styles = themed(() =>
     head: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingBottom: space[12] },
     title: { ...text.small, color: color.text.secondary },
     card: { gap: space[4], paddingVertical: space[12], borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: color.line.hairline },
+    // Felder: Linien an der Rollfläche, Abstand im Inhalt, damit die Beschriftung beim Rollen nicht an der Linie klebt
+    cardFrame: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: color.line.hairline },
+    cardInner: { paddingVertical: space[16] },
     cardTitle: { ...text.bodyStrong, color: color.text.primary },
     cardWhen: { ...text.body, color: color.text.secondary },
     details: { ...text.small, color: color.text.secondary, marginTop: space[8] },

@@ -2753,5 +2753,8 @@
   "Nachricht an Deine Vertrauensperson": "Message to your trusted person",
   "Bis": "Until",
   "Neu im Kalender. Stimmt das?": "New in the calendar. Is that right?",
-  "Das System konnte in diesem Satz keinen Ort erkennen.": "The system couldn't recognise a place in this sentence."
+  "Das System konnte in diesem Satz keinen Ort erkennen.": "The system couldn't recognise a place in this sentence.",
+  "„{title}“ steht im Kalender: {when}, {place}.": "“{title}” is in the calendar: {when}, {place}.",
+  "Termin im Kalender bearbeiten": "Edit event in the calendar",
+  "Aufgabe im Kalender bearbeiten": "Edit task in the calendar"
 }

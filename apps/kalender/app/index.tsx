@@ -869,6 +869,7 @@ function Day({ me }: { me: string }) {
           entries={data?.list ?? []}
           events={data?.events ?? []}
           onChanged={load}
+          onOpenEntry={(id) => (desktop ? setOpened({ id, group: false }) : router.push(`/neu?id=${id}`))}
         />
     </CalendarFrame>
   );

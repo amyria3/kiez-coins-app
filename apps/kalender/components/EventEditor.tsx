@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { FoundEvent } from '@kiezcoins/daten/data/messageEvents';
+import { untilAfter, type FoundEvent } from '@kiezcoins/daten/data/messageEvents';
 import { addDays, dateIssue, localDate, parseDate, TIME } from '@kiezcoins/daten/data/reminders';
 import { PlaceField } from '@kiezcoins/routine/PlaceField';
 import { Button } from '@kiezcoins/ui/components/Button';
@@ -36,7 +36,8 @@ export function EventEditor({ event: guess, resolvedPlace, busy, onSave, onCance
   const [title, setTitle] = useState(guess.title === 'Termin' ? '' : guess.title);
   const [day, setDay] = useState<Day>(dayOf(guess.onDate));
   const [date, setDate] = useState(dayOf(guess.onDate) === 'other' ? dotted(guess.onDate) : '');
-  const [time, setTime] = useState(guess.atTime ?? '');
+  // Nur eine gültige Uhrzeit kommt ins Feld, sonst bleibt es leer
+  const [time, setTime] = useState(guess.atTime && TIME.test(guess.atTime) ? guess.atTime : '');
   const [place, setPlace] = useState(resolvedPlace ?? guess.place ?? '');
   const [tried, setTried] = useState(false);
   const placeTouched = useRef(false);
@@ -53,13 +54,13 @@ export function EventEditor({ event: guess, resolvedPlace, busy, onSave, onCance
   const save = () => {
     setTried(true);
     if (!titleOk || !timeOk || !onDate) return;
-    const at = time.trim();
+    const at = time.trim() ? time.trim().padStart(5, '0') : '';
     onSave({
       ...guess,
       title: title.trim(),
       onDate,
-      atTime: at ? at.padStart(5, '0') : undefined,
-      untilTime: at ? guess.untilTime : undefined,
+      atTime: at || undefined,
+      untilTime: at ? untilAfter(guess, at) : undefined,
       place: place.trim() || undefined,
     });
   };

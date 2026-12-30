@@ -12,13 +12,15 @@
 /**
  * Wie weit die Scrollfläche scrollen muss: positiv heißt Inhalt nach oben, negativ nach unten, 0 heißt stehen lassen.
  * `visible` ist der Teil der Scrollfläche, den weder Tastatur noch Statusleiste verdecken.
- * @param {Span} field @param {Span} visible @param {Span | null} [next] @param {number} [gap]
+ * `partial`: `next` sind Vorschläge zum Feld (Maria Arkadieff, 2026-12-30: „Input, wenn Vorschläge, besser ausrichten“).
+ * Passen sie nicht ganz, steht das Feld oben und von den Vorschlägen so viel wie geht, statt nur das Feld.
+ * @param {Span} field @param {Span} visible @param {Span | null} [next] @param {number} [gap] @param {boolean} [partial]
  */
-export function revealDelta(field, visible, next, gap = 24) {
+export function revealDelta(field, visible, next, gap = 24, partial = false) {
   const room = visible.bottom - visible.top;
   const top = field.top - gap;
   let bottom = (next && next.top >= field.bottom ? next.bottom : field.bottom) + gap;
-  if (bottom - top > room) bottom = field.bottom + gap;
+  if (bottom - top > room && !partial) bottom = field.bottom + gap;
   if (bottom - top > room) bottom = top + room;
   if (top < visible.top) return top - visible.top;
   if (bottom > visible.bottom) return bottom - visible.bottom;
@@ -39,8 +41,9 @@ export function visibleSpan(scroll, screen) {
  * über den Ausschnitt. Gescrollt wird die nächste Scrollfläche um das Feld, sonst die Seite. In der Web-App ist das nie
  * das Fenster: Dessen Scrollen schloss auf dem Home-Bildschirm die Tastatur (2026-11-15, 2026-11-18).
  * @param {HTMLElement} field @param {HTMLElement | null} next @param {number} [safeTop] Höhe der Statusleiste
+ * @param {boolean} [partial] `next` sind Vorschläge zum Feld (siehe revealDelta)
  */
-export function revealInBrowser(field, next, safeTop = 0) {
+export function revealInBrowser(field, next, safeTop = 0, partial = false) {
   let scroller = field.parentElement;
   while (scroller && !(/(auto|scroll)/.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight + 1)) {
     scroller = scroller.parentElement;
@@ -55,7 +58,7 @@ export function revealInBrowser(field, next, safeTop = 0) {
   const vv = window.visualViewport;
   const screen = vv ? { top: vv.offsetTop + safeTop, bottom: vv.offsetTop + vv.height } : { top: safeTop, bottom: window.innerHeight };
   const area = page ? { top: 0, bottom: window.innerHeight } : span(target);
-  const delta = revealDelta(span(field), visibleSpan(area, screen), next ? span(next) : null);
+  const delta = revealDelta(span(field), visibleSpan(area, screen), next ? span(next) : null, 24, partial);
   if (Math.abs(delta) < 1) return;
   const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Die ScrollView von React Native legt ihr eigenes scrollTo({ x, y }) aufs Element; hier das des Browsers

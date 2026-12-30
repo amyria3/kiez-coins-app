@@ -174,7 +174,8 @@ export function datesIn(line: string, ref: Date): DateHit[] {
 /** Uhrzeit (Minuten seit Mitternacht) aus Stunde, Minute und Zusatz */
 function clock(h: number, min: number, suffix: string | undefined, hint: { late: boolean; early: boolean; bare: boolean }): number | null {
   const s = (suffix ?? '').toLowerCase().replace(/\./g, '');
-  if (h > 24 || min > 59) return null;
+  // Nie eine unmögliche Uhrzeit (Maria Arkadieff, 2026-12-30: „30:00“ im Feld): 24 Uhr und mehr gibt es nicht
+  if (h > 23 || min > 59) return null;
   if (s === 'pm' && h < 12) h += 12;
   else if (s === 'am' && h === 12) h = 0;
   else if (!s.startsWith('a') && !s.startsWith('p')) {
@@ -186,7 +187,9 @@ function clock(h: number, min: number, suffix: string | undefined, hint: { late:
 }
 
 /** Uhrzeiten einer Zeile (ohne die Stellen der Tage) */
-export function timesIn(line: string): TimeHit[] {
+export function timesIn(text: string): TimeHit[] {
+  // Französisch „13h30“, „13 h 30“: wie „13:30“, gleich lang, damit die Stellen zu den Tagen passen
+  const line = text.replace(/(?<![\p{L}\d])(\d{1,2})(\s?h\s?)(\d{2})(?![\p{L}\d])/giu, (all, h: string, _sep: string, min: string) => `${h}:${min}`.padEnd(all.length, ' '));
   const late = lateIn(line);
   const early = earlyIn(line);
   const hits: TimeHit[] = [];
@@ -475,4 +478,20 @@ export function checkFound(guess: Partial<FoundEvent>[], message: string, now: D
     const untilTime = time(g.untilTime);
     return [{ title: upperFirst(title), onDate: g.onDate, ...(atTime ? { atTime } : {}), ...(untilTime ? { untilTime } : {}), ...(g.place?.trim() ? { place: g.place.trim() } : {}), ...(g.link && /^https?:\/\//.test(g.link) ? { link: g.link } : {}), text: message.trim() }];
   });
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const hhmmOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+/**
+ * Ende nach geänderter Uhrzeit: Die Dauer wandert mit; ohne genanntes Ende bleibt es leer, nie über Mitternacht
+ * (Maria Arkadieff, 2026-12-30: gespeichert „von 13:30 bis 23:59“, das Ende stammte aus der falsch gelesenen Zeit)
+ */
+export function untilAfter(guess: Pick<FoundEvent, 'atTime' | 'untilTime'>, at: string): string | undefined {
+  if (!guess.untilTime) return undefined;
+  if (!guess.atTime || !HHMM.test(guess.atTime) || !HHMM.test(guess.untilTime) || !HHMM.test(at)) return undefined;
+  const length = minutes(guess.untilTime) - minutes(guess.atTime);
+  const end = minutes(at) + length;
+  return length > 0 && end < 24 * 60 ? hhmmOf(end) : undefined;
 }

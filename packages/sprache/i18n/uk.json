@@ -2073,5 +2073,8 @@
   "Nachricht an Deine Vertrauensperson": "Повідомлення довіреній особі",
   "Bis": "До",
   "Neu im Kalender. Stimmt das?": "Нове в календарі. Усе правильно?",
-  "Das System konnte in diesem Satz keinen Ort erkennen.": "Система не розпізнала місце в цьому реченні."
+  "Das System konnte in diesem Satz keinen Ort erkennen.": "Система не розпізнала місце в цьому реченні.",
+  "„{title}“ steht im Kalender: {when}, {place}.": "«{title}» є в календарі: {when}, {place}.",
+  "Termin im Kalender bearbeiten": "Редагувати подію в календарі",
+  "Aufgabe im Kalender bearbeiten": "Редагувати завдання в календарі"
 }

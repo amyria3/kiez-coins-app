@@ -31,7 +31,10 @@ const PLACE_WORD = /^(.{3,}?)(hain|park|platz|straße|strasse|weg|garten|see|tei
 export function queryVariants(query: string): string[] {
   const q = query.trim();
   const m = /\s/.test(q) ? null : q.match(PLACE_WORD);
-  return m ? [q, `${m[1]} ${m[2]}`] : [q];
+  const variants = m ? [q, `${m[1]} ${m[2]}`] : [q];
+  // „Marktstr. 8“ wie „Marktstraße 8“: Die Ortssuche kennt die Abkürzung nicht immer (Maria Arkadieff, 2026-12-30)
+  const long = q.replace(/(\p{L})str\.?(?=\s|\d|$)/giu, '$1straße');
+  return long !== q ? [...variants, long] : variants;
 }
 
 /** Füllwörter, die in Ortsnamen nichts unterscheiden */

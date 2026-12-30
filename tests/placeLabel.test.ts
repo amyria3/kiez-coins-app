@@ -31,3 +31,9 @@ describe('Ort aus einer Nachricht nur bei passendem Namen (2026-12-30)', () => {
   it('fremder Name passt nicht', () => assert.equal(nameMatches('Physiotherapie Dr. Weber', 'Weberei Museum Crimmitschau'), false));
   it('ohne Namen nie', () => assert.equal(nameMatches('Kosmos', undefined), false));
 });
+
+it('„str.“ sucht auch als „straße“ (Maria Arkadieff, 2026-12-30: „Marktstr. 8“)', () => {
+  assert.deepEqual(queryVariants('Marktstr. 8'), ['Marktstr. 8', 'Marktstraße 8']);
+  assert.deepEqual(queryVariants('Marktstr 8'), ['Marktstr 8', 'Marktstraße 8']);
+  assert.deepEqual(queryVariants('Strand'), ['Strand']);
+});

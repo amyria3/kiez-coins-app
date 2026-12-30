@@ -88,6 +88,7 @@ export function SpeechDock({
   entries,
   events,
   onChanged,
+  onOpenEntry,
 }: {
   bottom: number;
   hidden?: boolean;
@@ -96,6 +97,8 @@ export function SpeechDock({
   events: CalendarEvent[];
   /** Nach jeder Änderung: Kalender neu laden, damit sie dahinter sofort zu sehen ist */
   onChanged: () => void;
+  /** Eigenen Eintrag im Formular des Kalenders öffnen (am Desktop rechts, am Handy eigene Seite) */
+  onOpenEntry?: (id: string) => void;
 }) {
   const [view, setView] = useState<SpeechView>({ step: 'rest' });
   const chunks = useRef<Float32Array[]>([]);
@@ -114,6 +117,8 @@ export function SpeechDock({
   const listening = useRef(false);
   // Was „Rückgängig“ tut, und die Deutung, die noch auf das Ja wartet
   const undo = useRef<(() => Promise<boolean>) | null>(null);
+  // Eben angelegt: „Termin im Kalender bearbeiten“ öffnet ihn im Formular
+  const created = useRef<{ id: string; timed: boolean } | null>(null);
   const pending = useRef<{ said: string; intent: Exclude<Intent, { kind: 'unclear' }> } | null>(null);
   // Die letzte Änderung per Sprache und wie sie sich zurücknehmen lässt: für „Ups, das war falsch“ (30 Minuten)
   const lastChange = useRef<{ change: LastChange; undo: () => Promise<boolean> } | null>(null);
@@ -185,6 +190,7 @@ export function SpeechDock({
     let ok = false;
     let result = '';
     let change: LastChange | null = null;
+    created.current = null;
     if (intent.kind === 'undo') {
       const last = lastChange.current;
       lastChange.current = null;
@@ -210,7 +216,11 @@ export function SpeechDock({
       ok = !!id;
       if (id) undo.current = () => eraseReminder(id);
       if (id) change = { id, title: intent.title, kind: 'create', after: { onDate: intent.onDate, atTime: intent.atTime }, at: Date.now() };
-      result = t('„{title}“ steht im Kalender: {when}.', { title: intent.title, when: inSentence(intent) });
+      if (id) created.current = { id, timed: !!intent.atTime };
+      // Ort nur, wenn einer eingetragen ist; das Ende nennt inSentence nur, wenn es gesagt oder eingetragen wurde
+      result = intent.place
+        ? t('„{title}“ steht im Kalender: {when}, {place}.', { title: intent.title, when: inSentence(intent), place: intent.place })
+        : t('„{title}“ steht im Kalender: {when}.', { title: intent.title, when: inSentence(intent) });
     } else if (intent.kind === 'done') {
       ok = !!(await markReminderDone(intent.id));
       undo.current = () => undoReminderDone(intent.id);
@@ -250,6 +260,7 @@ export function SpeechDock({
     undo.current = null;
     lastChange.current = null;
     if (!back) return;
+    created.current = null;
     const ok = await back();
     onChanged();
     setView((v) => ({ step: 'done', said: 'said' in v ? v.said : '', result: ok ? 'Zurückgenommen. Im Kalender steht alles wie vorher.' : 'Das Zurücknehmen hat nicht geklappt. Schau bitte im Kalender nach.' }));
@@ -509,6 +520,13 @@ export function SpeechDock({
       onEdited={(e) => void saveEdited(e)}
       onClaude={view.step === 'unclear' && view.claude ? askClaude : undefined}
       onUndo={view.step === 'done' && undo.current ? takeBack : undefined}
+      openLabel={view.step === 'done' && created.current && onOpenEntry ? (created.current.timed ? 'Termin im Kalender bearbeiten' : 'Aufgabe im Kalender bearbeiten') : undefined}
+      onOpen={() => {
+        const id = created.current?.id;
+        if (!id || !onOpenEntry) return;
+        close();
+        onOpenEntry(id);
+      }}
       onClose={close}
     />
   );
