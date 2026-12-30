@@ -59,3 +59,14 @@ describe('Menüs bleiben ganz sichtbar', () => {
     assert.match(src, /\{ top: p\.top, right, maxHeight/);
   });
 });
+
+describe('Menü schließen fängt kein Tippen ab (iPhone-Simulator 2026-12-30)', () => {
+  it('am iPhone eine Ebene über allem statt Modal, beim Ausblenden durchlässig', () => {
+    const src = read('packages/ui/components/ActionMenu.tsx');
+    assert.match(src, /<MenuLayer open=\{!!anchor\} onClose=\{close\}>/);
+    assert.match(src, /<FullWindowOverlay /);
+    assert.match(src, /pointerEvents=\{open \? 'auto' : 'none'\}/);
+    assert.match(src, /toValue: open \? 1 : 0/);
+    assert.match(src, /onPressIn=\{IOS \? onClose : undefined\}/);
+  });
+});

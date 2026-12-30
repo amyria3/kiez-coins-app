@@ -1,5 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { FullWindowOverlay } from 'react-native-screens';
 
 import { ACTIONS, actionTone, splitEdit, type ActionId, type ActionTone } from '../lib/actions';
 import { t } from '@kiezcoins/sprache/texts';
@@ -99,6 +100,9 @@ export function ManageButton({
   const open = () => button.current?.measureInWindow((x, y, w, h) => setAnchor({ x, y, w, h }));
   if (openRef) openRef.current = open;
   const close = () => setAnchor(null);
+  // Beim Ausblenden steht das Menü noch an seinem Platz
+  const last = useRef<Rect | null>(null);
+  if (anchor) last.current = anchor;
   if (!items.length) return null;
   return (
     <>
@@ -120,15 +124,61 @@ export function ManageButton({
           <BadgeButton label={label} icon="more" onPress={open} />
         )}
       </View>
-      <Modal visible={!!anchor} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={t('Menü schließen')} />
-        {anchor ? (
-          <FloatingMenu anchor={anchor} minWidth={minWidth}>
+      <MenuLayer open={!!anchor} onClose={close}>
+        {last.current ? (
+          <FloatingMenu anchor={last.current} minWidth={minWidth}>
             <ActionItems items={items} onDone={close} />
           </FloatingMenu>
         ) : null}
-      </Modal>
+      </MenuLayer>
     </>
+  );
+}
+
+const IOS = Platform.OS === 'ios';
+
+/**
+ * Die Ebene des Menüs: blendet ein und aus, ein Tippen daneben schließt. Am iPhone kein Modal, sondern eine Ebene über
+ * allem: Ein Modal fängt beim Ausblenden noch jedes Tippen ab (Simulator 2026-12-30: Menü schließen, sofort „Habits“
+ * tippen, 4 von 4 verloren). Beim Schließen lässt die Ebene Tippen sofort durch, das Menü blendet trotzdem aus.
+ */
+export function MenuLayer({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+  const fade = useRef(new Animated.Value(0)).current;
+  const [shown, setShown] = useState(open);
+  useEffect(() => {
+    if (!IOS) return;
+    if (open) setShown(true);
+    Animated.timing(fade, {
+      toValue: open ? 1 : 0,
+      // Aus: langsam los, damit das Ausblenden zu sehen ist (Simulator 2026-12-30: mit Easing.out wirkte es wie 70 ms)
+      duration: open ? 200 : 180,
+      easing: open ? Easing.out(Easing.cubic) : Easing.in(Easing.quad),
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished && !open) setShown(false);
+    });
+  }, [open, fade]);
+  const body = (
+    <>
+      {/* Am iPhone schließt schon das Aufsetzen daneben, wie bei Apples Menüs: Bis der Finger wieder oben ist, lässt die
+          Ebene Tippen schon durch (Simulator 2026-12-30: mit laufender Aufnahme kam ein schneller zweiter Tipp sonst zu früh) */}
+      <Pressable style={StyleSheet.absoluteFill} onPressIn={IOS ? onClose : undefined} onPress={IOS ? undefined : onClose} accessibilityLabel={t('Menü schließen')} />
+      {children}
+    </>
+  );
+  if (!IOS)
+    return (
+      <Modal visible={open} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+        {body}
+      </Modal>
+    );
+  if (!open && !shown) return null;
+  return (
+    <FullWindowOverlay unstable_accessibilityContainerViewIsModal={open}>
+      <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { opacity: fade }]}>
+        {body}
+      </Animated.View>
+    </FullWindowOverlay>
   );
 }
 
