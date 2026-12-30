@@ -27,9 +27,13 @@ import { PageTreeProvider, type PageTree } from '@kiezcoins/ui/lib/goBack';
 import { KalenderAccount } from '../lib/account';
 import { AppError, PageError } from '../components/ErrorPages';
 import { KALENDER_FILM } from '../lib/startFilm';
-import { useOfflineAlerts } from '@kiezcoins/daten/lib/offline';
+import { setOfflineFiles, useOfflineAlerts } from '@kiezcoins/daten/lib/offline';
+import { offlineFiles } from '@kiezcoins/daten/lib/offline/files';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// Fotos ohne Netz auf dem Gerät festhalten wie in KiezCoins (Maria, 2026-12-29: „ist das gebaut und geprüft für beide
+// apps?“). Vor der ersten Anfrage; im Browser nimmt das Paket IndexedDB.
+if (Platform.OS !== 'web') setOfflineFiles(offlineFiles);
 
 /**
  * Wohin „Zurück“ ohne Verlauf führt (nach Neuladen oder direktem Link): flache Seiten unter „Heute“ (`/`), „Look“ und

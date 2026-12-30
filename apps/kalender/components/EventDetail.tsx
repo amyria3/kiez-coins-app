@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { eventTime, upcomingCalendarEvents, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
-import { BEFORE_HOURS } from '@kiezcoins/daten/data/travelStart';
+import { eventTime, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import { personKey, type EventPerson } from '@kiezcoins/daten/data/calendarDetails';
 import { leaveAt, type Travel } from '@kiezcoins/daten/data/travel';
 import { isoWeekday, localDate } from '@kiezcoins/daten/data/reminders';
@@ -12,6 +11,7 @@ import { LinkedText } from '@kiezcoins/ui/components/Content';
 import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { Text } from '@kiezcoins/ui/components/T';
 import { TravelFields, useTravel } from '@kiezcoins/routine/TravelFields';
+import { useEntryBefore } from '@kiezcoins/routine/entryBefore';
 import { NoteField } from '@kiezcoins/routine/NoteField';
 import { openInMaps, openLink, shortLinkText } from '@kiezcoins/ui/lib/places';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
@@ -116,39 +116,12 @@ export function EventDetail({ e, myEmail, compact }: { e: CalendarEvent; travel?
 
 /**
  * Unter „Nur für Dich“ (Blatt G): wie Du hinkommst und wann Du losmusst, auch an Terminen aus Google. Gespeichert in
- * `travel_times` mit Art `calendar`, sofort beim Wählen; nur Du siehst es.
+ * `travel_times` mit Art `calendar`, sofort beim Wählen; nur Du siehst es. Der Weg zählt vom Termin davor, auch einem
+ * eigenen oder gemeinsamen (`useEntryBefore`).
  */
-/**
- * Termin davor mit Ort, der höchstens 2 Stunden vor diesem endet (Deine Orte, Maria Arkadieff, 2026-12-30): Von dort
- * rechnet die Schätzung. Gesucht wird unter den Terminen der verbundenen Kalender.
- */
-function useBefore(e: CalendarEvent): { title: string; place: string; endsAt: Date } | null {
-  const [before, setBefore] = useState<{ title: string; place: string; endsAt: Date } | null>(null);
-  useEffect(() => {
-    if (e.allDay) return;
-    let alive = true;
-    const begins = new Date(e.start).getTime();
-    upcomingCalendarEvents(2).then(
-      (all) => {
-        const hit = all
-          .filter((x) => x.id !== e.id && !x.allDay && x.end && x.location?.trim())
-          .map((x) => ({ title: x.title, place: x.location!.trim(), endsAt: new Date(x.end!) }))
-          .filter((x) => x.endsAt.getTime() <= begins && begins - x.endsAt.getTime() <= BEFORE_HOURS * 3600 * 1000 && x.place !== e.location?.trim())
-          .sort((a, b) => b.endsAt.getTime() - a.endsAt.getTime())[0];
-        if (alive) setBefore(hit ?? null);
-      },
-      () => undefined,
-    );
-    return () => {
-      alive = false;
-    };
-  }, [e.id, e.start, e.allDay, e.location]);
-  return before;
-}
-
 function OwnTravel({ e, start }: { e: CalendarEvent; start: string }) {
-  const before = useBefore(e);
   const startsAt = e.allDay ? undefined : new Date(e.start);
+  const before = useEntryBefore(startsAt, { id: e.id, place: e.location });
   const travel = useTravel({ id: e.id, place: e.location ?? '', live: true, kind: 'calendar', startsAt, before });
   const saves = useSaveMarks();
   const v = travel.value;

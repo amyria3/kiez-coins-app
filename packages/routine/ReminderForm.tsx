@@ -18,6 +18,7 @@ import { WEEKDAYS, weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { addDays, type Daytime, type ReminderPlan, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '@kiezcoins/daten/data/reminders';
 import { loadStacks, type Stack } from '@kiezcoins/daten/data/stacks';
 import { useDayAgendaText } from './dayAgendaText';
+import { atLocal, useEntryBefore } from './entryBefore';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { noStack, pickOf, pickReady, StackChoice, stackIdOf, type StackPick } from '@kiezcoins/routine/StackChoice';
 import { themed, space } from '@kiezcoins/ui/theme/tokens';
@@ -364,7 +365,11 @@ export function ReminderForm({
   const importantShown = !calendarOf && mode === 'once' && !someday && timeKind === 'until';
   // Fahrzeit (Blatt G): nur an eigenen Terminen mit Uhrzeit, nur für die Person selbst
   const travelShown = withTravel && !calendarOf && mode === 'once' && !someday && (timeKind === 'at' || timeKind === 'range');
-  const travel = useTravel({ id: editId, place: extras.place, live });
+  // Beginn für die Schätzung: Der Weg zählt vom Termin davor oder vom Ort zu dieser Zeit, sonst von Zuhause
+  // (Deine Orte, Maria Arkadieff, 2026-12-30). Ohne Tag und Uhrzeit rechnet die Schätzung von Zuhause.
+  const startsAt = travelShown && onDate && TIME.test(from.trim()) ? atLocal(onDate, from.trim()) : undefined;
+  const before = useEntryBefore(startsAt, { id: editId, place: extras.place });
+  const travel = useTravel({ id: editId, place: extras.place, live, startsAt, before });
   const ready =
     want.trim().length > 0 &&
     (!!calendarOf || pickReady(pick)) &&
