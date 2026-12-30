@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { travelKey, type Point, type Travel, type TravelKind, type TravelMode } from './travel';
+import type { TravelPlace } from './travelStart';
 
 type Row = { entry_kind: TravelKind; entry_id: string; mode: TravelMode; minutes: number; estimated: boolean };
 
@@ -58,5 +59,47 @@ export async function saveHome(point: Point | null): Promise<boolean> {
   const { error } = await supabase
     .from('travel_home')
     .upsert({ user_id: auth.user.id, latitude: round3(point.latitude), longitude: round3(point.longitude) }, { onConflict: 'user_id' });
+  return !error;
+}
+
+type PlaceRow = { id: string; name: string; latitude: number; longitude: number; weekdays: number[] | null; from_time: string | null; until_time: string | null };
+const hhmm = (v: string | null) => (v ? v.slice(0, 5) : undefined);
+
+/** Deine Orte (`travel_places`, Migration 20261230000500), älteste zuerst; leer bei einem Fehler oder ohne Tabelle */
+export async function loadPlaces(): Promise<TravelPlace[]> {
+  const { data, error } = await supabase.from('travel_places').select('id, name, latitude, longitude, weekdays, from_time, until_time').order('created_at');
+  if (error || !data) return [];
+  return (data as PlaceRow[]).map((r) => ({
+    id: r.id,
+    name: r.name,
+    point: { latitude: Number(r.latitude), longitude: Number(r.longitude) },
+    weekdays: r.weekdays?.length ? r.weekdays : undefined,
+    from: hhmm(r.from_time),
+    until: hhmm(r.until_time),
+  }));
+}
+
+/** Ort anlegen (ohne `id`) oder ändern; gespeichert wird nur der gerundete Punkt. Gibt die Kennung zurück oder `null`. */
+export async function savePlace(place: Omit<TravelPlace, 'id'> & { id?: string }): Promise<string | null> {
+  const row = {
+    name: place.name.trim(),
+    latitude: round3(place.point.latitude),
+    longitude: round3(place.point.longitude),
+    weekdays: place.weekdays?.length ? place.weekdays : null,
+    from_time: place.weekdays?.length && place.from && place.until ? place.from : null,
+    until_time: place.weekdays?.length && place.from && place.until ? place.until : null,
+    updated_at: new Date().toISOString(),
+  };
+  if (place.id) {
+    const { error } = await supabase.from('travel_places').update(row).eq('id', place.id);
+    return error ? null : place.id;
+  }
+  const { data, error } = await supabase.from('travel_places').insert(row).select('id').single();
+  return error || !data ? null : (data as { id: string }).id;
+}
+
+/** Ort entfernen */
+export async function removePlace(id: string): Promise<boolean> {
+  const { error } = await supabase.from('travel_places').delete().eq('id', id);
   return !error;
 }

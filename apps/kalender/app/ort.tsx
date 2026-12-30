@@ -1,0 +1,246 @@
+import { useEffect, useState } from "react";
+import { Alert, StyleSheet, View } from "react-native";
+import { Redirect, useLocalSearchParams } from "expo-router";
+
+import { placePoint } from "@kiezcoins/daten/data/placeSearch";
+import { TIME } from "@kiezcoins/daten/data/reminders";
+import type { TravelPlace } from "@kiezcoins/daten/data/travelStart";
+import {
+  loadPlaces,
+  removePlace,
+  savePlace,
+} from "@kiezcoins/daten/data/travelTimes";
+import { WEEKDAYS, weekdayShort } from "@kiezcoins/daten/data/weekdays";
+import { useSession } from "@kiezcoins/daten/lib/session";
+import { PlaceField } from "@kiezcoins/routine/PlaceField";
+import { t } from "@kiezcoins/sprache/texts";
+import { Button } from "@kiezcoins/ui/components/Button";
+import { FieldGroup } from "@kiezcoins/ui/components/Content";
+import { Chip, ChipGroup, TextField } from "@kiezcoins/ui/components/Form";
+import { NudgeArea, useNudge } from "@kiezcoins/ui/components/Nudge";
+import { SubScreen } from "@kiezcoins/ui/components/SubScreen";
+import { Text } from "@kiezcoins/ui/components/T";
+import { useGoBack } from "@kiezcoins/ui/lib/goBack";
+import { useLook } from "@kiezcoins/ui/theme/look";
+import { DESKTOP_MENU_WIDTH } from "@kiezcoins/ui/theme/layout";
+import { color, space, text, themed } from "@kiezcoins/ui/theme/tokens";
+
+const hhmm = (v: string) => v.trim().padStart(5, "0");
+
+/**
+ * Ein Ort aus „Deine Orte“ anlegen oder ändern (Maria Arkadieff, 2026-12-30): Name, Ort, Tage und auf Wunsch
+ * Uhrzeiten, zu denen die Person dort ist. Wie beim Zuhause wird nur ein auf 100 m gerundeter Punkt gespeichert; die
+ * Adresse bleibt im Feld, bis die Seite zugeht. Ohne `?id=` legt die Seite einen neuen Ort an.
+ */
+export default function Ort() {
+  useLook();
+  const goBack = useGoBack();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { loading, session } = useSession();
+  const [place, setPlace] = useState<TravelPlace | null | undefined>(
+    id ? undefined : null,
+  );
+  useEffect(() => {
+    if (id)
+      loadPlaces().then((all) =>
+        setPlace(all.find((p) => p.id === id) ?? null),
+      );
+  }, [id]);
+  if (loading) return null;
+  if (!session) return <Redirect href="/willkommen" />;
+  if (place === undefined) return null;
+  if (id && !place) return <Redirect href="/orte" />;
+  return (
+    <SubScreen
+      title={place?.name ?? "Neuer Ort"}
+      navigation="back"
+      onLeadingPress={goBack}
+      backLabel="Zurück zu Deinen Orten"
+      column={DESKTOP_MENU_WIDTH}
+    >
+      <Form place={place} done={goBack} />
+    </SubScreen>
+  );
+}
+
+function Form({
+  place,
+  done,
+}: {
+  place: TravelPlace | null;
+  done: () => void;
+}) {
+  const [name, setName] = useState(place?.name ?? "");
+  const [address, setAddress] = useState("");
+  const [days, setDays] = useState<number[]>(place?.weekdays ?? []);
+  const [from, setFrom] = useState(place?.from ?? "");
+  const [until, setUntil] = useState(place?.until ?? "");
+  const [busy, setBusy] = useState(false);
+
+  const fromOk = !from.trim() || TIME.test(from.trim());
+  const untilOk = !until.trim() || TIME.test(until.trim());
+  const timesOk =
+    fromOk &&
+    untilOk &&
+    !!from.trim() === !!until.trim() &&
+    (!from.trim() || hhmm(from) !== hhmm(until));
+  const ready =
+    name.trim().length > 0 &&
+    days.length > 0 &&
+    (!!place || address.trim().length >= 3) &&
+    timesOk;
+  // Ein gesperrter Knopf zeigt, was fehlt, am Feld selbst (Nudge, Daria, 2026-10-21)
+  const nameField = useNudge();
+  const placeField = useNudge();
+  const daysField = useNudge();
+  const timesField = useNudge();
+  const whyDisabled = () => {
+    if (!name.trim()) nameField.nudge("Gib dem Ort einen Namen.");
+    else if (!place && address.trim().length < 3)
+      placeField.nudge("Trag ein, wo der Ort liegt.");
+    else if (!days.length)
+      daysField.nudge("Wähl die Tage, an denen Du dort bist.");
+    else if (!timesOk) timesField.nudge("Prüf die Uhrzeiten.");
+  };
+  const flip = (d: number) =>
+    setDays((all) =>
+      all.includes(d)
+        ? all.filter((x) => x !== d)
+        : [...all, d].sort((a, b) => a - b),
+    );
+
+  const save = async () => {
+    setBusy(true);
+    const point =
+      address.trim().length >= 3
+        ? await placePoint(address).catch(() => null)
+        : (place?.point ?? null);
+    if (!point) {
+      setBusy(false);
+      return Alert.alert(
+        t("Hat nicht geklappt"),
+        t("Diesen Ort finden wir nicht. Versuch es mit Straße und Ort."),
+      );
+    }
+    const ok = await savePlace({
+      id: place?.id,
+      name,
+      point,
+      weekdays: days.length ? days : undefined,
+      from: from.trim() ? hhmm(from) : undefined,
+      until: until.trim() ? hhmm(until) : undefined,
+    });
+    setBusy(false);
+    if (!ok)
+      return Alert.alert(
+        t("Hat nicht geklappt"),
+        t("Der Ort ist nicht gespeichert."),
+      );
+    done();
+  };
+
+  const remove = async () => {
+    if (!place) return;
+    if (!(await removePlace(place.id)))
+      return Alert.alert(
+        t("Hat nicht geklappt"),
+        t("Der Ort ist noch gespeichert."),
+      );
+    done();
+  };
+
+  return (
+    <View style={styles.all}>
+      <TextField
+        nudge={nameField}
+        label="Name"
+        placeholder={t("z. B. Arbeit")}
+        value={name}
+        onChangeText={setName}
+        maxLength={40}
+      />
+      <View style={styles.place}>
+        {place ? (
+          <Text style={styles.state}>
+            {t("Der Ort ist gespeichert. Ein neuer Ort ersetzt ihn.")}
+          </Text>
+        ) : null}
+        <NudgeArea nudge={placeField}>
+          <PlaceField value={address} onChange={setAddress} />
+        </NudgeArea>
+      </View>
+      <NudgeArea nudge={daysField}>
+        <FieldGroup label="Wann bist Du dort?">
+          <ChipGroup>
+            {WEEKDAYS.map((d, i) => (
+              <Chip
+                key={d}
+                label={weekdayShort(i + 1)}
+                selected={days.includes(i + 1)}
+                onPress={() => flip(i + 1)}
+              />
+            ))}
+          </ChipGroup>
+        </FieldGroup>
+      </NudgeArea>
+      {days.length ? (
+        <NudgeArea nudge={timesField}>
+          <View style={styles.times}>
+            <View style={styles.time}>
+              <TextField
+                label="Von"
+                placeholder="Format 9:00"
+                value={from}
+                onChangeText={setFrom}
+                keyboardType="numbers-and-punctuation"
+                maxLength={5}
+                error={fromOk ? undefined : "Bitte so: 9:00"}
+              />
+            </View>
+            <View style={styles.time}>
+              <TextField
+                label="Bis"
+                placeholder="Format 17:00"
+                value={until}
+                onChangeText={setUntil}
+                keyboardType="numbers-and-punctuation"
+                maxLength={5}
+                error={
+                  !untilOk
+                    ? "Bitte so: 17:00"
+                    : fromOk && !!from.trim() !== !!until.trim()
+                      ? "Von und bis gehören zusammen"
+                      : undefined
+                }
+              />
+            </View>
+          </View>
+        </NudgeArea>
+      ) : null}
+      <Button
+        label="Speichern"
+        disabled={!ready}
+        whyDisabled={whyDisabled}
+        busy={busy}
+        onPress={() => void save()}
+      />
+      {place ? (
+        <Button
+          label="Ort entfernen"
+          variant="secondary"
+          onPress={() => void remove()}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = themed(() =>
+  StyleSheet.create({
+    all: { gap: space[24] },
+    place: { gap: space[8] },
+    state: { ...text.body, color: color.text.primary },
+    times: { flexDirection: "row", gap: space[16] },
+    time: { flex: 1 },
+  }),
+);
