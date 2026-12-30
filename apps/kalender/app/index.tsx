@@ -113,6 +113,8 @@ function Day({ me }: { me: string }) {
   // Solange ein Vorschlag gegriffen ist, rollt die Seite nicht mit (`DragLock`)
   const [locked, setLocked] = useState(false);
   const [now, setNow] = useState(() => new Date());
+  // Breite des Titels im Kopf (Handy): So schmal wird der Titelblock nie, das Datum rückt vorher darunter
+  const [titleWidth, setTitleWidth] = useState(0);
   const [view, setView] = useState<CalendarView>('1');
   // Erster Tag im Raster, in Tagen ab heute; zurück nur bis heute, weil die Daten ab heute geladen werden
   const [offset, setOffset] = useState(0);
@@ -547,11 +549,16 @@ function Day({ me }: { me: string }) {
             </View>
           ) : null}
           <View style={desktop ? [styles.deskInner, (span > 1 && !themed) || opened ? styles.deskInnerWide : null] : undefined}>
-            <View style={styles.head}>
-              <View style={styles.heading}>
+            <View style={[styles.head, !desktop && styles.headPhone]}>
+              {/* Am Handy (Maria, 2026-12-30: „Layoutproblem“, der Pfeil lag auf dem Datum): Titel, Pfeile, Ansichtswahl und
+                  Profilkreis überdecken sich nie. Fehlt Platz, rückt zuerst das Datum unter den Titel, erst dann die
+                  Knöpfe in eine eigene Zeile rechts. Dafür hält der Titelblock mindestens die Breite des Titels. */}
+              <View style={[styles.heading, !desktop && { minWidth: titleWidth, flexWrap: 'wrap' }]}>
                 {themed ? (
                   <>
-                    <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : view === 'feed' ? 'Feed' : 'Stats'}</Text>
+                    <Text style={styles.title} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
+                      {view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : view === 'feed' ? 'Feed' : 'Stats'}
+                    </Text>
                     {view === 'stats' ? (
                       <Text noTranslate style={styles.date}>
                         {monthLabel(now, month)}
@@ -560,32 +567,35 @@ function Day({ me }: { me: string }) {
                   </>
                 ) : span === 1 ? (
                   <>
-                    <Text style={styles.title}>{offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}</Text>
+                    <Text style={styles.title} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
+                      {offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}
+                    </Text>
                     <Text noTranslate style={styles.date}>
                       {dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))}
                     </Text>
                   </>
                 ) : (
-                  <Text noTranslate style={styles.title}>
+                  <Text noTranslate style={styles.title} onLayout={(e) => setTitleWidth(Math.ceil(e.nativeEvent.layout.width))}>
                     {desktop ? rangeLong(days) : rangeLabel(days)}
                   </Text>
                 )}
               </View>
-              {view === 'stats' && !desktop ? monthArrows : null}
-              {/* Am Handy blättern ‹ › in jeder Tagesansicht, auch im einzelnen Tag (Maria, 2026-12-30: „ich kann auch nicht
-                  zum nächsten Tag gehen“). Kein Wischen dafür: waagerechtes Wischen ist für „Erledigt“ geplant. */}
-              {!themed && !desktop ? (
-                <>
-                  <IconButton style={styles.firstArrow} icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
-                  <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => Math.min(14 - span, o + span))} />
-                </>
-              ) : null}
               {desktop ? null : (
-                <>
+                <View style={styles.headControls}>
+                  {view === 'stats' ? monthArrows : null}
+                  {/* Am Handy blättern ‹ › in jeder Tagesansicht, auch im einzelnen Tag (Maria, 2026-12-30: „ich kann auch
+                      nicht zum nächsten Tag gehen“). Kein Wischen dafür: waagerechtes Wischen ist für „Erledigt“ geplant. Der
+                      linke Pfeil steht hier mitten in der Zeile, ohne den Einzug von `firstArrow` (der gilt am Desktop). */}
+                  {themed ? null : (
+                    <>
+                      <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
+                      <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => Math.min(14 - span, o + span))} />
+                    </>
+                  )}
                   {barOpen ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
                   {/* Profilkreis heißt in beiden Apps „Dein Konto“, oben rechts in jeder Ansicht */}
                   <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
-                </>
+                </View>
               )}
             </View>
             {/* Wartet etwas auf Netz: eine leise Zeile dicht unter dem Titel, mit Luft zur Liste. Am Handy ist der Kopf so hoch
@@ -752,8 +762,11 @@ const styles = themed(() =>
     pending: { marginTop: -space[12] },
     pendingDesk: { marginTop: -space[8] },
     heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
-    title: { ...text.headline, color: color.text.primary },
-    date: { ...text.body, color: color.text.secondary },
+    // Handy: Kopf und Titelblock brechen um statt sich zu überdecken (Titel bleibt, Datum rückt darunter)
+    headPhone: { flexWrap: 'wrap', rowGap: space[4] },
+    headControls: { flexDirection: 'row', alignItems: 'center', gap: space[4], marginLeft: 'auto' },
+    title: { ...text.headline, color: color.text.primary, flexShrink: 0 },
+    date: { ...text.body, color: color.text.secondary, flexShrink: 1 },
     list: { borderTopWidth: 1, borderTopColor: color.line.hairline, borderBottomWidth: 1, borderBottomColor: color.line.hairline },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
     emptyLink: { textDecorationLine: 'underline', color: color.text.primary },
