@@ -10,6 +10,8 @@ import type { Travel } from '@kiezcoins/daten/data/travel';
 import { ReminderForm } from '@kiezcoins/routine/ReminderForm';
 import { suggestForForm } from '../lib/formSuggest';
 import { Text } from '@kiezcoins/ui/components/T';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Pressable } from 'react-native';
 import { color, font, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { EventDetail, eventWhen } from './EventDetail';
 import { GroupEntryActions, GroupEntryDetail, groupEntryWhen } from './GroupEntryDetail';
@@ -83,9 +85,7 @@ export function EntryAside({
       <Column width={ENTRY_ASIDE_WIDTH}>
         <ScrollView contentContainerStyle={content}>
           <Head bar={bar} lead={lead}>
-            <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
-              Schließen
-            </Text>
+            <CloseLink onPress={onClose} />
             <Text style={styles.close} accessibilityRole="button" onPress={onEdit}>
               {ACTIONS.edit.label}
             </Text>
@@ -112,9 +112,7 @@ export function EntryAside({
       <Column width={ENTRY_ASIDE_WIDTH}>
         <ScrollView contentContainerStyle={content}>
           <Head bar={bar} lead={lead}>
-            <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
-              Schließen
-            </Text>
+            <CloseLink onPress={onClose} />
           </Head>
           <View>
             <Text noTranslate style={styles.title} accessibilityRole="header">
@@ -141,9 +139,7 @@ export function EntryAside({
         shell={({ fields, save, entryKind }) => (
           <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled">
             <Head bar={bar} lead={lead}>
-              <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
-                Schließen
-              </Text>
+              <CloseLink onPress={onClose} />
             </Head>
             <Text style={styles.title} accessibilityRole="header">
               {entry.group ? 'Eintrag bearbeiten' : (entryKind ? EDIT_TITLE[entryKind] : '')}
@@ -158,6 +154,22 @@ export function EntryAside({
 }
 
 /** Kopf der Zelle: erste Zeile auf der Mittellinie der Kopfzeile links, darunter Luft bis zur Titelzeile links */
+/**
+ * „Schließen“ der Zelle: das x wie an der Seitenleiste und das Wort daneben (Maria Arkadieff, 2026-12-30, Pin auf
+ * „Close“: „Beides, x und Close“)
+ */
+function CloseLink({ onPress }: { onPress?: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={space[8]} style={styles.closeLink}>
+      <Icon name="close" size={CLOSE_ICON} color={color.text.primary} />
+      <Text style={styles.close}>Schließen</Text>
+    </Pressable>
+  );
+}
+
+/** So groß wie die Schrift von „Schließen“, damit beide eine Zeile bilden */
+const CLOSE_ICON = 16;
+
 function Head({ bar, lead, children }: { bar: object | null; lead: object | null; children: ReactNode }) {
   return (
     <View style={lead}>
@@ -178,9 +190,7 @@ function HabitAside({ id, Column, content, bar, lead, onClose, onEdit, onChanged
     <Column width={ENTRY_ASIDE_WIDTH}>
       <ScrollView contentContainerStyle={content}>
         <Head bar={bar} lead={lead}>
-          <Text style={styles.close} accessibilityRole="button" onPress={onClose}>
-            Schließen
-          </Text>
+          <CloseLink onPress={onClose} />
           {r ? (
             <Text style={styles.close} accessibilityRole="button" onPress={onEdit}>
               {ACTIONS.edit.label}
@@ -212,6 +222,7 @@ function HabitAside({ id, Column, content, bar, lead, onClose, onEdit, onChanged
 
 const styles = themed(() =>
   StyleSheet.create({
+    closeLink: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
     close: { ...text.small, fontFamily: font.medium, color: color.text.primary, paddingVertical: space[12] },
     title: { ...text.headline, color: color.text.primary },
     save: { flexDirection: 'row', justifyContent: 'flex-end' },

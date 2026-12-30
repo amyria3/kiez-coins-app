@@ -139,6 +139,9 @@ function Day({ me }: { me: string }) {
   // Rechte Spalte im Raster der Mitte (Maria, 2026-12-30: „Layout ?“): „Schließen“ auf der ersten Zeile der Kopfleiste,
   // auch wenn die Ansichtswahl in eine zweite Zeile rückt; der Titel auf der Mittellinie des Titels links
   const [rowOneMid, setRowOneMid] = useState(0);
+  // Switch und Profilkreis in der zweiten Zeile: Der Profilkreis rückt an den rechten Rand (Maria Arkadieff, 2026-12-30,
+  // Pin zwischen Feed und Profilkreis: „dieser gap darf wachsen“, „hier ist ja platz“)
+  const [controlsWrapped, setControlsWrapped] = useState(false);
   const [deskHeadHeight, setDeskHeadHeight] = useState(0);
   // Seitenleiste am Desktop eingefahren: Icon-Leiste mit Zeichen und „+“ (Maria, 2026-12-29), das Gerät merkt es sich
   const [railed, setRailed, railKnown] = useRailChoice('kalender.seitenleiste.eingefahren');
@@ -761,12 +764,14 @@ function Day({ me }: { me: string }) {
                   Profilkreis oben rechts und die Switch hat die zweite Zeile für sich. */}
               {deskNarrow ? profileButton : null}
               <View
+                onLayout={(e) => setControlsWrapped(rowOneMid > 0 && e.nativeEvent.layout.y > rowOneMid)}
                 style={[
                   styles.deskControls,
                   deskNarrow ? styles.deskControlsAlone : switchFull ? { flexBasis: switchFull + space[4] + size.touchTarget } : null,
+                  controlsWrapped && !deskNarrow ? styles.deskControlsWrapped : null,
                 ]}
               >
-                <View style={styles.deskSwitch}>
+                <View style={[styles.deskSwitch, controlsWrapped && !deskNarrow ? styles.deskSwitchWrapped : null]}>
                   <ViewSwitch view={view} onChange={choose} touch={switcher.touch} onFullWidth={setSwitchFull} />
                 </View>
                 {deskNarrow ? null : profileButton}
@@ -986,6 +991,8 @@ const styles = themed(() =>
     deskBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[4], paddingBottom: GRID },
     deskControls: { flexDirection: 'row', alignItems: 'center', gap: space[4], flexGrow: 1, flexShrink: 1, minWidth: 0, justifyContent: 'flex-end' },
     deskControlsAlone: { flexBasis: '100%' },
+    deskControlsWrapped: { justifyContent: 'space-between' },
+    deskSwitchWrapped: { flexGrow: 0, alignItems: 'flex-start' },
     deskSwitch: { flexGrow: 1, flexShrink: 1, alignItems: 'flex-end', maxWidth: DESKTOP_SWITCH_WIDTH },
     deskBarGap: { flex: 1 },
     // Zeichen des ersten Pfeils an der Kante von Titel und Liste, die Tippfläche ragt in den Rand (Blatt F)
