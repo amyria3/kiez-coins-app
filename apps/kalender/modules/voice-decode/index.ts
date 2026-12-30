@@ -1,6 +1,6 @@
 import { Buffer } from 'buffer';
 import * as FileSystem from 'expo-file-system/legacy';
-import { requireOptionalNativeModule } from 'expo';
+import { requireOptionalNativeModule, type EventSubscription } from 'expo';
 import { Platform } from 'react-native';
 
 import { oggOpusPackets } from '../../lib/voiceMessage';
@@ -8,6 +8,10 @@ import { oggOpusPackets } from '../../lib/voiceMessage';
 type Native = {
   decodeOpus(packets: string[], channels: number, preSkip: number): Promise<string>;
   decodeFile(path: string): Promise<string>;
+  /** Fehlt in Builds vor dem mit Apples Spracherkennung */
+  appleSpeechAvailable?(): Promise<boolean>;
+  transcribeApple?(pcm: string, language: string): Promise<string | null>;
+  addListener?(event: 'onAppleText', listener: (e: { text: string }) => void): EventSubscription;
 };
 
 // Fehlt in Builds vor dem 01.01.2027 und auf Android: dann gibt es Sprachnachrichten nur im Browser
@@ -32,4 +36,36 @@ export async function decodeVoice(path: string): Promise<Float32Array> {
   const ogg = oggOpusPackets(new Uint8Array(Buffer.from(base64, 'base64')));
   if (ogg) return fromPcm16(await native.decodeOpus(ogg.packets.map((p) => Buffer.from(p).toString('base64')), ogg.channels, ogg.preSkip));
   return fromPcm16(await native.decodeFile(path));
+}
+
+/** PCM16 als Base64, für Apples Spracherkennung */
+function toPcm16(audio: Float32Array): string {
+  const out = Buffer.alloc(audio.length * 2);
+  for (let i = 0; i < audio.length; i++) out.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(audio[i] * 32767))), i * 2);
+  return out.toString('base64');
+}
+
+/** Ob Apples Spracherkennung auf diesem iPhone läuft (iOS 26, passende Hardware) */
+export async function appleSpeechReady(): Promise<boolean> {
+  try {
+    return !!native?.appleSpeechAvailable && (await native.appleSpeechAvailable());
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sprachnachricht mit Apples Spracherkennung auf dem Gerät aufschreiben (SpeechTranscriber, sonst DictationTranscriber).
+ * `null`: Apple kann die Sprache nicht oder die Dateien dafür laden nicht; dann schreibt unser Sprachmodell auf.
+ */
+export async function transcribeApple(audio: Float32Array, language: string, onPart: (soFar: string) => void): Promise<string | null> {
+  if (!native?.transcribeApple) return null;
+  const sub = native.addListener?.('onAppleText', (e) => onPart(e.text));
+  try {
+    return await native.transcribeApple(toPcm16(audio), language);
+  } catch {
+    return null;
+  } finally {
+    sub?.remove();
+  }
 }

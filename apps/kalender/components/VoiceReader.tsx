@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { t } from '@kiezcoins/sprache/texts';
+import { getLanguage, languages, t } from '@kiezcoins/sprache/texts';
 import { ChatReply, Notice, CHAT_GAP_CHANGE, CHAT_GAP_SAME } from '@kiezcoins/ui/components/Content';
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 import { Cancelled, cancelEnable, enableSpeech, MODEL_SIZE, speechOn } from '../lib/speech';
 import { transcribeVoice } from '../lib/transcribeVoice';
+import { appleSpeechReady, transcribeApple } from '../lib/voiceApple';
 import { decodeVoice, voiceSupported } from '../lib/voiceDecode';
 import { MAX_VOICE_SECONDS } from '../lib/voiceMessage';
 
@@ -22,6 +23,8 @@ const ASK =
 
 type Step =
   | { step: 'start' }
+  | { step: 'language'; more: boolean }
+  | { step: 'apple' }
   | { step: 'ask' }
   | { step: 'download'; share: number }
   | { step: 'reading'; share: number; long: boolean }
@@ -38,33 +41,68 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
   // Bisher aufgeschrieben: erscheint Stück für Stück, gelesen wird erst der ganze Text (sonst entstünde ein halber Termin)
   const [soFar, setSoFar] = useState('');
 
-  const run = async () => {
-    if (!voiceSupported) return setView({ step: 'failed', why: 'old' });
-    let audio: Float32Array;
+  // Der umgewandelte Ton, einmal je Sprachnachricht
+  const sound = useRef<{ audio: Float32Array; long: boolean } | null>(null);
+
+  const decode = async (): Promise<boolean> => {
+    if (sound.current) return true;
     try {
-      audio = await decodeVoice(source);
+      const audio = await decodeVoice(source);
+      const long = audio.length > MAX_VOICE_SECONDS * 16000;
+      sound.current = { audio: long ? audio.subarray(0, MAX_VOICE_SECONDS * 16000) : audio, long };
+      return true;
     } catch {
-      return setView({ step: 'failed', why: 'unreadable' });
+      setView({ step: 'failed', why: 'unreadable' });
+      return false;
     }
-    const long = audio.length > MAX_VOICE_SECONDS * 16000;
-    if (long) audio = audio.subarray(0, MAX_VOICE_SECONDS * 16000);
+  };
+
+  const done = (text: string) => {
+    if (signal.current.cancelled) return;
+    if (!text.trim()) return setView({ step: 'failed', why: 'empty' });
+    onText(text);
+  };
+
+  /** Unser Sprachmodell (Whisper): erkennt die Sprache selbst, braucht beim ersten Mal den großen Download */
+  const run = async () => {
+    if (!(await decode()) || !sound.current) return;
+    const { audio, long } = sound.current;
+    setSoFar('');
     setView({ step: 'reading', share: 0, long });
     try {
-      const text = await transcribeVoice(audio, (share) => setView({ step: 'reading', share, long }), signal.current, setSoFar);
-      if (signal.current.cancelled) return;
-      if (!text.trim()) return setView({ step: 'failed', why: 'empty' });
-      onText(text);
+      done(await transcribeVoice(audio, (share) => setView({ step: 'reading', share, long }), signal.current, setSoFar));
     } catch {
       if (!signal.current.cancelled) setView({ step: 'failed', why: 'unreadable' });
     }
+  };
+
+  const withOurModel = async () => {
+    if (await speechOn()) return run();
+    setView({ step: 'ask' });
+  };
+
+  /**
+   * Apples Spracherkennung auf dem Gerät in der gewählten Sprache (Maria Arkadieff, 2026-12-30: „von Fall zu Fall
+   * entscheiden“). Kann Apple die Sprache nicht oder laden die Dateien nicht, schreibt unser Sprachmodell auf.
+   */
+  const withApple = async (language: string) => {
+    if (!sound.current) return;
+    setSoFar('');
+    setView({ step: 'apple' });
+    const text = await transcribeApple(sound.current.audio, language, setSoFar);
+    if (signal.current.cancelled) return;
+    if (text === null) return withOurModel();
+    done(text);
   };
 
   useEffect(() => {
     const live = signal.current;
     void (async () => {
       if (!voiceSupported) return setView({ step: 'failed', why: 'old' });
-      if (await speechOn()) return run();
-      setView({ step: 'ask' });
+      if (!(await decode())) return;
+      // Mit Apple erst die Sprache wählen, voreingestellt die App-Sprache; sonst gleich unser Sprachmodell
+      if (await appleSpeechReady()) return setView({ step: 'language', more: false });
+      await withOurModel();
     })();
     return () => {
       live.cancelled = true;
@@ -91,10 +129,18 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
   };
 
   if (view.step === 'start') return null;
+  const app = languages.find((l) => l.code === getLanguage()) ?? languages[3];
   const percent = 'share' in view ? Math.round(view.share * 100) : 0;
   return (
     <View style={styles.chat}>
-      {view.step === 'ask' ? (
+      {view.step === 'language' ? (
+        <Notice message={t('In welcher Sprache ist die Sprachnachricht?')} />
+      ) : view.step === 'apple' ? (
+        <>
+          {sound.current?.long ? <Notice message={t('Die Sprachnachricht ist länger als 5 Minuten. Das System schreibt die ersten 5 Minuten auf.')} /> : null}
+          <Notice message={t('Das System schreibt die Sprachnachricht auf …')} />
+        </>
+      ) : view.step === 'ask' ? (
         <Notice message={t(ASK, { size: MODEL_SIZE })} />
       ) : view.step === 'download' ? (
         <Notice message={t('Die App lädt das Sprachmodell … {percent} %', { percent })}>
@@ -120,13 +166,21 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
           }
         />
       )}
-      {view.step === 'reading' && soFar ? (
+      {(view.step === 'reading' || view.step === 'apple') && soFar ? (
         <View style={styles.heard}>
           <Text style={styles.label}>{t('Sprachnachricht, aufgeschrieben')}</Text>
           <Text style={styles.message}>{soFar} …</Text>
         </View>
       ) : null}
       <View style={styles.reply}>
+        {view.step === 'language'
+          ? (view.more ? languages.filter((l) => l.code !== app.code) : [app]).map((l) => (
+              // Sprachnamen in ihrer eigenen Sprache, wie bei der Wahl der App-Sprache
+              <ChatReply key={l.code} label={l.name} sent={false} onPress={() => void withApple(l.code)} />
+            ))
+          : null}
+        {view.step === 'language' && !view.more ? <ChatReply label="Andere Sprache" sent={false} onPress={() => setView({ step: 'language', more: true })} /> : null}
+        {view.step === 'language' ? <ChatReply label="Weiß ich nicht" sent={false} onPress={() => void withOurModel()} /> : null}
         {view.step === 'ask' ? <ChatReply label="Sprachmodell laden" sent={false} onPress={() => void enable()} /> : null}
         <ChatReply label={view.step === 'failed' ? 'Zurück' : 'Abbrechen'} sent={false} onPress={cancel} />
       </View>
