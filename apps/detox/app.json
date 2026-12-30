@@ -5,6 +5,7 @@
     "version": "1.0.0",
     "scheme": "kiezcoinsdetox",
     "orientation": "portrait",
+    "icon": "./assets/app-icon/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#EDEBE2",
     "owner": "kiezcoins",
