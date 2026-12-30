@@ -3,7 +3,8 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { t } from '@kiezcoins/sprache/texts';
 import { ChatReply, Notice, CHAT_GAP_CHANGE, CHAT_GAP_SAME } from '@kiezcoins/ui/components/Content';
-import { color, space, themed } from '@kiezcoins/ui/theme/tokens';
+import { Text } from '@kiezcoins/ui/components/T';
+import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 import { Cancelled, cancelEnable, enableSpeech, MODEL_SIZE, speechOn } from '../lib/speech';
 import { transcribeVoice } from '../lib/transcribeVoice';
@@ -34,6 +35,8 @@ type Step =
 export function VoiceReader({ source, onText, onCancel }: { source: string | Blob; onText: (text: string) => void; onCancel: () => void }) {
   const [view, setView] = useState<Step>({ step: 'start' });
   const signal = useRef({ cancelled: false });
+  // Bisher aufgeschrieben: erscheint Stück für Stück, gelesen wird erst der ganze Text (sonst entstünde ein halber Termin)
+  const [soFar, setSoFar] = useState('');
 
   const run = async () => {
     if (!voiceSupported) return setView({ step: 'failed', why: 'old' });
@@ -47,7 +50,7 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
     if (long) audio = audio.subarray(0, MAX_VOICE_SECONDS * 16000);
     setView({ step: 'reading', share: 0, long });
     try {
-      const text = await transcribeVoice(audio, (share) => setView({ step: 'reading', share, long }), signal.current);
+      const text = await transcribeVoice(audio, (share) => setView({ step: 'reading', share, long }), signal.current, setSoFar);
       if (signal.current.cancelled) return;
       if (!text.trim()) return setView({ step: 'failed', why: 'empty' });
       onText(text);
@@ -117,6 +120,12 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
           }
         />
       )}
+      {view.step === 'reading' && soFar ? (
+        <View style={styles.heard}>
+          <Text style={styles.label}>{t('Sprachnachricht, aufgeschrieben')}</Text>
+          <Text style={styles.message}>{soFar} …</Text>
+        </View>
+      ) : null}
       <View style={styles.reply}>
         {view.step === 'ask' ? <ChatReply label="Sprachmodell laden" sent={false} onPress={() => void enable()} /> : null}
         <ChatReply label={view.step === 'failed' ? 'Zurück' : 'Abbrechen'} sent={false} onPress={cancel} />
@@ -140,5 +149,9 @@ const styles = themed(() =>
     // Wie das Laden im Sprechen-Fenster (SpeechPanel)
     track: { height: 4, borderRadius: 2, backgroundColor: color.line.hairline, marginTop: space[8], overflow: 'hidden' },
     fill: { height: 4, backgroundColor: color.system.text },
+    // Wie die Originalnachricht auf der Seite „Aus einer Nachricht“
+    heard: { gap: space[4], marginVertical: space[24] - CHAT_GAP_SAME },
+    label: { ...text.small, color: color.text.secondary },
+    message: { ...text.body, color: color.text.primary },
   }),
 );
