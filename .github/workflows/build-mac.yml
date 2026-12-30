@@ -30,7 +30,7 @@ jobs:
             ref: 07d6f5743cab957b8edee23c577189e851329ba9   # claude/kalender-build6
             fingerprint: f77d9204
           - app: detox
-            ref: 44b8695bc087c4e76b2a242d33525db38eeff90e   # main, #1519
+            ref: 034fbd0f46a7e9c9e680677f3c8cc9b69c85497b   # main, #1518
             fingerprint: 08273bb4
     runs-on: macos-26
     timeout-minutes: 120
@@ -101,24 +101,31 @@ jobs:
           npx eas-cli@$EAS_CLI build --platform ios --profile production --local --non-interactive \
             --output "$RUNNER_TEMP/${{ matrix.app }}.ipa"
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-ipa
+          path: ${{ runner.temp }}/${{ matrix.app }}.ipa
+          retention-days: 7
+
       - name: Fertigen Build prüfen (Fingerabdruck, Kanal, Nummer)
         run: |
           set -eu
           cd "$RUNNER_TEMP"; rm -rf x; mkdir x; cd x; unzip -q "../${{ matrix.app }}.ipa"
           APP=$(ls -d Payload/*.app)
           RV=$(/usr/libexec/PlistBuddy -c 'Print :EXUpdatesRuntimeVersion' "$APP/Expo.plist")
+          # Bei runtimeVersion-Politik „fingerprint“ steht in Expo.plist nur der Verweis „file:fingerprint“;
+          # expo-updates liest den echten Wert aus EXUpdates.bundle/fingerprint (UpdatesConfig.swift)
+          if [ "$RV" = "file:fingerprint" ]; then
+            F=$(find "$APP" -path '*EXUpdates.bundle/fingerprint' | head -1)
+            test -n "$F" || { echo "::error::EXUpdates.bundle/fingerprint fehlt im Build"; exit 1; }
+            echo "Datei $F"; RV=$(tr -d '[:space:]' < "$F")
+          fi
           CH=$(plutil -extract EXUpdatesRequestHeaders xml1 -o - "$APP/Expo.plist" | tr -d '\n\t ')
           echo "Laufzeit $RV"; echo "Kopfzeilen $CH"
           echo "Version $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"))"
           test "$RV" = "$FP" || { echo "::error::Build trägt $RV, erwartet $FP"; exit 1; }
           echo "$CH" | grep -q '<string>production</string>' || { echo "::error::Kanal nicht production"; exit 1; }
           codesign -dv "$APP" 2>&1 | grep -E 'Identifier|TeamIdentifier|Authority' || true
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.app }}-ipa
-          path: ${{ runner.temp }}/${{ matrix.app }}.ipa
-          retention-days: 7
 
       - name: Zu TestFlight hochladen (direkt bei Apple)
         run: |
