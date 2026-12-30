@@ -1017,9 +1017,9 @@ function Day({ me }: { me: string }) {
               ) : null}
               {/* Mit Maus im schmalen Fenster steht die Auswahl-Leiste an der Stelle der Pfeile und des Profils (Maria
                   Arkadieff, 2026-12-30: Funktionen überall gleich, Maus oder Finger entscheidet, wie man sie erreicht). Sie
-                  bleiben unsichtbar stehen, damit der Kopf nicht niedriger wird und die Liste nicht springt. */}
+                  bleiben ohne Breite unsichtbar in der Zeile, damit der Kopf nicht niedriger wird und die Liste nicht springt. */}
               {desktop ? null : (
-                <View style={[styles.headControls, barShown() && styles.controlsUnder]} pointerEvents={barShown() ? 'none' : 'auto'} onLayout={(e) => setControlsShort(Math.ceil(e.nativeEvent.layout.width) + (barOpen ? closedShort : (closedWide ? -closedExtra : 0) + (closedTight ? ARROW_SAVE : 0)))}>
+                <View style={[styles.headControls, barShown() && styles.controlsUnder]} pointerEvents={barShown() ? 'none' : 'auto'} onLayout={(e) => barShown() || setControlsShort(Math.ceil(e.nativeEvent.layout.width) + (barOpen ? closedShort : (closedWide ? -closedExtra : 0) + (closedTight ? ARROW_SAVE : 0)))}>
                   {view === 'stats' ? monthArrows : null}
                   {/* Am Handy blättern ‹ › in jeder Tagesansicht, auch im einzelnen Tag (Maria, 2026-12-30: „ich kann auch
                       nicht zum nächsten Tag gehen“). Kein Wischen dafür: waagerechtes Wischen ist für „Erledigt“ geplant. Der
@@ -1240,9 +1240,11 @@ const styles = themed(() =>
     pending: { marginTop: -space[12] },
     pendingDesk: { marginTop: -space[8] },
     // Liegt über dem Kopf, ohne ihn höher zu machen: Titel und Liste springen nicht, wenn die Auswahl beginnt
-    controlsUnder: { opacity: 0 },
+    // Schalter bleiben in der Zeile, ohne Breite und unsichtbar: Der Kopf behält ihre Höhe
+    controlsUnder: { width: 0, marginLeft: 0, overflow: 'hidden', opacity: 0 },
     pickedActs: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
-    picked: { position: 'absolute', right: 0, top: 0, bottom: space[16], flexDirection: 'row', alignItems: 'center', gap: space[12] },
+    // Steht in der Kopfzeile wie die Schalter (Flex), rechtsbündig
+    picked: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: space[12] },
     pickedCount: { ...text.body, color: color.text.secondary },
     heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
     // Handy: Kopf und Titelblock brechen um statt sich zu überdecken (Titel bleibt, Datum rückt darunter)

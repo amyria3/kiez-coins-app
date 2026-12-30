@@ -20,7 +20,7 @@ import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, palette, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { useSwipeOn } from '../lib/swipeSetting';
 import { Sign, SwipeFields } from './DayList';
-import { LeftLine, PICK_COL, PickBox, pickClick, useKeyFocus, type Selection } from './Pick';
+import { LeftLine, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type Selection } from './Pick';
 
 /** Ziehen einer Aufgabe ins Raster (Desktop): Lage des Zeigers im Fenster, `end` lässt sie dort los */
 export type TaskDrag = (r: Reminder, at: { x: number; y: number }, phase: 'move' | 'end' | 'cancel') => void;
@@ -134,12 +134,16 @@ export function StackList({ shelf, now, stackMenuOf, onAdd, aside = false, swipe
             <View style={styles.grow} />
             {/* Plus links neben ••• legt eine Aufgabe auf diesen Stapel (Maria, 2026-12-30: „Aufgabe hinzufügen gern über
                 Plus links von den drei Punkten“). Größe, Linie und Tippfläche wie die drei Punkte (`ManageButton`). */}
-            {onAdd ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={t('Aufgabe zu „{name}“ hinzufügen', { name: stack.name })} hitSlop={8} onPress={() => onAdd(stack)} style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
-                <Icon name="plus" color={color.text.secondary} size={size.icon} />
-              </Pressable>
-            ) : null}
-            <ManageButton items={stackMenuOf(stack, removeStack && (() => removeStack(stack, cards)))} label="Mehr zu diesem Stapel" dots={color.text.secondary} />
+            {/* Plus und ••• ohne Abstand nebeneinander wie Stift und ••• in der Zeile darunter: gleiche Spalten
+                (Maria Arkadieff, 2026-12-30, Bild mit Linie vom Stift zum Plus) */}
+            <View style={styles.headActs}>
+              {onAdd ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={t('Aufgabe zu „{name}“ hinzufügen', { name: stack.name })} hitSlop={8} onPress={() => onAdd(stack)} style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+                  <Icon name="plus" color={color.text.secondary} size={size.icon} />
+                </Pressable>
+              ) : null}
+              <ManageButton items={stackMenuOf(stack, removeStack && (() => removeStack(stack, cards)))} label="Mehr zu diesem Stapel" dots={color.text.secondary} />
+            </View>
           </View>
           <View style={styles.rows}>
             {cards.length ? (
@@ -268,7 +272,6 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
       style={[
         styles.row,
         line && styles.rowLine,
-        column && styles.picking,
         selected && styles.selected,
         down && !swipe.swiping && styles.pressed,
         drag && styles.grab,
@@ -305,7 +308,7 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
         onBlur={keyFocus.onBlur}
         style={[StyleSheet.absoluteFill, keyFocus.ring]}
       />
-      {desktop && pick ? <PickBox shown={shown || !!picking || !!selected} selected={!!selected} name={capitalize(r.want)} pick={pick} onHover={setHoverPick} /> : null}
+      {column ? desktop && pick ? <PickBox shown={shown || !!picking || !!selected} selected={!!selected} name={capitalize(r.want)} pick={pick} onHover={setHoverPick} /> : <PickSpace /> : null}
       {/* Termine hakt man nicht ab (wie im Tag), Aufgaben schon: grün wie im Tag, noch einmal nimmt es zurück */}
       {termin ? (
         <View pointerEvents="none" style={styles.signCol}>
@@ -379,15 +382,16 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
 const styles = themed(() =>
   StyleSheet.create({
     all: { gap: space[32] },
-    head: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingBottom: space[8] },
+    head: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingBottom: space[8], paddingHorizontal: ROW_INSET },
     grow: { flex: 1 },
     name: { ...text.cardTitle, color: color.text.primary, flexShrink: 1 },
     count: { ...text.body, color: color.text.secondary },
     rows: { borderTopWidth: 1, borderTopColor: color.line.hairline, borderBottomWidth: 1, borderBottomColor: color.line.hairline },
-    row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
+    row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12], paddingHorizontal: ROW_INSET },
     rowLine: { borderTopWidth: 1, borderTopColor: color.line.hairline },
     pressed: { opacity: 0.6 },
     // Wie ••• daneben (`dots` in ActionMenu)
+    headActs: { flexDirection: 'row', alignItems: 'center' },
     add: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
     // Gewischt deckt die Zeile die Fläche dahinter ab, die sie freigibt (wie im Tag)
     swiping: { backgroundColor: color.bg.screen },
@@ -403,7 +407,7 @@ const styles = themed(() =>
     quiet: { color: color.text.secondary },
     sub: { ...text.small, color: color.text.secondary },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
-    emptyStack: { ...text.small, color: color.text.secondary, paddingVertical: space[12] },
+    emptyStack: { ...text.small, color: color.text.secondary, paddingVertical: space[12], paddingHorizontal: ROW_INSET },
     // Abgehakt: grün wie das geschaffte Habit, rund wie die Aufgabe (wie `aufgabeDone` im Tag)
     doneDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.green },
     // Wie ••• in der Zeile des Tags (DayList)
@@ -411,7 +415,6 @@ const styles = themed(() =>
     moreHidden: { opacity: 0 },
     moreAfterEdit: { marginLeft: 0 },
     // Spalte des Kästchens vorn, sobald Auswählen geht (wie im Tag); ausgewählt Textmarker, 8 über die Kanten
-    picking: { paddingLeft: PICK_COL },
-    selected: { backgroundColor: color.selection.fill, marginHorizontal: -space[8], paddingLeft: PICK_COL + space[8], paddingRight: space[8] },
+    selected: { backgroundColor: color.selection.fill },
   }),
 );

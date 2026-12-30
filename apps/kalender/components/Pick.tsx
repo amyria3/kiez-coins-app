@@ -26,6 +26,9 @@ export type Selection = {
   restore: (item: PickItem) => void;
 };
 
+/** Innenabstand jeder Zeile links und rechts, in jedem Zustand gleich: Flächen (offen, ausgewählt) füllen genau die Zeile */
+export const ROW_INSET = space[8];
+
 /** Spalte des Kästchens vorn an jeder Zeile: Kästchen 24 breit und 8 Luft bis zum Rest der Zeile */
 export const PICK_COL = space[24] + space[8];
 
@@ -41,7 +44,8 @@ export function pickClick(e: unknown, picking: boolean, pick: ((how: 'toggle' | 
 /**
  * Das Kästchen in der Spalte vorn (Maria Arkadieff, 2026-12-30: „Checkbox beim Drüberfahren passt“, „Die Checkbox ist
  * außerhalb des Grids“ → eigene Spalte vorn). Erscheint beim Darüberfahren und mit Tastatur-Fokus, steht, solange etwas
- * gewählt ist. Liegt über der Zeile oben links, mit 12 Abstand wie die Zeilen (`paddingVertical`).
+ * gewählt ist. Steht als erstes Element in der Zeile (Flex), so breit wie die Spalte; Zeilen ohne Kästchen halten die
+ * Spalte mit `PickSpace` frei (Maria Arkadieff, 2026-12-30: „jedes Item … ist entweder flex oder grid oder beides ineinander“).
  */
 export function PickBox({ shown, selected, name, pick, onHover }: { shown: boolean; selected: boolean; name: string; pick: (how: 'toggle' | 'range') => void; onHover: (on: boolean) => void }) {
   const [focus, setFocus] = useState(false);
@@ -56,11 +60,16 @@ export function PickBox({ shown, selected, name, pick, onHover }: { shown: boole
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={t('{name} auswählen', { name })}
-      style={[styles.pick, selected && styles.pickSelected, !shown && !focus && styles.hidden]}
+      style={[styles.pick, !shown && !focus && styles.hidden]}
     >
       <View style={[styles.box, selected && styles.boxOn]}>{selected ? <Icon name="check" color={color.text.primary} size={12} /> : null}</View>
     </Pressable>
   );
+}
+
+/** Die Spalte des Kästchens in einer Zeile, die selbst keins hat (Termine, Fremdes) */
+export function PickSpace() {
+  return <View style={styles.space} />;
 }
 
 /**
@@ -86,7 +95,8 @@ export function useKeyFocus() {
 export function LeftLine({ how, name, line, indent, onUndo }: { how: LeftHow; name: string; line: boolean; indent: boolean; onUndo: () => void }) {
   const label = how === 'deleted' ? t('„{name}“ gelöscht', { name }) : how === 'paused' ? t('„{name}“ Pausentag', { name }) : t('„{name}“ auf morgen', { name });
   return (
-    <View style={[styles.left, line && styles.leftLine, indent && { paddingLeft: PICK_COL }]}>
+    <View style={[styles.left, line && styles.leftLine]}>
+      {indent ? <PickSpace /> : null}
       <View style={styles.sign} />
       {/* Durchgestrichen wie Abgesagtes im Tag; Vorleseprogramme hören „… gelöscht“ */}
       <View style={styles.leftBody} accessible accessibilityLiveRegion="polite" accessibilityLabel={label}>
@@ -104,14 +114,14 @@ export function LeftLine({ how, name, line, indent, onUndo }: { how: LeftHow; na
 
 const styles = themed(() =>
   StyleSheet.create({
-    pick: { position: 'absolute', left: 0, top: space[12], width: space[24], height: text.bodyLarge.lineHeight, alignItems: 'flex-start', justifyContent: 'center', zIndex: 1 },
-    // Ausgewählt reicht die Zeile 8 über die Kanten (Textmarker), das Kästchen bleibt an der Kante der Überschriften
-    pickSelected: { left: space[8] },
+    // Höhe einer Zeile Titel: das Kästchen steht mittig zur ersten Zeile des Titels
+    pick: { width: PICK_COL, height: text.bodyLarge.lineHeight, alignItems: 'flex-start', justifyContent: 'center' },
+    space: { width: PICK_COL },
     hidden: { opacity: 0 },
     box: { width: 16, height: 16, borderRadius: 4, borderWidth: 1.5, borderColor: color.text.secondary, alignItems: 'center', justifyContent: 'center' },
     boxOn: { backgroundColor: color.selection.fill, borderColor: color.text.primary },
     // Wie die Zeilen in Stapel und Habits: Zeichen 18 breit, Titel 12 dahinter
-    left: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[12] },
+    left: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[12], paddingHorizontal: ROW_INSET },
     leftLine: { borderTopWidth: 1, borderTopColor: color.line.hairline },
     sign: { width: 18 },
     leftBody: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },

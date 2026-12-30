@@ -18,7 +18,7 @@ import { useHoldMenu } from '@kiezcoins/ui/lib/holdMenu';
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
-import { LeftLine, PICK_COL, PickBox, pickClick, useKeyFocus, type Selection } from './Pick';
+import { LeftLine, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type Selection } from './Pick';
 
 /** Zusatz in der Zeile, wenn heute krank, Reise oder Besuch ist */
 const BREAK_TODAY: Record<BreakReason, string> = { sick: 'heute krank', travel: 'auf Reise', plans: 'Besuch und Pläne' };
@@ -85,7 +85,7 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop, pick, edit }: { 
   const goal = challengeText(r) ?? goalText(r);
   const sub = r.doneToday ? `${goal} · ${t('geschafft')}` : paused ? `${goal} · ${t(r.breakToday ? BREAK_TODAY[r.breakToday] : 'heute Pause')}` : goal;
   return (
-    <View style={[styles.row, line && styles.rowLine, desktop && !!pick && styles.picking, selected && styles.selected, down && styles.pressed]}>
+    <View style={[styles.row, line && styles.rowLine, selected && styles.selected, down && styles.pressed]}>
       <Tap
         onPress={(e) => {
           if (desktop && pickClick(e, picking, pickThis)) return;
@@ -106,7 +106,7 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop, pick, edit }: { 
         onBlur={keyFocus.onBlur}
         style={[StyleSheet.absoluteFill, keyFocus.ring]}
       />
-      {desktop && pickThis ? <PickBox shown={shown || picking || selected} selected={selected} name={capitalize(r.want)} pick={pickThis} onHover={setHoverPick} /> : null}
+      {desktop && pick ? pickThis ? <PickBox shown={shown || picking || selected} selected={selected} name={capitalize(r.want)} pick={pickThis} onHover={setHoverPick} /> : <PickSpace /> : null}
       <Tap
         // Mit Pause heute öffnet das Quadrat das Menü: dort steht „Pause zurücknehmen“
         onPress={paused ? openMenu : () => onTick(r)}
@@ -333,12 +333,12 @@ const CELL = 22;
 const styles = themed(() =>
   StyleSheet.create({
     all: { gap: space[32] },
-    head: { flexDirection: 'row', alignItems: 'baseline', gap: space[8], paddingBottom: space[12] },
+    head: { flexDirection: 'row', alignItems: 'baseline', gap: space[8], paddingBottom: space[12], paddingHorizontal: ROW_INSET },
     grow: { flex: 1 },
     name: { ...text.cardTitle, color: color.text.primary },
     count: { ...text.body, color: color.text.secondary },
     rows: { borderTopWidth: 1, borderTopColor: color.line.hairline, borderBottomWidth: 1, borderBottomColor: color.line.hairline },
-    row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
+    row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12], paddingHorizontal: ROW_INSET },
     statRow: { alignItems: 'center', gap: space[12] },
     rowLine: { borderTopWidth: 1, borderTopColor: color.line.hairline },
     pressed: { opacity: 0.6 },
@@ -366,7 +366,6 @@ const styles = themed(() =>
     moreHidden: { opacity: 0 },
     moreAfterEdit: { marginLeft: 0 },
     // Spalte des Kästchens vorn, sobald Auswählen geht (wie im Tag); ausgewählt Textmarker, 8 über die Kanten
-    picking: { paddingLeft: PICK_COL },
-    selected: { backgroundColor: color.selection.fill, marginHorizontal: -space[8], paddingLeft: PICK_COL + space[8], paddingRight: space[8] },
+    selected: { backgroundColor: color.selection.fill },
   }),
 );
