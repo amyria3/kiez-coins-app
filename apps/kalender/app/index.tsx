@@ -51,6 +51,7 @@ import { DESKTOP_DAY_WIDTH, DESKTOP_SIDE_WIDTH, DESKTOP_SWITCH_WIDTH, useDesktop
 import { GRID } from '@kiezcoins/ui/components/desktopColumns';
 import { CALENDAR_MAIN_MAX, CALENDAR_MAIN_PAD, CALENDAR_ROW_ONE, CalendarFrame } from '@kiezcoins/ui/components/CalendarFrame';
 import { DesktopSide, useRailChoice } from '@kiezcoins/ui/components/DesktopSide';
+import { useEdgeSwipeBack } from '@kiezcoins/ui/lib/edgeSwipe';
 import { CalendarSources } from '../components/CalendarSources';
 import { laterSuggestions } from '@kiezcoins/daten/data/laterSuggest';
 import { DayList, type LeftHow, type Place, type Yielded } from '../components/DayList';
@@ -289,6 +290,7 @@ function Day({ me }: { me: string }) {
   // Was darüber stand, wird verschluckt und bleibt scrollbar. Die Seiten /neu, /termin, /eintrag und /habit bleiben
   // für Links von außen und fürs Anlegen.
   const [opened, setOpened] = useState<OpenEntry | null>(null);
+  const edgeBack = useEdgeSwipeBack(opened && !desktop ? () => setOpened(null) : null);
   // Offener Eintrag rechts und zu wenig Platz für Kopfleiste und Seitenleiste: Die Seitenleiste tritt zurück, solange
   // der Eintrag offen ist (wie die rechte Spalte in KiezCoins erst ab einer Breite erscheint)
   const sideShown = !opened || windowWidth >= ASIDE_WIDTH + 2 * MAIN_PAD + BAR_WIDTH + ENTRY_ASIDE_WIDTH;
@@ -962,7 +964,10 @@ function Day({ me }: { me: string }) {
           </View>
           {desktop ? null : (
             <GrowCell axis="height" size={viewHeight} open={!!opened} onFrame={followCell}>
-              {entryAside(true)}
+              {/* Am iPhone schließt Zurückwischen vom linken Rand die Zelle, wie früher die eigene Seite */}
+              <View style={styles.edgeBack} {...edgeBack}>
+                {entryAside(true)}
+              </View>
             </GrowCell>
           )}
         </ScrollView>
@@ -1055,6 +1060,7 @@ const styles = themed(() =>
     deskBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[4], paddingBottom: GRID },
     deskControls: { flexDirection: 'row', alignItems: 'center', gap: space[4], flexGrow: 1, flexShrink: 1, minWidth: 0, justifyContent: 'flex-end' },
     deskControlsAlone: { flexBasis: '100%' },
+    edgeBack: { flex: 1 },
     deskControlsWrapped: { justifyContent: 'space-between' },
     deskSwitchWrapped: { flexGrow: 0, alignItems: 'flex-start' },
     deskSwitch: { flexGrow: 1, flexShrink: 1, alignItems: 'flex-end', maxWidth: DESKTOP_SWITCH_WIDTH },
