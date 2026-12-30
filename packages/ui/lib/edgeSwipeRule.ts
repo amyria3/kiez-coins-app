@@ -1,7 +1,7 @@
 /** Maße und Entscheid fürs Zurückwischen vom Rand, ohne React Native (Tests) */
 
-/** So nah am linken Rand muss der Finger aufsetzen, wie beim Zurückwischen des iPhones */
-export const EDGE_FROM = 24;
+/** So nah am linken Rand muss der Finger aufsetzen: so breit wie der Seitenrand am Handy (16), damit kein Feld darunter liegt */
+export const EDGE_FROM = 16;
 /** So weit nach rechts, dann geht es zurück */
 export const EDGE_BACK = 80;
 

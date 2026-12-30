@@ -967,12 +967,13 @@ function Day({ me }: { me: string }) {
           {desktop ? null : (
             <GrowCell axis="height" size={viewHeight} open={!!opened} onFrame={followCell}>
               {/* Am iPhone schließt Zurückwischen vom linken Rand die Zelle, wie früher die eigene Seite */}
-              <View style={styles.edgeBack} {...edgeBack}>
-                {entryAside(true)}
-              </View>
+              {entryAside(true)}
             </GrowCell>
           )}
         </ScrollView>
+        {/* Am iPhone schließt Zurückwischen vom linken Rand die Zelle, wie früher die eigene Seite. Ein Streifen über
+            dem Seitenrand außerhalb der Rollfläche, sonst hält sie die Geste fest; schmal wie der Rand, er verdeckt kein Feld. */}
+        {edgeBack ? <View style={styles.edgeStrip} {...edgeBack} /> : null}
         {/* Statusleiste am Handy: Die Liste läuft beim Rollen darunter, nicht über die Uhrzeit des Telefons
             (Simulator am Mac, 2026-12-30); wie in KiezCoins endet der Inhalt an ihrer Unterkante */}
         {desktop ? null : <View pointerEvents="none" style={[styles.statusCover, groundStyle, { height: insets.top }]} />}
@@ -1062,7 +1063,8 @@ const styles = themed(() =>
     deskBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[4], paddingBottom: GRID },
     deskControls: { flexDirection: 'row', alignItems: 'center', gap: space[4], flexGrow: 1, flexShrink: 1, minWidth: 0, justifyContent: 'flex-end' },
     deskControlsAlone: { flexBasis: '100%' },
-    edgeBack: { flex: 1 },
+    // Streifen fürs Zurückwischen über dem linken Rand der Zelle, schmaler als der Seitenrand: Er verdeckt kein Feld
+    edgeStrip: { position: 'absolute', left: 0, top: 0, bottom: 0, width: space[16], zIndex: 10 },
     deskControlsWrapped: { justifyContent: 'space-between' },
     deskSwitchWrapped: { flexGrow: 0, alignItems: 'flex-start' },
     deskSwitch: { flexGrow: 1, flexShrink: 1, alignItems: 'flex-end', maxWidth: DESKTOP_SWITCH_WIDTH },
