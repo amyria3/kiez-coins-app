@@ -1,6 +1,6 @@
 // Notfall in KiezCoins Digital Detox (Maria Arkadieff, 2026-12-29; Bau freigegeben 2026-12-30). Eine laufende Sperre
 // lässt sich nur im absoluten Notfall lösen, mit zwei Faktoren:
-// - Mit Vertrauensperson: Sie hat Detox selbst und gibt auf ihrem iPhone frei. Gekoppelt wird per Link oder QR-Code.
+// - Mit Vertrauensperson: Sie hat Detox selbst und gibt auf ihrem iPhone frei. Gekoppelt wird per QR-Code oder per Link über das Teilen-Menü.
 // - Ohne Vertrauensperson: ein Einmalcode an die eigene Mail. Schwächer, das sagt die App beim Einrichten.
 // Keine Wartezeit: Antwortet die Vertrauensperson nicht, bleibt die Sperre bis zum Ende (Maria, 2026-12-29).
 //
@@ -10,14 +10,18 @@
 // Anfrage: POST { aktion, geraet?, geheimnis?, ... }. Aktionen:
 //   anmelden                         → { geraet, geheimnis }
 //   push { token }                   → { ok }    Expo-Push-Adresse für Bitten an die Vertrauensperson
-//   einladen { name? }               → { token } Link für die Vertrauensperson, 30 Minuten gültig
+//   einladen { name? }               → { token } Link oder QR-Code für die Vertrauensperson, einmal nutzbar, 7 Tage gültig
 //   annehmen { token }               → { ok }    Das eigene Gerät wird Vertrauensperson des einladenden
-//   stand                            → { vertrauensperson: bool, vertraut: Name[] }
+//   stand                            → { vertrauensperson: bool, vertraut: [{ person, name }] }
 //   loesen                           → { ok }    Vertrauensperson entfernen
 //   bitten { plan, mail? }           → { id, via }
 //   code { id, code }                → { status }
 //   status { id }                    → { status }
-//   offen                            → { bitten: [{ id, name, plan, seit }] }  für die Vertrauensperson
+//   offen                            → { bitten: [{ id, person, name, plan, seit }] }  für die Vertrauensperson
+//   nachrichten { mit? }             → { nachrichten: [{ id, eigene, text, zeit }] }
+//   schreiben { text, mit? }         → { ok }
+//     Unterhaltung zwischen Person und Vertrauensperson (Maria, 2026-12-30). Ohne `mit` die eigene mit der
+//     Vertrauensperson, mit `mit` (Kennung aus `stand` oder `offen`) die als Vertrauensperson dieser Person.
 //   antworten { id, ja }             → { ok }
 // Fehler: input, auth, selbst, abgelaufen, mail, code, off (Notaus, 503), rate_limit (429)
 //
@@ -71,12 +75,12 @@ async function sendCode(to: string, code: string, plan: string): Promise<boolean
   return res.ok;
 }
 
-async function push(token: string | null, title: string, body: string) {
+async function push(token: string | null, title: string, body: string, path = '/freigaben') {
   if (!token) return;
   await fetch('https://exp.host/--/api/v2/push/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ to: token, title, body, data: { url: 'kiezcoinsdetox:///freigaben' }, priority: 'high', sound: 'default' }),
+    body: JSON.stringify({ to: token, title, body, data: { url: `kiezcoinsdetox://${path}` }, priority: 'high', sound: 'default' }),
   }).catch(() => {});
 }
 
@@ -122,7 +126,9 @@ Deno.serve(async (req) => {
     case 'einladen': {
       const token = random(18);
       await db.from('detox_invites').delete().lt('expires_at', new Date().toISOString());
-      const { error } = await db.from('detox_invites').insert({ token_hash: await hash('einladung', token), device, name: text(input.name, 40) });
+      // 7 Tage: Per Link eingeladen, muss die Vertrauensperson Detox vielleicht erst installieren (Maria, 2026-12-30)
+      const expires_at = new Date(Date.now() + 7 * 24 * 3600_000).toISOString();
+      const { error } = await db.from('detox_invites').insert({ token_hash: await hash('einladung', token), device, name: text(input.name, 40), expires_at });
       if (error) return reply({ error: 'input' }, 500);
       return reply({ token });
     }
@@ -139,12 +145,13 @@ Deno.serve(async (req) => {
     case 'stand': {
       const [{ data: mine }, { data: others }] = await Promise.all([
         db.from('detox_trust').select('device').eq('device', device).maybeSingle(),
-        db.from('detox_trust').select('name').eq('trusted', device),
+        db.from('detox_trust').select('device, name').eq('trusted', device),
       ]);
-      return reply({ vertrauensperson: !!mine, vertraut: (others ?? []).map((o) => o.name) });
+      return reply({ vertrauensperson: !!mine, vertraut: (others ?? []).map((o) => ({ person: o.device, name: o.name })) });
     }
     case 'loesen': {
       await db.from('detox_trust').delete().eq('device', device);
+      await db.from('detox_messages').delete().eq('device', device);
       return reply({ ok: true });
     }
     case 'bitten': {
@@ -201,7 +208,7 @@ Deno.serve(async (req) => {
         .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: false });
       const name = (d: string) => people!.find((p) => p.device === d)?.name ?? '';
-      return reply({ bitten: (rows ?? []).map((r) => ({ id: r.id, name: name(r.device), plan: r.plan_name, seit: r.created_at })) });
+      return reply({ bitten: (rows ?? []).map((r) => ({ id: r.id, person: r.device, name: name(r.device), plan: r.plan_name, seit: r.created_at })) });
     }
     case 'antworten': {
       const { data: r } = await db.from('detox_releases').select('device, status').eq('id', text(input.id, 36)).maybeSingle();
@@ -209,6 +216,47 @@ Deno.serve(async (req) => {
       const { data: trust } = await db.from('detox_trust').select('trusted').eq('device', r.device).maybeSingle();
       if (!trust || trust.trusted !== device) return reply({ error: 'auth' }, 403);
       await db.from('detox_releases').update({ status: input.ja === true ? 'frei' : 'abgelehnt' }).eq('id', text(input.id, 36));
+      return reply({ ok: true });
+    }
+    case 'nachrichten':
+    case 'schreiben': {
+      // Welche Unterhaltung: die eigene (ich sperre) oder die einer Person, deren Vertrauensperson ich bin
+      const other = text(input.mit, 36);
+      let owner: string;
+      let asTrusted: boolean;
+      let partner: string;
+      if (other) {
+        const { data: t } = await db.from('detox_trust').select('device, trusted').eq('device', other).maybeSingle();
+        if (!t || t.trusted !== device) return reply({ error: 'auth' }, 403);
+        owner = other;
+        asTrusted = true;
+        partner = other;
+      } else {
+        const { data: t } = await db.from('detox_trust').select('trusted').eq('device', device).maybeSingle();
+        if (!t) return reply({ error: 'input' }, 404);
+        owner = device;
+        asTrusted = false;
+        partner = t.trusted;
+      }
+      if (action === 'nachrichten') {
+        await db.from('detox_messages').delete().lt('created_at', new Date(Date.now() - 30 * 24 * 3600_000).toISOString());
+        const { data: rows } = await db.from('detox_messages').select('id, from_trusted, body, created_at').eq('device', owner).order('created_at').limit(200);
+        return reply({ nachrichten: (rows ?? []).map((m) => ({ id: m.id, eigene: m.from_trusted === asTrusted, text: m.body, zeit: m.created_at })) });
+      }
+      const body = typeof input.text === 'string' ? input.text.trim().slice(0, 1000) : '';
+      if (!body) return reply({ error: 'input' }, 400);
+      // Höchstens 60 Nachrichten je Gerät und Stunde
+      const writeHalt = await grenze(db, [{ k: `detox-nachricht:${device}`, n: 60, s: 3600 }]);
+      if (writeHalt) return zuViele(cors, writeHalt);
+      const { error } = await db.from('detox_messages').insert({ device: owner, from_trusted: asTrusted, body });
+      if (error) return reply({ error: 'input' }, 500);
+      const { data: to } = await db.from('detox_devices').select('push_token').eq('id', partner).maybeSingle();
+      let title = 'Deine Vertrauensperson';
+      if (!asTrusted) {
+        const { data: t } = await db.from('detox_trust').select('name').eq('device', owner).maybeSingle();
+        title = t?.name || 'Nachricht in Digital Detox';
+      }
+      await push(to?.push_token ?? null, title, body.slice(0, 140), asTrusted ? '/vertrauen' : '/freigaben');
       return reply({ ok: true });
     }
   }

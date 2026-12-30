@@ -10,6 +10,7 @@ import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
+import { Conversation } from '../components/Conversation';
 import { ask, checkCode, errorText, state, status } from '../lib/notfall';
 import { type Plan } from '../lib/plans';
 import { releasePlan } from '../lib/release';
@@ -101,6 +102,7 @@ export default function Emergency() {
                 : t('Deine Bitte ist bei Deiner Vertrauensperson. Gibt sie frei, hebt Detox die Sperre auf.')
           }
         />
+        <Conversation name={t('Deine Vertrauensperson')} />
       </SubScreen>
     );
   }
