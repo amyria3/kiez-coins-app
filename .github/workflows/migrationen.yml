@@ -6,7 +6,7 @@
 #    schon live) noch im Buch migrationen.eingespielt der Live-Datenbank steht.
 # 2. scripts/migrationen/einordnen.py ordnet die offenen ein: rein ergänzend, oder löschend/umbauend.
 # 3. Testdatenbank: frische lokale Supabase mit Rollen und Schema von live, ohne Zeilen. Dort laufen die offenen
-#    Migrationen und ihre Tests (supabase/tests/<name>.sql). Scheitert etwas, kommt nichts live.
+#    Migrationen, ihre Tests (supabase/tests/<name>.sql) und danach alle übrigen Tests. Scheitert etwas, kommt nichts live.
 # 4. Live, alle offenen in einer Transaktion samt Eintrag ins Buch, nur von main. Löscht oder baut eine um, spielt
 #    der Workflow gar nichts live ein und wird rot (technische Sperre, Koordinator 2026-12-29). Solche Dateien spielt
 #    Maria nach ihrem Ja selbst im SQL-Editor ein, mit dem Text aus `PLAN_NUR=1 scripts/migrationen/einspielen.sh - <datei>`
@@ -115,6 +115,12 @@ jobs:
               echo "::notice file=supabase/migrations/$f::Kein Test $t"
             fi
           done
+          # Danach jeder Test, nicht nur die zur neuen Migration: Eine Migration kann eine ältere Funktion überschreiben
+          # (30.12.2026: #1503 verlor die Grenze aus kalender_schutz). Pflicht, rot hält alles von live fern.
+          for t in supabase/tests/*.sql; do
+            psql "$TEST_DB" -X -q -v ON_ERROR_STOP=1 -v VERBOSITY=terse -f "$t" > /dev/null || { echo "::error file=$t::Test gescheitert"; exit 1; }
+          done
+          echo "Alle Tests in supabase/tests bestanden."
           echo "In der Testdatenbank eingespielt und geprüft: $OFFEN" >> "$GITHUB_STEP_SUMMARY"
 
   live:
