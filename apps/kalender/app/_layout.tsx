@@ -37,7 +37,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
  * „Dein Tag“ unter „Dein Konto“. Ohne diese Angabe galt der Aufbau von KiezCoins mit `/feed` als Start (Daria,
  * 2026-12-29: „Unmatched Route“ unter /kalender/feed).
  */
-const PAGES: PageTree = { home: '/', parents: { '/look': '/konto', '/dein-tag': '/konto', '/deine-kalender': '/konto', '/termin': '/', '/eintrag': '/', '/gruppe': '/deine-kalender', '/teilen': '/deine-kalender', '/ohne-mail': '/anmelden', '/warum': '/', '/passende-zeiten': '/konto' } };
+const PAGES: PageTree = { home: '/', parents: { '/look': '/konto', '/dein-tag': '/konto', '/deine-kalender': '/konto', '/termin': '/', '/eintrag': '/', '/gruppe': '/deine-kalender', '/teilen': '/deine-kalender', '/beitreten': '/deine-kalender', '/ohne-mail': '/anmelden', '/warum': '/', '/passende-zeiten': '/konto' } };
 // Eigene Look-Wahl, unabhängig von KiezCoins: Kiez hell wie die Entwürfe (Blatt F), bis man im Kalender selbst wählt.
 // Sonst übernahm der Kalender im Browser die Wahl aus KiezCoins, etwa Mono (Maria, 2026-12-29: „im Kalender sehe ich
 // bisher nicht den Kiezlook“). `smooth`: Kiez ohne Handzeichnung wie in den Entwürfen (Blätter F, G, H, M); KiezCoins

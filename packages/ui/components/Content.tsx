@@ -1,9 +1,9 @@
 import { Children, Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
 import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
-import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
+import { useWordScale } from '@kiezcoins/ui/components/WordFit';
 
 import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { useColumnGap } from '@kiezcoins/ui/theme/layout';
@@ -176,11 +176,16 @@ function UserBubble({
 }) {
   const on = purple && true;
   const glow = useSentGlow(on);
+  // Große Systemschrift (2026-12-30, „Vertrauen/spersonen“): wächst nur so weit, dass das längste Wort in die Blase passt
+  const words = useWordScale([children], styles.questionText);
+  const maxScale = words.scaleFor(words.space * 0.85 - 28 - 4);
   // Läuft vor dem Einblenden der Antwort, die erst nach dem Prüfen von „Bewegung reduzieren“ ihren Platz bucht
   useEffect(() => {
     if (purple) pauseAfterOwnMessage();
   }, [purple]);
   return (
+    <View onLayout={words.onSpace}>
+      {words.probe}
     <Animated.View
       style={[
         styles.question,
@@ -199,11 +204,10 @@ function UserBubble({
         onPress={onPress}
         style={({ pressed }) => [styles.questionInner, pressed && styles.questionPressed]}
       >
-        {/* Antwort zum Antippen: wächst wie Knöpfe höchstens um MAX_FONT_SCALE, sonst brach sie bei größter Schrift im Wort
-            („Vertrauen/spersonen“, Simulator 2026-12-30) */}
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.questionText, on && styles.questionTextOpen]}>{children}</Text>
+        <Text maxFontSizeMultiplier={maxScale} style={[styles.questionText, on && styles.questionTextOpen]}>{children}</Text>
       </Pressable>
     </Animated.View>
+    </View>
   );
 }
 
@@ -219,7 +223,7 @@ function UserBubble({
 export function SectionLabel({ children, first }: { children: string; first?: boolean }) {
   const ref = useSectionHeading(children, true);
   return (
-    <Text ref={ref} style={[styles.sectionLabel, !first && styles.sectionLine]} accessibilityRole="header">
+    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} ref={ref} style={[styles.sectionLabel, !first && styles.sectionLine]} accessibilityRole="header">
       {children}
     </Text>
   );
@@ -274,15 +278,15 @@ function linkParts(value: string): (string | { label: string; url: string })[] {
  * Text mit Adressen als Links (Daria, 2026-11-09): unterstrichen, ein Tipp öffnet sie. Ohne Adresse ganz normaler
  * Text. Übersetzt wird vor dem Aufteilen, damit die Übersetzung den ganzen Satz findet.
  */
-export function LinkedText({ value, style, own = false }: { value: string; style?: StyleProp<TextStyle>; own?: boolean }) {
+export function LinkedText({ value, style, own = false, maxScale }: { value: string; style?: StyleProp<TextStyle>; own?: boolean; maxScale?: number }) {
   useTexts();
   // `own`: eigener Text der Person (z. B. Notiz an einer Erinnerung), wird nicht übersetzt
   const text = own ? value : translate(value);
   const parts = linkParts(text);
   // Systemnachrichten lassen sich kopieren, z. B. Namen und Befugnisse aus Anleitungen (Daria, 2026-11-09)
-  if (parts.length === 1 && typeof parts[0] === 'string') return <Text style={style} noTranslate={own} selectable>{value}</Text>;
+  if (parts.length === 1 && typeof parts[0] === 'string') return <Text maxFontSizeMultiplier={maxScale} style={style} noTranslate={own} selectable>{value}</Text>;
   return (
-    <Text style={style} noTranslate selectable>
+    <Text maxFontSizeMultiplier={maxScale} style={style} noTranslate selectable>
       {parts.map((part, i) =>
         typeof part === 'string' ? (
           part
@@ -445,6 +449,9 @@ function FromSystem({
   style,
   opacity,
   avatarSlot,
+  stacked,
+  onLayout,
+  probe,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -452,10 +459,15 @@ function FromSystem({
   opacity?: Animated.Value;
   /** Breite des Platzes für den Avatar, z. B. so breit wie der Kater darüber, damit die Blasen untereinander bündig stehen */
   avatarSlot?: number;
+  /** Große Schrift: Passt das längste Wort neben dem Avatar nicht, steht er über der Blase (`useWordScale`) */
+  stacked?: boolean;
+  onLayout?: (e: LayoutChangeEvent) => void;
+  probe?: ReactNode;
 }) {
 
   return (
-    <Animated.View style={[styles.systemRow, style, opacity ? { opacity } : null]}>
+    <Animated.View onLayout={onLayout} style={[styles.systemRow, stacked && styles.systemRowStacked, style, opacity ? { opacity } : null]}>
+      {probe}
       {avatarSlot ? <View style={[styles.systemAvatarSlot, { width: avatarSlot }]}><SystemAvatar /></View> : <SystemAvatar />}
       {children}
     </Animated.View>
@@ -515,12 +527,20 @@ export function Notice({
   const [copied, setCopied] = useState(false);
   const sky = useMessageIn(feed);
   const ink = feed ? tone.feedText : tone.skyText;
+  // Große Systemschrift (2026-12-30): Passt das längste Wort neben der Krabbe nicht, steht sie über der Blase. Passt es
+  // auch über die volle Breite nicht, wächst die Schrift nur so weit, dass es passt (`useWordScale`)
+  const words = useWordScale([t(message)], styles.noticeText);
+  const inside = 28 + (variant === 'warning' ? 25 : 0) + (onClose ? KATER_CLOSE_ROOM : 0);
+  const beside = Math.min(words.space * 0.88, words.space - (avatarSlot ?? KRABBE_WIDTH) - space[8]) - inside;
+  const stacked = words.measured && !words.fits(beside);
+  const maxScale = words.scaleFor(stacked ? words.space - inside : beside);
   return (
-    <FromSystem opacity={sky.opacity} avatarSlot={avatarSlot}>
+    <FromSystem opacity={sky.opacity} avatarSlot={avatarSlot} stacked={stacked} onLayout={words.onSpace} probe={words.probe}>
     <Animated.View
       style={[
         styles.notice,
         styles.noticeSky,
+        stacked ? styles.noticeStacked : null,
         children ? styles.noticeFull : null,
         { backgroundColor: tone.drawn ? 'transparent' : sky.backgroundColor, transform: [{ scale: sky.scale }] },
       ]}
@@ -541,14 +561,14 @@ export function Notice({
       ) : null}
       {action ? (
         <View style={styles.noticeWithAction}>
-          <LinkedText style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />
-          <Text accessibilityRole="link" onPress={action.onPress} style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed, styles.noticeAction, { color: ink }]}>
+          <LinkedText maxScale={maxScale} style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />
+          <Text maxFontSizeMultiplier={maxScale} accessibilityRole="link" onPress={action.onPress} style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed, styles.noticeAction, { color: ink }]}>
             {t(action.label)}
           </Text>
         </View>
       ) : link ? (
         <View style={styles.noticeWithAction}>
-          <LinkedText style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />
+          <LinkedText maxScale={maxScale} style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />
           <View style={styles.noticeLinkRow}>
             <Text
               noTranslate
@@ -575,7 +595,7 @@ export function Notice({
           </View>
         </View>
       ) : inline ? (
-        <Text noTranslate selectable style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]}>
+        <Text noTranslate selectable maxFontSizeMultiplier={maxScale} style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]}>
           {(() => {
             const full = t(message);
             const words = t(inline.words);
@@ -592,11 +612,11 @@ export function Notice({
         </Text>
       ) : children ? (
         <View style={styles.noticeWithContent}>
-          <LinkedText style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />
+          <LinkedText maxScale={maxScale} style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />
           {children}
         </View>
       ) : (
-        <LinkedText style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />
+        <LinkedText maxScale={maxScale} style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />
       )}
       {onClose ? (
         <IconButton
@@ -655,14 +675,21 @@ export function QuestionHint({ question, answer, then }: { question: string; ans
 /** Antwort im Kiez-Look: blendet ein und leuchtet auf wie die übrigen Systemblasen (useMessageIn) */
 function SkyAnswer({ answer }: { answer: string }) {
   const sky = useMessageIn();
+  const tx = useTexts();
+  // Große Systemschrift wie bei `Notice`: Krabbe über der Blase, Schrift nur so groß, dass das längste Wort passt
+  const words = useWordScale([tx(answer)], styles.answerText);
+  const inside = 28;
+  const beside = Math.min(words.space * 0.88, words.space - KRABBE_WIDTH - space[8]) - inside;
+  const stacked = words.measured && !words.fits(beside);
+  const maxScale = words.scaleFor(stacked ? words.space - inside : beside);
   return (
-    <FromSystem style={styles.afterChange} opacity={sky.opacity}>
+    <FromSystem style={styles.afterChange} opacity={sky.opacity} stacked={stacked} onLayout={words.onSpace} probe={words.probe}>
       <Animated.View
-        style={[styles.answer, styles.answerSky, { backgroundColor: sky.backgroundColor, transform: [{ scale: sky.scale }] }, tone.drawn && styles.bubbleDrawn]}
+        style={[styles.answer, styles.answerSky, stacked ? styles.noticeStacked : null, { backgroundColor: sky.backgroundColor, transform: [{ scale: sky.scale }] }, tone.drawn && styles.bubbleDrawn]}
       >
         {/* Klartext: Antwort der Krabbe wie jede Systemblase, weiß mit gezeichneter Linie (Daria, 2026-11-29) */}
         {tone.drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={answer.length} tail /> : null}
-        <LinkedText style={[styles.answerText, styles.answerTextSky]} value={answer} />
+        <LinkedText maxScale={maxScale} style={[styles.answerText, styles.answerTextSky]} value={answer} />
       </Animated.View>
     </FromSystem>
   );
@@ -816,11 +843,13 @@ export function KaterCard({
   const breath = useKaterBreath(katerFancy);
   // Große Systemschrift (2026-12-24): Passt das längste Wort neben dem Kater nicht in die Blase, sitzt der Kater über ihr
   // und die Blase nimmt die ganze Breite. Sonst brach „hinbringen?“ mitten im Wort. Gemessen in der Schrift der Blase.
-  // Gemessen werden auch die weiteren Nachrichten (`then`), und wie in der Blase höchstens mit `MAX_FONT_SCALE`.
-  const pieces = [...(typeof children === 'string' ? [children] : []), ...(then ?? []).map((line) => tx(line))].flatMap((v) => unbreakablePieces(v, false));
-  const fit = useWordFit(pieces, [styles.katerText], 0, 0, MAX_FONT_SCALE);
-  const reserve = KATER_AVATAR + space[8] + BUBBLE_PADDING_X * 2 + (onClose ? KATER_CLOSE_ROOM : 0);
-  const stacked = fit.space > 0 && (fit.widths[0] ?? 0) > fit.space - reserve;
+  // Gemessen werden auch die weiteren Nachrichten (`then`). Passt das längste Wort auch über die volle Breite nicht,
+  // wächst die Schrift nur so weit, dass es passt (`useWordScale`, 2026-12-30).
+  const fit = useWordScale([...(typeof children === 'string' ? [children] : []), ...(then ?? []).map((line) => tx(line))], styles.katerText);
+  const inside = BUBBLE_PADDING_X * 2 + 4 + (onClose ? KATER_CLOSE_ROOM : 0);
+  const beside = Math.min(fit.space * 0.88, fit.space - KATER_AVATAR - space[8]) - inside;
+  const stacked = fit.measured && !fit.fits(beside);
+  const maxScale = fit.scaleFor(stacked ? fit.space - inside : beside);
   const bubble = (content: ReactNode, opts: { title?: string; close?: boolean; tail: boolean; seed: number; wide: boolean }) => (
     <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, (opts.wide || stacked) && styles.katerBubbleInColumn, floating && styles.katerBubbleSolid, katerFancy && styles.katerBubbleGradient, tone.drawn && styles.katerBubbleDrawn]}>
       {/* Klartext: Blase mit gezeichneter Linie wie die Hinweise (Daria, 2026-11-29: „Bewusste abweichung, dass diese Sprechblase keinen Rand hat?“).
@@ -829,7 +858,7 @@ export function KaterCard({
       {katerFancy ? <FancyFill pulse={breath} /> : null}
       <View style={styles.speechTexts}>
         {opts.title ? <Text style={styles.speechTitle}>{opts.title}</Text> : null}
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.katerText}>{content}</Text>
+        <Text maxFontSizeMultiplier={maxScale} style={styles.katerText}>{content}</Text>
       </View>
       {opts.close && onClose ? (
         <IconButton
@@ -964,7 +993,7 @@ export function FieldGroup({
           onPress={onToggle}
           style={({ pressed }) => [styles.groupToggle, pressed && { opacity: 0.6 }]}
         >
-          <Text ref={heading ? sectionRef : undefined} style={[styles.groupLabel, large && styles.groupLabelLarge, heading && styles.groupHeading, styles.flex]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} ref={heading ? sectionRef : undefined} style={[styles.groupLabel, large && styles.groupLabelLarge, heading && styles.groupHeading, styles.flex]}>
             {label}
           </Text>
           <View style={[styles.groupToggleIcon, heading && styles.groupToggleIconHeading]}>
@@ -1067,6 +1096,8 @@ const styles = themed(() => StyleSheet.create({
   },
   // Avatar unten bündig mit der Blase, die Blase schrumpft um seine Breite
   systemRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
+  systemRowStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+  noticeStacked: { maxWidth: '100%' },
   systemAvatar: { flexShrink: 0 },
   systemAvatarSlot: { flexShrink: 0, alignItems: 'center' },
   // Kreuz ragt in den Innenabstand, damit die Blase nicht höher wird als der Text
