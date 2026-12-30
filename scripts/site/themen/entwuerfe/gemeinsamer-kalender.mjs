@@ -67,7 +67,7 @@ export const abschnitte = [
       ['<strong>Familien:</strong> „Juno Orthopädie“ – Zuständigkeit mit einem Tippen geklärt.', '<strong>Families:</strong> “Juno orthopedist” – responsibility settled with one tap.'],
       ['<strong>Paare:</strong> Teilt Eure ganzen Kalender oder Eure freien Zeiten, um Dates und gemeinsame Verpflichtungen schneller und leichter zu planen.', '<strong>Couples:</strong> share your whole calendars or just your free time to plan dates and shared commitments faster and more easily.'],
       ['<strong>WGs:</strong> „Müll hinausbringen“ steht jeden Dienstag im Kalender. Wer die Aufgabe erledigt, hakt sie für alle ab. Alle sehen, wer sie erledigt hat.', '<strong>Roommates:</strong> “Take out the trash” is in the calendar every Tuesday. Whoever does it checks it off for everyone. Everyone can see who did it.'],
-      ['<strong>Gruppen und Vereine:</strong> Proben, Treffen und Dienstpläne für bis zu 27 Personen stehen an einem Ort.', '<strong>Groups and clubs:</strong> rehearsals, meetings and schedules for up to 27 people in one place.'],
+      ['<strong>Hausgemeinschaften, WGs, Gruppen und Vereine:</strong> In KiezCoins Social könnt Ihr Proben, Treffen und Dienstpläne für bis zu 27 Personen an einem Ort planen.', '<strong>Neighbors, roommates, groups and clubs:</strong> in KiezCoins Social you can plan rehearsals, meetings and schedules for up to 27 people in one place.'],
     ],
   },
   {
