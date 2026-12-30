@@ -1754,5 +1754,13 @@
   "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "هنا تظهر منشوراتك التي تراها أنت فقط. أنشئ أولها عبر „منشور جديد“.",
   "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "لا مكدسات بعد. أنشئ واحدًا في „المكدسات“، مثلًا لكل ما يتعلق بالانتقال إلى منزل جديد.",
   "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "لا مكدسات بعد. أنشئ واحدًا عبر „مكدس جديد“، مثلًا لكل ما يتعلق بالانتقال إلى منزل جديد.",
-  "Neuer Stapel": "مكدس جديد"
+  "Neuer Stapel": "مكدس جديد",
+  "Aufgabe bearbeiten": "تعديل المهمة",
+  "Habit bearbeiten": "تعديل العادة",
+  "Alle im Kalender": "كل من في التقويم",
+  "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "يرى كل من في التقويم الإدخالات المشتركة في تقويمه.",
+  "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "يمكن لكل من في التقويم الإضافة. ومن أسّسه يضبط التقويم.",
+  "Die gemeinsamen Einträge stehen in Deinem Kalender.": "الإدخالات المشتركة موجودة في تقويمك.",
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "الإدخالات المشتركة غير موجودة في تقويمك.",
+  "Nur Deine eigenen Termine mit Uhrzeit. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle im Kalender.": "مواعيدك الخاصة ذات الوقت المحدد فقط. تبقى مواعيد التقويمات المرتبطة مثل Google عندك. يرى كل من في التقويم الإدخالات المشتركة."
 }

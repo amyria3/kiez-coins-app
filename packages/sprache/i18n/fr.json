@@ -1736,5 +1736,13 @@
   "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "Pour te rappeler tes rendez-vous, tâches ou habitudes, l’app a besoin de ton autorisation pour les notifications. Tu peux aussi les autoriser plus tard dans les Réglages.",
   "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "Ici apparaissent tes posts visibles uniquement par toi. Crée le premier avec « Nouveau post ».",
   "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Pas encore de pile. Crées-en une sous « Piles », par exemple pour tout ce qui concerne un déménagement.",
-  "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Pas encore de pile. Crées-en une avec « Nouvelle pile », par exemple pour tout ce qui concerne un déménagement."
+  "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Pas encore de pile. Crées-en une avec « Nouvelle pile », par exemple pour tout ce qui concerne un déménagement.",
+  "Aufgabe bearbeiten": "Modifier la tâche",
+  "Habit bearbeiten": "Modifier l’habitude",
+  "Alle im Kalender": "Tout le monde dans le calendrier",
+  "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "Tout le monde dans le calendrier voit les entrées communes dans son calendrier.",
+  "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "Tout le monde dans le calendrier peut ajouter des entrées. La personne qui l’a créé règle le calendrier.",
+  "Die gemeinsamen Einträge stehen in Deinem Kalender.": "Les entrées communes figurent dans ton calendrier.",
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "Les entrées communes ne figurent pas dans ton calendrier.",
+  "Nur Deine eigenen Termine mit Uhrzeit. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle im Kalender.": "Seulement tes propres rendez-vous avec une heure. Les rendez-vous des calendriers connectés comme Google restent chez toi. Tout le monde dans le calendrier voit les entrées communes."
 }

@@ -1728,5 +1728,14 @@
   "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "כדי להזכיר לך פגישות, משימות או הרגלים, האפליקציה צריכה הרשאה להתראות. אפשר לאשר אותן גם אחר כך בהגדרות.",
   "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "כאן מופיעים הפוסטים שלך שגלויים רק לך. יוצרים את הראשון עם „פוסט חדש“.",
   "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "עדיין אין ערימה. אפשר ליצור אחת תחת „ערימות“, למשל לכל מה שקשור למעבר דירה.",
-  "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "עדיין אין ערימה. אפשר ליצור אחת עם „ערימה חדשה“, למשל לכל מה שקשור למעבר דירה."
+  "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "עדיין אין ערימה. אפשר ליצור אחת עם „ערימה חדשה“, למשל לכל מה שקשור למעבר דירה.",
+  "Termin bearbeiten": "עריכת אירוע",
+  "Aufgabe bearbeiten": "עריכת משימה",
+  "Habit bearbeiten": "עריכת הרגל",
+  "Alle im Kalender": "כל מי שביומן",
+  "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "כל מי שביומן רואים את הרשומות המשותפות ביומן שלהם.",
+  "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "כל מי שביומן יכולים להוסיף רשומות. את היומן מגדיר מי שייסד אותו.",
+  "Die gemeinsamen Einträge stehen in Deinem Kalender.": "הרשומות המשותפות מופיעות ביומן שלך.",
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "הרשומות המשותפות לא מופיעות ביומן שלך.",
+  "Nur Deine eigenen Termine mit Uhrzeit. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle im Kalender.": "רק האירועים שלך עם שעה. אירועים מיומנים מחוברים כמו Google נשארים אצלך. את הרשומות המשותפות רואים כל מי שביומן."
 }

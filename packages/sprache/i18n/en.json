@@ -2413,5 +2413,13 @@
   "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "To remind you of events, tasks or habits, the app needs your permission for notifications. You can also allow them later in Settings.",
   "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "Your posts that only you see appear here. Create the first one with “New post”.",
   "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "No stack yet. Create one under “Stacks”, for example for everything about a move.",
-  "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "No stack yet. Create one with “New stack”, for example for everything about a move."
+  "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "No stack yet. Create one with “New stack”, for example for everything about a move.",
+  "Aufgabe bearbeiten": "Edit task",
+  "Habit bearbeiten": "Edit habit",
+  "Alle im Kalender": "Everyone in the calendar",
+  "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "Everyone in the calendar sees the shared entries in their calendar.",
+  "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "Everyone in the calendar can add entries. The founder sets up the calendar.",
+  "Die gemeinsamen Einträge stehen in Deinem Kalender.": "The shared entries are in your calendar.",
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "The shared entries are not in your calendar.",
+  "Nur Deine eigenen Termine mit Uhrzeit. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle im Kalender.": "Only your own events with a time. Events from connected calendars such as Google stay with you. Everyone in the calendar sees the shared entries."
 }

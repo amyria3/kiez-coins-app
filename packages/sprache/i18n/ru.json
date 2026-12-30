@@ -1712,5 +1712,14 @@
   "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "Здесь твои посты, которые видишь только ты. Первый создашь кнопкой «Новый пост».",
   "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Стопок пока нет. Создай стопку в разделе «Стопки», например для всего, что связано с переездом.",
   "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Стопок пока нет. Создай стопку кнопкой «Новая стопка», например для всего, что связано с переездом.",
-  "Neuer Stapel": "Новая стопка"
+  "Neuer Stapel": "Новая стопка",
+  "Termin bearbeiten": "Изменить событие",
+  "Aufgabe bearbeiten": "Изменить задачу",
+  "Habit bearbeiten": "Изменить привычку",
+  "Alle im Kalender": "Все в календаре",
+  "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "Все в календаре видят общие записи в своём календаре.",
+  "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "Все в календаре могут добавлять записи. Календарь настраивает тот, кто его создал.",
+  "Die gemeinsamen Einträge stehen in Deinem Kalender.": "Общие записи есть в твоём календаре.",
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "Общих записей нет в твоём календаре.",
+  "Nur Deine eigenen Termine mit Uhrzeit. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle im Kalender.": "Только твои собственные события со временем. События из подключённых календарей, например Google, остаются у тебя. Общие записи видят все в календаре."
 }

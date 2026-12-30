@@ -1730,5 +1730,14 @@
   "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "Тут твої дописи, які бачиш лише ти. Перший створиш кнопкою «Новий допис».",
   "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Ще немає стосу. Створи його в розділі «Стоси», наприклад для всього, що стосується переїзду.",
   "Noch kein Stapel. Mit „Neuer Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Ще немає стосу. Створи його кнопкою «Новий стос», наприклад для всього, що стосується переїзду.",
-  "Neuer Stapel": "Новий стос"
+  "Neuer Stapel": "Новий стос",
+  "Termin bearbeiten": "Редагувати подію",
+  "Aufgabe bearbeiten": "Редагувати завдання",
+  "Habit bearbeiten": "Редагувати звичку",
+  "Alle im Kalender": "Усі в календарі",
+  "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "Усі в календарі бачать спільні записи у своєму календарі.",
+  "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "Усі в календарі можуть додавати записи. Календар налаштовує той, хто його створив.",
+  "Die gemeinsamen Einträge stehen in Deinem Kalender.": "Спільні записи є у твоєму календарі.",
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "Спільних записів немає у твоєму календарі.",
+  "Nur Deine eigenen Termine mit Uhrzeit. Termine aus verbundenen Kalendern wie Google bleiben bei Dir. Die gemeinsamen Einträge sehen alle im Kalender.": "Лише твої власні події з часом. Події з під’єднаних календарів, як-от Google, залишаються в тебе. Спільні записи бачать усі в календарі."
 }
