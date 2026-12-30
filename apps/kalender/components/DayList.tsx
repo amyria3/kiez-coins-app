@@ -124,7 +124,16 @@ export type Place = {
   from: number;
   /** Feierabend */
   end: number;
+  /**
+   * Mitrollen am Rand (Simulator 30.12.2026: lange Listen): `edge` sagt, ob der Finger oben (-1) oder unten (1) am
+   * Rand steht, `by` rollt die Seite und gibt zurück, wie weit sie wirklich rollte
+   */
+  roll?: { edge: (pageY: number) => -1 | 0 | 1; by: (dy: number) => number };
 };
+
+/** So weit rollt die Seite je Schritt, wenn der Finger am Rand steht */
+const ROLL_STEP = 12;
+const ROLL_MS = 16;
 
 type Block = {
   key: string;
@@ -228,30 +237,55 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
     return { start: t.start, freeUntil: yieldKeys ? undefined : (t.freeUntil as number | undefined), moved, to, yieldKeys, yieldTitles: yieldKeys ? hits.map((h) => h.title) : undefined };
   };
 
+  // Mitrollen: wie weit die Seite seit dem Anheben gerollt ist; die Zeile bleibt dabei unter dem Finger
+  const roll = useRef<{ since: number; dy: number; edge: number; timer: ReturnType<typeof setInterval> | null }>({ since: 0, dy: 0, edge: 0, timer: null });
+  const stopRoll = () => {
+    if (roll.current.timer) clearInterval(roll.current.timer);
+    roll.current.timer = null;
+  };
   const trackOf = (row: DayRow): DragTrack | undefined => {
     if (!place?.can(row)) return undefined;
+    const follow = (dy: number) => {
+      const l = landing(row, dy + roll.current.since);
+      if (!l) return;
+      for (const b of blocks) {
+        if (b.key === row.key) continue;
+        const s = shiftOf(b.key);
+        const to = l.moved.get(b.key) ?? 0;
+        if (s.to === to) continue;
+        s.to = to;
+        if (reduce) s.value.setValue(to);
+        else Animated.timing(s.value, { toValue: to, duration: 150, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
+      }
+      setLive((v) =>
+        v?.key === row.key && v.start === l.start && v.freeUntil === l.freeUntil && v.yieldKeys?.join() === l.yieldKeys?.join()
+          ? v
+          : { key: row.key, start: l.start, freeUntil: l.freeUntil, yieldKeys: l.yieldKeys, yieldTitles: l.yieldTitles },
+      );
+    };
     return {
       reduce,
-      move: (dy) => {
-        const l = landing(row, dy);
-        if (!l) return;
-        for (const b of blocks) {
-          if (b.key === row.key) continue;
-          const s = shiftOf(b.key);
-          const to = l.moved.get(b.key) ?? 0;
-          if (s.to === to) continue;
-          s.to = to;
-          if (reduce) s.value.setValue(to);
-          else Animated.timing(s.value, { toValue: to, duration: 150, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
-        }
-        setLive((v) =>
-          v?.key === row.key && v.start === l.start && v.freeUntil === l.freeUntil && v.yieldKeys?.join() === l.yieldKeys?.join()
-            ? v
-            : { key: row.key, start: l.start, freeUntil: l.freeUntil, yieldKeys: l.yieldKeys, yieldTitles: l.yieldTitles },
-        );
+      move: (dy, pageY) => {
+        if (dy === 0 && !roll.current.timer) roll.current.since = 0;
+        roll.current.dy = dy;
+        const edge = pageY !== undefined && place?.roll ? place.roll.edge(pageY) : 0;
+        roll.current.edge = edge;
+        if (!edge) stopRoll();
+        else if (!roll.current.timer)
+          roll.current.timer = setInterval(() => {
+            const got = place?.roll?.by(roll.current.edge * ROLL_STEP) ?? 0;
+            if (!got) return stopRoll();
+            roll.current.since += got;
+            shiftOf(row.key).value.setValue(roll.current.since);
+            follow(roll.current.dy);
+          }, ROLL_MS);
+        follow(dy);
       },
       end: (dy) => {
-        const l = landing(row, dy);
+        stopRoll();
+        const since = roll.current.since;
+        roll.current.since = 0;
+        const l = landing(row, dy + since);
         // Wieder an der alten Stelle zur alten Uhrzeit: nichts ändert sich
         if (!l || (l.to === 0 && row.time && l.start === minutesOf(row.time))) {
           unshift();
@@ -259,7 +293,8 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
           return null;
         }
         return {
-          to: l.to,
+          // Die Zeile steht schon um das Gerollte verschoben; sie gleitet auf ihren Platz in der Liste
+          to: l.to - since,
           done: () => {
             unshift();
             setLive(null);
@@ -268,6 +303,8 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
         };
       },
       cancel: () => {
+        stopRoll();
+        roll.current.since = 0;
         unshift();
         setLive(null);
       },
@@ -625,7 +662,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           <Faces people={[{ userId: 'me', handle: row.group.me }]} small />
         </View>
       ) : null}
-      {row.unplanned && yielded ? (
+      {yielded ? (
         <View style={styles.trail}>
           <Pill label="Rückgängig" small onPress={yielded.undo} />
         </View>
@@ -768,7 +805,8 @@ function subOf(row: DayRow, yieldedBy?: string): string {
   // Vorschlag (Blatt I): „Vorschlag · 15 Min. · frei bis 15:00“
   if (row.suggestion) return [t('Vorschlag'), t('{count} Min.', { count: row.suggestion.length }), t('frei bis {time}', { time: clockOf(row.suggestion.freeUntil) })].join(' · ');
   // Hat einer hineingeschobenen Aufgabe Platz gemacht (Maria Arkadieff, 2026-12-30)
-  if (row.unplanned && yieldedBy) return t('Hat Platz gemacht für „{name}“', { name: capitalize(yieldedBy) });
+  // Auch nach Feierabend, wo es unter „Morgen zu tun“ oder als Frist steht (Simulator 30.12., 21:02)
+  if (yieldedBy) return t('Hat Platz gemacht für „{name}“', { name: capitalize(yieldedBy) });
   if (row.unplanned && row.later) return laterText(row.later);
   if (row.unplanned) return t('kein Vorschlag');
   const parts: string[] = [];
