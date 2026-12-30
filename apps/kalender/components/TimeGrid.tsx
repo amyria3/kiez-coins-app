@@ -158,12 +158,12 @@ export function TimeGrid({
           {grid.days.map((d) => (
             <View key={d.day} style={[styles.allDayCell, widthOf(d, wide)]}>
               {d.allDay.map((row) => (
-                <Text key={row.key} noTranslate numberOfLines={1} style={[styles.allDay, row.past && styles.quiet]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} key={row.key} noTranslate numberOfLines={1} style={[styles.allDay, row.past && styles.quiet]}>
                   {capitalize(row.title)}
                 </Text>
               ))}
               {d.more ? (
-                <Text noTranslate numberOfLines={1} style={styles.more}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={styles.more}>
                   {t('+{count} ohne Uhrzeit', { count: String(d.more) })}
                 </Text>
               ) : null}
@@ -203,8 +203,8 @@ export function TimeGrid({
               <View pointerEvents="none" style={[styles.place, styles.previewPlace, { top: top(preview.minute) + 1, minHeight: Math.max((preview.length / 60) * HOUR - 2, 20) }]}>
                 {/* Wächst nach unten, bis der ganze Titel zu lesen ist: Beim Ziehen zählt, was man ablegt */}
                 <View style={[styles.box, styles.boxNarrow, styles.dashed, styles.preview]}>
-                  <Text noTranslate style={[styles.titleShort, HYPHENATE]}>
-                    <Text noTranslate style={styles.meta}>{`${clockOf(preview.minute)}\n`}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.titleShort, HYPHENATE]}>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={styles.meta}>{`${clockOf(preview.minute)}\n`}</Text>
                     {capitalize(preview.title)}
                   </Text>
                 </View>
@@ -223,7 +223,7 @@ export function TimeGrid({
                   },
                 ]}
               >
-                <Text noTranslate numberOfLines={1} style={styles.busyLabel}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={styles.busyLabel}>
                   {compact ? b.name : b.title ? t('{name}: {title}', { name: b.name, title: b.title }) : t('{name} hat keine Zeit', { name: b.name })}
                 </Text>
               </View>
@@ -271,7 +271,7 @@ function Way({ top, travel }: { top: number; travel: Travel }) {
   return (
     <View pointerEvents="none" style={[styles.way, { top: top - WAY_HEIGHT }]} accessibilityLabel={`${setOffText(travel)} · ${travelText(travel)}`}>
       <View style={styles.wayHook} />
-      <Text noTranslate numberOfLines={1} style={styles.wayLabel}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={styles.wayLabel}>
         {travel.estimated ? t('ca. {count} Min.', { count: travel.minutes }) : t('{count} Min.', { count: travel.minutes })}
       </Text>
     </View>
@@ -425,31 +425,31 @@ function Box({
           </View>
         ) : null}
         {compact ? (
-          <Text noTranslate numberOfLines={lines} style={[styles.titleCompact, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={lines} style={[styles.titleCompact, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
             {capitalize(row.title)}
           </Text>
         ) : narrow && !short ? (
           // Vorschlag in der schmalen Spalte: Fragezeichen hinter dem Titel statt im Kreis daneben (Blatt F, Woche)
-          <Text noTranslate numberOfLines={narrowLines} style={[styles.titleShort, HYPHENATE, quiet && styles.quiet]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={narrowLines} style={[styles.titleShort, HYPHENATE, quiet && styles.quiet]}>
             {/* Nur zwei Zeilen Platz: Der Titel bekommt beide, die Uhrzeit steht links am Raster */}
             {/* Zeit in eigener Zeile, der Titel darunter (Blatt F, Woche): sonst trennt er sich in die Zeile der Zeit hinein */}
-            {narrowLines >= 3 ? <Text noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}\n`}</Text> : null}
-            <Text noTranslate style={[HYPHENATE, row.cancelled && styles.struck]}>
+            {narrowLines >= 3 ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.meta, quiet && styles.quiet]}>{`${meta}\n`}</Text> : null}
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[HYPHENATE, row.cancelled && styles.struck]}>
               {capitalize(row.title)}
             </Text>
-            {row.inserted ? <Text style={styles.suggestInline}>?</Text> : null}
+            {row.inserted ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.suggestInline}>?</Text> : null}
           </Text>
         ) : short ? (
           // Zu niedrig für zwei Zeilen: Zeit und Titel in einer
-          <Text noTranslate numberOfLines={1} style={[phone ? styles.titleCompact : styles.titleShort, quiet && styles.quiet]}>
-            {narrow ? null : <Text noTranslate style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet]}>{`${meta}  `}</Text>}
-            <Text noTranslate style={row.cancelled && styles.struck}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[phone ? styles.titleCompact : styles.titleShort, quiet && styles.quiet]}>
+            {narrow ? null : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet]}>{`${meta}  `}</Text>}
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={row.cancelled && styles.struck}>
               {capitalize(row.title)}
             </Text>
           </Text>
         ) : (
           <>
-            <Text noTranslate numberOfLines={1} style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet, row.inserted && styles.metaSuggested]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet, row.inserted && styles.metaSuggested]}>
               {meta}
             </Text>
             {row.inserted ? (
@@ -458,7 +458,7 @@ function Box({
                 <Icon name="questionmark" size={10} color={color.text.secondary} />
               </View>
             ) : null}
-            <Text noTranslate numberOfLines={lines} style={[phone ? styles.titleCompact : styles.title, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={lines} style={[phone ? styles.titleCompact : styles.title, HYPHENATE, quiet && styles.quiet, row.cancelled && styles.struck]}>
               {capitalize(row.title)}
             </Text>
           </>
@@ -491,11 +491,11 @@ function Deadline({ row, top, lane, lanes, compact, wide }: { row: DayRow; top: 
           {/* Woche am Handy wie die Kästen dort nur der Titel; sonst Uhrzeit oben, darunter der Titel */}
           {compact || narrow ? null : (
             // Am Handy ist die Spur zu schmal für „bis 18:00“: dort nur die Uhrzeit wie im Kasten daneben
-            <Text noTranslate numberOfLines={1} style={[styles.meta, phone && styles.metaPhone, { color: ink }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[styles.meta, phone && styles.metaPhone, { color: ink }]}>
               {phone ? row.time : t('bis {time}', { time: row.time ?? '' })}
             </Text>
           )}
-          <Text noTranslate numberOfLines={2} style={[compact || phone ? styles.titleCompact : styles.titleShort, HYPHENATE, { color: ink }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={2} style={[compact || phone ? styles.titleCompact : styles.titleShort, HYPHENATE, { color: ink }]}>
             {capitalize(row.title)}
           </Text>
         </View>
@@ -503,7 +503,7 @@ function Deadline({ row, top, lane, lanes, compact, wide }: { row: DayRow; top: 
         <View style={styles.deadlineLabel}>
           {/* Sehr wichtige Frist: roter Punkt statt ○ (Blatt F, Maria 2026-12-28: „einfach roten Punkt“) */}
           <View style={row.important && !row.past ? styles.importantDot : [styles.ring, { borderColor: ink }]} />
-          <Text noTranslate numberOfLines={1} style={[styles.small, styles.deadlineText, { color: ink }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[styles.small, styles.deadlineText, { color: ink }]}>
             {compact ? t('bis {time}', { time: row.time ?? '' }) : `${t('bis {time}', { time: row.time ?? '' })} ${capitalize(row.title)}`}
           </Text>
         </View>
