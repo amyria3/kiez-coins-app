@@ -107,8 +107,8 @@ export default function Trust() {
           <SectionLabel>{t('Oder QR-Code scannen lassen')}</SectionLabel>
           <InviteQr value={inviteLink(code)} label={t('QR-Code für Deine Vertrauensperson')} />
           <Notice message={t('Ist Deine Vertrauensperson bei Dir, scannt sie den QR-Code mit der Kamera ihres iPhones.')} />
-          <QuestionHint question={t('Muss die andere Person die App herunterladen?')} answer={t('Ja, sie braucht KiezCoins Digital Detox auf ihrem iPhone. Dort kommt Deine Bitte an, und dort gibt sie frei.')} />
-          <QuestionHint question={t('Wie lange gilt die Einladung?')} answer={t('7 Tage. Annehmen lässt sie sich nur einmal, danach braucht es eine neue Einladung.')} />
+          <QuestionHint question={t('Muss die andere Person die App herunterladen?')} answer={t('Ja, sie braucht KiezCoins Digital Detox auf ihrem iPhone.')} />
+          <QuestionHint question={t('Wie lange gilt die Einladung?')} answer={t('Die Einladung gilt 7 Tage.')} />
         </>
       ) : (
         <>
