@@ -57,6 +57,9 @@ export function normalize(said: string): string {
   return said
     .toLowerCase()
     .replace(/[„“"'.,!?;]/g, ' ')
+    // Die Erkennung schreibt Befehl und Namen manchmal zusammen („Verschieb-Yoga“, „Neuer Terminfriseur“, Test 30.12.)
+    .replace(/-/g, ' ')
+    .replace(/\b(neue[rnms]? )(termin|aufgabe|eintrag)(?=[a-zäöüß]{3,})/g, '$1$2 ')
     .replace(/(\d{1,2})[.:](\d{2})\b/g, '$1:$2')
     .split(/\s+/)
     .filter(Boolean)
@@ -183,7 +186,7 @@ export function interpretLocally(said: string, candidates: Candidate[], now: Dat
   if (!kind) return { kind: 'unclear', why: 'Was soll sich ändern?', example: true, open: true };
 
   const found = pick(s, candidates, now);
-  if (!found) return { kind: 'unclear', why: 'Welchen Termin meinst Du? Ich finde keinen passenden.', example: true, open: true };
+  if (!found) return { kind: 'unclear', why: 'Welchen Termin meinst Du? Das System findet keinen passenden.', example: true, open: true };
   if ('many' in found) {
     const names = [...new Set(found.many.map((c) => `„${c.title}“`))].slice(0, 3).join(', ');
     return { kind: 'unclear', why: 'Meinst Du {names}? Sag den Namen bitte genauer.', vars: { names } };

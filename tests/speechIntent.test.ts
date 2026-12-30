@@ -87,3 +87,14 @@ test('Antwort des Modells auf dem Gerät durchläuft dieselben Regeln', async ()
   const broken = inTurn(localInterpreter, async () => { throw new Error('kaputt'); });
   assert.equal((await broken('Wie wird das Wetter', list, now)).kind, 'unclear');
 });
+
+test('zusammengeschriebene Befehle aus der Erkennung (Test 30.12.)', () => {
+  const move = interpretLocally('Im Verschieb-Yoga. Auf morgen um 18 Uhr.', list, now);
+  assert.equal(move.kind, 'move');
+  const create = interpretLocally('Neuer Terminfriseur. Am Freitag um 10 Uhr.', list, now);
+  assert.equal(create.kind, 'create');
+  assert.equal(create.kind === 'create' && create.title, 'Friseur');
+  assert.equal(create.kind === 'create' && create.onDate, '2027-01-01');
+  // „Termine“ bleibt ein Wort
+  assert.equal(interpretLocally('Neue Termine', list, now).kind, 'unclear');
+});

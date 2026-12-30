@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Buffer } from 'buffer';
 import * as FileSystem from 'expo-file-system/legacy';
 import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
@@ -23,6 +23,10 @@ export type MicrophoneStats = { pieces: number; bytes: number; kind: string; run
 export class MicrophoneDenied extends Error {}
 
 const METER_EVERY_MS = 100;
+// Fester Name: Jede Aufnahme überschreibt die letzte. Bricht die App mitten in einer Aufnahme ab, bleibt höchstens diese
+// eine Datei liegen, und sie wird beim nächsten Öffnen des Kalenders gelöscht.
+const FILE_NAME = 'sprechen-aufnahme';
+const leftover = () => `${FileSystem.cacheDirectory}ExpoAudio/${FILE_NAME}.wav`;
 
 export function useMicrophone(onBuffer: (data: Float32Array, rate: number, channels: number) => void, onLevel: (level: number) => void): Microphone {
   const counted = useRef({ pieces: 0, bytes: 0, kind: 'WAV', way: 'Datei' });
@@ -31,7 +35,12 @@ export function useMicrophone(onBuffer: (data: Float32Array, rate: number, chann
   const meter = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const recording = useRef(false);
 
+  useEffect(() => {
+    FileSystem.deleteAsync(leftover(), { idempotent: true }).catch(() => undefined);
+  }, []);
+
   const recorder = useAudioRecorder({
+    fileName: FILE_NAME,
     extension: '.wav',
     sampleRate: 16000,
     numberOfChannels: 1,
