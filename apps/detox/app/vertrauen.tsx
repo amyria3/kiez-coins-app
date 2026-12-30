@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { t } from '@kiezcoins/sprache/texts';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
+import { FieldGroup, Notice, QuestionHint, SectionLabel } from '@kiezcoins/ui/components/Content';
 import { TextField } from '@kiezcoins/ui/components/Form';
 import { InviteQr } from '@kiezcoins/ui/components/InviteQr';
 import { NavList, NavRow } from '@kiezcoins/ui/components/Rows';
@@ -103,9 +103,12 @@ export default function Trust() {
         </>
       ) : code ? (
         <>
-          <InviteQr value={inviteLink(code)} label={t('QR-Code für Deine Vertrauensperson')} />
-          <Notice message={t('Ist Deine Vertrauensperson bei Dir, scannt sie den QR-Code mit der Kamera ihres iPhones. Sonst schick ihr die Einladung. Dafür braucht sie Detox. Die Einladung gilt 7 Tage.')} />
           <Button label="Einladung teilen" variant="secondary" icon="friends" onPress={() => shareText(inviteMessage(code))} />
+          <SectionLabel>{t('Oder QR-Code scannen lassen')}</SectionLabel>
+          <InviteQr value={inviteLink(code)} label={t('QR-Code für Deine Vertrauensperson')} />
+          <Notice message={t('Ist Deine Vertrauensperson bei Dir, scannt sie den QR-Code mit der Kamera ihres iPhones.')} />
+          <QuestionHint question={t('Muss die andere Person die App herunterladen?')} answer={t('Ja, sie braucht KiezCoins Digital Detox auf ihrem iPhone. Dort kommt Deine Bitte an, und dort gibt sie frei.')} />
+          <QuestionHint question={t('Wie lange gilt die Einladung?')} answer={t('7 Tage. Annehmen lässt sie sich nur einmal, danach braucht es eine neue Einladung.')} />
         </>
       ) : (
         <>
