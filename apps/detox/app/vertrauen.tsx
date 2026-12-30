@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { t } from '@kiezcoins/sprache/texts';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
+import { FieldGroup, Notice, QuestionHint, SectionLabel } from '@kiezcoins/ui/components/Content';
 import { TextField } from '@kiezcoins/ui/components/Form';
 import { InviteQr } from '@kiezcoins/ui/components/InviteQr';
 import { NavList, NavRow } from '@kiezcoins/ui/components/Rows';
@@ -13,14 +13,17 @@ import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
-import { accept, errorText, invite, inviteLink, registerPush, removeTrust, state } from '../lib/notfall';
+import { shareText } from '@kiezcoins/ui/lib/share';
+
+import { Conversation } from '../components/Conversation';
+import { accept, errorText, invite, inviteLink, inviteMessage, registerPush, removeTrust, state, type Person } from '../lib/notfall';
 import { isRunning } from '../lib/plans';
 import { limitReached } from '../lib/shield';
 import { loadDayTimes, loadPlans } from '../lib/store';
 
 /**
  * Vertrauensperson (Maria Arkadieff, 2026-12-29): freiwillig, hat Detox selbst und gibt dort im Notfall frei. Gekoppelt
- * wird per QR-Code, den sie mit der Kamera ihres iPhones scannt. Ohne Vertrauensperson geht der Notfall per Code an
+ * wird per QR-Code oder per Link über das Teilen-Menü (Maria, 2026-12-30), einmal nutzbar, 7 Tage gültig. Ohne Vertrauensperson geht der Notfall per Code an
  * die eigene Mail, das ist schwächer, und das sagt diese Seite.
  */
 export default function Trust() {
@@ -28,7 +31,7 @@ export default function Trust() {
   const goBack = useGoBack();
   const router = useRouter();
   const { t: token } = useLocalSearchParams<{ t?: string }>();
-  const [info, setInfo] = useState<{ vertrauensperson: boolean; vertraut: string[] } | null>(null);
+  const [info, setInfo] = useState<{ vertrauensperson: boolean; vertraut: Person[] } | null>(null);
   const [name, setName] = useState('');
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,7 +46,7 @@ export default function Trust() {
     try {
       setCode((await invite(name.trim())).token);
     } catch (e) {
-      Alert.alert(t('Kein QR-Code'), errorText(e));
+      Alert.alert(t('Keine Einladung'), errorText(e));
     }
     setBusy(false);
   };
@@ -88,26 +91,31 @@ export default function Trust() {
   const action = has ? undefined : code ? (
     <Button label="Fertig" onPress={() => { setCode(null); load(); }} />
   ) : (
-    <Button label="QR-Code zeigen" busy={busy} onPress={showCode} />
+    <Button label="Einladen" busy={busy} onPress={showCode} />
   );
   return (
     <SubScreen title="Vertrauensperson" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Deinen Sperrzeiten" actions={action}>
       {has ? (
         <>
           <Notice message={t('Deine Vertrauensperson ist gekoppelt. Im Notfall bittest Du sie um Freigabe, sie entscheidet auf ihrem iPhone.')} />
+          <Conversation name={t('Deine Vertrauensperson')} />
           <Button label="Vertrauensperson entfernen" variant="ghost" onPress={remove} />
         </>
       ) : code ? (
         <>
+          <Button label="Einladung teilen" variant="secondary" icon="friends" onPress={() => shareText(inviteMessage(code))} />
+          <SectionLabel>{t('Oder QR-Code scannen lassen')}</SectionLabel>
           <InviteQr value={inviteLink(code)} label={t('QR-Code für Deine Vertrauensperson')} />
-          <Notice message={t('Deine Vertrauensperson scannt ihn mit der Kamera ihres iPhones. Dafür braucht sie Detox. Der Code gilt 30 Minuten.')} />
+          <Notice message={t('Ist Deine Vertrauensperson bei Dir, scannt sie den QR-Code mit der Kamera ihres iPhones.')} />
+          <QuestionHint question={t('Muss die andere Person die App herunterladen?')} answer={t('Ja, sie braucht KiezCoins Digital Detox auf ihrem iPhone. Dort kommt Deine Bitte an, und dort gibt sie frei.')} />
+          <QuestionHint question={t('Wie lange gilt die Einladung?')} answer={t('7 Tage. Annehmen lässt sie sich nur einmal, danach braucht es eine neue Einladung.')} />
         </>
       ) : (
         <>
           <SetupSteps
             question={t('Wer gibt im Notfall frei?')}
             intro={t('Eine Person, der Du vertraust. Sie hat Detox auf ihrem iPhone und gibt eine laufende Sperre im absoluten Notfall frei.')}
-            steps={[t('Schreib Deinen Namen, so sieht sie Deine Bitte.'), t('Zeig ihr den QR-Code. Sie scannt ihn mit der Kamera.')]}
+            steps={[t('Schreib Deinen Namen, so sieht sie Deine Bitte.'), t('Zeig ihr den QR-Code oder schick ihr die Einladung als Link.')]}
           />
           <TextField label="Dein Name für sie" value={name} onChangeText={setName} maxLength={40} placeholder={t('zum Beispiel Dein Vorname')} />
           <Notice variant="warning" message={t('Ohne Vertrauensperson geht der Notfall mit einem Code an Deine eigene Mail. Das ist schwächer, denn Du gibst Dich damit selbst frei.')} />
@@ -116,7 +124,7 @@ export default function Trust() {
       {info?.vertraut.length ? (
         <FieldGroup label="Du bist Vertrauensperson">
           <NavList>
-            <NavRow label={t('Bitten um Freigabe')} value={info.vertraut.filter(Boolean).join(', ') || undefined} onPress={() => router.push('/freigaben')} />
+            <NavRow label={t('Bitten und Nachrichten')} value={info.vertraut.map((p) => p.name).filter(Boolean).join(', ') || undefined} onPress={() => router.push('/freigaben')} />
           </NavList>
         </FieldGroup>
       ) : null}

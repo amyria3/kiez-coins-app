@@ -11,6 +11,11 @@
   "ignoreCommand": "bash ../scripts/web-app-bauen.sh",
   "redirects": [
     {
+      "source": "/detox/:path*",
+      "destination": "https://kiezcoins.de/",
+      "permanent": false
+    },
+    {
       "source": "/karte/:slug*",
       "destination": "https://kiezcoins.de/karte/:slug*",
       "permanent": true

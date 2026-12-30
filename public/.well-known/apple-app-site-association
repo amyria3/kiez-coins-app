@@ -2,10 +2,29 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["K53Y3P779Z.de.kiezcoins.app"],
+        "appIDs": [
+          "K53Y3P779Z.de.kiezcoins.app"
+        ],
         "components": [
-          { "/": "/groups/join", "comment": "Einladung in eine Gruppe (QR-Code, Link)" },
-          { "/": "/friends/invite", "comment": "Freundschaftseinladung (Instant-Verbindung)" }
+          {
+            "/": "/groups/join",
+            "comment": "Einladung in eine Gruppe (QR-Code, Link)"
+          },
+          {
+            "/": "/friends/invite",
+            "comment": "Freundschaftseinladung (Instant-Verbindung)"
+          }
+        ]
+      },
+      {
+        "appIDs": [
+          "K53Y3P779Z.de.kiezcoins.detox"
+        ],
+        "components": [
+          {
+            "/": "/detox/vertrauen",
+            "comment": "Digital Detox: Einladung als Vertrauensperson (QR-Code, Link)"
+          }
         ]
       }
     ]

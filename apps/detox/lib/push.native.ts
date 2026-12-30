@@ -18,11 +18,13 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
-/** Tippen auf eine Bitte um Freigabe öffnet „Bitten um Freigabe“ (Link `kiezcoinsdetox:///freigaben` in der Mitteilung) */
+/** Tippen auf eine Mitteilung öffnet ihre Seite: Bitte oder Nachricht (Link `kiezcoinsdetox:///freigaben` oder `/vertrauen`) */
 export function useOpenFromPush() {
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
     const url = response?.notification.request.content.data?.url;
-    if (typeof url === 'string' && url.endsWith('/freigaben')) router.push('/freigaben');
+    if (typeof url !== 'string') return;
+    if (url.endsWith('/freigaben')) router.push('/freigaben');
+    else if (url.endsWith('/vertrauen')) router.push('/vertrauen');
   }, [response]);
 }

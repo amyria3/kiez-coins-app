@@ -10,8 +10,22 @@ import { pushToken } from './push';
 const URL = 'https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/detox';
 const KEY = 'sb_publishable_WqrL7Y7Wm0l9cq4tHQpjAQ_iooAaNe0';
 
-/** Inhalt des QR-Codes für die Vertrauensperson (Kopplung per QR, Maria 2026-12-29). Die Kamera öffnet damit Detox. */
-export const inviteLink = (token: string) => `kiezcoinsdetox:///vertrauen?t=${encodeURIComponent(token)}`;
+/**
+ * Link für die Vertrauensperson, im QR-Code und zum Teilen (Maria, 2026-12-30: „QR-Code und … Link verschicken“).
+ * Universal Link: Mit Detox auf dem iPhone öffnet er die App (apple-app-site-association auf app.kiezcoins.de).
+ */
+export const inviteLink = (token: string) => `https://app.kiezcoins.de/detox/vertrauen?t=${encodeURIComponent(token)}`;
+
+/** Nachricht für das Teilen-Menü */
+export const inviteMessage = (token: string) =>
+  [
+    t('Ich möchte Apps zu bestimmten Zeiten sperren. Wärst Du meine Vertrauensperson? Im absoluten Notfall würde ich Dich bitten, eine Sperre freizugeben.'),
+    '',
+    t('Installiere dafür KiezCoins Digital Detox auf Deinem iPhone und öffne dann diesen Link:'),
+    inviteLink(token),
+    '',
+    t('Der Link gilt 7 Tage.'),
+  ].join('\n');
 
 export class NotfallError extends Error {
   constructor(public code: string, public status: number) {
@@ -63,12 +77,17 @@ export async function registerPush(ask: boolean): Promise<boolean> {
 
 export const invite = (name: string) => act<{ token: string }>('einladen', { name });
 export const accept = (token: string) => act<{ ok: true }>('annehmen', { token });
-export const state = () => act<{ vertrauensperson: boolean; vertraut: string[] }>('stand');
+export type Person = { person: string; name: string };
+export const state = () => act<{ vertrauensperson: boolean; vertraut: Person[] }>('stand');
 export const removeTrust = () => act<{ ok: true }>('loesen');
 export const ask = (plan: string, mail?: string) => act<{ id: string; via: 'vertrauen' | 'mail' }>('bitten', { plan, mail });
 export const checkCode = (id: string, code: string) => act<{ status: string }>('code', { id, code });
 export const status = (id: string) => act<{ status: 'offen' | 'frei' | 'abgelehnt' | 'abgelaufen' }>('status', { id });
-export const openRequests = () => act<{ bitten: { id: string; name: string; plan: string; seit: string }[] }>('offen');
+export const openRequests = () => act<{ bitten: { id: string; person: string; name: string; plan: string; seit: string }[] }>('offen');
+export type Message = { id: string; eigene: boolean; text: string; zeit: string };
+/** Unterhaltung mit der Vertrauensperson, oder mit `mit` die mit einer Person, deren Vertrauensperson man ist */
+export const messages = (mit?: string) => act<{ nachrichten: Message[] }>('nachrichten', { mit });
+export const write = (text: string, mit?: string) => act<{ ok: true }>('schreiben', { text, mit });
 export const answer = (id: string, ja: boolean) => act<{ ok: true }>('antworten', { id, ja });
 
 /** Fehler als Satz für einen Dialog */

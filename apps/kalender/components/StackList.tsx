@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { capitalize, isOverdue } from '@kiezcoins/daten/data/reminderDates';
 import type { Reminder } from '@kiezcoins/daten/data/reminders';
@@ -28,7 +28,18 @@ export type TaskDrag = (r: Reminder, at: { x: number; y: number }, phase: 'move'
  * gezeigt, was passiert); an ihrer Stelle steht „Gelöscht“ mit „Rückgängig“, bis die Ansicht neu lädt.
  * `remove` und `restore` melden, ob es gespeichert ist; `settle` lädt neu, wenn man den Stapel verlässt.
  */
-export type SwipeDelete = { remove: (r: Reminder) => Promise<boolean>; restore: (r: Reminder) => Promise<boolean>; settle: () => void };
+export type SwipeDelete = {
+  remove: (r: Reminder) => Promise<boolean>;
+  restore: (r: Reminder) => Promise<boolean>;
+  /** Stapel samt Aufgaben (Maria, 2026-12-30): alle Aufgaben wischen nacheinander nach links, dann geht der Stapel */
+  removeStack: (s: Stack, ids: string[]) => Promise<boolean>;
+  restoreStack: (s: Stack, ids: string[]) => Promise<boolean>;
+  settle: () => void;
+};
+
+/** Löschen eines Stapels: jede Aufgabe beginnt so viel später als die vorige, jede gleitet so lange (schnell, Maria) */
+const LEAVE_STEP_MS = 70;
+const LEAVE_MS = 180;
 
 type RowActions = { onOpen: (r: Reminder) => void; onTick: (r: Reminder) => void; menuOf: (r: Reminder) => ActionItem[]; desktop: boolean; onDrag?: TaskDrag };
 
@@ -38,15 +49,19 @@ type RowActions = { onOpen: (r: Reminder) => void; onTick: (r: Reminder) => void
  * Reihenfolge von KiezCoins (`stackShelf`). Bedienung wie im Tag: das Zeichen antippen hakt ab, der Titel öffnet,
  * Halten (am Desktop ••• beim Darüberfahren) öffnet das Menü der Karte aus KiezCoins. Erledigtes steht grau am Ende.
  */
-export function StackList({ shelf, now, stackMenuOf, aside = false, swipeDelete, ...actions }: { shelf: ShelfStack[]; now: Date; stackMenuOf: (s: Stack) => ActionItem[]; aside?: boolean; swipeDelete?: SwipeDelete } & RowActions) {
+export function StackList({ shelf, now, stackMenuOf, onAdd, aside = false, swipeDelete, ...actions }: { shelf: ShelfStack[]; now: Date; stackMenuOf: (s: Stack, onDelete?: () => void) => ActionItem[]; onAdd?: (s: Stack) => void; aside?: boolean; swipeDelete?: SwipeDelete } & RowActions) {
   // Gelöscht, aber noch zurückzuholen: steht an ihrem Platz, bis die Liste neu lädt
   const [gone, setGone] = useState<Record<string, true>>({});
   const swipeOn = useSwipeOn();
   const del = !actions.desktop && !aside && swipeOn ? swipeDelete : undefined;
-  const settle = useRef(del?.settle);
-  const anyGone = Object.keys(gone).length > 0;
+  // Gelöschte Stapel mit den Aufgaben, die mitgingen; `leaving`: der Stapel, dessen Aufgaben gerade hinausgleiten
+  const [goneStacks, setGoneStacks] = useState<Record<string, string[]>>({});
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const reduce = useReduceMotion();
+  const settle = useRef(swipeDelete?.settle);
+  const anyGone = Object.keys(gone).length + Object.keys(goneStacks).length > 0;
   useEffect(() => {
-    settle.current = del?.settle;
+    settle.current = swipeDelete?.settle;
   });
   // Wer den Stapel verlässt, sieht im Tag nicht mehr, was hier gelöscht ist
   useEffect(() => (anyGone ? () => settle.current?.() : undefined), [anyGone]);
@@ -65,6 +80,32 @@ export function StackList({ shelf, now, stackMenuOf, aside = false, swipeDelete,
       if (!ok) return Alert.alert(t('Hat nicht geklappt'), t('Die Aufgabe ist noch gelöscht.'));
       setGone(({ [r.id]: _, ...g }) => g);
     });
+  const removeStack = swipeDelete
+    ? (stack: Stack, cards: Reminder[]) => {
+        const ids = cards.filter((r) => !gone[r.id]).map((r) => r.id);
+        const done = () => {
+          setLeaving(null);
+          setGoneStacks((g) => ({ ...g, [stack.id]: ids }));
+        };
+        // Bewegung reduzieren: sofort weg, nichts gleitet
+        if (reduce || !ids.length) done();
+        else {
+          setLeaving(stack.id);
+          setTimeout(done, (ids.length - 1) * LEAVE_STEP_MS + LEAVE_MS + 40);
+        }
+        void swipeDelete.removeStack(stack, ids).then((ok) => {
+          if (ok) return;
+          setLeaving(null);
+          setGoneStacks(({ [stack.id]: _, ...g }) => g);
+          Alert.alert(t('Hat nicht geklappt'), t('Der Stapel ist noch da.'));
+        });
+      }
+    : undefined;
+  const restoreStack = (stack: Stack) =>
+    void swipeDelete?.restoreStack(stack, goneStacks[stack.id] ?? []).then((ok) => {
+      if (!ok) return Alert.alert(t('Hat nicht geklappt'), t('Der Stapel ist noch gelöscht.'));
+      setGoneStacks(({ [stack.id]: _, ...g }) => g);
+    });
   // Leer: der Weg zum ersten Stapel. „Neuer Stapel“ steht seit #1409 unter den Stapeln, nicht mehr oben rechts; in der
   // rechten Spalte neben 3 Tagen und Woche gibt es den Knopf nicht, dort führt der Satz zur Ansicht Stapel (2026-12-30)
   if (!shelf.length)
@@ -75,7 +116,10 @@ export function StackList({ shelf, now, stackMenuOf, aside = false, swipeDelete,
     );
   return (
     <View style={styles.all}>
-      {shelf.map(({ stack, cards, open }) => (
+      {shelf.map(({ stack, cards, open }) =>
+        goneStacks[stack.id] ? (
+          <GoneStack key={stack.id} stack={stack} onUndo={() => restoreStack(stack)} />
+        ) : (
         <View key={stack.id}>
           <View style={styles.head}>
             <Text noTranslate numberOfLines={1} style={styles.name}>
@@ -83,7 +127,14 @@ export function StackList({ shelf, now, stackMenuOf, aside = false, swipeDelete,
             </Text>
             <Text style={styles.count}>{t('{n} offen', { n: open - cards.filter((r) => gone[r.id] && !restingOf(r)).length })}</Text>
             <View style={styles.grow} />
-            <ManageButton items={stackMenuOf(stack)} label="Mehr zu diesem Stapel" dots={color.text.secondary} />
+            {/* Plus links neben ••• legt eine Aufgabe auf diesen Stapel (Maria, 2026-12-30: „Aufgabe hinzufügen gern über
+                Plus links von den drei Punkten“). Größe, Linie und Tippfläche wie die drei Punkte (`ManageButton`). */}
+            {onAdd ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Aufgabe zu „{name}“ hinzufügen', { name: stack.name })} hitSlop={8} onPress={() => onAdd(stack)} style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+                <Icon name="plus" color={color.text.secondary} size={size.icon} />
+              </Pressable>
+            ) : null}
+            <ManageButton items={stackMenuOf(stack, removeStack && (() => removeStack(stack, cards)))} label="Mehr zu diesem Stapel" dots={color.text.secondary} />
           </View>
           <View style={styles.rows}>
             {cards.length ? (
@@ -91,7 +142,14 @@ export function StackList({ shelf, now, stackMenuOf, aside = false, swipeDelete,
                 gone[r.id] ? (
                   <Gone key={r.id} r={r} line={i > 0} onUndo={() => restore(r)} />
                 ) : (
-                  <ManageButton key={r.id} items={actions.menuOf(r)} label="Mehr zu dieser Aufgabe" trigger={(openMenu) => <Row r={r} now={now} line={i > 0} openMenu={openMenu} onRemove={remove && (() => remove(r))} {...actions} />} />
+                  <ManageButton
+                    key={r.id}
+                    items={actions.menuOf(r)}
+                    label="Mehr zu dieser Aufgabe"
+                    trigger={(openMenu) => (
+                      <Row r={r} now={now} line={i > 0} openMenu={openMenu} onRemove={remove && (() => remove(r))} leaving={leaving === stack.id ? cards.filter((c) => !gone[c.id]).indexOf(r) * LEAVE_STEP_MS : undefined} {...actions} />
+                    )}
+                  />
                 ),
               )
             ) : (
@@ -99,7 +157,22 @@ export function StackList({ shelf, now, stackMenuOf, aside = false, swipeDelete,
             )}
           </View>
         </View>
-      ))}
+        ),
+      )}
+    </View>
+  );
+}
+
+/** An der Stelle des gelöschten Stapels: sein Name durchgestrichen im Kopf, rechts „Rückgängig“ wie bei der Aufgabe */
+function GoneStack({ stack, onUndo }: { stack: Stack; onUndo: () => void }) {
+  return (
+    <View style={styles.head}>
+      <View style={styles.goneName} accessible accessibilityLiveRegion="polite" accessibilityLabel={t('Stapel „{name}“ gelöscht', { name: stack.name })}>
+        <Text noTranslate numberOfLines={1} style={[styles.name, styles.quiet, styles.struck]}>
+          {stack.name}
+        </Text>
+      </View>
+      <Pill label="Rückgängig" small onPress={onUndo} />
     </View>
   );
 }
@@ -123,7 +196,7 @@ function Gone({ r, line, onUndo }: { r: Reminder; line: boolean; onUndo: () => v
   );
 }
 
-function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove }: { r: Reminder; now: Date; line: boolean; openMenu: () => void; onRemove?: () => void } & RowActions) {
+function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove, leaving }: { r: Reminder; now: Date; line: boolean; openMenu: () => void; onRemove?: () => void; leaving?: number } & RowActions) {
   const [hover, setHover] = useState(false);
   const [hoverMore, setHoverMore] = useState(false);
   const [down, setDown] = useState(false);
@@ -151,6 +224,15 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
   const reduce = useReduceMotion();
   const swipe = useLiftDrag({ left: onRemove }, { hold: false, reduce });
   const actions = onRemove ? [{ name: 'swipeLeft', label: t('Löschen') }] : undefined;
+  // Der Stapel wird gelöscht: diese Zeile gleitet nach `leaving` Millisekunden nach links hinaus, wie gewischt
+  const { width } = useWindowDimensions();
+  const leaveX = useRef(new Animated.Value(0)).current;
+  const out = leaving !== undefined;
+  useEffect(() => {
+    if (leaving === undefined) return;
+    Animated.timing(leaveX, { toValue: -width, duration: LEAVE_MS, delay: leaving, easing: Easing.in(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
+  }, [leaving, leaveX, width]);
+  const shift = out ? leaveX : swipe.on ? swipe.pos.x : null;
   const sub = quiet ? t('Erledigt') : isOverdue(r, now) ? `${t('Überfällig')} · ${whenText(r, now)}` : r.onDate ? whenText(r, now) : null;
   const body = (
     <Animated.View
@@ -159,8 +241,8 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
         line && styles.rowLine,
         down && !swipe.swiping && styles.pressed,
         drag && styles.grab,
-        swipe.swiping && styles.swiping,
-        swipe.on && { transform: [{ translateX: swipe.pos.x }] },
+        (swipe.swiping || out) && styles.swiping,
+        shift && { transform: [{ translateX: shift }] },
       ]}
       {...(drag ? pan.panHandlers : swipe.on ? swipe.handlers : {})}
       onTouchEnd={swipe.on ? swipe.touchEnd : undefined}
@@ -228,6 +310,12 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
       ) : null}
     </Animated.View>
   );
+  if (out)
+    return (
+      <SwipeFields drag={{ pos: { x: leaveX }, swiping: true }} left={t('Löschen')}>
+        {body}
+      </SwipeFields>
+    );
   if (!onRemove) return body;
   return (
     <SwipeFields drag={swipe} left={t('Löschen')}>
@@ -247,9 +335,12 @@ const styles = themed(() =>
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[12] },
     rowLine: { borderTopWidth: 1, borderTopColor: color.line.hairline },
     pressed: { opacity: 0.6 },
+    // Wie ••• daneben (`dots` in ActionMenu)
+    add: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
     // Gewischt deckt die Zeile die Fläche dahinter ab, die sie freigibt (wie im Tag)
     swiping: { backgroundColor: color.bg.screen },
     goneRow: { alignItems: 'center' },
+    goneName: { flex: 1, minWidth: 0 },
     // Die Pille ist etwas höher als die Zeile Text: ragt in den Rand, damit die Zeile so hoch bleibt wie vorher
     trail: { marginLeft: space[12], marginVertical: -space[4] },
     struck: { textDecorationLine: 'line-through' },

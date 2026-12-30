@@ -37,6 +37,28 @@ export async function deleteStack(id: string): Promise<boolean> {
   return !error;
 }
 
+/**
+ * Stapel samt seinen Aufgaben löschen, wie im Kalender (Maria, 2026-12-30: „auch die eingeplanten Aufgaben müssen
+ * verschwinden … und auch da gern Rückgängig“). Die Aufgaben enden wie „Löschen“ an der Karte (`ended_as` deleted),
+ * dann geht der Stapel. `restoreStackWithTasks` holt beides zurück. KiezCoins nutzt weiter `deleteStack`.
+ */
+export async function deleteStackWithTasks(stack: Stack, taskIds: string[]): Promise<boolean> {
+  if (taskIds.length) {
+    const { error } = await supabase.from('reminders').update({ archived_at: new Date().toISOString(), ended_as: 'deleted' }).in('id', taskIds);
+    if (error) return false;
+  }
+  return deleteStack(stack.id);
+}
+
+/** Rückgängig zu `deleteStackWithTasks`: derselbe Stapel (id, Name, Platz) und seine Aufgaben wieder darauf */
+export async function restoreStackWithTasks(stack: Stack, taskIds: string[]): Promise<boolean> {
+  const { error } = await supabase.from('reminder_stacks').insert({ id: stack.id, name: stack.name, created_at: stack.createdAt });
+  if (error && error.code !== '23505') return false;
+  if (!taskIds.length) return true;
+  const back = await supabase.from('reminders').update({ archived_at: null, ended_as: null, stack_id: stack.id }).in('id', taskIds);
+  return !back.error;
+}
+
 /** Legt eine Erinnerung auf einen Stapel oder nimmt sie mit `null` herunter */
 export async function moveToStack(reminderId: string, stackId: string | null): Promise<boolean> {
   const { error } = await supabase.from('reminders').update({ stack_id: stackId }).eq('id', reminderId);

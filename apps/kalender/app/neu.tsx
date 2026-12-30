@@ -51,8 +51,8 @@ export default function NewEntry() {
         <SubScreen title={gruppe ? 'Eintrag bearbeiten' : id && einplanen ? 'Aufgabe einplanen' : id ? (entryKind ? EDIT_TITLE[entryKind] : '') : copyOfWant ? t('Kopie von „{want}“', { want: capitalize(copyOfWant) }) : stapel || task ? 'Neue Aufgabe' : habit ? 'Neues Habit' : 'Neuer Termin'} navigation="close" onLeadingPress={goBack} actions={save} column={DESKTOP_CONTENT_WIDTH}>
           {/* Nur bei einem ganz neuen Termin: der andere Weg dorthin, aus einer Nachricht (2026-12-29). Als eigene Antwort zum Antippen wie „Wofür ist die Beschreibung?“ im selben Formular */}
           {!id && !gruppe && !von && !stapel && !prefill && !habit && !task ? <ChatReply label="Aus einer Nachricht übernehmen" sent={false} onPress={() => router.replace('/aus-nachricht')} /> : null}
-          {/* Aus einer Nachricht ohne erkannten Termin: Das Formular sagt es oben, die Nachricht steht in der Beschreibung */}
-          {prefill?.nothingFound ? <Notice message={t('Das System konnte in diesem Text keinen Termin erkennen.')} /> : null}
+          {/* Aus einer Nachricht ohne erkannten Termin (mit Uhrzeit: ohne Tag): Das Formular sagt es oben, die Nachricht steht in der Beschreibung */}
+          {prefill?.nothingFound ? <Notice message={prefill.atTime ? t('Das System konnte in diesem Text keinen Tag erkennen.') : t('Das System konnte in diesem Text keinen Termin erkennen.')} /> : null}
           {fields}
         </SubScreen>
       )}
