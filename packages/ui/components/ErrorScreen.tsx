@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { FieldScrollView } from './Nudge';
-import { Text } from '@kiezcoins/ui/components/T';
+import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { t } from '@kiezcoins/sprache/texts';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, usePathname } from 'expo-router';
@@ -214,6 +214,7 @@ function ErrorContent({ error, retry, onBack, reporting }: Props) {
       ) : (
         <>
           <TextInput
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
             // Aktives Feld mit lila Rand (Daria, 2026-11-09)
             style={[styles.field, focused && styles.fieldFocused]}
             onFocus={() => setFocused(true)}

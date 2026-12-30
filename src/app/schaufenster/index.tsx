@@ -27,6 +27,7 @@ import { loadOwnProfile } from '../../data/remote';
 import { createShowcase, currentOwnShowcaseOf, handleFromShowcase, hasDigitalCard, myShowcases, showcasePublicLink, type Showcase } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
+import { APP_NAME } from '@kiezcoins/sprache/appNames';
 import { LEVEL_WORD, showcaseLevelText } from '../../data/privacy';
 import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
@@ -283,7 +284,7 @@ function Login({ header }: { header: React.ReactNode }) {
       />
       <QuestionHint
         question="Ich will die App vielleicht doch nutzen – wie kann ich beitreten?"
-        answer="Mit der Registrierung fürs Schaufenster entsteht automatisch ein Account – Deine Persona im Social Network KiezCoins. Du kannst Dich mit denselben Zugangsdaten in der App einloggen und mit anderen Nutzer:innen interagieren."
+        answer={t('Mit der Registrierung fürs Schaufenster entsteht automatisch ein Account – Deine Persona in {social}. Du kannst Dich mit denselben Zugangsdaten in der App einloggen und mit anderen Nutzer:innen interagieren.', { social: APP_NAME.social })}
       />
     </SubScreen>
   );

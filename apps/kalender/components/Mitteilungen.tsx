@@ -6,6 +6,8 @@ import { useAccount } from '@kiezcoins/daten/lib/account';
 import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { Text } from '@kiezcoins/ui/components/T';
+import { t } from '@kiezcoins/sprache/texts';
+import { APP_NAME } from '@kiezcoins/sprache/appNames';
 import { color, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { pushChanged } from '../lib/account';
 import { calendarPushOn, calendarPushSupported, disableCalendarPush } from '../lib/push';
@@ -34,7 +36,7 @@ export function Mitteilungen() {
     return (
       <NavRow
         label="Mitteilungen"
-        value="In KiezCoins einstellen"
+        value={t('In {social} einstellen', { social: APP_NAME.social })}
         iconEnd="external"
         onPress={() => Linking.openURL('https://app.kiezcoins.de/account/notifications')}
       />

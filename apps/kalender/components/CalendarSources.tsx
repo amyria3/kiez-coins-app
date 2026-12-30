@@ -8,6 +8,7 @@ import { loadSharedCalendars, setCalendarPrefs, type SharedCalendar } from '@kie
 import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { setCalendarShown, useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
 import { t } from '@kiezcoins/sprache/texts';
+import { APP_NAME } from '@kiezcoins/sprache/appNames';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Toggle } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
@@ -19,8 +20,10 @@ import { Sign } from './DayList';
 
 /** „Kalender teilen“ legt im Kalender selbst einen gemeinsamen Kalender an (Seite `teilen`, Blatt E) */
 export const shareCalendar = () => router.push('/teilen');
+/** „Mit Passcode beitreten“: Seite `beitreten` ohne Code (2026-12-30) */
+export const joinCalendar = () => router.push('/beitreten');
 
-/** Gruppen in KiezCoins Network: dort werden sie gegründet, verlassen und eingestellt */
+/** Gruppen in KiezCoins Social: dort werden sie gegründet, verlassen und eingestellt */
 const NETWORK_GROUPS = 'https://app.kiezcoins.de/network/groups';
 
 const OWN: { source: OwnSource; label: string; sign: 'termin' | 'aufgabe' | 'saved' }[] = [
@@ -131,7 +134,15 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
       {part(
         'Geteilte Kalender',
         <>
-          {compact ? null : <Text style={styles.explain}>Kalender, die Du mit „Kalender teilen“ angelegt hast. Alle darin sehen sie und tragen ein.</Text>}
+          {/* Beitreten mit Passcode (2026-12-30): Ein Weg im Text ist immer ein Link (design/UX_UI_Regeln.md) */}
+          {compact ? null : (
+            <Text style={styles.explain}>
+              {t('Kalender, die Du mit „Kalender teilen“ angelegt hast oder in die Dich jemand eingeladen hat. Alle darin sehen sie und tragen ein.')}{' '}
+              <Text style={styles.inlineLink} accessibilityRole="link" onPress={joinCalendar}>
+                {t('Mit Passcode beitreten')}
+              </Text>
+            </Text>
+          )}
           {groupRows(shared.filter((g) => g.createdIn === 'calendar'))}
           {compact ? (
             // „+“ in der Spalte der Zeichen, der Text an der Kante der Namen (Blatt F, Desktop)
@@ -142,18 +153,24 @@ export function CalendarSources({ me, compact, onChange }: { me: string; compact
               <Text style={styles.shareLink}>Kalender teilen</Text>
             </Pressable>
           ) : null}
+          {compact ? (
+            <Pressable style={({ pressed }) => [styles.share, pressed && styles.pressed]} accessibilityRole="link" onPress={joinCalendar}>
+              <View style={[styles.lead, lead]} />
+              <Text style={styles.shareLink}>Mit Passcode beitreten</Text>
+            </Pressable>
+          ) : null}
         </>,
       )}
       {network.length
         ? part(
-            'Gruppen aus KiezCoins Network',
+            t('Gruppen aus {social}', { social: APP_NAME.social }),
             <>
               {groupRows(network)}
-              {/* Herkunft wie „In KiezCoins einrichten ↗“ in den Einstellungen */}
-              {compact ? null : <NavRow label="Gruppen bearbeiten" value="In KiezCoins" iconEnd="external" onPress={openNetwork} />}
+              {/* Herkunft wie „In KiezCoins Social einstellen ↗“ bei den Mitteilungen */}
+              {compact ? null : <NavRow label="Gruppen bearbeiten" value={t('In {social}', { social: APP_NAME.social })} iconEnd="external" onPress={openNetwork} />}
             </>,
             // Am Desktop: Pfeil nach draußen am Ende der Überschrift
-            <IconButton icon="external" iconSize={14} iconColor={color.text.secondary} accessibilityLabel={t('Gruppen in KiezCoins bearbeiten')} onPress={openNetwork} style={styles.headingIcon} />,
+            <IconButton icon="external" iconSize={14} iconColor={color.text.secondary} accessibilityLabel={t('Gruppen in {social} bearbeiten', { social: APP_NAME.social })} onPress={openNetwork} style={styles.headingIcon} />,
           )
         : null}
     </>
@@ -271,5 +288,6 @@ const styles = themed(() =>
     initial: { fontFamily: font.meta, color: color.text.primary },
     share: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingVertical: space[8] },
     shareLink: { ...text.caption, color: color.text.secondary },
+    inlineLink: { textDecorationLine: 'underline' },
   }),
 );

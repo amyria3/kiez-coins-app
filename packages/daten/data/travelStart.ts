@@ -18,6 +18,17 @@ export type TravelPlace = {
 /** Termin davor mit Ort, wie der Kalender ihn kennt */
 export type TravelBefore = { title: string; point: Point; endsAt: Date };
 
+/** Termin davor, bevor sein Ort als Punkt gesucht ist */
+export type EntryBefore = { title: string; place: string; endsAt: Date };
+
+/** Quellen für den Termin davor, wie der Kalender sie lädt (eigene Einträge, verbundene Kalender, gemeinsame Kalender) */
+export type BeforeSources = {
+  list: { id: string; want: string; onDate?: string; weekdays?: number[]; perWeek?: number; atTime?: string; untilTime?: string; place?: string }[];
+  events: { id: string; title: string; start: string; end?: string; allDay: boolean; location?: string; status?: string }[];
+  group?: { id: string; want: string; onDate?: string; weekdays?: number[]; atTime?: string; untilTime?: string; place?: string; people: { userId: string; answer: string }[] }[];
+  me?: string | null;
+};
+
 /** Wovon der Kalender den Weg rechnet: Termin davor, Ort für diese Zeit oder Zuhause */
 export type TravelStart = { kind: 'before' | 'place' | 'home'; name: string; point: Point };
 
@@ -58,6 +69,47 @@ export function isAt(place: TravelPlace, at: Date): boolean {
   if (now >= from) return day(at);
   if (now < until) return day(new Date(at.getTime() - 24 * 3600 * 1000));
   return false;
+}
+
+const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const atClock = (day: string, hhmm: string) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d, Number(hhmm.slice(0, 2)), Number(hhmm.slice(3, 5)));
+};
+/** Steht ein Eintrag mit festem Tag oder festen Wochentagen an diesem Tag an? x-mal pro Woche hat keinen festen Tag. */
+const onDay = (e: { onDate?: string; weekdays?: number[] }, day: string) =>
+  e.onDate ? e.onDate === day : !!e.weekdays?.length && e.weekdays.includes(weekdayOf(atClock(day, '12:00')));
+/** Ende eines Termins mit Uhrzeit: „bis“ bei „von … bis“, sonst der Beginn (ohne Ende verlässt man ihn frühestens dann) */
+const endOf = (day: string, at: string, until?: string) => atClock(day, until && until > at ? until : at);
+
+/**
+ * Termin davor mit Ort (Deine Orte, Maria Arkadieff, 2026-12-30: der Weg zählt „vom Ort des Termins davor“): unter
+ * allen Terminen des Tages, eigenen, aus verbundenen und aus gemeinsamen Kalendern, der zuletzt endende, der höchstens
+ * 2 Stunden vor `startsAt` endet. Bis 2026-12-30 zählten nur verbundene Kalender. Fristen („bis“), Aufgaben ohne
+ * Uhrzeit, abgesagte und ganztägige Termine zählen nicht, abgesagte gemeinsame Einträge („Kann nicht“) auch nicht.
+ * `skip`: der Termin selbst (id und Ort); ein Termin am selben Ort ist kein Weg.
+ */
+export function entryBefore(startsAt: Date, { list, events, group = [], me }: BeforeSources, skip: { id?: string; place?: string } = {}): EntryBefore | null {
+  const day = dayOf(startsAt);
+  const here = skip.place?.trim() ?? '';
+  const found: EntryBefore[] = [];
+  for (const r of list)
+    if (r.id !== skip.id && r.atTime && r.place?.trim() && !r.perWeek && onDay(r, day))
+      found.push({ title: r.want, place: r.place.trim(), endsAt: endOf(day, r.atTime, r.untilTime) });
+  for (const e of events)
+    if (e.id !== skip.id && !e.allDay && e.status !== 'cancelled' && e.location?.trim() && dayOf(new Date(e.start)) === day)
+      found.push({ title: e.title, place: e.location.trim(), endsAt: new Date(e.end ?? e.start) });
+  for (const g of group) {
+    const mine = !g.people.length || g.people.some((p) => p.userId === me && p.answer !== 'no');
+    if (g.id !== skip.id && g.atTime && g.place?.trim() && mine && onDay(g, day))
+      found.push({ title: g.want, place: g.place.trim(), endsAt: endOf(day, g.atTime, g.untilTime) });
+  }
+  const begins = startsAt.getTime();
+  return (
+    found
+      .filter((x) => x.place !== here && x.endsAt.getTime() <= begins && begins - x.endsAt.getTime() <= BEFORE_HOURS * 3600 * 1000)
+      .sort((a, b) => b.endsAt.getTime() - a.endsAt.getTime())[0] ?? null
+  );
 }
 
 /**
