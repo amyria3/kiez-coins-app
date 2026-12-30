@@ -26,5 +26,5 @@ export const onDeviceInterpreter: Interpreter = async (said, candidates, now) =>
   const { instructions, prompt } = promptFor(said, list, now);
   const guess = native ? await native.interpret(instructions, prompt) : null;
   if (!guess) return { kind: 'unclear', why: '' };
-  return checkGuess(guess, list, now);
+  return checkGuess(guess, list, now, said);
 };

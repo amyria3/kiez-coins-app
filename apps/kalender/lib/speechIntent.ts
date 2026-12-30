@@ -44,6 +44,9 @@ const NUMBERS: Record<string, number> = {
   elf: 11, zwölf: 12, dreizehn: 13, vierzehn: 14, fünfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19,
   zwanzig: 20, einundzwanzig: 21, zweiundzwanzig: 22, dreiundzwanzig: 23, vierundzwanzig: 24, dreißig: 30, fünfundvierzig: 45,
 };
+/** Vergangenes: berichtet, legt nichts an */
+const PAST = /\b(war|waren|hab|habe|hatte|gewesen|schon)\b/;
+const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
 const WEEKDAYS = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -70,7 +73,7 @@ export function normalize(said: string): string {
 /** Uhrzeit im Satz in Minuten seit Mitternacht; `null` ohne Uhrzeit */
 export function timeIn(s: string): number | null {
   const early = /\b(früh|morgens|vormittags|in der früh)\b/.test(s);
-  const late = /\b(abends|nachmittags|am abend|am nachmittag)\b/.test(s);
+  const late = /\b(abends|nachmittags|abend|nachmittag)\b/.test(s);
   const hour = (h: number) => (late && h < 12 ? h + 12 : !early && h >= 1 && h <= 7 ? h + 12 : h);
   let m = s.match(/\b(\d{1,2}):(\d{2})\b/);
   if (m) return hour(Number(m[1])) * 60 + Number(m[2]);
@@ -100,13 +103,14 @@ export function dayIn(s: string, now: Date): string | null {
       return isoDay(addDays(now, ahead));
     }
   }
-  const m = s.match(/\bam (\d{1,2})(?: (\d{1,2}))?\b/);
+  const m = s.match(new RegExp(`(?:^| )(?:am |zum |den )?(\\d{1,2})(?: (\\d{1,2}|${MONTHS.join('|')}))(?= |$)|\\bam (\\d{1,2})\\b`));
   if (m) {
-    const day = Number(m[1]);
-    const month = m[2] ? Number(m[2]) - 1 : now.getMonth();
+    const day = Number(m[1] ?? m[3]);
+    const named = m[2] ? MONTHS.indexOf(m[2]) : -1;
+    const month = named >= 0 ? named : m[2] ? Number(m[2]) - 1 : now.getMonth();
     let d = new Date(now.getFullYear(), month, day);
     if (d < new Date(now.getFullYear(), now.getMonth(), now.getDate())) d = new Date(now.getFullYear() + (m[2] ? 1 : 0), month + (m[2] ? 0 : 1), day);
-    if (day >= 1 && day <= 31) return isoDay(d);
+    if (day >= 1 && day <= 31 && month >= 0 && month <= 11) return isoDay(d);
   }
   return null;
 }
@@ -135,38 +139,78 @@ function mentions(s: string, title: string): number {
   return hit.length / parts.length;
 }
 
+/** Jedes Wort des Titels steht genau so im Satz, nicht nur ähnlich */
+const exactly = (s: string, title: string) => {
+  const said = s.split(' ');
+  return words(title).every((w) => said.includes(w));
+};
+
 /** Welcher Eintrag gemeint ist: der mit den meisten passenden Wörtern; bei Gleichstand der zeitlich nächste */
-function pick(s: string, candidates: Candidate[], now: Date): { one: Candidate } | { many: Candidate[] } | null {
+function pick(s: string, candidates: Candidate[], now: Date): { one: Candidate; exact: boolean } | { many: Candidate[] } | null {
   const scored = candidates.map((c) => ({ c, score: mentions(s, c.title) })).filter((x) => x.score >= 0.5);
   if (!scored.length) return null;
   const best = Math.max(...scored.map((x) => x.score));
   const top = scored.filter((x) => x.score === best).map((x) => x.c);
-  if (top.length === 1) return { one: top[0] };
+  if (top.length === 1) return { one: top[0], exact: best === 1 && exactly(s, top[0].title) };
   // Derselbe Titel mehrmals (Yoga jede Woche einzeln eingetragen): der nächste ab heute
   const today = isoDay(now);
   const ahead = top.filter((c) => c.onDate && c.onDate >= today).sort((a, b) => `${a.onDate}${a.atTime ?? ''}`.localeCompare(`${b.onDate}${b.atTime ?? ''}`));
   const sameTitle = new Set(top.map((c) => normalize(c.title))).size === 1;
-  if (sameTitle && ahead.length) return { one: ahead[0] };
+  if (sameTitle && ahead.length) return { one: ahead[0], exact: best === 1 && exactly(s, ahead[0].title) };
   return { many: top };
 }
 
 const CREATE = /\b(neue[rnms]? (termin|aufgabe|eintrag)|trag\w* .*\bein\b|leg\w* .*\ban\b|erinner\w* mich)\b/;
 const CANCEL = /\b(sag\w* .*\bab\b|absagen|abgesagt|streich\w*|lösch\w*|fällt (aus|weg)|entfällt|cancel\w*)\b/;
 const DONE = /\b(erledigt|hak\w* .*\bab\b|abhaken|abgehakt|geschafft|gemacht)\b/;
-const MOVE = /\b(verschieb\w*|verleg\w*|später|früher|auf (heute|morgen|übermorgen|\d)|(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag))\b/;
+/**
+ * Ändern nur mit ausdrücklichem Wort (Test Maria Arkadieff, 2026-12-30: „Am 31. Dezember, Larissa gegen 13 Uhr, ich
+ * koche Reis mit Kokosnuss“ verschob „Larisa Blumentöpfe“). Ein Tag, eine Uhrzeit oder ein ähnlicher Name allein
+ * ändern nie etwas Vorhandenes; ohne Befehlswort, aber mit Tag oder Uhrzeit entsteht ein neuer Eintrag.
+ */
+const MOVE = /\b(verschieb\w*|verleg\w*|versetz\w*|umleg\w*|änder\w*|später|früher|nach hinten|nach vorne|auf (heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|\d+))\b|(^| )(auf|statt) übermorgen( |$)/;
 
-/** Was vom Satz als Titel übrig bleibt, wenn Befehl, Tag und Uhrzeit weg sind */
-function titleOf(s: string): string {
-  const rest = s
-    .replace(CREATE, ' ')
-    // `\b` kennt kein „ü“: „übermorgen“ vorher eigens entfernen
-    .replace(/(^| )übermorgen(?= |$)/g, ' ')
-    .replace(/\b(neue[rnms]?|termin|aufgabe|eintrag|trag\w*|leg\w*|erinner\w*|mich|bitte|ein|eine|einen|an|für|am|um|ab|gegen|uhr|heute|übermorgen|morgen|früh|morgens|vormittags|nachmittags|abends|halb|viertel|nach|vor|nächste[nrs]?|diese[nrs]?|kommende[nrs]?|im kalender|in den kalender)\b/g, ' ')
-    .replace(new RegExp(`\\b(${WEEKDAYS.join('|')})s?\\b`, 'g'), ' ')
-    .replace(/\b\d{1,2}(:\d{2})?\b/g, ' ')
+/** Füllwörter, Tag und Uhrzeit, die nicht in den Titel gehören */
+const NOT_TITLE = new RegExp(
+  [
+    'neue[rnms]?', 'termin', 'aufgabe', 'eintrag', 'trag\\w*', 'leg\\w*', 'erinner\\w*', 'mich', 'bitte', 'ein', 'eine', 'einen',
+    'an', 'für', 'am', 'um', 'ab', 'gegen', 'uhr', 'heute', 'morgen', 'früh', 'morgens', 'vormittags',
+    'nachmittags', 'abends', 'abend', 'nachmittag', 'halb', 'viertel', 'nach', 'vor', 'nächste[nrs]?', 'diese[nrs]?', 'kommende[nrs]?',
+    'im kalender', 'in den kalender', ...MONTHS, ...WEEKDAYS.map((d) => `${d}s?`),
+  ].map((w) => `(?<![\\p{L}\\d])(?:${w})(?![\\p{L}\\d])`).join('|'),
+  'giu',
+);
+
+/**
+ * Was vom Satz als Titel übrig bleibt, wenn Befehl, Tag und Uhrzeit weg sind. Aus dem Satz, wie er erkannt wurde:
+ * Groß- und Kleinschreibung und Kommas bleiben („Larissa, ich koche Reis mit Kokosnuss“).
+ */
+function titleOf(said: string): string {
+  const rest = said
+    .replace(/[„“"!?;]/g, ' ')
+    .replace(/(\d{1,2})[.:](\d{2})\b/g, ' ')
+    .replace(/\b(neue[rnms]? )(termin|aufgabe|eintrag)(?=[a-zäöüß]{3,})/gi, '$1$2 ')
+    .replace(new RegExp(CREATE.source, 'gi'), ' ')
+    .replace(/(^|\s)übermorgen(?=\s|[,.]|$)/giu, ' ')
+    .replace(NOT_TITLE, ' ')
+    .replace(/(?<![\p{L}])\d{1,2}\.?(?![\p{L}\d])/gu, ' ')
+    .replace(/-/g, ' ')
+    // Was vom Weglassen bleibt: doppelte Kommas, Komma am Anfang, Punkt am Ende
+    .replace(/\s+([,.])/g, '$1')
+    .replace(/([,.])(\s*[,.])+/g, '$1')
+    .replace(/^[\s,.]+|[\s,.]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   return rest ? rest[0].toUpperCase() + rest.slice(1) : '';
+}
+
+/** Neuer Eintrag aus dem Satz: Titel, Tag (sonst heute), Uhrzeit mit einer Stunde Dauer */
+function createFrom(said: string, s: string, now: Date): Intent {
+  const title = titleOf(said);
+  if (!title) return { kind: 'unclear', why: 'Wie soll der neue Termin heißen? Sag zum Beispiel „Neuer Termin Friseur morgen um 10“.', open: true };
+  const at = timeIn(s);
+  const onDate = dayIn(s, now) ?? isoDay(now);
+  return { kind: 'create', title, onDate, atTime: at === null ? null : hhmm(at), untilTime: at === null ? null : hhmm(Math.min(24 * 60 - 1, at + 60)) };
 }
 
 /** Deutung auf dem Handy, nur feste Sätze */
@@ -174,16 +218,15 @@ export function interpretLocally(said: string, candidates: Candidate[], now: Dat
   const s = normalize(said);
   if (!s) return { kind: 'unclear', why: 'Das System konnte in Deinem Satz nichts erkennen.', example: true, open: true };
 
-  if (CREATE.test(s)) {
-    const title = titleOf(s);
-    if (!title) return { kind: 'unclear', why: 'Wie soll der neue Termin heißen? Sag zum Beispiel „Neuer Termin Friseur morgen um 10“.', open: true };
-    const at = timeIn(s);
-    const onDate = dayIn(s, now) ?? isoDay(now);
-    return { kind: 'create', title, onDate, atTime: at === null ? null : hhmm(at), untilTime: at === null ? null : hhmm(Math.min(24 * 60 - 1, at + 60)) };
-  }
+  if (CREATE.test(s)) return createFrom(said, s, now);
 
-  const kind = CANCEL.test(s) ? 'cancel' : DONE.test(s) ? 'done' : MOVE.test(s) || timeIn(s) !== null || dayIn(s, now) !== null ? 'move' : null;
-  if (!kind) return { kind: 'unclear', why: 'Was soll sich ändern?', example: true, open: true };
+  const kind = CANCEL.test(s) ? 'cancel' : DONE.test(s) ? 'done' : MOVE.test(s) ? 'move' : null;
+  // Ohne Befehlswort: mit Tag oder Uhrzeit ein neuer Eintrag, sonst nachfragen. Was schon war („Ich war heute
+  // schon joggen“), ist kein neuer Termin; das deutet, wenn vorhanden, das Modell auf dem Gerät.
+  if (!kind) {
+    const fresh = !PAST.test(s) && (timeIn(s) !== null || dayIn(s, now) !== null);
+    return fresh ? createFrom(said, s, now) : { kind: 'unclear', why: 'Was soll sich ändern?', example: true, open: true };
+  }
 
   const found = pick(s, candidates, now);
   if (!found) return { kind: 'unclear', why: 'Welchen Termin meinst Du? Das System findet keinen passenden.', example: true, open: true };
@@ -193,6 +236,8 @@ export function interpretLocally(said: string, candidates: Candidate[], now: Dat
   }
   const c = found.one;
   if (c.readOnly) return { kind: 'unclear', why: '„{title}“ kommt aus einem verbundenen Kalender. Diesen Termin kann die App hier nicht ändern.', vars: { title: c.title } };
+  // Nur ein Teil des Namens passt (oder ähnlich geschrieben): erst nachfragen, nichts ändern
+  if (!found.exact) return { kind: 'unclear', why: 'Meinst Du „{title}“? Sag den Namen bitte so, wie er im Kalender steht.', vars: { title: c.title } };
 
   if (kind === 'done') return { kind: 'done', id: c.id, title: c.title };
   if (c.repeating) return { kind: 'unclear', why: '„{title}“ wiederholt sich. Das änderst Du bitte im Eintrag selbst, abhaken geht per Sprache.', vars: { title: c.title } };
@@ -247,10 +292,16 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /**
  * Prüft die Antwort des Modells mit denselben Regeln wie die festen Sätze: nur bekannte Einträge, Google-Termine nur
- * lesen, Wiederkehrendes nur abhaken, gültiger Tag und Uhrzeit, sonst unklar. Das Absagen fragt danach wie immer nach.
+ * lesen, Wiederkehrendes nur abhaken, gültiger Tag und Uhrzeit, Ändern nur mit Befehlswort im Satz (`said`), sonst unklar. Das Absagen fragt danach wie immer nach.
  */
-export function checkGuess(guess: Guess, list: Candidate[], now: Date): Intent {
+export function checkGuess(guess: Guess, list: Candidate[], now: Date, said?: string): Intent {
   const unclear: Intent = { kind: 'unclear', why: 'Das System konnte Deinen Satz nicht sicher erkennen. Im Kalender ändert sich nichts.', example: true };
+  // Dieselbe Regel wie bei den festen Sätzen: Vorhandenes ändert sich nur mit ausdrücklichem Wort im Satz
+  if (said !== undefined) {
+    const s = normalize(said);
+    const word = guess.kind === 'move' ? MOVE : guess.kind === 'cancel' ? CANCEL : guess.kind === 'done' ? DONE : null;
+    if (word && !word.test(s)) return unclear;
+  }
   const onDate = guess.onDate?.trim() ?? '';
   const atTime = guess.atTime?.trim() ?? '';
   if (onDate && (!DAY.test(onDate) || Number.isNaN(new Date(onDate).getTime()) || onDate < isoDay(now))) return unclear;

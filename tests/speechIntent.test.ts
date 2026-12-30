@@ -98,3 +98,52 @@ test('zusammengeschriebene Befehle aus der Erkennung (Test 30.12.)', () => {
   // „Termine“ bleibt ein Wort
   assert.equal(interpretLocally('Neue Termine', list, now).kind, 'unclear');
 });
+
+// Test Maria Arkadieff am iPhone, 30.12.2026: ein ähnlicher Name allein verschob „Larisa Blumentöpfe“
+test('ohne Befehlswort entsteht ein neuer Termin, Vorhandenes bleibt', () => {
+  const today = new Date(2026, 11, 30, 9, 40);
+  const mine: Candidate[] = [
+    ...list,
+    { id: 'lar', title: 'Larisa Blumentöpfe', onDate: '2026-12-30', atTime: '11:00', untilTime: '12:00' },
+    { id: 'anna', title: 'Kaffee mit Anna', onDate: '2026-12-31', atTime: '10:00', untilTime: '11:00' },
+  ];
+  const maria = interpretLocally('Am 31. Dezember, Larissa gegen 13 Uhr, ich koche Reis mit Kokosnuss.', mine, today);
+  assert.deepEqual(maria, { kind: 'create', title: 'Larissa, ich koche Reis mit Kokosnuss', onDate: '2026-12-31', atTime: '13:00', untilTime: '14:00' });
+  const free: [string, string, string, string | null][] = [
+    ['Morgen um 15 Uhr Kaffee mit Anna im Park', 'Kaffee mit Anna im Park', '2026-12-31', '15:00'],
+    ['Larissa Blumen kaufen morgen', 'Larissa Blumen kaufen', '2026-12-31', null],
+    ['Freitag 18 Uhr Yoga mit Larissa', 'Yoga mit Larissa', '2027-01-01', '18:00'],
+    ['Zahnarzt am 4. Januar um 9', 'Zahnarzt', '2027-01-04', '09:00'],
+    ['Heute Abend um 8 Kino mit Larisa', 'Kino mit Larisa', '2026-12-30', '20:00'],
+  ];
+  for (const [said, title, onDate, atTime] of free) {
+    const i = interpretLocally(said, mine, today);
+    assert.equal(i.kind, 'create', said);
+    if (i.kind === 'create') assert.deepEqual([i.title, i.onDate, i.atTime], [title, onDate, atTime], said);
+  }
+  // Ohne Tag und Uhrzeit, ohne Befehlswort: nachfragen
+  assert.equal(interpretLocally('Larissa Blumentöpfe', mine, today).kind, 'unclear');
+});
+
+test('mit Befehlswort, aber nur ähnlichem Namen: erst nachfragen', () => {
+  const today = new Date(2026, 11, 30, 9, 40);
+  const mine: Candidate[] = [{ id: 'lar', title: 'Larisa Blumentöpfe', onDate: '2026-12-30', atTime: '11:00', untilTime: '12:00' }];
+  for (const said of ['Verschieb Larissa auf 13 Uhr', 'Larisa auf morgen verlegen', 'Sag Larissa ab']) {
+    const i = interpretLocally(said, mine, today);
+    assert.equal(i.kind, 'unclear', said);
+    if (i.kind === 'unclear') assert.deepEqual(i.vars, { title: 'Larisa Blumentöpfe' }, said);
+  }
+  const ok = interpretLocally('Verschieb Larisa Blumentöpfe auf morgen 13 Uhr', mine, today);
+  assert.equal(ok.kind, 'move');
+});
+
+test('das Modell darf ohne Befehlswort nichts Vorhandenes ändern', async () => {
+  const { checkGuess, shortlist } = await import('../apps/kalender/lib/speechIntent');
+  const today = new Date(2026, 11, 30, 9, 40);
+  const mine: Candidate[] = [{ id: 'lar', title: 'Larisa Blumentöpfe', onDate: '2026-12-30', atTime: '11:00', untilTime: '12:00' }];
+  const short = shortlist(mine, today);
+  const said = 'Am 31. Dezember, Larissa gegen 13 Uhr, ich koche Reis mit Kokosnuss.';
+  assert.equal(checkGuess({ kind: 'move', entry: 0, title: '', onDate: '2026-12-31', atTime: '13:00' }, short, today, said).kind, 'unclear');
+  assert.equal(checkGuess({ kind: 'cancel', entry: 0, title: '', onDate: '', atTime: '' }, short, today, 'Larisa Blumentöpfe').kind, 'unclear');
+  assert.equal(checkGuess({ kind: 'move', entry: 0, title: '', onDate: '2026-12-31', atTime: '13:00' }, short, today, 'Verschieb Larisa auf morgen 13 Uhr').kind, 'move');
+});

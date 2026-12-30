@@ -15,7 +15,7 @@ import {
   type Reminder,
 } from '@kiezcoins/daten/data/reminders';
 import { t } from '@kiezcoins/sprache/texts';
-import { whenText } from '@kiezcoins/daten/data/reminderText';
+import { dayName, whenText } from '@kiezcoins/daten/data/reminderText';
 import { EXAMPLE, inTurn, localInterpreter, type Candidate, type Intent, type Interpreter } from '../lib/speechIntent';
 import { onDeviceInterpreter } from '../modules/on-device-model';
 import { Cancelled, cancelEnable, enableSpeech, level, newConversation, recognize, speechOn, speechSupported, stopRecognizing, to16kHz, louder, warmUp, withoutNoise } from '../lib/speech';
@@ -145,6 +145,16 @@ export function SpeechDock({
     return next;
   };
 
+  /**
+   * Zeit im Satz: „auf morgen um 13:00“, nicht „auf Morgen“ (Test Maria Arkadieff, 2026-12-30). Nur „Heute“ und
+   * „Morgen“ werden klein, „Do, 31.12.“ bleibt.
+   */
+  const inSentence = (when: { onDate: string; atTime: string | null; untilTime: string | null }) => {
+    const text = whenText({ onDate: when.onDate, atTime: when.atTime ?? undefined, untilTime: when.untilTime ?? undefined });
+    const day = dayName(when.onDate);
+    return text.startsWith(day) && (day === t('Heute') || day === t('Morgen')) ? day.toLocaleLowerCase() + text.slice(day.length) : text;
+  };
+
   /** Führt aus, was der Satz meint; Absagen erst nach dem Ja */
   const act = async (said: string, intent: Intent, details?: string) => {
     undo.current = null;
@@ -159,12 +169,12 @@ export function SpeechDock({
       const before = known.current.find((r) => r.id === intent.id);
       ok = await moveReminder(intent.id, intent.onDate, intent.atTime, intent.untilTime);
       undo.current = () => restoreReminderWhen(intent.id, before?.onDate ?? null, before?.atTime ?? null, before?.untilTime ?? null);
-      result = t('„{title}“ ist verschoben auf {when}.', { title: intent.title, when: whenText({ onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined }) });
+      result = t('„{title}“ ist verschoben auf {when}.', { title: intent.title, when: inSentence(intent) });
     } else if (intent.kind === 'create') {
       const id = await createReminder({ want: intent.title, onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined, required: true });
       ok = !!id;
       if (id) undo.current = () => eraseReminder(id);
-      result = t('„{title}“ steht im Kalender: {when}.', { title: intent.title, when: whenText({ onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined }) });
+      result = t('„{title}“ steht im Kalender: {when}.', { title: intent.title, when: inSentence(intent) });
     } else if (intent.kind === 'done') {
       ok = !!(await markReminderDone(intent.id));
       undo.current = () => undoReminderDone(intent.id);
