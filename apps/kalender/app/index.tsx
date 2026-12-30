@@ -659,6 +659,9 @@ function Day({ me }: { me: string }) {
   };
   const menuOfEntry = (row: DayRow): ActionItem[] => {
     const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
+    // Ein Habit hat im Tag dasselbe Menü wie in der Ansicht Habits (Pausentag, krank, Reise, Besuch); vorher bekam es
+    // hier das Menü einer Aufgabe, und der Kasten zum Abhaken bot im Tag keinen Pausentag (2026-12-31)
+    if (r && isHabit(r)) return habitMenuOf(r);
     const entry = row.source === 'group' ? data?.group.find((x) => x.id === row.id) : undefined;
     const event = row.source === 'event' ? data?.events.find((x) => x.id === row.id) : undefined;
     // Ohne die Gruppen im Konto des Kalenders: eintragen darf sicher, wer den Eintrag angelegt hat
