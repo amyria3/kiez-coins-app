@@ -1768,5 +1768,19 @@
   "Das geht an Claude. Markiertes bleibt auf Deinem Telefon. Tipp auf ein Wort, um es auch zu entfernen.": "Это уйдёт к Claude. Отмеченное остаётся на твоём телефоне. Нажми на слово, чтобы тоже его убрать.",
   "{word} wieder mitschicken": "Снова отправить {word}",
   "Um die Nachricht auswerten zu können, schickt KiezCoins diesen Text an Anthropic, den Anbieter von Claude. Namen und Gesundheitsangaben erkennt die App nicht immer. KiezCoins speichert den Text nicht.": "Чтобы разобрать сообщение, KiezCoins отправляет этот текст компании Anthropic, поставщику Claude. Приложение не всегда распознаёт имена и данные о здоровье. KiezCoins не сохраняет текст.",
-  "An Claude schicken": "Отправить Claude"
+  "An Claude schicken": "Отправить Claude",
+  "Um Sprachnachrichten aufzuschreiben, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Die Aufnahme bleibt in der App auf Deinem Telefon und wird nicht weitergesendet.": "Чтобы расшифровывать голосовые сообщения, календарю нужно загрузить речевую модель ({size}, лучше по Wi-Fi). Запись остаётся в приложении на твоём телефоне и никуда не отправляется.",
+  "Um Sprachnachrichten aufzuschreiben, muss der Kalender das Sprachmodell runterladen ({size}, am besten im WLAN). Die Aufnahme bleibt im Browser auf Deinem Gerät und wird nicht weitergesendet.": "Чтобы расшифровывать голосовые сообщения, календарю нужно загрузить речевую модель ({size}, лучше по Wi-Fi). Запись остаётся в браузере на твоём устройстве и никуда не отправляется.",
+  "Die App lädt das Sprachmodell … {percent} %": "Приложение загружает речевую модель … {percent} %",
+  "Sprachmodell laden": "Загрузить речевую модель",
+  "Die Sprachnachricht ist länger als 5 Minuten. Das System schreibt die ersten 5 Minuten auf.": "Голосовое сообщение длиннее 5 минут. Система расшифровывает первые 5 минут.",
+  "Das System schreibt die Sprachnachricht auf … {percent} %": "Система расшифровывает голосовое сообщение … {percent} %",
+  "Dieser Browser kann keine Sprachnachrichten aufschreiben. Dafür braucht es WebGPU, zum Beispiel in Chrome.": "Этот браузер не может расшифровывать голосовые сообщения. Для этого нужен WebGPU, например в Chrome.",
+  "Diese Version des Kalenders kann noch keine Sprachnachrichten aufschreiben.": "Эта версия календаря пока не может расшифровывать голосовые сообщения.",
+  "Das System hat in dieser Sprachnachricht keine Worte erkannt.": "Система не распознала ни одного слова в этом голосовом сообщении.",
+  "Das System konnte diese Sprachnachricht nicht lesen.": "Система не смогла прочитать это голосовое сообщение.",
+  "Sprachnachricht, aufgeschrieben": "Голосовое сообщение, расшифровка",
+  "Sprachnachricht wählen": "Выбрать голосовое сообщение",
+  "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf, mit dem Sprachmodell des Kalenders. Die Aufnahme verlässt Dein Gerät nicht.": "Приложение расшифровывает голосовые сообщения длительностью до 5 минут прямо на твоём устройстве с помощью речевой модели календаря. Запись не покидает твоё устройство.",
+  "Den aufgeschriebenen Text liest die App danach wie eine Textnachricht. An Claude geht höchstens dieser Text, und nur, wenn Du auf „Mit Claude probieren“ tippst.": "Затем приложение читает расшифрованный текст как текстовое сообщение. Claude может получить самое большее этот текст, и только если ты нажмёшь «Попробовать с Claude»."
 }
