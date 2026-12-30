@@ -30,8 +30,7 @@ import { useChallenge, useStore } from '../data/store';
 import type { User } from '../data/types';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, radius, size, space, text, groundStyle, withAlpha } from '@kiezcoins/ui/theme/tokens';
-import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
-import { pageHeadDeskTop } from '@kiezcoins/ui/components/SubScreen';
+import { titleTopWithoutBar } from '@kiezcoins/ui/components/SubScreen';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { useOfflinePendingIds } from '@kiezcoins/daten/lib/offline';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
@@ -420,7 +419,7 @@ const styles = themed(() => StyleSheet.create({
    * wie `chatDesktopTop` in Zeile 2 des Rasters), ohne eigene Linie darunter. Die halbe Linie über dem Verlauf endete vor dem Rand und
    * machte aus dem Kopf eine eigene Leiste über einer leeren Fläche (Maria, 21.12.2026: „nicht klar was wo anfängt“).
    */
-  headerEmbedded: { paddingHorizontal: space[16], paddingTop: ROW_TWO + pageHeadDeskTop(text.pageTitleLong) + (text.pageTitleLong.lineHeight - 36) / 2, paddingBottom: space[16] },
+  headerEmbedded: { paddingHorizontal: space[16], paddingTop: titleTopWithoutBar(text.pageTitleLong, 36), paddingBottom: space[16] },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingHorizontal: space[8], paddingVertical: space[8] },
   who: { flexDirection: 'row', alignItems: 'center', gap: space[8], flexShrink: 1 },
   pressed: { opacity: 0.7 },

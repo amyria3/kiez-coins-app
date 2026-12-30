@@ -89,6 +89,14 @@
   ],
   "rewrites": [
     {
+      "source": "/:a(calendar|kalender|calendar-app|kalender-app)",
+      "destination": "/api/kalender"
+    },
+    {
+      "source": "/:a(calendar|kalender|calendar-app|kalender-app)/",
+      "destination": "/api/kalender"
+    },
+    {
       "source": "/app",
       "destination": "/app-umzug"
     },
