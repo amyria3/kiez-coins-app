@@ -64,7 +64,10 @@
       "baseUrl": "/detox"
     },
     "extra": {
-      "supportsRTL": true
+      "supportsRTL": true,
+      "eas": {
+        "projectId": "c138d08b-6610-4f20-a769-d3df6572c134"
+      }
     }
   }
 }
