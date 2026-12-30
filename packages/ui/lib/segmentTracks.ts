@@ -127,17 +127,26 @@ export const UNCUT_LABEL = 24;
  * Zuschlag und Rand: „1 · 3 · 7“ war gestaucht, 3 und 7 kaum zu sehen. Die Breiten stehen fest, statt sie Flexbox zu
  * überlassen, weil die gekürzten Beschriftungen erst aus der Breite der Spur folgen (`labelCap`).
  */
-export function trackWidths(tracks: number[][], rowWidth: number, gap: number, spacing: SegmentSpacing, m: SegmentMetrics): number[] {
+export function trackWidths(tracks: number[][], rowWidth: number, gap: number, spacing: SegmentSpacing, m: SegmentMetrics, selected?: number): number[] {
   const multi = tracks.map((t) => t.length > 1);
   const cuttable = tracks.map((t, n) => (multi[n] ? t.reduce((a, c) => a + Math.max(0, c - UNCUT_LABEL), 0) : 0));
+  const plain = (t: number[]) => t.reduce((a, c) => a + c + 2 * spacing.pad, 0) + 2 * m.barPad;
+  const widths = spread(tracks.map((t, n) => plain(t) + (cuttable[n] ? 0 : 2 * spacing.extra)));
+  // Reicht die Spur mit der Wahl nicht für alle ihre Wörter samt Zuschlag, leihen ihr die Spuren ohne Wahl ihren festen
+  // Zuschlag: Den brauchen sie nur, wenn sie selbst gewählt sind. Sonst stand bei „Stapel“ gewählt „Ha… St…“ (iPhone
+  // 17e, normale Schrift, 2026-12-30). Passt es ohnehin, bleibt alles wie zuvor, damit beim Wechsel nichts springt.
+  if (selected === undefined || selected < 0 || !cuttable[selected] || widths[selected] >= plain(tracks[selected]) + 2 * spacing.extra) return widths;
+  return spread(tracks.map((t, n) => plain(t) + (n === selected ? 2 * spacing.extra : 0)));
+
   // Zuschlag für den Knopf nur dort fest, wo nichts gekürzt werden kann. Sonst holt sich der gewählte Reiter ihn von
   // seinen Nachbarn (`labelCap`), und die Spuren ohne Wahl halten keinen leeren Platz frei (Blatt F, 2026-12-29).
-  const basis = tracks.map((t, n) => t.reduce((a, c) => a + c + 2 * spacing.pad, 0) + 2 * m.barPad + (cuttable[n] ? 0 : 2 * spacing.extra));
-  const free = rowWidth - gap * Math.max(0, tracks.length - 1) - basis.reduce((a, b) => a + b, 0);
-  if (free >= 0) {
-    const share = basis.reduce((a, b, n) => a + (multi[n] ? b : 0), 0);
-    return basis.map((b, n) => (multi[n] && share ? b + (free * b) / share : b));
+  function spread(basis: number[]) {
+    const free = rowWidth - gap * Math.max(0, tracks.length - 1) - basis.reduce((a, b) => a + b, 0);
+    if (free >= 0) {
+      const share = basis.reduce((a, b, n) => a + (multi[n] ? b : 0), 0);
+      return basis.map((b, n) => (multi[n] && share ? b + (free * b) / share : b));
+    }
+    const total = cuttable.reduce((a, b) => a + b, 0);
+    return basis.map((b, n) => (total ? b - (Math.min(-free, total) * cuttable[n]) / total : b));
   }
-  const total = cuttable.reduce((a, b) => a + b, 0);
-  return basis.map((b, n) => (total ? b - (Math.min(-free, total) * cuttable[n]) / total : b));
 }

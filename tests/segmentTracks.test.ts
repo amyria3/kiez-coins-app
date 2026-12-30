@@ -101,6 +101,22 @@ describe('Umschalter: Breite der Spuren im Kalender (fitTracks)', () => {
     const [, themen] = trackWidths(row, 361, 8, S, K);
     assert.ok(themen >= 42 + 42 + 35 + 6 * 8 + 8);
   });
+  it('gewählt „Stapel“: Die Spur bekommt den Zuschlag von den Spuren ohne Wahl, wenn es sonst nicht passt (iPhone 17e)', () => {
+    const themenFull = 42 + 42 + 35 + 6 * 8 + 8 + 16;
+    // Ohne Wahl der Spur gerechnet reicht die Spur nicht für alle Wörter samt Zuschlag: „Ha… St…“
+    const [, before] = trackWidths(row, 350, 8, S, K);
+    assert.ok(before < themenFull);
+    const [tage, themen, feed] = trackWidths(row, 350, 8, S, K, 1);
+    assert.ok(themen >= themenFull);
+    // „1 · 3 · 7“ gibt seinen Zuschlag ab und bekommt nur seinen Teil vom Rest, „Feed“ steht ohne Zuschlag
+    assert.ok(tage < 7 + 9 + 9 + 6 * 8 + 8 + 16);
+    assert.equal(feed, 32 + 16 + 8);
+    assert.ok(tage + themen + feed + 16 <= 350.001);
+  });
+  it('passt es ohnehin, ändert die Wahl nichts an den Spuren', () => {
+    assert.deepEqual(trackWidths(row, 500, 8, S, K, 1), trackWidths(row, 500, 8, S, K));
+    assert.deepEqual(trackWidths(row, 350, 8, S, K, 0), trackWidths(row, 350, 8, S, K));
+  });
   it('freier Platz geht nur an Spuren mit mehreren Reitern', () => {
     const [tage, themen, feed] = trackWidths(row, 500, 8, S, K);
     assert.equal(feed, 72);
