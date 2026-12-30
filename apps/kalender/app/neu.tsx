@@ -5,8 +5,10 @@ import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { t } from '@kiezcoins/sprache/texts';
 import { ReminderForm } from '@kiezcoins/routine/ReminderForm';
 import { suggestForForm } from '../lib/formSuggest';
+import { EDIT_TITLE } from '../components/EntryAside';
 import { takeMessageDraft } from '../lib/messageDraft';
-import { ChatReply } from '@kiezcoins/ui/components/Content';
+import { showDayAfterSave } from '../lib/dayAfterSave';
+import { ChatReply, Notice } from '@kiezcoins/ui/components/Content';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
@@ -18,8 +20,12 @@ export default function NewEntry() {
   const router = useRouter();
   const goBack = useGoBack();
   // `stapel`: aus dem Menü eines Stapels, die neue Aufgabe liegt gleich darauf
-  // `aus=nachricht`: Vorlage aus einer Nachricht (Seite „Aus einer Nachricht“ › „Selbst eintragen“)
-  const { id, gruppe, tag, von, stapel, einplanen, aus } = useLocalSearchParams<{ id?: string; gruppe?: string; tag?: string; von?: string; stapel?: string; einplanen?: string; aus?: string }>();
+  // `aus=nachricht`: Vorlage aus einer Nachricht (Seite „Aus einer Nachricht“, wenn sie keinen Termin fand)
+  // `art`: aus dem Knopf unten in Habits und Stats („habit“) oder Stapel („aufgabe“), damit das Formular so heißt wie der
+  // Knopf (Prüfung 2026-12-30: „Neues Habit“ öffnete „Neuer Termin“ mit „Einmal“)
+  const { id, gruppe, tag, von, stapel, einplanen, aus, art } = useLocalSearchParams<{ id?: string; gruppe?: string; tag?: string; von?: string; stapel?: string; einplanen?: string; aus?: string; art?: string }>();
+  const habit = !id && !gruppe && !von && art === 'habit';
+  const task = !id && !gruppe && !von && art === 'aufgabe';
   const [prefill] = useState(() => {
     const d = aus === 'nachricht' ? takeMessageDraft() : undefined;
     return d ? { ...d, description: d.description ?? d.text } : undefined;
@@ -34,11 +40,19 @@ export default function NewEntry() {
       day={tag}
       prefill={prefill}
       stack={stapel}
-      onSaved={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-      shell={({ fields, save, copyOfWant }) => (
-        <SubScreen title={gruppe ? 'Eintrag bearbeiten' : id && einplanen ? 'Aufgabe einplanen' : id ? 'Termin bearbeiten' : copyOfWant ? t('Kopie von „{want}“', { want: capitalize(copyOfWant) }) : stapel ? 'Neue Aufgabe' : 'Neuer Termin'} navigation="close" onLeadingPress={goBack} actions={save} column={DESKTOP_CONTENT_WIDTH}>
+      habit={habit}
+      onSaved={(day) => {
+        // Zurück in den Tag, der den neuen Eintrag zeigt (Koordinator, 2026-12-30)
+        showDayAfterSave(day);
+        if (router.canGoBack()) router.back();
+        else router.replace('/');
+      }}
+      shell={({ fields, save, copyOfWant, entryKind }) => (
+        <SubScreen title={gruppe ? 'Eintrag bearbeiten' : id && einplanen ? 'Aufgabe einplanen' : id ? (entryKind ? EDIT_TITLE[entryKind] : '') : copyOfWant ? t('Kopie von „{want}“', { want: capitalize(copyOfWant) }) : stapel || task ? 'Neue Aufgabe' : habit ? 'Neues Habit' : 'Neuer Termin'} navigation="close" onLeadingPress={goBack} actions={save} column={DESKTOP_CONTENT_WIDTH}>
           {/* Nur bei einem ganz neuen Termin: der andere Weg dorthin, aus einer Nachricht (2026-12-29). Als eigene Antwort zum Antippen wie „Wofür ist die Beschreibung?“ im selben Formular */}
-          {!id && !gruppe && !von && !stapel && !prefill ? <ChatReply label="Aus einer Nachricht übernehmen" sent={false} onPress={() => router.replace('/aus-nachricht')} /> : null}
+          {!id && !gruppe && !von && !stapel && !prefill && !habit && !task ? <ChatReply label="Aus einer Nachricht übernehmen" sent={false} onPress={() => router.replace('/aus-nachricht')} /> : null}
+          {/* Aus einer Nachricht ohne erkannten Termin: Das Formular sagt es oben, die Nachricht steht in der Beschreibung */}
+          {prefill?.nothingFound ? <Notice message={t('Das System konnte in diesem Text keinen Termin erkennen.')} /> : null}
           {fields}
         </SubScreen>
       )}

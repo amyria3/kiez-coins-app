@@ -26,123 +26,12 @@ import { KaterCircle } from '@kiezcoins/ui/components/icons/KaterCircle';
 import { ManageButton, resolveActions } from '@kiezcoins/ui/components/ActionMenu';
 import { appointmentMenu, calendarEventMenu, savedEventMenu, taskMenu } from '@kiezcoins/ui/lib/actions';
 import { Text } from '@kiezcoins/ui/components/T';
-import { CARD_MIN_HEIGHT, DRAG_AT, TITLE_LINES, titleFit, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
-import { CardHumble, CardVeil, DragLock, StackOpen, Motion, Saved, StackHead, tiltOf } from './shared';
+import { CARD_MIN_HEIGHT, DRAG_AT, TITLE_LINES, titleFit, UP_FACTOR } from './constants';
+import { CardHumble, CardVeil, StackOpen, Motion, Saved, StackHead, tiltOf } from './shared';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { styles } from './styles';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';
-import { dragPan } from '@kiezcoins/ui/lib/dragPan';
-
-type DragActions = { right?: () => void; left?: () => void; up?: () => void };
-
-/** Anheben nach kurzem Halten, dann folgt die Karte dem Finger; ab `DRAG_AT` löst das Loslassen aus */
-function useLiftDrag(actions: DragActions) {
-  const lock = useContext(DragLock);
-  const native = Platform.OS !== 'web';
-  const pos = useRef(new Animated.ValueXY()).current;
-  const lift = useRef(new Animated.Value(0)).current;
-  const [lifted, setLifted] = useState(false);
-  const state = useRef({ lifted: false, dragging: false, skipPress: false, timer: null as ReturnType<typeof setTimeout> | null });
-  const now = useRef(actions);
-  useEffect(() => {
-    now.current = actions;
-  });
-  const on = !!(actions.right || actions.left || actions.up);
-  // Im Browser zählt für das Scrollen nur, was beim Aufsetzen des Fingers galt. Solange die Karte angehoben ist, hält
-  // deshalb ein eigener Zuhörer jede Fingerbewegung vom Scrollen ab (Daria, 2026-11-13: „Seite scrollt mit“).
-  useEffect(() => {
-    if (!lifted || Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const stop = (e: Event) => e.preventDefault();
-    document.addEventListener('touchmove', stop, { passive: false });
-    return () => document.removeEventListener('touchmove', stop);
-  }, [lifted]);
-
-  const drop = () => {
-    state.current.lifted = false;
-    setLifted(false);
-    lock(false);
-    Animated.parallel([
-      Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: native, bounciness: 4 }),
-      Animated.spring(lift, { toValue: 0, useNativeDriver: native, bounciness: 4 }),
-    ]).start();
-  };
-  // Nie mit gesperrter Seite zurückbleiben, auch wenn die Karte verschwindet
-  useEffect(
-    () => () => {
-      if (state.current.timer) clearTimeout(state.current.timer);
-      if (state.current.lifted) lock(false);
-    },
-    [lock],
-  );
-  const pressIn = () => {
-    state.current.skipPress = false;
-    if (!on) return;
-    if (state.current.timer) clearTimeout(state.current.timer);
-    state.current.timer = setTimeout(() => {
-      state.current.lifted = true;
-      setLifted(true);
-      lock(true);
-      Animated.spring(lift, { toValue: 1, useNativeDriver: native, bounciness: 6 }).start();
-    }, LIFT_MS);
-  };
-  const pressOut = () => {
-    if (state.current.timer) clearTimeout(state.current.timer);
-    state.current.timer = null;
-    if (!state.current.lifted) return;
-    // Angehoben: Das Tippen zählt nicht. Ohne Ziehen wieder ablegen. Erst nach dem Ereignis prüfen, denn beim
-    // Ziehen endet das Tippen, bevor das Ziehen beginnt.
-    state.current.skipPress = true;
-    setTimeout(() => {
-      if (state.current.lifted && !state.current.dragging) drop();
-    }, 0);
-  };
-  /** Finger weg, egal wo: Zeitgeber stoppen und eine angehobene, nicht gezogene Karte ablegen (Sicherung, Daria 2026-11-13) */
-  const touchEnd = () => {
-    if (state.current.timer) clearTimeout(state.current.timer);
-    state.current.timer = null;
-    if (state.current.lifted && !state.current.dragging) drop();
-  };
-  /** Tippen nach dem Ablegen nicht als Tippen werten */
-  const press = (onPress?: () => void) => () => {
-    if (state.current.skipPress) {
-      state.current.skipPress = false;
-      return;
-    }
-    onPress?.();
-  };
-  const pan = useRef(
-    dragPan({
-      onMoveShouldSetPanResponderCapture: () => state.current.lifted,
-      onPanResponderGrant: () => {
-        state.current.dragging = true;
-      },
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: (_e, g) => {
-        const a = now.current;
-        // Eine Richtung zur Zeit, damit die Karte nur eine Bedeutung zeigt. Ohne Ziel in dieser Richtung gibt sie nur
-        // wenig nach; nach oben nur ein Stück, sonst schneidet die Reihe ab.
-        const across = Math.abs(g.dx) >= Math.abs(g.dy);
-        const x = across && (g.dx > 0 ? a.right : a.left) ? g.dx : g.dx / 6;
-        const y = !across && g.dy < 0 && a.up ? Math.max(g.dy * UP_FACTOR, -UP_ROOM + 8) : g.dy / 6;
-        pos.setValue({ x, y });
-      },
-      onPanResponderRelease: (_e, g) => {
-        state.current.dragging = false;
-        const a = now.current;
-        drop();
-        const across = Math.abs(g.dx) >= Math.abs(g.dy);
-        if (across && g.dx >= DRAG_AT) a.right?.();
-        else if (across && g.dx <= -DRAG_AT) a.left?.();
-        else if (!across && g.dy <= -DRAG_AT) a.up?.();
-      },
-      onPanResponderTerminate: () => {
-        state.current.dragging = false;
-        drop();
-      },
-    }),
-  ).current;
-  return { on, pos, lift, lifted, pressIn, pressOut, press, touchEnd, handlers: pan.panHandlers };
-}
+import { useLiftDrag } from '@kiezcoins/ui/lib/liftDrag';
 
 /** Feste Fassung des gezeichneten Rahmens je Karte */
 function seedOf(key: string): number {

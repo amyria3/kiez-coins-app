@@ -26,11 +26,14 @@ exception when sqlstate 'P0001' then
   if sqlerrm like 'FAIL%' then raise; end if;
 end $$;
 
--- Gelöschte zählen getrennt: zehn löschen, dann gehen wieder zehn
+-- Gelöschte zählen getrennt: zehn löschen, dann gehen wieder zehn. Gelöscht wird wie in `delete_challenge` (security
+-- definer); direkt darf authenticated challenges nicht ändern (20261019000200_rls), darum hier ohne Rolle (2026-12-30)
+reset role;
 update public.challenges set status = 'deleted', deleted_at = now()
 where author_id = '00000000-0000-4000-e100-00000000000a' and title like 'Post %';
 update public.challenges set status = 'deleted', deleted_at = now()
 where author_id = '00000000-0000-4000-e100-00000000000a' and title = 'Teil';
+set local role authenticated;
 insert into public.challenges (author_id, type, title, location, deadline, status)
 select '00000000-0000-4000-e100-00000000000a', 'photo', 'Neu ' || n, 'Hof', now() + interval '3 days', 'draft'
 from generate_series(1, 10) n;
@@ -42,8 +45,10 @@ exception when sqlstate 'P0001' then
   if sqlerrm like 'FAIL%' then raise; end if;
 end $$;
 -- 10 stehen, 11 gelöscht: zusammen über 20, also kein weiterer Post
+reset role;
 update public.challenges set status = 'deleted', deleted_at = now()
 where author_id = '00000000-0000-4000-e100-00000000000a' and title = 'Neu 1';
+set local role authenticated;
 do $$ begin
   insert into public.challenges (author_id, type, title, location, deadline, status)
   values ('00000000-0000-4000-e100-00000000000a', 'photo', 'Nach Löschen', 'Hof', now() + interval '3 days', 'draft');

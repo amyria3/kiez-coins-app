@@ -266,6 +266,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           <TextInput
             style={[composerInput, grow.style]}
             onContentSizeChange={grow.onContentSizeChange}
+            onLayout={grow.onLayout}
           {...grow.webRows}
             value={draft}
             onChangeText={change}
@@ -279,6 +280,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
             accessibilityLabel={t('Nachricht schreiben')}
           />
           <ComposerSend canSend={canSend} onPress={() => void send()} accessibilityLabel={t('Senden')} />
+          {grow.mirror}
         </ComposerFrame>
       </KeyboardArea>
     </View>

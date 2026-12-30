@@ -39,8 +39,9 @@ returns void language sql as $$ update vault.secrets set secret = coalesce(new_s
 revoke all on schema vault from public;
 create publication supabase_realtime;
 grant usage on schema public, auth, storage to anon, authenticated;
--- Supabase gibt neuen Tabellen in public Leserechte für angemeldete Personen
-alter default privileges in schema public grant select, insert, delete on tables to authenticated;
+-- Supabase gibt neuen Tabellen in public Rechte für angemeldete Personen, auch update (2026-12-30: ohne update fielen
+-- dein_tag.sql und kalender_entwuerfe.sql mit „permission denied for table reminders“; live hat authenticated update)
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
 
 -- pg_net (2026-11-16, Push): Ersatz, der nichts verschickt
 create schema if not exists extensions;

@@ -58,9 +58,10 @@ export function AskPush({ userId, onOpenChange }: { userId: string; /** Offen od
       .catch(() => undefined)
       .finally(() => setBusy(false));
   };
+  // Erster Absatz Marias Wortlaut (2026-12-29), wörtlich lassen
   const items: ConversationItem[] = [
     {
-      app: t('Erinnerungen kommen als Mitteilung. Dein Handy braucht dafür noch Deine Erlaubnis.\n\nDu kannst sie auch später in den Einstellungen erlauben.'),
+      app: t('Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen.\n\nDu kannst sie auch später in den Einstellungen erlauben.'),
       inline: { words: 'in den Einstellungen', onPress: () => router.push('/konto') },
     },
     { reply: t('Erlauben'), onPress: allow, sent: !!result },
@@ -68,5 +69,6 @@ export function AskPush({ userId, onOpenChange }: { userId: string; /** Offen od
   if (result === 'on') items.push({ app: t('Erfolgreich eingeschaltet!') });
   if (result === 'denied') items.push({ app: t('Mitteilungen sind für den Kalender nicht erlaubt. Erlaube sie in den Einstellungen des Handys.') });
   // Über dem Knopf „Neuer Termin“, der unten im selben Abstand steht
-  return <FloatingConversation items={items} onClose={close} bottom={insets.bottom + space[16]} />;
+  // Ist die Erlaubnis da, ist nichts mehr offen: Die Konversation klappt nach dem Lesen von selbst zu
+  return <FloatingConversation items={items} onClose={close} done={result === 'on'} bottom={insets.bottom + space[16]} />;
 }

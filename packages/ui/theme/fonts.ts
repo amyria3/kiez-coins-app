@@ -19,6 +19,7 @@ import { SpaceGrotesk_400Regular } from '@expo-google-fonts/space-grotesk/400Reg
 import { SpaceGrotesk_500Medium } from '@expo-google-fonts/space-grotesk/500Medium';
 import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk/600SemiBold';
 import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono/400Regular';
+import { SpaceMono_700Bold } from '@expo-google-fonts/space-mono/700Bold';
 
 /**
  * Schriften im Web (Daria, 2026-11-23: Die Digitale Visitenkarte soll nach dem Scannen schnell erscheinen).
@@ -62,6 +63,7 @@ export const FONT_FILES = {
   SpaceGrotesk_500Medium,
   SpaceGrotesk_600SemiBold,
   SpaceMono_400Regular,
+  SpaceMono_700Bold,
 };
 // Im Web meldet diese Datei die Schriften nur an; der Browser lädt, was die Seite braucht, und der Start
 // wartet nicht darauf (Daria, 2026-11-23). Auf dem Handy lädt useFonts alle Schriften vor dem Start.

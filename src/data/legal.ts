@@ -7,7 +7,7 @@
  */
 
 /** Stand aller Texte (TT.MM.JJJJ). */
-export const LEGAL_STAND = '23.12.2026';
+export const LEGAL_STAND = '30.12.2026';
 
 /** Angaben zur Anbieterin. Leere Felder erscheinen in der App als „[offen: …]“. */
 export const OPERATOR = {
@@ -103,6 +103,8 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'In der Web-App fragt Dein Browser Kiez und Straße bei OpenStreetMap ab (Dienst Nominatim der OpenStreetMap Foundation, Vereinigtes Königreich). Er sendet dafür nur den auf etwa 100 Meter gerundeten Punkt, technisch bedingt auch Deine IP-Adresse. Grundlage ist Deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO) und der Angemessenheitsbeschluss der EU für das Vereinigte Königreich.',
           'Die Freigabe ist freiwillig und lässt sich jederzeit in den Einstellungen Deines Handys oder Browsers zurücknehmen. Ohne Freigabe trägst Du Deinen Kiez von Hand ein.',
           'Tippst Du bei einer Erinnerung einen Ort ein, schlägt die App passende Orte vor. Dafür sendet sie den getippten Text an Photon, einen Suchdienst der komoot GmbH (Deutschland) mit Daten von OpenStreetMap. Damit nahe Orte oben stehen, sendet sie einen auf etwa 10 Kilometer gerundeten Punkt mit: Deinen Standort, wenn Du ihn freigegeben hast, sonst Deinen Kiez. Technisch bedingt erhält der Dienst auch Deine IP-Adresse. Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).',
+          // Wegzeit vom Standort im Kalender (Maria Arkadieff, 2026-12-30: per Karte freigegeben)
+          'Um im Kalender die Wegzeit zu einem Termin schätzen zu können, fragt die App Deinen Standort nur ab, wenn Du in einem geöffneten Termin „Von hier schätzen“ antippst. Die Schätzung rechnet Dein Gerät selbst aus der Luftlinie zum Ort des Termins. Dein Standort verlässt dabei Dein Gerät nicht und wird nicht gespeichert. Den Ort des Termins sucht die App bei Photon, wie oben beschrieben. Trägst Du ein Zuhause ein, speichern wir davon nur einen auf etwa 100 Meter gerundeten Punkt, keine Adresse. Fahrzeiten speichern wir je Termin. Beides siehst nur Du.',
         ],
       },
       // Nachrichten, Routine, Kalender und Weiterposten (Daria, 2026-11-14: fehlten bisher)
@@ -130,6 +132,18 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Schreibst Du dem Kater in „Meine Struktur“, antwortet ein Sprachmodell: Claude von Anthropic. Dafür senden wir Deine Nachrichten von heute an Anthropic und, wenn der Kater sie braucht, Deine Aufgaben, Termine und Stapel. In Deinem Auftrag legt er Aufgaben und Termine an, ändert, verschiebt und hakt sie ab.',
           'Wir speichern den Text Deiner Nachrichten nicht. Für die Grenze von 30 Nachrichten am Tag speichern wir nur, wann Du geschrieben hast, und löschen das nach zwei Tagen. Anthropic löscht Nachrichten und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Schreibst Du dem Kater etwas über Deine Gesundheit, tust Du das freiwillig und ausdrücklich, indem Du es sendest (Art. 9 Abs. 2 lit. a DSGVO).',
+        ],
+      },
+      // Termine aus Nachrichten (Maria Arkadieff, 2026-12-29): Kalender /aus-nachricht, Edge Function nachricht
+      {
+        heading: 'Termine aus Nachrichten',
+        paragraphs: [
+          'Du kannst eine Nachricht mit einem Termin aus einem anderen Messenger-Dienst an KiezCoins weiterleiten. KiezCoins wird versuchen, daraus eine Verabredung oder einen Termin zu generieren.',
+          'Dabei liest die App die Nachricht auf Deinem Gerät. Die Inhalte der Nachricht verlassen Dein Gerät nicht und werden innerhalb der darauffolgenden 15 Minuten gelöscht. Findet die App keinen Termin, steht die Nachricht als Beschreibung im Formular „Neuer Termin“. Speicherst Du den Termin, bleibt sie dort wie jede andere Beschreibung.',
+          'Erkennt die App den Termin nicht richtig, kannst Du die Nachricht per Knopfdruck („Mit Claude probieren“) an unseren Claude-Zugang bei Anthropic senden. Vor der ersten Nachricht fragt die App nach Deiner Einwilligung. Dein Name und Dein Konto werden nicht mitgeschickt. Claude schickt strukturierte Daten an die App zurück, daraus trägt die App den Termin ein. Du kannst ihn danach ändern oder zurücknehmen.',
+          'Die Nachricht selbst kann Worte und Namen anderer Menschen enthalten. Schick deshalb nur Nachrichten, die Du dafür weitergeben darfst.',
+          'Wir speichern den Text der Nachricht nicht. Für die Grenze von 30 Anfragen am Tag speichert unser Server, wann Du gefragt hast, und löscht das nach zwei Tagen. Anthropic löscht Anfragen und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Die erkannten Termine speichern wir wie Deine übrigen Erinnerungen.',
+          'Rechtsgrundlage ist Deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du widerrufst sie jederzeit im Kalender unter „Dein Konto“ › „Termine aus Nachrichten“. Danach fragt der Kalender wieder, bevor KiezCoins eine Nachricht an Claude schickt.',
         ],
       },
       // „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): public/gesicht/, src/data/faceExpression.ts, Function kater
@@ -192,7 +206,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Brevo (Sendinblue SAS, Paris, Frankreich) versendet die E-Mails mit Anmeldecodes. Brevo erhält dafür Deine E-Mail-Adresse und den Code.',
           'Vercel Inc. (USA) liefert die Download-Seite und die Web-App aus und verarbeitet dafür Deine IP-Adresse. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.',
           'Cloudflare, Inc. (USA) speichert die Videos aus Posts in Rechenzentren in der EU und löscht sie nach 7 Tagen. Beim Hochladen und Abspielen verbindet sich Dein Gerät direkt mit Cloudflare, das dafür Deine IP-Adresse verarbeitet. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.',
-          'Anthropic PBC (USA) betreibt das Sprachmodell hinter dem KI-Kater und erhält, was Du ihm schreibst, die Aufgaben und Termine, die er dafür braucht, und bei „Gesicht zeigen“ den erkannten Gesichtsausdruck. Grundlage sind EU-Standardvertragsklauseln.',
+          'Anthropic PBC (USA) betreibt das Sprachmodell hinter dem KI-Kater und erhält, was Du ihm schreibst, die Aufgaben und Termine, die er dafür braucht, bei „Gesicht zeigen“ den erkannten Gesichtsausdruck und bei „Mit Claude probieren“ die Nachricht, die Du auswerten lässt. Grundlage sind EU-Standardvertragsklauseln.',
           'Mit diesen Diensten besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.',
         ],
       },
@@ -209,7 +223,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'So lange bleiben Deine Daten',
         paragraphs: [
-          'Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, Zeitpunkte der Nachrichten an den KI-Kater, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt. Videos löscht Cloudflare spätestens 7 Tage nach dem Hochladen.',
+          'Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, Zeitpunkte der Nachrichten an den KI-Kater und der Anfragen an Claude, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt. Videos löscht Cloudflare spätestens 7 Tage nach dem Hochladen.',
           'Am Ende der Testphase können wir alle Daten löschen. Darüber informieren wir Dich vorher per E-Mail.',
         ],
       },

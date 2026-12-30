@@ -126,6 +126,7 @@ export function KaterComposer({
         <TextInput
           style={[composerInput, grow.style]}
           onContentSizeChange={grow.onContentSizeChange}
+          onLayout={grow.onLayout}
           {...grow.webRows}
           value={draft}
           onChangeText={change}
@@ -140,14 +141,12 @@ export function KaterComposer({
             setFocused(false);
             setKaterFocused(false, modus);
           }}
-          onSubmitEditing={() => send()}
-          submitBehavior="blurAndSubmit"
-          returnKeyType="send"
           maxLength={1000}
           multiline
           accessibilityLabel={t('Nachricht an den Kater schreiben')}
         />
         <ComposerSend canSend={canSend} onPress={() => send()} accessibilityLabel={t('Senden')} />
+        {grow.mirror}
       </ComposerFrame>
       {!lines.length ? (
         <View style={styles.hint}>
