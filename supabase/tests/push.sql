@@ -8,6 +8,14 @@ insert into auth.users (id, instance_id, aud, role, email) values
  ('00000000-0000-4000-d000-00000000000b','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qb@test.local');
 update public.profiles set handle = 'Push A', kiez = 'Leipzig' where id = '00000000-0000-4000-d000-00000000000a';
 update public.profiles set handle = 'Push B', kiez = 'Leipzig' where id = '00000000-0000-4000-d000-00000000000b';
+-- Vorschau ist für neue Konten ab Werk aus (20261223000500_push_standard, Maria Arkadieff, 2026-12-23): die Mitteilung
+-- sagt dann nur „hat Dir geschrieben.“. B schaltet sie ein, damit der Text geprüft wird (2026-12-30)
+do $$ begin
+  if (select push_message_preview from public.profile_settings where user_id = '00000000-0000-4000-d000-00000000000b') then
+    raise exception 'FAIL: Vorschau ab Werk an';
+  end if;
+end $$;
+update public.profile_settings set push_message_preview = true where user_id = '00000000-0000-4000-d000-00000000000b';
 -- Nur B hat ein Gerät angemeldet
 insert into public.push_subscriptions (user_id, kind, endpoint, p256dh, auth) values
  ('00000000-0000-4000-d000-00000000000b', 'web', 'https://push.example/b', 'k', 'a');
@@ -49,7 +57,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-4000-d000-00000000000a","r
 insert into public.friendships (addressee_id) values ('00000000-0000-4000-d000-00000000000b');
 reset role;
 do $$ begin
-  if exists (select 1 from public.push_outbox where category = 'friends') then
+  if exists (select 1 from public.push_outbox where category = 'friends') or exists (select 1 from public.push_later where category = 'friends') then
     raise exception 'FAIL: Push trotz Hauptschalter aus';
   end if;
 end $$;
@@ -60,7 +68,9 @@ set local request.jwt.claims = '{"sub":"00000000-0000-4000-d000-00000000000a","r
 insert into public.friendships (addressee_id) values ('00000000-0000-4000-d000-00000000000b');
 reset role;
 do $$ begin
-  if (select count(*) from public.push_outbox where category = 'friends' and title = 'Neue Freundschaftsanfrage') <> 1 then
+  -- Nachts (22–8 Uhr Ortszeit) wartet sie in push_later bis 8:00 (20261223000300_push_nachtruhe); der Test läuft zu jeder Uhrzeit
+  if (select count(*) from public.push_outbox where category = 'friends' and title = 'Neue Freundschaftsanfrage')
+     + (select count(*) from public.push_later where category = 'friends' and title = 'Neue Freundschaftsanfrage') <> 1 then
     raise exception 'FAIL: Freundschaftsanfrage ohne Push';
   end if;
 end $$;
