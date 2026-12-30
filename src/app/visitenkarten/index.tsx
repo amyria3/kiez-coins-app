@@ -102,7 +102,7 @@ export default function CardList() {
       'Deine persönliche Visitenkarte gibt es schon',
       [
         t('Wir bieten 1 persönliche Visitenkarte pro Person, Deine heißt „{name}“.', { name: personal?.name ?? '' }),
-        everyGroup ? t('Auch jede Deiner Gruppen hat bereits eine Visitenkarte. Du kannst aber neue Gruppen für Vereine etc. erstellen. Mit ihnen bekommst Du neue Slots für weitere Visitenkarten.') : '',
+        everyGroup ? t('Auch jede Deiner Gruppen hat bereits eine Visitenkarte. Du kannst aber neue Gruppen für Vereine etc. erstellen. Mit ihnen bekommst Du neue Slots für weitere Visitenkarten, sobald sie auf „Etwas exklusiver“ stehen.') : '',
       ].filter(Boolean).join('\n\n'),
       [
         ...(personal ? [{ text: 'Zu meiner persönlichen Visitenkarte', onPress: () => router.push({ pathname: '/visitenkarten/[id]', params: { id: personal.id } }) }] : []),
