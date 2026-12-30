@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { useHabitDetail } from './HabitPanel';
 import { ScrollView } from '@kiezcoins/ui/components/Scroll';
@@ -11,7 +11,6 @@ import { ReminderForm } from '@kiezcoins/routine/ReminderForm';
 import { suggestForForm } from '../lib/formSuggest';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
-import { Pressable } from 'react-native';
 import { color, font, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { EventDetail, eventWhen } from './EventDetail';
 import { GroupEntryActions, GroupEntryDetail, groupEntryWhen } from './GroupEntryDetail';
