@@ -2107,5 +2107,14 @@
   "Apps sperren": "Блокування застосунків",
   "Bis Feierabend": "До кінця дня",
   "Ab Feierabend": "Після кінця дня",
-  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "Вкажи початок і кінець, наприклад 22:00 і 7:00."
+  "Gib Beginn und Ende ein, z. B. 22:00 und 7:00.": "Вкажи початок і кінець, наприклад 22:00 і 7:00.",
+  "1 Kategorie": "1 категорія",
+  "{n} Kategorien": "Категорій: {n}",
+  "1 Webseite": "1 сайт",
+  "{n} Webseiten": "Сайтів: {n}",
+  "In 5 Minuten beginnt Deine Sperrzeit für {what}, bis {until}.": "За 5 хвилин почнеться твоє блокування до {until} ({what}).",
+  "In 5 Minuten beginnt Deine Sperrzeit, bis {until}.": "За 5 хвилин почнеться твоє блокування до {until}.",
+  "Einatmen auf eins, ausatmen auf zwei, drei, vier. Und nochmal.": "Вдих на раз, видих на два, три, чотири. І ще раз.",
+  "Denk daran: Babysteps.": "Пам’ятай: маленькими кроками.",
+  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "Пам’ятай: насправді ми хочемо близькості. Лише цього."
 }
