@@ -1,0 +1,39 @@
+# Browser-Stände über Deploy Hooks ausrollen statt bei jedem Push (2026-12-30). Anlass: 148 Merges auf main in 24
+# Stunden, jeder legte in beiden Vercel-Projekten ein Deployment an, auch übersprungene zählen. Hobby erlaubt 100 in
+# gleitenden 24 Stunden für alle Projekte zusammen (Maria Arkadieff, 2026-12-22 und 2026-12-30: kein Kalendertag).
+#
+# Je Projekt gilt: nur wenn sich seine Dateien seit dem letzten Anstoß geändert haben (dieselben Pfade wie im Ignored
+# Build Step, scripts/website-bauen.sh und scripts/web-app-bauen.sh), höchstens alle 30 Minuten, und zusammen höchstens
+# 90 Anstöße in 24 Stunden. Jeden Anstoß hält ein GitHub-Deployment fest (Umgebung vercel-website / vercel-app), daraus
+# liest der nächste Lauf Stand und Zeit.
+#
+# Braucht die Repository-Secrets VERCEL_HOOK_WEBSITE und VERCEL_HOOK_APP (Deploy Hooks für main, in Vercel unter
+# Settings › Git › Deploy Hooks). Fehlt eines, tut der Lauf für dieses Projekt nichts. Erst wenn beide da sind, schaltet
+# `git.deploymentEnabled: false` in vercel.json und web-app/vercel.json das Bauen bei jedem Push ab.
+name: Vercel ausrollen
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  deployments: write
+concurrency:
+  group: vercel-ausrollen
+  cancel-in-progress: false
+jobs:
+  ausrollen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 300
+      - name: Anstoßen, wo nötig
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOOK_WEBSITE: ${{ secrets.VERCEL_HOOK_WEBSITE }}
+          HOOK_APP: ${{ secrets.VERCEL_HOOK_APP }}
+        run: bash scripts/vercel-ausrollen.sh
