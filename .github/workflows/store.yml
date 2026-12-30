@@ -135,6 +135,10 @@ jobs:
           set -eu
           SUBMIT=""
           if [ "${{ inputs.submit }}" = "true" ]; then SUBMIT="--auto-submit"; fi
+          # Detox: Apples Schnittstelle kennt nur FAMILY_CONTROLS (Entwicklung). Die App-IDs haben
+          # FAMILY_CONTROLS_DISTRIBUTION aus dem Portal; ein Abgleich wollte die Entwicklungsfassung einschalten
+          # und scheiterte (2026-12-30). Fähigkeiten und Gruppen pflegt bei Detox nur das Portal.
+          if [ "${{ inputs.app }}" = "detox" ]; then export EXPO_NO_CAPABILITY_SYNC=1; fi
           npx eas-cli@$EAS_CLI build --platform ${{ inputs.platform }} --profile production \
             --non-interactive --wait $SUBMIT
 

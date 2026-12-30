@@ -199,6 +199,8 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
         heading: 'Meldungen, Support und Sicherheit',
         paragraphs: [
           'Meldest Du eine Person oder Challenge oder schreibst Du dem Support, speichern wir Deine Nachricht, um sie zu bearbeiten. Die gemeldete Person erfährt nicht, wer gemeldet hat. Blockierst Du eine Person, speichern wir, wen Du blockiert hast. Lobst Du jemanden, speichern wir, wen Du gelobt hast. Andere sehen nur die Anzahl, nicht wer gelobt hat. Zum Schutz vor Missbrauch speichert unser Hosting-Dienst technische Protokolle mit IP-Adresse und Zeitpunkt für kurze Zeit. Legst Du ein Konto ohne E-Mail an, speichern wir einen Tag lang einen nicht umkehrbaren Fingerabdruck Deiner IP-Adresse, um Massenanmeldungen zu verhindern.',
+          // Wunsch-Seite kiezcoins.de/de/wunsch (Maria Arkadieff, 2026-12-30, Wortlaut abgesegnet), Migration 20261230004000_wuensche.sql
+          'Schickst Du uns auf kiezcoins.de einen Wunsch für eine fehlende Funktion, speichern wir Deinen Text, die angehängten Screenshots und Deine E-Mail-Adresse, wenn Du sie angibst. Wir nutzen diese Angaben nur, um Deinen Wunsch zu bearbeiten und Dir zu antworten. Nur wir sehen sie. Das System löscht sie 180 Tage nach dem Eingang.',
           'Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren, fairen Betrieb (Art. 6 Abs. 1 lit. f DSGVO) und die Bearbeitung von Meldungen nach dem Digital Services Act (Art. 6 Abs. 1 lit. c DSGVO).',
         ],
       },
