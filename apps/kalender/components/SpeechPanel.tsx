@@ -5,13 +5,21 @@ import Svg, { Circle, SvgXml } from 'react-native-svg';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice, SaidBubble, SystemAvatar } from '@kiezcoins/ui/components/Content';
 import { phXml } from '@kiezcoins/ui/components/icons/phosphor';
 import { GearsLoader, SMALL_GEARS } from '@kiezcoins/ui/components/GearsLoader';
+import { useKeyboardHeight } from '@kiezcoins/ui/components/Keyboard';
+import { FieldScrollView } from '@kiezcoins/ui/components/Nudge';
 import { t } from '@kiezcoins/sprache/texts';
 import { Text } from '@kiezcoins/ui/components/T';
 import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, groundStyle, radius, space, stroke, text, themed } from '@kiezcoins/ui/theme/tokens';
 
+import type { FoundEvent } from '@kiezcoins/daten/data/messageEvents';
+import { capitalize } from '@kiezcoins/daten/data/reminderDates';
+import { whenText } from '@kiezcoins/daten/data/reminderText';
+import { ReminderExtrasRow } from '@kiezcoins/routine/ReminderExtras';
+
 import { ASK_TEXT, MODEL_SIZE } from '../lib/speech';
+import { EventEditor } from './EventEditor';
 import { CLAUDE_CONSENT } from '../lib/speechClaude';
 
 /**
@@ -34,7 +42,11 @@ export type SpeechView =
   | { step: 'listening'; said: string; levels: number[] }
   | { step: 'arriving'; said: string; since: number }
   | { step: 'working'; said: string }
-  | { step: 'confirm'; said: string; question: string; yes: string }
+  /**
+   * `event`: neuer Termin, als Karte wie bei „Termin aus Nachricht“, mit „Bearbeiten“ zum direkten Ergänzen (Maria
+   * Arkadieff, 2026-12-30: „Ich müsste hier direkt ergänzen können?“). `editing`: die Felder sind offen.
+   */
+  | { step: 'confirm'; said: string; question: string; yes: string; event?: FoundEvent; editing?: boolean }
   | { step: 'done'; said: string; result: string }
   /** `claude`: auf dem Gerät offen geblieben, ohne Zustimmung; das Fenster bietet Claude an */
   | { step: 'unclear'; said: string; why: string; details?: string; claude?: boolean };
@@ -62,6 +74,8 @@ export function SpeechPanel({
   onStopWaiting,
   onPlayBack,
   onConfirm,
+  onEdit,
+  onEdited,
   onClaude,
   onUndo,
   onClose,
@@ -82,6 +96,10 @@ export function SpeechPanel({
   onPlayBack?: () => void;
   /** Antwort auf die Nachfrage: `true` ändert, `false` lässt alles, wie es ist */
   onConfirm: (yes: boolean) => void;
+  /** Neuer Termin: Felder öffnen (true) oder wieder schließen */
+  onEdit?: (open: boolean) => void;
+  /** Neuer Termin: mit den ergänzten Feldern eintragen */
+  onEdited?: (event: FoundEvent) => void;
   /** Zustimmen und den Satz von Claude deuten lassen; fehlt, solange nichts anzubieten ist */
   onClaude?: () => void;
   /** Fehlt, solange die Änderung nicht zurückgenommen werden kann (Testfassung ändert noch nichts) */
@@ -92,6 +110,11 @@ export function SpeechPanel({
   const pos = useRef(new Animated.ValueXY()).current;
   const box = useRef<View>(null);
   const screen = useWindowDimensions();
+  const keyboard = useKeyboardHeight();
+  // Felder offen: Ziehen aus, damit Wischen in den Feldern scrollt und Tippen nicht das Fenster verschiebt
+  const editing = view.step === 'confirm' && !!view.editing;
+  const still = useRef(editing);
+  still.current = editing;
   // Nach dem Ziehen und beim Wechsel zwischen Pille und Fenster ganz auf den Bildschirm zurückschieben. Pille und
   // Fenster teilen die Verschiebung; eine nach links gezogene Pille schob das breite Fenster sonst rechts hinaus.
   const keepInside = () => {
@@ -111,7 +134,7 @@ export function SpeechPanel({
   const pan = useRef(
     dragPan({
       // Ab 4 Punkten Bewegung ist es Ziehen statt Tippen, wie bei der Pille
-      onMoveShouldSetPanResponderCapture: (_e, g) => Math.hypot(g.dx, g.dy) > 4,
+      onMoveShouldSetPanResponderCapture: (_e, g) => !still.current && Math.hypot(g.dx, g.dy) > 4,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => pos.extractOffset(),
       onPanResponderMove: Animated.event([null, { dx: pos.x, dy: pos.y }], { useNativeDriver: false }),
@@ -173,15 +196,43 @@ export function SpeechPanel({
         </View>,
       );
     } else if (view.step === 'confirm') {
+      const e = view.event;
+      // Fehlt der Ort, sind die Felder gleich offen, und oben steht, warum: wie bei „Termin aus Nachricht“
+      const noPlace = !!e && !!view.editing && !e.place;
       rows.push(
         <View key="frage" style={styles.change}>
-          <Notice message={view.question} />
+          <Notice message={noPlace ? 'Das System konnte in diesem Satz keinen Ort erkennen.' : view.question} />
         </View>,
       );
-      rows.push(<Reply key="ja" label={view.yes} onPress={() => onConfirm(true)} first />);
-      rows.push(<Reply key="nein" label="Nein, lieber nicht" onPress={() => onConfirm(false)} />);
+      if (e && view.editing && onEdited) {
+        // Höhe über der Tastatur, abzüglich Kopf und Blasen darüber; der Rest der Felder scrollt
+        const room = Math.max(220, screen.height - keyboard - bottom - 300);
+        rows.push(
+          <FieldScrollView key="felder" style={[styles.change, styles.card, { maxHeight: room }]} keyboardShouldPersistTaps="handled">
+            <EventEditor event={e} onSave={onEdited} onCancel={noPlace ? undefined : () => onEdit?.(false)} />
+          </FieldScrollView>,
+        );
+        // Ohne „Abbrechen“ in den Feldern: Nein und Nochmal sprechen wie sonst auch
+        if (noPlace) {
+          rows.push(<Reply key="nein" label="Nein, lieber nicht" onPress={() => onConfirm(false)} first />);
+          rows.push(<Reply key="nochmal" label="Nochmal sprechen" onPress={onAgain} />);
+        }
+      } else {
+        if (e) {
+          rows.push(
+            <View key="karte" style={[styles.change, styles.card]}>
+              <Text style={styles.cardTitle}>{e.title}</Text>
+              <Text style={styles.cardWhen}>{capitalize(whenText(e))}</Text>
+              {e.place ? <ReminderExtrasRow place={e.place} ink={color.text.secondary} /> : null}
+            </View>,
+          );
+        }
+        rows.push(<Reply key="ja" label={view.yes} onPress={() => onConfirm(true)} first />);
+        if (e && onEdit) rows.push(<Reply key="bearbeiten" label="Bearbeiten" onPress={() => onEdit(true)} />);
+        rows.push(<Reply key="nein" label="Nein, lieber nicht" onPress={() => onConfirm(false)} />);
       // Falsch verstanden: gleich neu sagen, nichts ist geändert
-      rows.push(<Reply key="nochmal" label="Nochmal sprechen" onPress={onAgain} />);
+        rows.push(<Reply key="nochmal" label="Nochmal sprechen" onPress={onAgain} />);
+      }
     } else if (view.step === 'done') {
       rows.push(
         <View key="fertig" style={styles.change}>
@@ -228,7 +279,7 @@ export function SpeechPanel({
   }
 
   return (
-    <View style={[styles.wrap, { bottom }]} pointerEvents="box-none">
+    <View style={[styles.wrap, { bottom: bottom + keyboard }]} pointerEvents="box-none">
       <Animated.View ref={box} onLayout={keepInside} style={[styles.panel, { transform: pos.getTranslateTransform() }]} {...pan.panHandlers}>
         <View style={styles.head} accessibilityHint="Ziehen verschiebt das Fenster">
           <Grip />
@@ -381,6 +432,9 @@ const styles = themed(() =>
     pressed: { opacity: 0.6 },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingBottom: space[12] },
     title: { ...text.small, color: color.text.secondary },
+    card: { gap: space[4], paddingVertical: space[12], borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: color.line.hairline },
+    cardTitle: { ...text.bodyStrong, color: color.text.primary },
+    cardWhen: { ...text.body, color: color.text.secondary },
     details: { ...text.small, color: color.text.secondary, marginTop: space[8] },
     change: { marginTop: CHAT_GAP_CHANGE },
     same: { marginTop: CHAT_GAP_SAME },
