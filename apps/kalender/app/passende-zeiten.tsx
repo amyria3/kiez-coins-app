@@ -84,6 +84,7 @@ function Settings({ me }: { me: string }) {
           value={on}
           onValueChange={toggle}
         />
+        <Button label="Gelerntes löschen" variant="secondary" onPress={forget} />
         {DURATION_CLAUDE_READY ? (
           <SwitchRow
             label="Dauer mit Claude schätzen"
@@ -92,7 +93,6 @@ function Settings({ me }: { me: string }) {
             onValueChange={toggleClaude}
           />
         ) : null}
-        <Button label="Gelerntes löschen" variant="secondary" onPress={forget} />
       </FieldGroup>
     </SettingsSections>
   );

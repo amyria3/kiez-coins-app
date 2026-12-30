@@ -165,7 +165,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'Dauer mit Claude schätzen',
         paragraphs: [
-          'Im Kalender kann Claude beim Anlegen einer Aufgabe vorschlagen, wie lange sie dauert. Die Funktion ist aus, bis Du sie unter „Dein Konto“ › „Passende Zeiten“ einschaltest. Danach sendet der Kalender den Titel jeder neuen Aufgabe an unseren Claude-Zugang bei Anthropic, sobald Du eine kurze Pause beim Tippen machst. Einen Knopf drückst Du dafür nicht.',
+          'Im Kalender kann Claude beim Anlegen einer Aufgabe vorschlagen, wie lange sie dauert. Die Funktion ist aus, bis Du sie unter „Dein Konto“ › „Passende Zeiten“ einschaltest. Danach sendet der Kalender den Titel jeder neuen Aufgabe an unseren Claude-Zugang bei Anthropic, sobald Du eine kurze Pause beim Tippen machst.',
           'Vorher ersetzt die App auf Deinem Gerät Telefonnummern, Mail-Adressen, Links und Namen nach einer Anrede wie „Dr. Weber“ durch Platzhalter. Andere Namen und Gesundheitsangaben im Titel erkennt sie nicht sicher. Schreib sie nicht in den Titel, wenn sie nicht an Anthropic gehen sollen, oder lass die Funktion aus. Beschreibung, Ort, Tag, Dein Name und Dein Konto werden nicht mitgeschickt. Claude schickt eine Dauer zurück, die Du ändern kannst.',
           'Wir speichern den Titel dafür nicht. Für die Aufrufgrenze speichert unser Server, wann Du gefragt hast, und löscht das nach zwei Tagen. Anthropic löscht Anfragen und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.',
           'Rechtsgrundlage ist Deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die Du mit dem Schalter gibst. Du widerrufst sie jederzeit mit demselben Schalter.',
