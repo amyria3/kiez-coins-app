@@ -16,6 +16,8 @@ import { dragPan } from './dragPan';
  *   animiert“). Loslassen ohne Bewegung ruft `still`, etwa für die Wahl, die sonst Halten öffnet.
  * - `hold: false`: Wischen ohne Halten. Ein waagerechter Zug ab `SWIPE_SLOP` beginnt, senkrecht scrollt die Liste
  *   weiter (Plan Wischen im Tag, 2026-12-29).
+ * - `track` mit `right`/`left`: beides an einer Zeile. Halten und Ziehen nimmt die Zeile senkrecht mit, ein
+ *   waagerechter Zug ohne Halten wischt (Vorschläge: greifen schiebt ein, wischen hakt ab).
  */
 import { LIFT_MS, SWIPE_SLOP, DRAG_AT, UP_FACTOR, UP_ROOM } from './liftDragSizes';
 
@@ -42,22 +44,28 @@ export type DragTrack = {
   reduce?: boolean;
 };
 
-export function useLiftDrag(actions: DragActions, { hold = true, track }: { hold?: boolean; track?: DragTrack } = {}) {
+export function useLiftDrag(
+  actions: DragActions,
+  { hold = true, track, reduce = false }: { hold?: boolean; track?: DragTrack; reduce?: boolean } = {},
+) {
   const lock = useContext(DragLock);
   const native = Platform.OS !== 'web';
   const pos = useRef(new Animated.ValueXY()).current;
   const lift = useRef(new Animated.Value(0)).current;
   const [lifted, setLifted] = useState(false);
+  // Gewischt statt angehoben: Die Zeile gleitet waagerecht über die Fläche dahinter
+  const [swiping, setSwiping] = useState(false);
   const state = useRef({
     lifted: false,
     dragging: false,
     skipPress: false,
+    swiping: false,
     timer: null as ReturnType<typeof setTimeout> | null,
     startY: null as number | null,
   });
-  const now = useRef({ actions, track, hold });
+  const now = useRef({ actions, track, hold, reduce });
   useEffect(() => {
-    now.current = { actions, track, hold };
+    now.current = { actions, track, hold, reduce };
   });
   const on = !!(actions.right || actions.left || actions.up || track);
   // Im Browser zählt für das Scrollen nur, was beim Aufsetzen des Fingers galt. Solange die Karte angehoben ist, hält
@@ -72,10 +80,20 @@ export function useLiftDrag(actions: DragActions, { hold = true, track }: { hold
   const settle = () => {
     state.current.lifted = false;
     setLifted(false);
+    if (state.current.swiping) {
+      state.current.swiping = false;
+      setSwiping(false);
+    }
     lock(false);
   };
   const drop = () => {
     settle();
+    // Bewegung reduzieren: sofort zurück, nichts federt
+    if (now.current.reduce) {
+      pos.setValue({ x: 0, y: 0 });
+      lift.setValue(0);
+      return;
+    }
     Animated.parallel([
       Animated.spring(pos, {
         toValue: { x: 0, y: 0 },
@@ -159,11 +177,11 @@ export function useLiftDrag(actions: DragActions, { hold = true, track }: { hold
     dragPan({
       onMoveShouldSetPanResponderCapture: (_e, g) => {
         if (state.current.lifted) return true;
-        // Ohne Halten: nur ein klar waagerechter Zug, senkrecht scrollt die Liste
+        // Ohne Halten: nur ein klar waagerechter Zug, senkrecht scrollt die Liste. Mit `track` wischt ein Zug, der
+        // vor dem Anheben beginnt.
         const n = now.current;
         return (
-          !n.hold &&
-          !n.track &&
+          (!n.hold || !!n.track) &&
           Math.abs(g.dx) > SWIPE_SLOP &&
           Math.abs(g.dx) > Math.abs(g.dy) &&
           !!(n.actions.right || n.actions.left)
@@ -173,15 +191,18 @@ export function useLiftDrag(actions: DragActions, { hold = true, track }: { hold
         state.current.dragging = true;
         if (state.current.timer) clearTimeout(state.current.timer);
         state.current.timer = null;
-        if (!state.current.lifted && !now.current.hold) {
+        if (!state.current.lifted) {
           state.current.lifted = true;
+          state.current.swiping = true;
           setLifted(true);
+          setSwiping(true);
           lock(true);
         }
       },
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_e, g) => {
-        const { actions: a, track: tr } = now.current;
+        const { actions: a } = now.current;
+        const tr = state.current.swiping ? undefined : now.current.track;
         if (tr) {
           pos.setValue({ x: 0, y: downY(g) });
           tr.move(downY(g));
@@ -189,9 +210,9 @@ export function useLiftDrag(actions: DragActions, { hold = true, track }: { hold
         }
         // Eine Richtung zur Zeit, damit die Karte nur eine Bedeutung zeigt. Ohne Ziel in dieser Richtung gibt sie nur
         // wenig nach; nach oben nur ein Stück, sonst schneidet die Reihe ab.
-        const across = Math.abs(g.dx) >= Math.abs(g.dy);
+        const across = state.current.swiping || Math.abs(g.dx) >= Math.abs(g.dy);
         const x = across && (g.dx > 0 ? a.right : a.left) ? g.dx : g.dx / 6;
-        const y = !now.current.hold
+        const y = !now.current.hold || state.current.swiping
           ? 0
           : !across && g.dy < 0 && a.up
             ? Math.max(g.dy * UP_FACTOR, -UP_ROOM + 8)
@@ -200,7 +221,8 @@ export function useLiftDrag(actions: DragActions, { hold = true, track }: { hold
       },
       onPanResponderRelease: (_e, g) => {
         state.current.dragging = false;
-        const { actions: a, track: tr } = now.current;
+        const { actions: a } = now.current;
+        const tr = state.current.swiping ? undefined : now.current.track;
         if (tr) {
           const land = tr.end(downY(g));
           if (!land) return drop();
@@ -229,14 +251,14 @@ export function useLiftDrag(actions: DragActions, { hold = true, track }: { hold
           return;
         }
         drop();
-        const across = Math.abs(g.dx) >= Math.abs(g.dy);
+        const across = state.current.swiping || Math.abs(g.dx) >= Math.abs(g.dy);
         if (across && g.dx >= DRAG_AT) a.right?.();
         else if (across && g.dx <= -DRAG_AT) a.left?.();
         else if (!across && g.dy <= -DRAG_AT) a.up?.();
       },
       onPanResponderTerminate: () => {
         state.current.dragging = false;
-        now.current.track?.cancel?.();
+        if (!state.current.swiping) now.current.track?.cancel?.();
         drop();
       },
     }),
@@ -246,6 +268,7 @@ export function useLiftDrag(actions: DragActions, { hold = true, track }: { hold
     pos,
     lift,
     lifted,
+    swiping,
     pressIn,
     pressOut,
     press,
