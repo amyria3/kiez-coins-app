@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { getLanguage, languages, t } from '@kiezcoins/sprache/texts';
+import { getLocales } from 'expo-localization';
+
+import { languages, localeTag, t } from '@kiezcoins/sprache/texts';
 import { ChatReply, Notice, CHAT_GAP_CHANGE, CHAT_GAP_SAME } from '@kiezcoins/ui/components/Content';
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
@@ -23,8 +25,8 @@ const ASK =
 
 type Step =
   | { step: 'start' }
-  | { step: 'language'; more: boolean }
-  | { step: 'apple' }
+  | { step: 'language' }
+  | { step: 'apple'; language: string }
   | { step: 'ask' }
   | { step: 'download'; share: number }
   | { step: 'reading'; share: number; long: boolean }
@@ -85,12 +87,15 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
    * Apples Spracherkennung auf dem Gerät in der gewählten Sprache (Maria Arkadieff, 2026-12-30: „von Fall zu Fall
    * entscheiden“). Kann Apple die Sprache nicht oder laden die Dateien nicht, schreibt unser Sprachmodell auf.
    */
+  // Jeder Start zählt hoch: Wählt jemand währenddessen eine andere Sprache, zählt das alte Ergebnis nicht mehr
+  const round = useRef(0);
   const withApple = async (language: string) => {
     if (!sound.current) return;
+    const mine = ++round.current;
     setSoFar('');
-    setView({ step: 'apple' });
-    const text = await transcribeApple(sound.current.audio, language, setSoFar);
-    if (signal.current.cancelled) return;
+    setView({ step: 'apple', language });
+    const text = await transcribeApple(sound.current.audio, language, (part) => mine === round.current && setSoFar(part));
+    if (signal.current.cancelled || mine !== round.current) return;
     if (text === null) return withOurModel();
     done(text);
   };
@@ -100,8 +105,10 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
     void (async () => {
       if (!voiceSupported) return setView({ step: 'failed', why: 'old' });
       if (!(await decode())) return;
-      // Mit Apple erst die Sprache wählen, voreingestellt die App-Sprache; sonst gleich unser Sprachmodell
-      if (await appleSpeechReady()) return setView({ step: 'language', more: false });
+      // Mit Apple gleich in der Sprache des Telefons, ändern lässt sie sich währenddessen (Maria Arkadieff,
+      // 2026-12-30: „vorausgewählt werden sollte die Sprache des Telefons - wenn ich sie umstellen muss dann … kann
+      // ich das“); ohne Apple gleich unser Sprachmodell
+      if (await appleSpeechReady()) return withApple(phoneLanguage());
       await withOurModel();
     })();
     return () => {
@@ -129,7 +136,6 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
   };
 
   if (view.step === 'start') return null;
-  const app = languages.find((l) => l.code === getLanguage()) ?? languages[3];
   const percent = 'share' in view ? Math.round(view.share * 100) : 0;
   return (
     <View style={styles.chat}>
@@ -138,7 +144,7 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
       ) : view.step === 'apple' ? (
         <>
           {sound.current?.long ? <Notice message={t('Die Sprachnachricht ist länger als 5 Minuten. Das System schreibt die ersten 5 Minuten auf.')} /> : null}
-          <Notice message={t('Das System schreibt die Sprachnachricht auf …')} />
+          <Notice message={t('Das System schreibt die Sprachnachricht auf {language} auf …', { language: languageName(view.language) })} />
         </>
       ) : view.step === 'ask' ? (
         <Notice message={t(ASK, { size: MODEL_SIZE })} />
@@ -173,19 +179,48 @@ export function VoiceReader({ source, onText, onCancel }: { source: string | Blo
         </View>
       ) : null}
       <View style={styles.reply}>
+        {view.step === 'apple' ? (
+          <ChatReply
+            label="Andere Sprache"
+            sent={false}
+            onPress={() => {
+              round.current++;
+              setView({ step: 'language' });
+            }}
+          />
+        ) : null}
         {view.step === 'language'
-          ? (view.more ? languages.filter((l) => l.code !== app.code) : [app]).map((l) => (
+          ? languages.map((l) => (
               // Sprachnamen in ihrer eigenen Sprache, wie bei der Wahl der App-Sprache
               <ChatReply key={l.code} label={l.name} sent={false} onPress={() => void withApple(l.code)} />
             ))
           : null}
-        {view.step === 'language' && !view.more ? <ChatReply label="Andere Sprache" sent={false} onPress={() => setView({ step: 'language', more: true })} /> : null}
         {view.step === 'language' ? <ChatReply label="Weiß ich nicht" sent={false} onPress={() => void withOurModel()} /> : null}
         {view.step === 'ask' ? <ChatReply label="Sprachmodell laden" sent={false} onPress={() => void enable()} /> : null}
         <ChatReply label={view.step === 'failed' ? 'Zurück' : 'Abbrechen'} sent={false} onPress={cancel} />
       </View>
     </View>
   );
+}
+
+/** Erste Sprache des Telefons, auch wenn die App sie nicht kann (Apple kann z. B. Polnisch) */
+function phoneLanguage(): string {
+  try {
+    return getLocales()[0]?.languageCode ?? 'de';
+  } catch {
+    return 'de';
+  }
+}
+
+/** Name der Sprache in der App-Sprache, im Satz „auf Deutsch“ */
+function languageName(code: string): string {
+  try {
+    const name = new Intl.DisplayNames([localeTag()], { type: 'language' }).of(code);
+    if (name) return name;
+  } catch {
+    // Intl.DisplayNames fehlt: Name aus der Liste der App-Sprachen
+  }
+  return languages.find((l) => l.code === code)?.name ?? code;
 }
 
 function Bar({ percent }: { percent: number }) {
