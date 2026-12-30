@@ -11,7 +11,7 @@ import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 import { Conversation } from '../components/Conversation';
-import { ask, checkCode, errorText, state, status } from '../lib/notfall';
+import { ask, checkCode, errorText, registerPush, state, status } from '../lib/notfall';
 import { type Plan } from '../lib/plans';
 import { releasePlan } from '../lib/release';
 import { loadPlans, savePending } from '../lib/store';
@@ -70,6 +70,8 @@ export default function Emergency() {
       if (r.via === 'vertrauen') {
         await savePending({ request: r.id, plan: plan.id });
         watch(r.id);
+        // Damit die Antwort als Mitteilung ankommt, auch wenn Detox zu ist
+        registerPush(true).catch(() => false);
       }
     } catch (e) {
       Alert.alert(t('Nicht gesendet'), errorText(e));

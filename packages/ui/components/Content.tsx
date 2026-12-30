@@ -703,13 +703,18 @@ export function Explanation({ question, answer }: { question: string; answer: st
  * Antwort zum Antippen (Daria, 2026-11-09): rechts wie eine eigene Nachricht, z. B. „Ja, los!“. Angetippt wird sie
  * lila wie gesendet und bleibt so stehen.
  */
-export function ChatReply({ label, sent, onPress }: { label: string; sent: boolean; onPress: () => void }) {
+/**
+ * `toggle` (2026-12-30, Digital Detox): Die Antwort bleibt antippbar und zeigt nur, ob sie gilt (z. B. „Vorwarnung 5
+ * Minuten vor der Sperre“ an und aus). Vorher war sie gesendet gesperrt, und die Bedienungshilfe meldete „deaktiviert“.
+ */
+export function ChatReply({ label, sent, onPress, toggle }: { label: string; sent: boolean; onPress: () => void; toggle?: boolean }) {
   const tx = useTexts();
   // Kommt nach den Systemnachrichten davor an die Reihe (useMessageIn)
   const { opacity } = useMessageIn();
+  const locked = sent && !toggle;
   return (
     <Animated.View style={{ opacity }}>
-      <UserBubble purple={sent} accessibilityState={{ disabled: sent }} disabled={sent} onPress={onPress}>
+      <UserBubble purple={sent} accessibilityState={{ disabled: locked }} disabled={locked} onPress={onPress}>
         {tx(label)}
       </UserBubble>
     </Animated.View>
