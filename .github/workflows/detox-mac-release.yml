@@ -11,9 +11,6 @@
 name: Detox Mac Download
 on:
   workflow_dispatch:
-  # Probe auf dem eigenen Zweig, vor dem Merge entfernen
-  push:
-    branches: [claude/detox-mac-signatur]
 
 jobs:
   paket:
