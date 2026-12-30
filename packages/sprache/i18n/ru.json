@@ -1588,6 +1588,7 @@
   "Du hast schon ein Schaufenster: {name}. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "У тебя уже есть витрина: {name}. Здесь её можно изменить, а ниже — создать новую.",
   "Du hast schon {n} Schaufenster. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "У тебя уже есть витрины: {n}. Здесь их можно изменить, а ниже — создать новую.",
   "{name} bearbeiten": "Изменить {name}",
+  "{name} auswählen": "Выбрать: {name}",
   "Connewitz oder 04277": "Connewitz или 04277",
   "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "Район или индекс. Поиск по карте дополнит остальное.",
   "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "Укажи свой район — индекс или название, — чтобы твои посты было видно в районе.",
@@ -2081,5 +2082,7 @@
   "„{title}“ steht im Kalender: {when}, {place}.": "«{title}» в календаре: {when}, {place}.",
   "Termin im Kalender bearbeiten": "Изменить событие в календаре",
   "Aufgabe im Kalender bearbeiten": "Изменить задачу в календаре",
-  "Gemerkte Events aus {social}": "Сохранённые события из {social}"
+  "Gemerkte Events aus {social}": "Сохранённые события из {social}",
+  "Gemerkte Events aus {social}": "Сохранённые события из {social}",
+  "Heute nicht erledigt / verschoben": "Не сделано сегодня / перенесено"
 }

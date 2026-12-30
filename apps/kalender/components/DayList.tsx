@@ -9,6 +9,7 @@ import { clockOf, minutesOf, SUGGEST_DEFAULT_MINUTES } from '@kiezcoins/daten/da
 import { leaveAt, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
+import { splitEdit } from '@kiezcoins/ui/lib/actions';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Tap } from '@kiezcoins/ui/components/Tap';
@@ -68,7 +69,7 @@ export function DayList({
   const blocks: Block[] = [];
   rows.forEach((row, i) => {
     if (i === nowAt) blocks.push({ key: 'now', kind: 'now', node: <NowLine time={now} /> });
-    if (section && i === section.at) blocks.push({ key: 'section', kind: 'section', node: <SectionHead label={SECTION[section.kind](section.from ?? '')} /> });
+    if (section && i === section.at) blocks.push({ key: 'section', kind: 'section', node: <SectionHead label={sectionLabel(section, rows)} /> });
     const way = travel ? travelOf(row, travel) : undefined;
     const line = i > 0 && i !== nowAt && i !== section?.at;
     // Unter einem Vorschlag ist die Linie gestrichelt: noch nicht fest (Blatt I)
@@ -288,6 +289,15 @@ const SECTION: Record<NonNullable<DayView['section']>['kind'], (from: string) =>
   untimed: () => t('Ohne Uhrzeit'),
 };
 
+/**
+ * Hat unter „Ohne Uhrzeit“ etwas einen Vorschlag für einen der nächsten Tage, heißt die Überschrift „Heute nicht
+ * erledigt / verschoben“ (Maria Arkadieff, 2026-12-30, Pin auf das Mockup „Vorschlag für die nächsten freien Tage“)
+ */
+export function sectionLabel(section: NonNullable<DayView['section']>, rows: readonly DayRow[]): string {
+  if (section.kind === 'untimed' && rows.slice(section.at).some((r) => r.later)) return t('Heute nicht erledigt / verschoben');
+  return SECTION[section.kind](section.from ?? '');
+}
+
 /** „Morgen zu tun“ oder „Ab 08:00“ (Blatt M): Überschrift über Offenem, das jetzt nicht eingeschoben wird */
 function SectionHead({ label }: { label: string }) {
   return (
@@ -400,6 +410,8 @@ type RowProps = {
   pick?: (how: 'toggle' | 'range') => void;
   /** Es ist schon etwas ausgewählt: ein einfacher Klick wählt weiter aus, statt zu öffnen */
   picking?: boolean;
+  /** Am Desktop: Bearbeiten als Stift links neben •••, nicht im Menü (Regel Stift und drei Punkte, `splitEdit`) */
+  edit?: ActionItem;
   yielded?: Yielded;
 };
 
@@ -409,12 +421,15 @@ type RowProps = {
  * damit die Titel nicht springen. Eine Zeile ohne Formular (verbundener Kalender) öffnet das Menü auch beim Tippen.
  */
 function Row(props: RowProps) {
-  if (!props.menu.length) return <RowBody {...props} />;
+  // Am Desktop steht Bearbeiten als Stift, am Handy bleibt es im Menü hinter Halten (dort gibt es kein Darüberfahren)
+  const { edit, menu } = props.desktop ? splitEdit(props.menu) : { edit: undefined, menu: props.menu };
+  const own = { ...props, menu, edit };
+  if (!menu.length) return <RowBody {...own} />;
   return (
     <ManageButton
-      items={props.menu}
+      items={menu}
       label="Mehr zu diesem Eintrag"
-      trigger={(open) => <RowBody {...props} openMenu={open} />}
+      trigger={(open) => <RowBody {...own} openMenu={open} />}
     />
   );
 }
@@ -425,7 +440,7 @@ function Row(props: RowProps) {
  * Halten vorsieht: Halten zeigt das Menü, Ziehen nimmt das Element mit. Ein Vorschlag öffnet seine Wahl ohnehin schon
  * beim Tippen. Wischen ohne Halten bleibt frei fürs Abhaken (Plan Wischen im Tag).
  */
-function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu, track, live, nudge, selected, pick, picking, yielded }: RowProps & { openMenu?: () => void }) {
+function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu, track, live, nudge, selected, pick, picking, edit, yielded }: RowProps & { openMenu?: () => void }) {
   const timeCol = useTimeCol();
   const stacked = useStacked();
   // Angehoben und ohne Ziehen losgelassen: zurück an den Platz, dann das Menü
@@ -443,6 +458,10 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
   const [hover, setHover] = useState(false);
   // Über ••• verlässt die Maus die Fläche dahinter; ••• bleibt trotzdem sichtbar
   const [hoverMore, setHoverMore] = useState(false);
+  const [hoverEdit, setHoverEdit] = useState(false);
+  const [hoverPick, setHoverPick] = useState(false);
+  const [focusPick, setFocusPick] = useState(false);
+  const hovered = hover || hoverMore || hoverEdit || hoverPick;
   const [hoverSign, setHoverSign] = useState(false);
   // Gedrückt wie bisher: die ganze Zeile wird blasser
   const [down, setDown] = useState(false);
@@ -481,6 +500,8 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         line && dashed && styles.dashedLine,
         opened && styles.opened,
         selected && styles.selected,
+        // ⇧-Klick markiert sonst im Browser den Text dazwischen
+        desktop && pick && ({ userSelect: 'none' } as object),
         opened && afterWay && styles.rowAfterWay,
         down && !drag.lifted && !live && styles.pressed,
         ((drag.lifted && !drag.swiping) || live) && styles.lifted,
@@ -514,6 +535,25 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         accessibilityLabel={press ? capitalize(row.title) : undefined}
         style={StyleSheet.absoluteFill}
       />
+      {/* Auswählen am Desktop (Maria Arkadieff, 2026-12-30: „Checkbox beim Drüberfahren passt“): links vor der Uhrzeit,
+          außerhalb der Zeile, damit sie nicht mit dem Zeichen zum Abhaken verwechselt wird. Erscheint beim Darüberfahren
+          und mit Tastatur-Fokus, steht, solange etwas ausgewählt ist. Ausgewählt in der Textmarker-Farbe der Zeile. */}
+      {desktop && pick ? (
+        <Pressable
+          onPress={(e) => pick(((e?.nativeEvent ?? {}) as { shiftKey?: boolean }).shiftKey ? 'range' : 'toggle')}
+          onHoverIn={() => setHoverPick(true)}
+          onHoverOut={() => setHoverPick(false)}
+          onFocus={() => setFocusPick(true)}
+          onBlur={() => setFocusPick(false)}
+          hitSlop={6}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: !!selected }}
+          accessibilityLabel={t('{name} auswählen', { name: capitalize(row.title) })}
+          style={[styles.pick, selected && styles.pickSelected, !hovered && !picking && !focusPick && styles.moreHidden]}
+        >
+          <View style={[styles.pickBox, selected && styles.pickBoxOn]}>{selected ? <Icon name="check" color={color.text.primary} size={12} /> : null}</View>
+        </Pressable>
+      ) : null}
       <View pointerEvents="none" style={timeCol}>
         {row.until ? (
           <Text maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.until]}>bis</Text>
@@ -585,6 +625,21 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           <Pill label="Bin dabei" small onPress={() => onJoin(row)} />
         </View>
       ) : null}
+      {desktop && edit ? (
+        <Pressable
+          // Wie ein Klick auf den Eintrag (Maria Arkadieff, 2026-12-30: „der Stift ist trotzdem da, kann aber denselben
+          // Effekt haben wie einfach Klick auf das Item“)
+          onPress={press ?? edit.onPress}
+          hitSlop={8}
+          onHoverIn={() => setHoverEdit(true)}
+          onHoverOut={() => setHoverEdit(false)}
+          accessibilityRole="button"
+          accessibilityLabel={t('{name} bearbeiten', { name: capitalize(row.title) })}
+          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.more, !hovered && !focused && styles.moreHidden, pressed && styles.pressed]}
+        >
+          <Icon name="pencil" color={ink} size={size.icon} />
+        </Pressable>
+      ) : null}
       {desktop && openMenu ? (
         <Pressable
           onPress={openMenu}
@@ -593,7 +648,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           onHoverOut={() => setHoverMore(false)}
           accessibilityRole="button"
           accessibilityLabel={t('Mehr zu diesem Eintrag')}
-          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.more, !hover && !hoverMore && !focused && styles.moreHidden, pressed && styles.pressed]}
+          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.more, edit && styles.moreAfterEdit, !hovered && !focused && styles.moreHidden, pressed && styles.pressed]}
         >
           <Icon name="more" color={ink} size={size.icon} />
         </Pressable>
@@ -825,6 +880,14 @@ const styles = themed(() =>
     // Fläche wie die drei Punkte an den Karten (34), mittig zur ersten Zeile
     more: { width: 34, height: text.bodyLarge.lineHeight, marginLeft: space[8], alignItems: 'center', justifyContent: 'center' },
     moreHidden: { opacity: 0 },
+    // Stift und ••• liegen aneinander wie in `ActionSet`
+    moreAfterEdit: { marginLeft: 0 },
+    // Im Rand links neben der Liste, auf Höhe der ersten Textzeile
+    pick: { position: 'absolute', left: -space[32], top: space[12], width: space[24], height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
+    // Die ausgewählte Zeile greift 8 nach links aus (`selected`), das Kästchen bleibt an seinem Platz
+    pickSelected: { left: -space[32] + space[8] },
+    pickBox: { width: 16, height: 16, borderRadius: 4, borderWidth: 1.5, borderColor: color.text.secondary, alignItems: 'center', justifyContent: 'center' },
+    pickBoxOn: { backgroundColor: color.selection.fill, borderColor: color.text.primary },
     dot: { width: SIGN, height: SIGN, borderRadius: SIGN / 2 },
     square: { width: SIGN, height: SIGN, borderRadius: 2 },
     ring: { borderWidth: 1.5 },

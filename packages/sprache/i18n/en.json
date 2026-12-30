@@ -2290,6 +2290,7 @@
   "Du hast schon ein Schaufenster: {name}. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "You already have a showcase: {name}. Edit it here, or create a new one below.",
   "Du hast schon {n} Schaufenster. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "You already have {n} showcases. Edit them here, or create a new one below.",
   "{name} bearbeiten": "Edit {name}",
+  "{name} auswählen": "Select {name}",
   "Connewitz oder 04277": "Connewitz or 04277",
   "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "District or postcode. The map search fills in the rest.",
   "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "Please enter your neighbourhood, postcode or district, so your posts show up in the neighbourhood.",
@@ -2779,5 +2780,7 @@
   "„{title}“ steht im Kalender: {when}, {place}.": "“{title}” is in the calendar: {when}, {place}.",
   "Termin im Kalender bearbeiten": "Edit event in the calendar",
   "Aufgabe im Kalender bearbeiten": "Edit task in the calendar",
-  "Gemerkte Events aus {social}": "Saved events from {social}"
+  "Gemerkte Events aus {social}": "Saved events from {social}",
+  "Gemerkte Events aus {social}": "Saved events from {social}",
+  "Heute nicht erledigt / verschoben": "Not done today / moved"
 }
