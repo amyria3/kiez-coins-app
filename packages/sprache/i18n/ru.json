@@ -1667,7 +1667,7 @@
   "Noch kein Habit. Leg eins an, dann siehst Du hier jede Woche.": "Привычек пока нет. Создай первую, и здесь будет видна каждая неделя.",
   "Letzte 7 Tage": "Последние 7 дней",
   "{done} von {goal}": "{done} из {goal}",
-  "In KiezCoins einstellen": "Настроить в KiezCoins",
+  "In {social} einstellen": "Настроить в {social}",
   "Mitteilungen sind für den Kalender nicht erlaubt. Erlaube sie in den Einstellungen des Handys.": "Уведомления для календаря не разрешены. Разреши их в настройках телефона.",
   "Noch kein Stapel. Beim Anlegen einer Aufgabe kannst Du einen anfangen.": "Стопок пока нет. Её можно начать при создании задачи.",
   "Jetzt": "Сейчас",
@@ -1677,7 +1677,7 @@
   "Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.": "По адресу «{adresse}» в календаре нет страницы.",
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf im Kalender hierher, liegt der Fehler bei uns.": "Чаще всего ссылка устарела или неполная. Если сюда привела кнопка в календаре, ошибка на нашей стороне.",
   "Zu Heute": "К «Сегодня»",
-  "KiezCoins öffnen": "Открыть KiezCoins",
+  "{social} öffnen": "Открыть {social}",
   "Unter der Adresse „{adresse}“ gibt es in KiezCoins keine Seite.": "По адресу «{adresse}» в KiezCoins нет страницы.",
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "Чаще всего ссылка устарела или неполная. Если сюда привела кнопка в KiezCoins, ошибка на нашей стороне.",
   "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "В календаре есть страницы «{heute}», «{neu}» и «{konto}». Лента, группы и посты есть только в {kiezcoins}.",
@@ -1706,7 +1706,7 @@
   "Calendar": "Calendar",
   "Aus einer Nachricht übernehmen": "Взять из сообщения",
   "Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst.": "Чтобы предлагать подходящее время для задач и привычек без времени, приложение запоминает, когда ты обычно делаешь похожие задачи.",
-  "Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.": "Тогда это появится в ленте KiezCoins. Здесь, в календаре, ты видишь только то, что только для тебя.",
+  "Steht dann im Feed von {social}. Hier im Kalender siehst Du nur, was nur für Dich ist.": "Тогда это появится в ленте {social}. Здесь, в календаре, ты видишь только то, что только для тебя.",
   "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "Чтобы напоминать тебе о встречах, задачах или привычках, приложению нужно твоё разрешение на уведомления. Его можно дать и позже в настройках.",
   "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "Здесь твои посты, которые видишь только ты. Первый создашь кнопкой «Новый пост».",
   "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Стопок пока нет. Создай стопку в разделе «Стопки», например для всего, что связано с переездом.",
@@ -1768,5 +1768,8 @@
   "Das geht an Claude. Markiertes bleibt auf Deinem Telefon. Tipp auf ein Wort, um es auch zu entfernen.": "Это уйдёт к Claude. Отмеченное остаётся на твоём телефоне. Нажми на слово, чтобы тоже его убрать.",
   "{word} wieder mitschicken": "Снова отправить {word}",
   "Um die Nachricht auswerten zu können, schickt KiezCoins diesen Text an Anthropic, den Anbieter von Claude. Namen und Gesundheitsangaben erkennt die App nicht immer. KiezCoins speichert den Text nicht.": "Чтобы разобрать сообщение, KiezCoins отправляет этот текст компании Anthropic, поставщику Claude. Приложение не всегда распознаёт имена и данные о здоровье. KiezCoins не сохраняет текст.",
-  "An Claude schicken": "Отправить Claude"
+  "An Claude schicken": "Отправить Claude",
+  "Gruppen aus {social}": "Группы из {social}",
+  "In {social}": "В {social}",
+  "Gruppen in {social} bearbeiten": "Изменить группы в {social}"
 }
