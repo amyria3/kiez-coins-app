@@ -34,6 +34,15 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Kein eingecheckter Ordner oder Verweis node_modules (#1582 hatte einen Symlink). Die Wurzel-.gitignore
+      # bleibt dafür unverändert, sie zählt zum Fingerabdruck.
+      - name: Kein node_modules im Repo
+        run: |
+          if git ls-files | grep -E '(^|/)node_modules(/|$)'; then
+            echo "::error title=node_modules eingecheckt::Bitte mit git rm --cached entfernen."
+            exit 1
+          fi
+
       - run: npm ci --no-audit --no-fund
 
       # Zuerst, weil es am meisten schützt: Ein geänderter Abdruck merkt sonst niemand.
