@@ -4,7 +4,7 @@ name: Kalender Kopf Probe
 on:
   push:
     branches: [claude/project-thread-waatgo]
-    paths: ['.github/workflows/kalender-kopf-probe.yml', 'apps/kalender/app/index.tsx', 'apps/kalender/app/_layout.tsx']
+    paths: ['.github/workflows/kalender-kopf-probe.yml', 'apps/kalender/app/index.tsx', 'apps/kalender/app/_layout.tsx', 'apps/kalender/lib/onboarding.ts']
   workflow_dispatch:
 concurrency:
   group: kopf-probe
