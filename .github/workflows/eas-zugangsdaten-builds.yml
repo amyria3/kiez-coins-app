@@ -1,4 +1,4 @@
-# Einmalig (2026-12-30, vor den Builds von Kalender 6 und Detox 1): ordnet den neuen App-IDs das vorhandene
+# Einmalig (2026-12-30, Lauf detox 1427): vor den Builds von Kalender 6 und Detox 1 die neuen App-IDs einrichten.
 # Verteilungszertifikat zu und legt je ein Profil für den App Store an. Ohne das bricht `eas build --non-interactive`
 # in store.yml mit „Credentials are not set up“ ab (so am 2026-12-29 beim Kalender, Läufe 52486690807/52488863651).
 # Schaltet an jeder App-ID genau die Fähigkeiten aus ihren Entitlements ein. Bricht ab, sobald ein neues Zertifikat,
