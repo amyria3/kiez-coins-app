@@ -1794,5 +1794,7 @@
   "An Claude schicken": "Envoyer à Claude",
   "Gruppen aus {social}": "Groupes de {social}",
   "In {social}": "Dans {social}",
-  "Gruppen in {social} bearbeiten": "Modifier les groupes dans {social}"
+  "Gruppen in {social} bearbeiten": "Modifier les groupes dans {social}",
+  "Gemeinsame Kalender": "Calendriers partagés",
+  "Wenn Dich jemand einträgt, ein Eintrag sich ändert oder ausfällt, und vor gemeinsamen Terminen": "Quand quelqu’un t’inscrit, qu’une entrée change ou est annulée, et avant les rendez-vous communs"
 }
