@@ -109,9 +109,9 @@ export function SpeechDock({
   // Zählt jeden fertigen Satz; ändert sich die Zahl, ist das Warten darauf abgebrochen
   const rounds = useRef(0);
   const listening = useRef(false);
-  // Was „Rückgängig“ tut, und die Absage, die noch auf das Ja wartet
+  // Was „Rückgängig“ tut, und die Deutung, die noch auf das Ja wartet
   const undo = useRef<(() => Promise<boolean>) | null>(null);
-  const pending = useRef<{ said: string; intent: Extract<Intent, { kind: 'cancel' }> } | null>(null);
+  const pending = useRef<{ said: string; intent: Exclude<Intent, { kind: 'unclear' }> } | null>(null);
   const known = useRef<Reminder[]>(entries);
   known.current = entries;
   const shown = useRef<CalendarEvent[]>(events);
@@ -155,17 +155,31 @@ export function SpeechDock({
     return text.startsWith(day) && (day === t('Heute') || day === t('Morgen')) ? day.toLocaleLowerCase() + text.slice(day.length) : text;
   };
 
-  /** Führt aus, was der Satz meint; Absagen erst nach dem Ja */
+  /**
+   * Zeigt, was verstanden wurde, und fragt nach, bevor sich etwas ändert (Maria Arkadieff, 2026-12-30: „habe ich das
+   * richtig verstanden? Oder so eintragen oder so übernehmen … eine kleine Rückfrage, mit der ich sagen kann, ob das
+   * so gestimmt hat“). Stimmt es nicht: „Nochmal sprechen“ oder „Nein, lieber nicht“.
+   */
   const act = async (said: string, intent: Intent, details?: string) => {
     undo.current = null;
     if (intent.kind === 'unclear') return setView({ step: 'unclear', said, why: intent.example ? `${t(intent.why, intent.vars)} ${t(EXAMPLE)}` : t(intent.why, intent.vars), details });
-    if (intent.kind === 'cancel') {
-      pending.current = { said, intent };
-      return setView({ step: 'confirm', said, question: t('„{title}“ absagen? Der Termin steht dann durchgestrichen im Kalender.', { title: intent.title }), yes: 'Ja, absagen' });
-    }
+    pending.current = { said, intent };
+    if (intent.kind === 'cancel') return setView({ step: 'confirm', said, question: t('„{title}“ absagen? Der Termin steht dann durchgestrichen im Kalender.', { title: intent.title }), yes: 'Ja, absagen' });
+    if (intent.kind === 'move') return setView({ step: 'confirm', said, question: t('„{title}“ verschieben auf {when}?', { title: intent.title, when: inSentence(intent) }), yes: 'Ja, verschieben' });
+    if (intent.kind === 'create') return setView({ step: 'confirm', said, question: t('Neu im Kalender: „{title}“, {when}. Stimmt das?', { title: intent.title, when: inSentence(intent) }), yes: 'So eintragen' });
+    return setView({ step: 'confirm', said, question: t('„{title}“ für heute abhaken?', { title: intent.title }), yes: 'Ja, abhaken' });
+  };
+
+  /** Führt aus, was nach dem Ja gilt */
+  const run = async (said: string, intent: Exclude<Intent, { kind: 'unclear' }>) => {
     let ok = false;
     let result = '';
-    if (intent.kind === 'move') {
+    if (intent.kind === 'cancel') {
+      ok = await archiveReminder(intent.id, 'cancelled');
+      if (!ok) return setView({ step: 'unclear', said, why: 'Das hat nicht geklappt, der Termin steht noch im Kalender.' });
+      undo.current = () => restoreReminder(intent.id);
+      result = t('„{title}“ ist abgesagt.', { title: intent.title });
+    } else if (intent.kind === 'move') {
       const before = known.current.find((r) => r.id === intent.id);
       ok = await moveReminder(intent.id, intent.onDate, intent.atTime, intent.untilTime);
       undo.current = () => restoreReminderWhen(intent.id, before?.onDate ?? null, before?.atTime ?? null, before?.untilTime ?? null);
@@ -193,11 +207,7 @@ export function SpeechDock({
     pending.current = null;
     if (!wait) return;
     if (!yes) return setView({ step: 'done', said: wait.said, result: 'Gut, dann bleibt alles, wie es ist.' });
-    const ok = await archiveReminder(wait.intent.id, 'cancelled');
-    if (!ok) return setView({ step: 'unclear', said: wait.said, why: 'Das hat nicht geklappt, der Termin steht noch im Kalender.' });
-    undo.current = () => restoreReminder(wait.intent.id);
-    onChanged();
-    setView({ step: 'done', said: wait.said, result: t('„{title}“ ist abgesagt.', { title: wait.intent.title }) });
+    await run(wait.said, wait.intent);
   };
 
   const takeBack = async () => {

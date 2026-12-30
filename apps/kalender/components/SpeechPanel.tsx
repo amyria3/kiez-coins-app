@@ -19,7 +19,7 @@ import { ASK_TEXT, MODEL_SIZE } from '../lib/speech';
  * - `listening`: hört zu; der Pegel zeigt, dass der Ton ankommt, die Wörter erscheinen rechts, sobald sie erkannt sind
  * - `arriving`: Satz zu Ende, die letzten Wörter werden noch erkannt
  * - `working`: Satz angekommen (Blase gefärbt), die App sucht den Termin und ändert ihn
- * - `confirm`: Nachfrage vor dem Absagen (Ja oder Nein), erst dann ändert sich etwas
+ * - `confirm`: Nachfrage, was verstanden wurde (Ja, Nein oder nochmal sprechen), erst dann ändert sich etwas
  * - `done`: Ergebnis, mit „Rückgängig“
  * - `unclear`: nichts oder nichts Passendes verstanden, mit „Nochmal sprechen“
  * - `ask`, `download`: Einschalten beim ersten Mal, der günstige Moment (die Person will gerade sprechen)
@@ -164,7 +164,7 @@ export function SpeechPanel({
     } else if (view.step === 'working') {
       rows.push(
         <View key="arbeit" style={styles.change}>
-          <Notice message="Angekommen. Ich suche den Termin …" />
+          <Notice message="Angekommen. Das System sucht den Termin …" />
         </View>,
       );
     } else if (view.step === 'confirm') {
@@ -175,6 +175,8 @@ export function SpeechPanel({
       );
       rows.push(<Reply key="ja" label={view.yes} onPress={() => onConfirm(true)} first />);
       rows.push(<Reply key="nein" label="Nein, lieber nicht" onPress={() => onConfirm(false)} />);
+      // Falsch verstanden: gleich neu sagen, nichts ist geändert
+      rows.push(<Reply key="nochmal" label="Nochmal sprechen" onPress={onAgain} />);
     } else if (view.step === 'done') {
       rows.push(
         <View key="fertig" style={styles.change}>
