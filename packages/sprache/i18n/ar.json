@@ -1709,7 +1709,7 @@
   "Noch kein Habit. Leg eins an, dann siehst Du hier jede Woche.": "لا توجد عادة بعد. أنشئ واحدة، وسترى هنا كل أسبوع.",
   "Letzte 7 Tage": "آخر 7 أيام",
   "{done} von {goal}": "{done} من {goal}",
-  "In KiezCoins einstellen": "الضبط في KiezCoins",
+  "In {social} einstellen": "الضبط في {social}",
   "Mitteilungen sind für den Kalender nicht erlaubt. Erlaube sie in den Einstellungen des Handys.": "الإشعارات غير مسموح بها للتقويم. اسمح بها من إعدادات الهاتف.",
   "Noch kein Stapel. Beim Anlegen einer Aufgabe kannst Du einen anfangen.": "لا يوجد مكدس بعد. يمكنك بدء واحد عند إنشاء مهمة.",
   "Jetzt": "الآن",
@@ -1719,7 +1719,7 @@
   "Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.": "لا توجد صفحة في التقويم على العنوان «{adresse}».",
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf im Kalender hierher, liegt der Fehler bei uns.": "غالبًا ما يكون الرابط قديمًا أو ناقصًا. إذا أوصلك زر في التقويم إلى هنا، فالخطأ من جهتنا.",
   "Zu Heute": "إلى اليوم",
-  "KiezCoins öffnen": "فتح KiezCoins",
+  "{social} öffnen": "فتح {social}",
   "Unter der Adresse „{adresse}“ gibt es in KiezCoins keine Seite.": "لا توجد صفحة في KiezCoins على العنوان «{adresse}».",
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "غالبًا ما يكون الرابط قديمًا أو ناقصًا. إذا أوصلك زر في KiezCoins إلى هنا، فالخطأ من جهتنا.",
   "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "يحتوي التقويم على الصفحات «{heute}» و«{neu}» و«{konto}». الرئيسية والمجموعات والمنشورات موجودة في {kiezcoins} فقط.",
@@ -1748,7 +1748,7 @@
   "Calendar": "Calendar",
   "Aus einer Nachricht übernehmen": "أخذه من رسالة",
   "Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst.": "لكي يقترح التطبيق وقتًا مناسبًا للمهام والعادات التي لا وقت لها، يتذكر متى تنجز عادةً مهامًا مشابهة.",
-  "Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.": "سيظهر بعدها في خلاصة KiezCoins. هنا في التقويم ترى فقط ما هو لك وحدك.",
+  "Steht dann im Feed von {social}. Hier im Kalender siehst Du nur, was nur für Dich ist.": "سيظهر بعدها في خلاصة {social}. هنا في التقويم ترى فقط ما هو لك وحدك.",
   "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "لكي يذكّرك التطبيق بالمواعيد أو المهام أو العادات، يحتاج إلى إذنك بالإشعارات. يمكنك السماح بها لاحقًا في الإعدادات أيضًا.",
   "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "هنا تظهر منشوراتك التي تراها أنت فقط. أنشئ أولها عبر „منشور جديد“.",
   "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "لا مكدسات بعد. أنشئ واحدًا في „المكدسات“، مثلًا لكل ما يتعلق بالانتقال إلى منزل جديد.",
@@ -1831,5 +1831,8 @@
   "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf. Die Aufnahme verlässt Dein Gerät nicht.": "يحوّل التطبيق الرسائل الصوتية حتى 5 دقائق إلى نص مباشرةً على جهازك. لا يغادر التسجيل جهازك.",
   "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "على iPhone بنظام iOS 26 أو أحدث يستخدم التطبيق لذلك ميزة التعرّف على الكلام من Apple. تكون لغة جهاز iPhone الخاص بك محددة مسبقًا، ويمكنك اختيار لغة أخرى. في المرة الأولى يقوم جهاز iPhone بتنزيل ملفات لغة من Apple لهذا الغرض. وفي جميع الحالات الأخرى يستخدم التطبيق نموذج الكلام الخاص بالتقويم.",
   "Dein iPhone lädt Sprachdateien von Apple … {percent} %": "يقوم iPhone الخاص بك بتنزيل ملفات اللغة من Apple … {percent} %",
-  "Apples Spracherkennung kann die Sprachnachricht auf {language} nicht aufschreiben.": "لا يستطيع التعرّف على الكلام من Apple تحويل الرسالة الصوتية إلى نص باللغة: {language}."
+  "Apples Spracherkennung kann die Sprachnachricht auf {language} nicht aufschreiben.": "لا يستطيع التعرّف على الكلام من Apple تحويل الرسالة الصوتية إلى نص باللغة: {language}.",
+  "Gruppen aus {social}": "مجموعات من {social}",
+  "In {social}": "في {social}",
+  "Gruppen in {social} bearbeiten": "تعديل المجموعات في {social}"
 }

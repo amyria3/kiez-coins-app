@@ -29,6 +29,7 @@ Aufruf im Repo-Ordner: python3 scripts/app-icon-figma.py [--einsetzen]   (brauch
   dem nächsten Store-Build (Maria, 28.12.2026: wirksam mit dem nächsten geplanten Build).
 """
 import json
+import math
 import os
 import shutil
 import sys
@@ -103,6 +104,38 @@ def rund(vorn, groesse):
     return aus.resize((groesse, groesse), Image.LANCZOS)
 
 
+# Schwarzer Rand ums iPhone-Icon (Maria, 2026-12-30: „Schwarze Linie außen um das Icon herum, im Schwarzton den
+# wir eh nutzen“, abgenommen „Natürlich für alle drei“). Tinte der Icon-Kontur #0D0E19, 14 px bei 1024 (Kontur des
+# Kalenders). Innenkante folgt Apples Eckenform (Superellipse n=5 als Annäherung), außen ist alles bis zum Bildrand
+# Tinte, damit die Maske immer im Schwarz schneidet. Nur iOS-Icon und apple-touch-icon: Android und Favicon schneiden
+# je Hersteller anders zu, dort ohne Rand.
+RAND_TINTE = (13, 14, 25)
+RAND_PX = 14
+
+
+def rand(im, w=RAND_PX, s=4):
+    im = im.convert('RGB').resize((1024, 1024))
+    gross_ = im.resize((1024 * s, 1024 * s), Image.LANCZOS)
+    r, n, k = 512 - w / 2, 5.0, 2880
+    p = []
+    for i in range(k):
+        t = 2 * math.pi * i / k
+        ct, st = math.cos(t), math.sin(t)
+        p.append((512 + r * math.copysign(abs(ct) ** (2 / n), ct), 512 + r * math.copysign(abs(st) ** (2 / n), st)))
+    innen = []
+    for i in range(k):
+        (ax, ay), (bx, by) = p[i - 1], p[(i + 1) % k]
+        L = math.hypot(bx - ax, by - ay)
+        nx, ny = (by - ay) / L, -(bx - ax) / L
+        if nx * (p[i][0] - 512) + ny * (p[i][1] - 512) < 0:
+            nx, ny = -nx, -ny
+        innen.append(((p[i][0] - nx * w / 2) * s, (p[i][1] - ny * w / 2) * s))
+    m = Image.new('L', gross_.size, 255)
+    ImageDraw.Draw(m).polygon(innen, fill=0)
+    gross_.paste(Image.new('RGB', gross_.size, RAND_TINTE), (0, 0), m)
+    return gross_.resize((1024, 1024), Image.LANCZOS)
+
+
 def bauen(app):
     gross = laden(f'{app}.png')
     ohne = laden(f'{app}-ohne-herzen.png')
@@ -113,12 +146,12 @@ def bauen(app):
     vorn = android_vorn(app, breit, versatz)
     vorn_ohne = android_vorn(app, breit_ohne, versatz)
     dateien = {
-        'assets/icon.png': rgb(gross, app),
+        'assets/icon.png': rand(rgb(gross, app)),
         'assets/android-icon-foreground.png': vorn,
         'assets/android-icon-background.png': Image.new('RGB', (1024, 1024), grund_rgb(app)),
         'assets/android-icon-monochrome.png': linie(app, 'themen'),
         'assets/notification-icon.png': linie(app, 'mitteilung'),
-        'public/apple-touch-icon.png': rgb(gross, app).resize((180, 180), Image.LANCZOS),
+        'public/apple-touch-icon.png': rand(rgb(gross, app)).resize((180, 180), Image.LANCZOS),
         'public/icon-192.png': rgb(gross, app).resize((192, 192), Image.LANCZOS),
         'public/icon-512.png': rgb(gross, app).resize((512, 512), Image.LANCZOS),
         'assets/favicon.png': rund(vorn_ohne, 48),

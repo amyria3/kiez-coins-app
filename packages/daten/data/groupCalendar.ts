@@ -182,7 +182,7 @@ export async function loadBusy(days = 7): Promise<BusySlot[]> {
 }
 
 /** Gemeinsamer Kalender in „Deine Kalender“ (Blatt F): Gruppe, ihre Leute und mein Schalter „zeigen“ */
-/** `createdIn`: wo die Gruppe gegründet wurde, im Kalender („Kalender teilen“) oder in KiezCoins Network */
+/** `createdIn`: wo die Gruppe gegründet wurde, im Kalender („Kalender teilen“) oder in KiezCoins Social */
 export type SharedCalendar = { id: string; name: string; people: { userId: string; handle: string }[]; shown: boolean; notify: boolean; createdIn: 'calendar' | 'network' };
 
 type SharedRow = { id: string; name: string; created_in?: string | null; group_members: { user_id: string; profiles: { handle: string | null } | null }[] };

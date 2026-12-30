@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 import { coordsIfAllowed, distanceMeters, type Coords } from './location';
 import { getLanguage } from '@kiezcoins/sprache/texts';
-import { placeLabel, queryVariants, type PlaceProps } from './placeLabel';
+import { nameMatches, placeLabel, queryVariants, type PlaceProps } from './placeLabel';
 
 /**
  * Orte vorschlagen, während man tippt (Daria, 2026-11-16: „Wagnerhain“ landete in der Karten-App woanders).
@@ -77,4 +77,26 @@ export async function placePoint(place: string): Promise<Coords | null> {
   if (q.length < 3) return null;
   const hit = await photon({ q, limit: '1' }).catch(() => []);
   return hit[0] ? pointOf(hit[0]) : null;
+}
+
+/** Wie weit ein Treffer für einen Ort aus einer Nachricht höchstens weg sein darf */
+const NEARBY_METERS = 30_000;
+
+/**
+ * Ort aus einer Nachricht ergänzen, ohne zu raten (Koordinator, 2026-12-30): nur ein Treffer nahe dem Standort oder
+ * Kiez (höchstens 30 km), dessen Name zum Text passt. Ohne Standort und Kiez, bei fernen oder nur ähnlichen Treffern
+ * `undefined`; dann bleibt der Ort, wie er in der Nachricht steht.
+ */
+export async function placeNearby(query: string, kiez?: string): Promise<string | undefined> {
+  const q = query.trim();
+  if (q.length < 3) return undefined;
+  const bias = await biasFor(kiez).catch(() => null);
+  if (!bias) return undefined;
+  const near = { lat: String(bias.latitude), lon: String(bias.longitude) };
+  const lists = await Promise.all(queryVariants(q).map((v) => photon({ q: v, ...near }).catch(() => [])));
+  const hit = lists.flat().find((f) => {
+    const at = pointOf(f);
+    return at && distanceMeters(bias, at) <= NEARBY_METERS && nameMatches(q, f.properties.name);
+  });
+  return hit ? placeLabel(hit.properties) || undefined : undefined;
 }

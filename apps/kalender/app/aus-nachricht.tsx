@@ -4,7 +4,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { senderOf, type Found, type FoundEvent } from '@kiezcoins/daten/data/messageEvents';
 import { phonesIn, placeQuery, type Outgoing } from '@kiezcoins/daten/data/messagePrivacy';
-import { searchPlaces } from '@kiezcoins/daten/data/placeSearch';
+import { placeNearby } from '@kiezcoins/daten/data/placeSearch';
 import { useAccount } from '@kiezcoins/daten/lib/account';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { whenText } from '@kiezcoins/daten/data/reminderText';
@@ -71,15 +71,15 @@ function Read({ shared, audio, onDone }: { shared: string; audio?: string; onDon
   // Index des Termins → id der gespeicherten Erinnerung; `null` heißt: zurückgenommen
   const [saved, setSaved] = useState<Saved>({});
   const { kiez } = useAccount();
-  // Ort des Vorschlags als Treffer aus OpenStreetMap, nahe dem Standort oder Kiez („Kosmos“ → „Kosmos, …, Leipzig“)
+  // Ort des Vorschlags als passender Treffer aus OpenStreetMap, nahe dem Standort oder Kiez („Kosmos“ → „Kosmos, …, Leipzig“)
   const [guessPlace, setGuessPlace] = useState<string | undefined>();
   const rawPlace = found?.guess?.place;
   useEffect(() => {
     setGuessPlace(undefined);
     if (!rawPlace) return;
     let live = true;
-    searchPlaces(rawPlace, kiez)
-      .then((list) => live && list[0] && setGuessPlace(list[0]))
+    placeNearby(rawPlace, kiez)
+      .then((hit) => live && hit && setGuessPlace(hit))
       .catch(() => undefined);
     return () => {
       live = false;
@@ -119,14 +119,14 @@ function Read({ shared, audio, onDone }: { shared: string; audio?: string; onDon
 
   /**
    * Vor dem Speichern auf dem Gerät ergänzen (Maria Arkadieff, 2026-12-30): die Telefonnummer aus der Nachricht und
-   * für einen Ort ohne Adresse den ersten Treffer aus OpenStreetMap („Physiotherapie bei Dr. Weber“). Antwortet die
-   * Ortssuche nicht binnen 2,5 Sekunden, bleibt der Ort, wie er in der Nachricht steht.
+   * für einen Ort ohne Adresse einen passenden Treffer aus OpenStreetMap in der Nähe („Physiotherapie bei Dr. Weber“).
+   * Gibt es keinen, oder antwortet die Ortssuche nicht binnen 2,5 Sekunden, bleibt der Ort, wie er in der Nachricht steht.
    */
   const withDetails = async (e: FoundEvent): Promise<FoundEvent> => {
     const phone = e.phone ?? phonesIn(e.text)[0];
     const query = placeQuery(e.place);
     const hit = query
-      ? await Promise.race([searchPlaces(query, kiez).then((list) => list[0]).catch(() => undefined), new Promise<undefined>((done) => setTimeout(() => done(undefined), 2500))])
+      ? await Promise.race([placeNearby(query, kiez).catch(() => undefined), new Promise<undefined>((done) => setTimeout(() => done(undefined), 2500))])
       : undefined;
     return { ...e, ...(hit ? { place: hit } : {}), ...(phone ? { phone } : {}) };
   };

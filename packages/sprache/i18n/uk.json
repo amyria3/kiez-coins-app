@@ -1685,7 +1685,7 @@
   "Noch kein Habit. Leg eins an, dann siehst Du hier jede Woche.": "Звичок поки немає. Створи першу, і тут буде видно кожен тиждень.",
   "Letzte 7 Tage": "Останні 7 днів",
   "{done} von {goal}": "{done} з {goal}",
-  "In KiezCoins einstellen": "Налаштувати в KiezCoins",
+  "In {social} einstellen": "Налаштувати в {social}",
   "Mitteilungen sind für den Kalender nicht erlaubt. Erlaube sie in den Einstellungen des Handys.": "Сповіщення для календаря не дозволені. Дозволь їх у налаштуваннях телефона.",
   "Noch kein Stapel. Beim Anlegen einer Aufgabe kannst Du einen anfangen.": "Стосів поки немає. Його можна почати, коли створюєш завдання.",
   "Jetzt": "Зараз",
@@ -1695,7 +1695,7 @@
   "Unter der Adresse „{adresse}“ gibt es im Kalender keine Seite.": "За адресою «{adresse}» у календарі немає сторінки.",
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf im Kalender hierher, liegt der Fehler bei uns.": "Найчастіше посилання застаріле або неповне. Якщо сюди привела кнопка в календарі, помилка на нашому боці.",
   "Zu Heute": "До «Сьогодні»",
-  "KiezCoins öffnen": "Відкрити KiezCoins",
+  "{social} öffnen": "Відкрити {social}",
   "Unter der Adresse „{adresse}“ gibt es in KiezCoins keine Seite.": "За адресою «{adresse}» у KiezCoins немає сторінки.",
   "Meist ist ein Link veraltet oder unvollständig. Führte ein Knopf in KiezCoins hierher, liegt der Fehler bei uns.": "Найчастіше посилання застаріле або неповне. Якщо сюди привела кнопка в KiezCoins, помилка на нашому боці.",
   "Der Kalender hat die Seiten „{heute}“, „{neu}“ und „{konto}“. Feed, Gruppen und Posts gibt es nur in {kiezcoins}.": "У календарі є сторінки «{heute}», «{neu}» і «{konto}». Стрічка, групи й пости є лише в {kiezcoins}.",
@@ -1724,7 +1724,7 @@
   "Calendar": "Calendar",
   "Aus einer Nachricht übernehmen": "Взяти з повідомлення",
   "Um für Aufgaben und Habits ohne Uhrzeit eine passende Zeit vorschlagen zu können, merkt sich die App, wann Du ähnliche Aufgaben sonst erledigst.": "Щоб пропонувати зручний час для завдань і звичок без часу, застосунок запам’ятовує, коли ти зазвичай робиш схожі завдання.",
-  "Steht dann im Feed von KiezCoins. Hier im Kalender siehst Du nur, was nur für Dich ist.": "Тоді це з’явиться у стрічці KiezCoins. Тут, у календарі, ти бачиш лише те, що лише для тебе.",
+  "Steht dann im Feed von {social}. Hier im Kalender siehst Du nur, was nur für Dich ist.": "Тоді це з’явиться у стрічці {social}. Тут, у календарі, ти бачиш лише те, що лише для тебе.",
   "Um Dich an Termine, Aufgaben oder Habits erinnern zu können, braucht die App Deine Erlaubnis für Mitteilungen. Du kannst sie auch später in den Einstellungen erlauben.": "Щоб нагадувати тобі про зустрічі, завдання чи звички, застосунку потрібен твій дозвіл на сповіщення. Його можна дати й пізніше в налаштуваннях.",
   "Hier stehen Deine Posts, die nur Du siehst. Mit „Neuer Post“ legst Du den ersten an.": "Тут твої дописи, які бачиш лише ти. Перший створиш кнопкою «Новий допис».",
   "Noch kein Stapel. Unter „Stapel“ legst Du einen an, zum Beispiel für alles rund um einen Umzug.": "Ще немає стосу. Створи його в розділі «Стоси», наприклад для всього, що стосується переїзду.",
@@ -1808,5 +1808,8 @@
   "Die App schreibt Sprachnachrichten bis 5 Minuten direkt auf Deinem Gerät auf. Die Aufnahme verlässt Dein Gerät nicht.": "Застосунок розшифровує голосові повідомлення тривалістю до 5 хвилин прямо на твоєму пристрої. Запис не залишає твій пристрій.",
   "Am iPhone ab iOS 26 nutzt sie dafür die Spracherkennung von Apple. Voreingestellt ist die Sprache Deines iPhones, Du kannst eine andere wählen. Beim ersten Mal lädt Dein iPhone dafür Sprachdateien von Apple. In allen anderen Fällen nutzt die App das Sprachmodell des Kalenders.": "На iPhone з iOS 26 і новіших для цього використовується розпізнавання мовлення Apple. Наперед вибрано мову твого iPhone, ти можеш вибрати іншу. Першого разу твій iPhone завантажує для цього мовні файли від Apple. В усіх інших випадках застосунок використовує мовну модель календаря.",
   "Dein iPhone lädt Sprachdateien von Apple … {percent} %": "Твій iPhone завантажує мовні файли від Apple … {percent} %",
-  "Apples Spracherkennung kann die Sprachnachricht auf {language} nicht aufschreiben.": "Розпізнавання мовлення Apple не може розшифрувати голосове повідомлення мовою: {language}."
+  "Apples Spracherkennung kann die Sprachnachricht auf {language} nicht aufschreiben.": "Розпізнавання мовлення Apple не може розшифрувати голосове повідомлення мовою: {language}.",
+  "Gruppen aus {social}": "Групи з {social}",
+  "In {social}": "У {social}",
+  "Gruppen in {social} bearbeiten": "Змінити групи в {social}"
 }

@@ -33,3 +33,31 @@ export function queryVariants(query: string): string[] {
   const m = /\s/.test(q) ? null : q.match(PLACE_WORD);
   return m ? [q, `${m[1]} ${m[2]}`] : [q];
 }
+
+/** Füllwörter, die in Ortsnamen nichts unterscheiden */
+const FILLER = new Set(['der', 'die', 'das', 'dem', 'den', 'des', 'und', 'the', 'and', 'bei', 'beim', 'zum', 'zur', 'von', 'vom']);
+
+/** Bedeutungstragende Wörter, klein und ohne Akzente: „Kanal-Café NOK“ → kanal, cafe, nok */
+function words(text: string): string[] {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 3 && !FILLER.has(w));
+}
+
+/**
+ * Passt der Name eines Treffers zum Ort aus der Nachricht? Mindestens die Hälfte der Wörter aus der Nachricht steht
+ * im Namen, und der Name bringt höchstens ein eigenes Wort mit (Koordinator, 2026-12-30, Simulator: „Café am Kanal“
+ * wurde zu „Wohnmobilhafen am Kanal-Café NOK“). Sonst bleibt der Ort, wie er in der Nachricht steht.
+ */
+export function nameMatches(query: string, name: string | undefined): boolean {
+  if (!name) return false;
+  const asked = words(query);
+  const named = words(name);
+  if (!asked.length || !named.length) return false;
+  const found = asked.filter((w) => named.includes(w)).length;
+  const extra = named.filter((w) => !asked.includes(w)).length;
+  return found * 2 >= asked.length && extra <= 1;
+}
