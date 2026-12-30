@@ -20,7 +20,8 @@
         "ascApiKeyPath": "../../asc-api-key.p8",
         "ascApiKeyId": "956DXV5X6Q",
         "ascApiKeyIssuerId": "3a147131-5acb-4682-bac2-f5d282b95882",
-        "appleTeamId": "K53Y3P779Z"
+        "appleTeamId": "K53Y3P779Z",
+        "ascAppId": "6854088616"
       }
     }
   }
