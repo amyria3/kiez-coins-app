@@ -2114,5 +2114,9 @@
   "In 5 Minuten beginnt Deine Sperrzeit, bis {until}.": "זמן החסימה שלך מתחיל בעוד 5 דקות, עד {until}.",
   "Einatmen auf eins, ausatmen auf zwei, drei, vier. Und nochmal.": "שאיפה על אחת, נשיפה על שתיים, שלוש, ארבע. ושוב.",
   "Denk daran: Babysteps.": "זכור: צעדים קטנים.",
-  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "זכור: מה שאנחנו באמת רוצים זה קרבה. רק זה."
+  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "זכור: מה שאנחנו באמת רוצים זה קרבה. רק זה.",
+  "{app} ist gesperrt": "{app} חסומה",
+  "Deine Zeit für {app} ist für heute um": "הזמן שלך ב־{app} נגמר להיום",
+  "{app} ist bis {bis} gesperrt": "{app} חסומה עד {bis}",
+  "Ab 0:00 geht es wieder.": "מ־0:00 זה שוב עובד."
 }

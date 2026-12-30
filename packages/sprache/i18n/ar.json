@@ -2139,5 +2139,9 @@
   "In 5 Minuten beginnt Deine Sperrzeit, bis {until}.": "يبدأ وقت الحظر بعد 5 دقائق حتى {until}.",
   "Einatmen auf eins, ausatmen auf zwei, drei, vier. Und nochmal.": "شهيق على واحد، زفير على اثنين، ثلاثة، أربعة. ومرة أخرى.",
   "Denk daran: Babysteps.": "تذكّر: خطوة صغيرة بعد خطوة.",
-  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "تذكّر: ما نريده حقًا هو القرب. هذا فقط."
+  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "تذكّر: ما نريده حقًا هو القرب. هذا فقط.",
+  "{app} ist gesperrt": "{app} محظور",
+  "Deine Zeit für {app} ist für heute um": "انتهى وقتك في {app} لهذا اليوم",
+  "{app} ist bis {bis} gesperrt": "{app} محظور حتى {bis}",
+  "Ab 0:00 geht es wieder.": "من 0:00 يعمل مجددًا."
 }

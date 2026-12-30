@@ -2121,5 +2121,9 @@
   "In 5 Minuten beginnt Deine Sperrzeit, bis {until}.": "Ta plage de blocage commence dans 5 minutes, jusqu’à {until}.",
   "Einatmen auf eins, ausatmen auf zwei, drei, vier. Und nochmal.": "Inspire sur un, expire sur deux, trois, quatre. Et encore.",
   "Denk daran: Babysteps.": "Souviens-toi : petit à petit.",
-  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "Souviens-toi : ce que nous voulons vraiment, c’est de la proximité. Rien que ça."
+  "Denk daran: Was wir eigentlich wollen, ist Nähe. Nur das.": "Souviens-toi : ce que nous voulons vraiment, c’est de la proximité. Rien que ça.",
+  "{app} ist gesperrt": "{app} est bloquée",
+  "Deine Zeit für {app} ist für heute um": "Ton temps pour {app} est écoulé pour aujourd’hui",
+  "{app} ist bis {bis} gesperrt": "{app} est bloquée jusqu’à {bis}",
+  "Ab 0:00 geht es wieder.": "À partir de 0:00, ça remarche."
 }
