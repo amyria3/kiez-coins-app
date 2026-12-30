@@ -8,7 +8,10 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#EDEBE2",
     "owner": "kiezcoins",
-    "platforms": ["ios", "web"],
+    "platforms": [
+      "ios",
+      "web"
+    ],
     "ios": {
       "bundleIdentifier": "de.kiezcoins.detox",
       "supportsTablet": false,
@@ -17,8 +20,19 @@
         "ITSAppUsesNonExemptEncryption": false,
         "UIViewControllerBasedStatusBarAppearance": true,
         "CFBundleDevelopmentRegion": "de",
-        "CFBundleLocalizations": ["de", "en", "fr", "uk", "ru", "ar", "he"]
-      }
+        "CFBundleLocalizations": [
+          "de",
+          "en",
+          "fr",
+          "uk",
+          "ru",
+          "ar",
+          "he"
+        ]
+      },
+      "associatedDomains": [
+        "applinks:app.kiezcoins.de"
+      ]
     },
     "web": {
       "output": "single",
@@ -29,8 +43,21 @@
       "expo-router",
       "expo-font",
       "expo-localization",
-      ["expo-build-properties", { "ios": { "deploymentTarget": "16.4" } }],
-      ["react-native-device-activity", { "appleTeamId": "K53Y3P779Z", "appGroup": "group.de.kiezcoins.detox" }]
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ],
+      [
+        "react-native-device-activity",
+        {
+          "appleTeamId": "K53Y3P779Z",
+          "appGroup": "group.de.kiezcoins.detox"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false,

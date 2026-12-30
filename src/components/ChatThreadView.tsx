@@ -37,8 +37,7 @@ import { useOfflinePendingIds } from '@kiezcoins/daten/lib/offline';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { ComposerFrame, ComposerPhoto, ComposerSend, composerInput, useGrowingInput } from './Composer';
 import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
-import { appLook } from '@kiezcoins/ui/theme/look';
-import { HandFrame } from '@kiezcoins/ui/components/HandFrame';
+import { ChatBubble } from '@kiezcoins/ui/components/ChatBubble';
 import { DOUBLE_ENTER, doubleEnterText } from '../lib/doubleEnter';
 
 /**
@@ -215,30 +214,18 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
             const mine = item.senderId === currentUserId;
             const open = dated.has(item.id);
             return (
-              <View style={[styles.bubbleRow, mine ? styles.right : styles.left]}>
-                <Pressable
-                  onPress={() => toggleDate(item.id)}
-                  accessibilityRole="button"
-                  accessibilityHint={open ? t('Nur Uhrzeit zeigen') : t('Tag und Uhrzeit zeigen')}
-                  style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs, item.challengeId ? styles.bubblePost : null, appLook.isKlartext && styles.bubbleDrawn]}
-                >
-                  {/* Klartext: dieselbe gezeichnete Blase wie Frage und Antwort (Daria, 2026-11-29: „Wieder nicht einheitlich“).
-                      Eigene in Tinte, Spitze rechts; fremde weiß mit Linie, Spitze links. */}
-                  {appLook.isKlartext ? (
-                    <HandFrame fill={mine ? color.text.primary : color.bg.screen} line={color.text.primary} seed={item.id.length} tail={mine ? 'right' : true} />
-                  ) : null}
-                  {item.challengeId ? <PostCard id={item.challengeId} mine={mine} /> : null}
-                  {item.attachment ? <AttachmentView attachment={item.attachment} mine={mine} demoUri={demoUris.get(item.attachment.path)} /> : null}
-                  {item.body ? (
-                    <Text style={[styles.body, mine ? styles.bodyMine : null, item.challengeId ? styles.inset : null]} selectable>
-                      {item.body}
-                    </Text>
-                  ) : null}
-                  <Text style={[styles.time, mine ? styles.timeMine : null, item.challengeId ? styles.inset : null]}>
-                    {waiting.has(item.id) ? t('Wartet auf Netz') : open ? fullDate(item.createdAt) : time(item.createdAt)}
-                  </Text>
-                </Pressable>
-              </View>
+              <ChatBubble
+                mine={mine}
+                seed={item.id.length}
+                post={!!item.challengeId}
+                body={item.body || undefined}
+                meta={waiting.has(item.id) ? t('Wartet auf Netz') : open ? fullDate(item.createdAt) : time(item.createdAt)}
+                onPress={() => toggleDate(item.id)}
+                accessibilityHint={open ? t('Nur Uhrzeit zeigen') : t('Tag und Uhrzeit zeigen')}
+              >
+                {item.challengeId ? <PostCard id={item.challengeId} mine={mine} /> : null}
+                {item.attachment ? <AttachmentView attachment={item.attachment} mine={mine} demoUri={demoUris.get(item.attachment.path)} /> : null}
+              </ChatBubble>
             );
           }}
         />
@@ -417,7 +404,6 @@ function PostCard({ id, mine }: { id: string; mine: boolean }) {
 
 const styles = themed(() => StyleSheet.create({
   // Geteilter Post im Chat: feste Breite wie eine Vorschaukarte, damit Foto und Text unabhängig von der Länge gleich aussehen; höchstens 80 % der Spalte
-  bubblePost: { width: 260, maxWidth: '80%', paddingTop: space[6], paddingHorizontal: space[6] },
   post: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface, marginBottom: space[2] },
   // Eigene Blase ist Lila: Karte auf dem Grund der Seite, damit Foto und Schrift ruhig stehen
   postMine: { backgroundColor: color.bg.screen, ...groundStyle },
@@ -427,7 +413,6 @@ const styles = themed(() => StyleSheet.create({
   postMeta: { ...text.small, color: color.text.secondary },
   postGone: { paddingHorizontal: space[12], paddingVertical: space[12] },
   /** Text unter der Karte: wieder so weit eingerückt wie in einer normalen Blase */
-  inset: { paddingHorizontal: space[6] },
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },
   /**
@@ -442,13 +427,6 @@ const styles = themed(() => StyleSheet.create({
   name: { ...text.cardTitleCompact, color: color.text.primary, flexShrink: 1 },
   list: { paddingHorizontal: space[16], paddingVertical: space[12], gap: space[6] },
   empty: { ...text.body, color: color.text.secondary, textAlign: 'center', paddingVertical: space[32], paddingHorizontal: space[16] },
-  bubbleRow: { flexDirection: 'row' },
-  left: { justifyContent: 'flex-start' },
-  right: { justifyContent: 'flex-end' },
-  bubble: { maxWidth: '80%', paddingVertical: space[8], paddingHorizontal: space[12], borderRadius: radius.xl, gap: space[2] },
-  bubbleMine: { backgroundColor: color.accent.primary, borderBottomRightRadius: space[4] },
-  bubbleTheirs: { backgroundColor: color.bg.surface, borderBottomLeftRadius: space[4] },
-  bubbleDrawn: { backgroundColor: 'transparent' },
   body: { ...text.body, color: color.text.primary },
   bodyMine: { color: color.text.onAccent },
   time: { ...text.caption, color: color.text.secondary, alignSelf: 'flex-end' },
