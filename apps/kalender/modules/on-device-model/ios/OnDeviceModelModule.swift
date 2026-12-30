@@ -38,10 +38,52 @@ public class OnDeviceModelModule: Module {
       #endif
       return nil
     }
+
+    // Termine aus einer weitergeleiteten Nachricht (2026-12-29, „mit einem lokalen Sprachmodell“). Die Antwort prüft
+    // die App mit denselben Regeln wie ihre feste Deutung (packages/daten/data/messageEvents.ts, `checkFound`).
+    AsyncFunction("readMessage") { (instructions: String, prompt: String) async throws -> [[String: Any]]? in
+      #if canImport(FoundationModels)
+      if #available(iOS 26.0, *) {
+        let model = SystemLanguageModel.default
+        guard case .available = model.availability else { return nil }
+        let session = LanguageModelSession(model: model, instructions: instructions)
+        let answer = try await session.respond(to: prompt, generating: MessageEvents.self, options: GenerationOptions(temperature: 0))
+        return answer.content.events.map { e in
+          ["title": e.title, "onDate": e.onDate, "atTime": e.atTime, "untilTime": e.untilTime, "place": e.place, "link": e.link]
+        }
+      }
+      #endif
+      return nil
+    }
   }
 }
 
 #if canImport(FoundationModels)
+/// Termine einer Nachricht, das Modell füllt nur diese Felder
+@available(iOS 26.0, *)
+@Generable
+struct MessageEvents {
+  @Guide(description: "Alle Termine der Nachricht, leer wenn keiner sicher genannt ist")
+  var events: [MessageEvent]
+}
+
+@available(iOS 26.0, *)
+@Generable
+struct MessageEvent {
+  @Guide(description: "Was stattfindet, kurz, ohne Tag und Uhrzeit")
+  var title: String
+  @Guide(description: "Tag als JJJJ-MM-TT")
+  var onDate: String
+  @Guide(description: "Beginn als HH:MM im 24-Stunden-Format, leer wenn nicht genannt")
+  var atTime: String
+  @Guide(description: "Ende als HH:MM im 24-Stunden-Format, leer wenn nicht genannt")
+  var untilTime: String
+  @Guide(description: "Ort oder Adresse, leer wenn nicht genannt")
+  var place: String
+  @Guide(description: "Adresse einer Webseite aus der Nachricht, leer wenn keine")
+  var link: String
+}
+
 /// Feste Antwortform, das Modell füllt nur diese Felder
 @available(iOS 26.0, *)
 @Generable

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { senderOf, type Found, type FoundEvent } from '@kiezcoins/daten/data/messageEvents';
@@ -23,6 +23,8 @@ import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 import { ClaudePreview } from '../components/ClaudePreview';
+import { VoiceReader } from '../components/VoiceReader';
+import { voiceSupported } from '../lib/voiceDecode';
 import { complete, EventEditor, missingOf } from '../components/EventEditor';
 import { MESSAGE_TTL_MS, setMessageDraft } from '../lib/messageDraft';
 import { CLAUDE_READY, loadClaudeOk, readLocally, readWithClaude, saveClaudeOk, saveFound, undoSaved } from '../lib/readMessage';
@@ -40,13 +42,13 @@ export default function AusNachricht() {
   const goBack = useGoBack();
   const { loading, session } = useSession();
   // Web Share Target schickt `title`, `text` und `url` einzeln; WhatsApp legt alles in `text`
-  const params = useLocalSearchParams<{ text?: string; title?: string; url?: string }>();
+  const params = useLocalSearchParams<{ text?: string; title?: string; url?: string; audio?: string }>();
   if (loading) return null;
   if (!session) return <Redirect href="/willkommen" />;
   const shared = [params.title, params.text, params.url].filter((s) => typeof s === 'string' && s.trim()).join('\n');
   return (
     <SubScreen title="Aus einer Nachricht" navigation="close" onLeadingPress={goBack} column={DESKTOP_MENU_WIDTH}>
-      <Read shared={shared} onDone={goBack} />
+      <Read shared={shared} audio={params.audio} onDone={goBack} />
     </SubScreen>
   );
 }
@@ -54,9 +56,12 @@ export default function AusNachricht() {
 type Saved = Record<number, string | null>;
 type Reader = 'local' | 'claude';
 
-function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
+function Read({ shared, audio, onDone }: { shared: string; audio?: string; onDone: () => void }) {
   const router = useRouter();
   const [draft, setDraft] = useState(shared);
+  // Sprachnachricht: Pfad aus dem Teilen-Menü (iPhone) oder im Browser gewählte Datei (Maria, 2026-12-30)
+  const [voice, setVoice] = useState<string | Blob | null>(audio ?? null);
+  const [fromVoice, setFromVoice] = useState(false);
   // Die gelesene Nachricht; steht unter dem Ergebnis, damit man vergleichen kann
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -90,7 +95,7 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
 
   // Geteilter Text steht im Web in der Adresse (Share Target): sofort raus, sonst bliebe er im Verlauf des Browsers
   useEffect(() => {
-    if (shared) router.setParams({ text: undefined, title: undefined, url: undefined });
+    if (shared || audio) router.setParams({ text: undefined, title: undefined, url: undefined, audio: undefined });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -211,11 +216,27 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
     setSaved((s) => ({ ...s, [i]: null }));
   };
 
+  if (!found && voice) {
+    return (
+      <VoiceReader
+        source={voice}
+        onText={(heard) => {
+          setVoice(null);
+          setFromVoice(true);
+          setDraft(heard);
+          void read(heard, 'local');
+        }}
+        onCancel={() => setVoice(null)}
+      />
+    );
+  }
+
   if (!found) {
     return (
       <View style={styles.all}>
         <TextField label="Nachricht" placeholder="Hier die Nachricht einfügen" value={draft} onChangeText={setDraft} multiline autoFocus={!shared} />
         <Button label="Termine übernehmen" busy={busy} disabled={!draft.trim()} onPress={() => void read(draft, 'local')} />
+        {Platform.OS === 'web' && voiceSupported ? <Button label="Sprachnachricht wählen" variant="secondary" disabled={busy} onPress={() => pickVoiceFile(setVoice)} /> : null}
       </View>
     );
   }
@@ -298,7 +319,7 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
         <ClaudePreview message={message} askConsent={preview.consent} busy={busy} onSend={(send) => void read(message, 'claude', send)} onCancel={() => setPreview(null)} />
       ) : (
         <View style={styles.original}>
-          <Text style={styles.label}>{t('Originalnachricht')}</Text>
+          <Text style={styles.label}>{fromVoice ? t('Sprachnachricht, aufgeschrieben') : t('Originalnachricht')}</Text>
           <Text style={styles.message}>{message}</Text>
         </View>
       )}
@@ -311,6 +332,18 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
       {savedCount && !preview ? <Button label="Fertig" onPress={onDone} /> : null}
     </View>
   );
+}
+
+/** Im Browser: Sprachnachricht vom Gerät wählen (aus WhatsApp Web „Herunterladen“ oder aus dem Download-Ordner) */
+function pickVoiceFile(onFile: (file: Blob) => void) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'audio/*,.opus,.ogg,.oga,.m4a';
+  input.onchange = () => {
+    const file = input.files?.[0];
+    if (file) onFile(file);
+  };
+  input.click();
 }
 
 function FoundCard({ event: e, state, onSave, onEdit, onUndo }: { event: FoundEvent; state: 'open' | 'ask' | 'saved' | 'undone'; onSave: () => void; onEdit: () => void; onUndo: () => void }) {

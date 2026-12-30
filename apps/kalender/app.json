@@ -11,8 +11,14 @@
     "ios": {
       "bundleIdentifier": "de.kiezcoins.calendar",
       "supportsTablet": false,
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.de.kiezcoins.detox"
+        ]
+      },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "NSSpeechRecognitionUsageDescription": "KiezCoins Calendar schreibt Sprachnachrichten, die Du teilst, mit Apples Spracherkennung auf Deinem iPhone auf. Die Aufnahme verlässt es nicht.",
         "UIViewControllerBasedStatusBarAppearance": true,
         "CFBundleDevelopmentRegion": "de",
         "CFBundleLocalizations": [
@@ -31,7 +37,7 @@
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/app-icon/android-icon-foreground.png",
-        "backgroundColor": "#D7F151",
+        "backgroundColor": "#ECCF55",
         "monochromeImage": "./assets/app-icon/android-icon-monochrome.png"
       }
     },
@@ -77,6 +83,38 @@
           "enableBackgroundPlayback": false
         }
       ],
+      [
+        "expo-share-intent",
+        {
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsText": true,
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+            "NSExtensionActivationSupportsFileWithMaxCount": 1
+          },
+          "iosShareExtensionDisplayName": "KiezCoins Calendar",
+          "androidIntentFilters": [
+            "text/*"
+          ]
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "KiezCoins Calendar braucht Zugriff auf Deine Fotos, damit Du Bilder zu Deinen Posts hinzufügen kannst.",
+          "cameraPermission": "KiezCoins Calendar braucht die Kamera, damit Du Fotos für Deine Posts aufnehmen kannst.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "KiezCoins Calendar fragt nach Deinem Standort nur, wenn Du „Von hier schätzen“ antippst. Die Wegzeit rechnet Dein Handy selbst, der Standort wird weder gespeichert noch verschickt.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false
+        }
+      ],
       "./plugins/sprechen"
     ],
     "experiments": {
@@ -89,7 +127,24 @@
     "extra": {
       "supportsRTL": true,
       "eas": {
-        "projectId": "bb4758e8-f8ec-420c-af4a-2ed0d358f874"
+        "projectId": "bb4758e8-f8ec-420c-af4a-2ed0d358f874",
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "ShareExtension",
+                  "bundleIdentifier": "de.kiezcoins.calendar.share-extension",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.de.kiezcoins.calendar"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
       }
     },
     "updates": {

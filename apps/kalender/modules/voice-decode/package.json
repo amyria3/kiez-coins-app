@@ -1,0 +1,10 @@
+{
+  "name": "voice-decode",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sprachnachrichten (Opus aus Ogg, m4a, mp3, wav) auf dem iPhone in Ton für die Spracherkennung umwandeln",
+  "main": "index.ts",
+  "license": "UNLICENSED",
+  "author": "Maria Arkadieff",
+  "homepage": "https://kiezcoins.de"
+}

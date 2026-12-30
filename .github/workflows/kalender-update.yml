@@ -1,11 +1,9 @@
-# Update für den Kalender (nur iPhone, Kanal production des Projekts kiezcoins-calendar), 2026-12-29: Fänger für
-# Startfehler auf dem Stand von Build 5. Veröffentlicht nur, wenn der Fingerabdruck genau zu Build 5 passt. KiezCoins
-# (anderes EAS-Projekt im Wurzelordner) wird nicht berührt. Wird nach dem Einsatz wieder entfernt.
+# Update für den Kalender Build 6 (nur iPhone, Kanal production des Projekts kiezcoins-calendar), 2026-12-30.
+# Build 6 entsteht mit `eas build --local` auf einem Mac von GitHub (build-mac.yml), hat also keine EAS-Build-Nummer.
+# Veröffentlicht nur, wenn der Fingerabdruck genau dem von Build 6 entspricht. KiezCoins (anderes EAS-Projekt im
+# Wurzelordner) wird nicht berührt. Wird vor dem Merge nach main entfernt.
 name: Kalender Update
 on:
-  push:
-    branches: [claude/project-thread-989xf6]
-    paths: ['.github/workflows/kalender-update.yml']
   workflow_dispatch:
 
 jobs:
@@ -14,7 +12,7 @@ jobs:
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_CLI: 27.10.0
-      BUILD_5: 1fb6edc6-58c9-4302-ae68-10e9c1b8a37e
+      BUILD_6: f77d9204309244705afee40a3d9e66caa1447d11
     defaults:
       run:
         working-directory: apps/kalender
@@ -32,17 +30,12 @@ jobs:
       - name: Projekt und Fingerabdruck prüfen
         run: |
           set -eu
-          SLUG=$(node -p "require('./app.json').expo.slug"); PID=$(node -p "require('./app.json').expo.extra.eas.projectId")
-          echo "Projekt: $SLUG ($PID)"
+          SLUG=$(node -p "require('./app.json').expo.slug")
           [ "$SLUG" = "kiezcoins-calendar" ] || { echo "::error::Falsches Projekt"; exit 1; }
-          npx eas-cli@$EAS_CLI build:view $BUILD_5 --json > build.json
-          node -e "const b=require('./build.json');console.log('Felder:', Object.keys(b).join(', '))"
-          WANT=$(node -p "const b=require('./build.json');b.runtimeVersion??b.runtime?.version??b.runtime?.runtimeVersion")
-          CHANNEL=$(node -p "const b=require('./build.json');b.updateChannel?.name??b.channel")
-          echo "Build 5: Nummer $(node -p "require('./build.json').appBuildVersion")"
+          CHANNEL=$(node -p "require('./eas.json').build.production.channel")
           HAVE=$(npx expo-updates runtimeversion:resolve --platform ios | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).runtimeVersion))")
-          echo "Fingerabdruck Build 5: $WANT"; echo "Fingerabdruck jetzt:   $HAVE"; echo "Kanal: $CHANNEL"
-          [ "$WANT" = "$HAVE" ] || { echo "::error::Fingerabdruck passt nicht zu Build 5, nichts veröffentlicht"; exit 1; }
+          echo "Fingerabdruck Build 6: $BUILD_6"; echo "Fingerabdruck jetzt:   $HAVE"; echo "Kanal: $CHANNEL"
+          [ "$BUILD_6" = "$HAVE" ] || { echo "::error::Fingerabdruck passt nicht zu Build 6, nichts veröffentlicht"; exit 1; }
           [ "$CHANNEL" = "production" ] || { echo "::error::Unerwarteter Kanal $CHANNEL"; exit 1; }
       - name: Update veröffentlichen
-        run: npx eas-cli@$EAS_CLI update --channel production --platform ios --message "Build 5 - Startfehler zeigen, Ersatz für fehlende native Module" --non-interactive
+        run: npx eas-cli@$EAS_CLI update --channel production --platform ios --message "Build 6 - Stand nach dem Build" --non-interactive

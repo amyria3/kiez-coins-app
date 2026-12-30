@@ -50,6 +50,7 @@ import { GRID } from '@kiezcoins/ui/components/desktopColumns';
 import { CALENDAR_MAIN_MAX, CALENDAR_MAIN_PAD, CALENDAR_ROW_ONE, CalendarFrame } from '@kiezcoins/ui/components/CalendarFrame';
 import { DesktopSide, useRailChoice } from '@kiezcoins/ui/components/DesktopSide';
 import { CalendarSources } from '../components/CalendarSources';
+import { laterSuggestions } from '@kiezcoins/daten/data/laterSuggest';
 import { DayList, type LeftHow, type Place, type Yielded } from '../components/DayList';
 import { AskPush } from '../components/AskPush';
 import { ENTRY_ASIDE_WIDTH, EntryAside, type OpenEntry } from '../components/EntryAside';
@@ -65,6 +66,7 @@ import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/
 import { shownSuggestions } from '../lib/shownSuggestions';
 import { setFormSuggestSource } from '../lib/formSuggest';
 import { ARROW_SAVE, ViewSwitch, ViewSwitchClosed, closedWordExtra, useViewSwitch, useWideExtra, type CalendarView } from '../components/ViewSwitch';
+import { shareDayTimes } from '../modules/detox-share';
 
 type Data = {
   list: Reminder[];
@@ -233,6 +235,8 @@ function Day({ me }: { me: string }) {
         // Wann Du Aufgaben ohne Uhrzeit sonst erledigst (Blatt I); ohne Haken schlägt der Kalender nur Lücken vor
         suggestOn ? loadDoneTimes(all.filter((r) => !r.atTime).map((r) => r.id)).catch(() => new Map<string, string[]>()) : new Map<string, string[]>(),
       ]);
+      // Gespeicherte Zeiten an Digital Detox geben; die Vorgabe 08:00–21:00 (ohne Zeile oder Netz) nicht
+      if (times !== DAY_TIMES) shareDayTimes(times);
       setData({ list: all, events, saved, group: group ?? [], busy, stacks: stacks ?? [], habitDays, times, travel, suggest, suggestOn, doneTimes });
     });
   }, [me]);
@@ -254,6 +258,8 @@ function Day({ me }: { me: string }) {
   // Für den Vorschlag bei „Feste Uhrzeit“ im Formular (Blatt I)
   setFormSuggestSource(shown && data && dayPlan ? { shown, times: data.times, plan: dayPlan } : null);
   const list = shown && span === 1 && !themed ? dayRows(days[0], now, { ...shown, plan: dayPlan }) : null;
+  // Was heute keinen Platz mehr hat, bekommt einen Vorschlag an einem der nächsten Tage (Maria, 2026-12-30)
+  if (list && offset === 0 && shown && dayPlan?.on && data) laterSuggestions(list.rows, now, shown, data.times);
   // Für „Warum diese Zeit?“: die Vorschläge, wie sie gerade im Tag stehen
   shownSuggestions.clear();
   for (const r of list?.rows ?? []) if (r.suggestion) shownSuggestions.set(r.key, r);
