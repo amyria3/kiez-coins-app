@@ -72,10 +72,13 @@ export const abschnitte = [
   },
   {
     h: ['Was Ihr davon habt', 'What you get'],
+    haken: true,
     punkte: [
-      ['<strong>Einfacher koordinieren:</strong> Bei jedem Termin antwortet jede Person mit „Bin dabei“ oder „Kann nicht“.', '<strong>Easier coordination:</strong> for every event, each person answers “I’m in” or “Can’t make it”.'],
-      ['<strong>Verfügbarkeit kommunizieren:</strong> Du kannst Menschen in Deiner Gruppe zeigen, wann Du frei bist. Einfach gemeinsam planen!', '<strong>Share your availability:</strong> you can show people in your group when you are free. Planning together made easy!'],
-      ['<strong>Alle meine Aufgaben, Pläne und Deadlines in einer Ansicht:</strong> Deine Termine, Aufgaben und Habits stehen neben den gemeinsamen. Auch Termine aus Google Kalender, iCloud oder Outlook erscheinen dort.', '<strong>All my tasks, plans and deadlines in one view:</strong> your events, tasks and habits appear next to the shared ones. Events from Google Calendar, iCloud or Outlook appear there too.'],
+      ['Einfacher koordinieren', 'Easier coordination'],
+      ['Verfügbarkeit kommunizieren', 'Share your availability'],
+      ['Alle meine Aufgaben, Pläne und Deadlines in einer Ansicht', 'All my tasks, plans and deadlines in one view'],
+      ['Zuständigkeiten klären', 'Clear up who does what'],
+      ['Unsichtbare Arbeit sichtbar machen', 'Make invisible work visible'],
     ],
   },
   {

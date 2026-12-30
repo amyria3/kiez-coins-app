@@ -2676,10 +2676,13 @@ ${s.cluster.map((c) => `      <li><strong>${esc(c.name[n])}.</strong> ${c.punkte
     </ul>
   </section>`;
     const liste = s.nummeriert ? 'ol' : 'ul';
+    // `haken`: kurze Punkte ohne Beschreibung, je mit dem Haken aus den App-Icons (Maria, 30.12.2026: „Ohne
+    // Beschreibungen, eher mit nem Hacken-Icon“)
+    const haken = s.haken ? `<span class="cp-haken" aria-hidden="true">${icon('check', 'currentColor').svg}</span>` : '';
     return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
     <h2 id="cp-${i}">${esc(s.h[n])}</h2>
-    <${liste} class="cp-punkte">
-${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
+    <${liste} class="cp-punkte${s.haken ? ' cp-mit-haken' : ''}">
+${s.punkte.map((p) => `      <li>${haken}${verlinkt(p[n])}</li>`).join('\n')}
     </${liste}>
   </section>`;
   };
