@@ -28,7 +28,7 @@ import { archiveReminder, canPostpone, canSkip, loadDoneTimes, loadSuggestTimes,
 import { capitalize, kindOf } from '@kiezcoins/daten/data/reminderDates';
 import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
-import { STACK_MENU, SUGGESTION_MENU, actionRole, habitMenu } from '@kiezcoins/ui/lib/actions';
+import { STACK_MENU, SUGGESTION_MENU, habitMenu } from '@kiezcoins/ui/lib/actions';
 import { DragLock } from '@kiezcoins/ui/lib/liftDrag';
 import { askStack, askStackName, StackDialogHost } from '@kiezcoins/routine/StackDialog';
 import { stackIdOf } from '@kiezcoins/routine/StackChoice';
@@ -479,16 +479,10 @@ function Day({ me }: { me: string }) {
     );
   };
   const menuOf = (row: DayRow): ActionItem[] => {
-    // „Auswählen“ am Desktop vor Löschen: Löschen bleibt die letzte Handlung im Menü
-    const choose = selection && canPick(row) ? resolveActions(['select'], { select: () => pick(row, 'toggle') }) : [];
-    const withChoose = (items: ActionItem[]) => {
-      const at = items.findIndex((i) => actionRole(i.id) === 'destructive');
-      return at < 0 ? [...items, ...choose] : [...items.slice(0, at), ...choose, ...items.slice(at)];
-    };
-    if (row.suggestion) return withChoose(suggestionMenuOf(row));
+    if (row.suggestion) return suggestionMenuOf(row);
     // Eingeschoben: wieder zurück unter „Ohne Uhrzeit“ bzw. zum Vorschlag
     const unplace = data?.suggest.placed[row.key] ? resolveActions(['uninsert'], { uninsert: remember((s) => ({ ...s, placed: Object.fromEntries(Object.entries(s.placed).filter(([k]) => k !== row.key)) })) }) : [];
-    return withChoose([...unplace, ...menuOfEntry(row)]);
+    return [...unplace, ...menuOfEntry(row)];
   };
   const menuOfEntry = (row: DayRow): ActionItem[] => {
     const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;

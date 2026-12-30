@@ -1630,6 +1630,7 @@
   "Du hast schon ein Schaufenster: {name}. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "لديك واجهة بالفعل: {name}. عدّلها من هنا، أو أنشئ واجهة جديدة في الأسفل.",
   "Du hast schon {n} Schaufenster. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "لديك بالفعل {n} واجهات. عدّلها من هنا، أو أنشئ واجهة جديدة في الأسفل.",
   "{name} bearbeiten": "تعديل {name}",
+  "{name} auswählen": "تحديد {name}",
   "Connewitz oder 04277": "Connewitz أو 04277",
   "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "الحي أو الرمز البريدي. يكمل البحث في الخريطة الباقي.",
   "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "أدخل حيّك، الرمز البريدي أو اسم الحي، حتى تظهر منشوراتك في الحي.",

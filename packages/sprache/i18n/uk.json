@@ -1606,6 +1606,7 @@
   "Du hast schon ein Schaufenster: {name}. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "У тебе вже є вітрина: {name}. Тут її можна змінити, а нижче — створити нову.",
   "Du hast schon {n} Schaufenster. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "У тебе вже є вітрини: {n}. Тут їх можна змінити, а нижче — створити нову.",
   "{name} bearbeiten": "Змінити {name}",
+  "{name} auswählen": "Вибрати: {name}",
   "Connewitz oder 04277": "Connewitz або 04277",
   "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "Район або поштовий індекс. Пошук на мапі доповнить решту.",
   "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "Вкажи свій район — індекс або назву, — щоб твої дописи було видно в районі.",
