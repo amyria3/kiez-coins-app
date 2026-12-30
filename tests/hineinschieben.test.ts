@@ -71,3 +71,53 @@ describe('So ist es im Kalender verdrahtet', () => {
     assert.match(src, /placed: \{ \.\.\.Object\.fromEntries\(Object\.entries\(s\.placed\)\.filter\(\(\[k\]\) => !keys\.includes\(k\)\)\), \.\.\.before\.placed \}/);
   });
 });
+
+/**
+ * Ziehen aus „Ohne Uhrzeit“ (Maria, 2026-12-30, zum dritten Mal an einem Tag als kaputt gemeldet): Dieser Weg muss nach
+ * jeder Änderung an Tag, DayList und Greifen halten.
+ */
+describe('Aufgaben ohne Uhrzeit lassen sich immer greifen', () => {
+  const rem = (r: Partial<Reminder> & { id: string; want: string }): Reminder => ({ doneThisWeek: 0, doneToday: false, ...r });
+  const times = { start: '08:00', end: '21:00' };
+  const list = [
+    rem({ id: 'klavier', want: 'Klavier 1h', perWeek: 5 }),
+    rem({ id: 'haendler', want: 'Händlerstatus setzen' }),
+  ];
+  const shown = { list, events: [], times };
+  it('kurz vor Feierabend, ohne jeden Vorschlag im Tag: unter „Ohne Uhrzeit“ und `unplanned`, auch mit Vorschlag für später', () => {
+    const now = new Date(2026, 11, 30, 20, 45);
+    const view = dayRows('2026-12-30', now, { ...shown, plan: { on: true } });
+    laterSuggestions(view.rows, now, shown, times);
+    for (const id of ['klavier', 'haendler']) {
+      const r = view.rows.find((x) => x.id === id);
+      assert.equal(r?.unplanned, true, id);
+    }
+    // Habits bekommen keinen Vorschlag für später, Aufgaben schon
+    assert.ok(view.rows.find((x) => x.id === 'haendler')?.later);
+  });
+  it('hat Platz gemacht oder heute nicht: bleibt greifbar', () => {
+    const now = new Date(2026, 11, 30, 10, 0);
+    const view = dayRows('2026-12-30', now, { ...shown, plan: { on: true, skip: new Set(['reminder:haendler', 'haendler']) } });
+    const r = view.rows.find((x) => x.id === 'haendler');
+    assert.ok(r?.unplanned || r?.suggestion, 'Händlerstatus');
+  });
+  it('nach Feierabend: Eingeschobenes bleibt zu seiner Uhrzeit', () => {
+    const now = new Date(2026, 11, 30, 21, 10);
+    const key = dayRows('2026-12-30', now, shown).rows.find((x) => x.id === 'haendler')?.key as string;
+    const view = dayRows('2026-12-30', now, { ...shown, plan: { on: true, placed: { [key]: '21:45' } } });
+    const r = view.rows.find((x) => x.id === 'haendler');
+    assert.equal(r?.time, '21:45');
+    assert.equal(r?.inserted, true);
+    assert.ok(view.rows.indexOf(r!) >= (view.nowAt ?? 0));
+  });
+  const index = readFileSync('apps/kalender/app/index.tsx', 'utf8');
+  const dayList = readFileSync('apps/kalender/components/DayList.tsx', 'utf8');
+  it('Greifen erlaubt: Vorschlag, Eingeschobenes, ohne Uhrzeit, nach Feierabend Wartendes', () => {
+    assert.match(index, /can: \(row\) => row\.source === 'reminder' && !row\.done && !row\.past && \(!!row\.suggestion \|\| !!d\.suggest\.placed\[row\.key\] \|\| !!row\.unplanned \|\| \(\(!!row\.waiting \|\| !!row\.deadline\) && /);
+    assert.match(index, /place=\{offset === 0 && data \? placeOf\(data\) : undefined\}/);
+  });
+  it('DayList gibt jeder greifbaren Zeile ihren Weg zum Ziehen', () => {
+    assert.match(dayList, /const trackOf = \(row: DayRow\): DragTrack \| undefined => \{\s*if \(!place\?\.can\(row\)\) return undefined;/);
+    assert.match(dayList, /b\.node\(b\.row \? trackOf\(b\.row\) : undefined/);
+  });
+});

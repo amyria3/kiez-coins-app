@@ -613,7 +613,8 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           {capitalize(row.title)}
         </Text>
         {live || subOf(row, yielded?.by) ? (
-          <Text noTranslate numberOfLines={2} maxFontSizeMultiplier={TITLE_SCALE} style={styles.sub}>
+          // „Hat Platz gemacht für …“ neben „Rückgängig“ ganz lesbar, auch bei größter Schrift (Simulator 30.12.: abgeschnitten)
+          <Text noTranslate numberOfLines={yielded && !live ? undefined : 2} maxFontSizeMultiplier={TITLE_SCALE} style={styles.sub}>
             {live ? liveSub(row, live) : subOf(row, yielded?.by)}
           </Text>
         ) : null}

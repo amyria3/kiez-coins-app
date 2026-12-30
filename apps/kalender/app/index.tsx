@@ -516,7 +516,9 @@ function Day({ me }: { me: string }) {
   };
   const [yielded, setYielded] = useState<Yielded | null>(null);
   const placeOf = (d: Data): Place => ({
-    can: (row) => row.source === 'reminder' && !row.done && !row.past && (!!row.suggestion || !!d.suggest.placed[row.key] || !!row.unplanned),
+    // Greifen lässt sich auch, was nach Feierabend unter „Morgen zu tun“ wartet oder als Frist heute steht: Der Abend
+    // verlängert sich dann für heute
+    can: (row) => row.source === 'reminder' && !row.done && !row.past && (!!row.suggestion || !!d.suggest.placed[row.key] || !!row.unplanned || ((!!row.waiting || !!row.deadline) && now.getHours() * 60 + now.getMinutes() >= minutesOf(d.times.end))),
     // Heute selbst Eingeschobenes weicht wie ein Vorschlag (Maria, 2026-12-30: zwei Einträge auf 20:45)
     soft: (row) => !!row.suggestion || !!d.suggest.placed[row.key],
     // Aufgabe in den vollen Tag: Was an der Stelle weich liegt, weicht für heute unter „Ohne Uhrzeit“, alles zusammen.
