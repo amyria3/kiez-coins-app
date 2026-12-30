@@ -59,6 +59,7 @@ export function ReminderForm({
   withTravel = false,
   suggestTime,
   onSaved,
+  onChanged,
   shell,
   autoFocus = true,
   belowTimes,
@@ -95,6 +96,11 @@ export function ReminderForm({
   suggestTime?: SuggestTime;
   /** `day`: Tag des gespeicherten Eintrags (JJJJ-MM-TT), wenn er einmalig an einem Tag liegt, sonst `undefined` */
   onSaved: (day?: string) => void;
+  /**
+   * Nach jedem gelungenen Live-Speichern beim Bearbeiten, auch beim Verlassen: So lädt die Liste daneben den neuen
+   * Stand (Maria Arkadieff, 2026-12-30: „die Adresse links ist nicht synchron“, links stand noch der zuerst getippte Ort)
+   */
+  onChanged?: () => void;
   /**
    * Unter „Von“ und „Bis“ (bei „von … bis“) oder unter der geschätzten Dauer (bei „Feste Uhrzeit“): z. B. der Kalender mit „In dieser Zeit Apps sperren“ (Maria Arkadieff,
    * 2026-12-28). `days`: Wochentage 1 Montag bis 7 Sonntag, einmalig der Tag des Datums. KiezCoins gibt nichts mit.
@@ -813,7 +819,11 @@ export function ReminderForm({
     fields: (
       <>
         {fields}
-        {saves.element({ ready, snapshot, write, onResult: (ok, { leaving }) => !leaving && setFailed(!ok) })}
+        {saves.element({ ready, snapshot, write, onResult: (ok, { leaving }) => {
+            if (ok) onChanged?.();
+            if (!leaving) setFailed(!ok);
+          },
+        })}
       </>
     ),
     // Bearbeiten speichert live, ohne Knopf

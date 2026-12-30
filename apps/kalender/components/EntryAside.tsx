@@ -135,6 +135,7 @@ export function EntryAside({
         groupEditId={entry.group ? entry.id : undefined}
         autoFocus={false}
         onSaved={onSaved}
+        onChanged={onChanged}
         shell={({ fields, save, entryKind }) => (
           <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled">
             <Head bar={bar} lead={lead}>
