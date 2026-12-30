@@ -41,7 +41,10 @@ export async function collectKeys() {
   // Auch die gemeinsamen Pakete (packages/ui, packages/sprache) und weitere Apps (apps/kalender): gleiche Texte, gleiche Übersetzungen
   for (const file of [...walk(join(root, 'src')), ...walk(join(root, 'packages')), ...walk(join(root, 'apps'))].filter((f) => !skipFile(f))) {
     const where = relative(root, file);
-    const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    // .ts als TS lesen: Als TSX las der Parser Typargumente wie read<Record<string, string>>(…) als JSX und machte aus
+    // Code „Texte“ (2026-12-30: 245 Scheinschlüssel aus packages/daten/lib/offline, dafür fehlten 6 echte Texte).
+    const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, kind);
     const visit = (n) => {
       if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) return;
       if (ts.isJsxText(n)) add(n.text, where);
