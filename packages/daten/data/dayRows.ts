@@ -60,6 +60,8 @@ export type DayRow = {
   suggestion?: Suggestion;
   /** Steht unter „Ohne Uhrzeit“: kein Vorschlag, weil nichts frei ist oder Du heute keinen willst */
   unplanned?: boolean;
+  /** Ohne Platz heute: wann an einem der nächsten Tage Zeit dafür wäre (`laterSuggestions`) */
+  later?: { day: string; start: number; length: number };
 };
 
 /**
