@@ -33,6 +33,7 @@ import { confirmEnd, confirmErase } from '@kiezcoins/routine/endConfirm';
 import { resolveActions, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { STACK_MENU, SUGGESTION_MENU, habitMenu } from '@kiezcoins/ui/lib/actions';
 import { DragLock } from '@kiezcoins/ui/lib/liftDrag';
+import { useMouse } from '@kiezcoins/ui/lib/mouse';
 import { askStack, askStackName, StackDialogHost } from '@kiezcoins/routine/StackDialog';
 import { stackIdOf } from '@kiezcoins/routine/StackChoice';
 import { createStack, deleteStack, deleteStackWithTasks, restoreStackWithTasks, loadStacks, moveToStack, renameStack, type Stack } from '@kiezcoins/daten/data/stacks';
@@ -227,6 +228,9 @@ function Day({ me }: { me: string }) {
   // Breite der eingeklappten Switch mit Zahl, solange sie noch nicht im Kopf steht: Pille, Pfeil, Abstand und eine Lücke
   const closedShort = closedWord.labels ? soloSegmentWidth(closedWord.labels.short) + CLOSED_ARROW + space[4] : 0;
   const { desktop } = useDesktop();
+  // Stift, ••• und Darüberfahren hängen an der Maus, nicht an der Breite (UX_UI_Regeln, Maria Arkadieff, 2026-12-30)
+  const mouse = useMouse();
+  const pointer = desktop || mouse;
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   // Stapel rechts nur, wenn die Kopfleiste daneben ganz Platz hat (wie die rechte Spalte in KiezCoins erst ab einer Breite)
   const stackRoom = windowWidth >= STACK_FROM;
@@ -956,7 +960,7 @@ function Day({ me }: { me: string }) {
               shown && data ? (
                 view === 'stapel' ? (
                   <>
-                    <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={stackItemMenu} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop={desktop} swipeDelete={swipeDelete} />
+                    <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} onTick={tick} menuOf={stackItemMenu} stackMenuOf={stackMenuOf} onAdd={(s) => router.push(`/neu?stapel=${s.id}`)} desktop={pointer} swipeDelete={swipeDelete} />
                     {/* „Neuer Stapel“ als letzte Zeile unter den Stapeln, gebaut wie „Kalender teilen“: „+“ und leiser Text
                         (Maria, 2026-12-29: „"Neue Stapel" sollten nicht neben dem Avatar stehen“). Vorher rechts neben
                         dem Titel, am Handy direkt neben dem Profilkreis. */}
@@ -968,7 +972,7 @@ function Day({ me }: { me: string }) {
                     </Pressable>
                   </>
                 ) : view === 'habits' ? (
-                  <HabitList list={data.list} now={now} onTick={tick} onOpen={openHabit} menuOf={habitMenuOf} desktop={desktop} />
+                  <HabitList list={data.list} now={now} onTick={tick} onOpen={openHabit} menuOf={habitMenuOf} desktop={pointer} />
                 ) : (
                   <MonthStats
                     habits={data.list.filter(isHabit)}
@@ -992,7 +996,7 @@ function Day({ me }: { me: string }) {
                     ) : (
                       'An diesem Tag steht nichts im Kalender.'
                     )}</Text> : null}
-                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={desktop} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} selection={selection} yielded={offset === 0 ? (yielded ?? undefined) : undefined} /> : null}
+                {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} menuOf={menuOf} desktop={pointer} travel={data?.travel} openedId={desktop ? opened?.id : undefined} place={offset === 0 && data ? placeOf(data) : undefined} selection={selection} yielded={offset === 0 ? (yielded ?? undefined) : undefined} /> : null}
               </View>
             ) : grid ? (
               <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} onMove={move} travel={data?.travel} dropAtRef={dropAtRef} preview={dragging?.at ? { ...dragging.at, length: dragging.length, title: dragging.title } : null} />

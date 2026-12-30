@@ -136,3 +136,15 @@ describe('Halten: gewandert ohne Ziehen öffnet kein Menü', () => {
     assert.match(lift, /if \(e && movedTooFar\(state\.current\.from, pointOf\(e\)\)\) return;\s*now\.current\.track\?\.still\?\.\(\);/);
   });
 });
+
+describe('Bedienung nach Zeigegerät, Layout nach Breite (Maria Arkadieff, 2026-12-30)', () => {
+  const src = readFileSync('apps/kalender/app/index.tsx', 'utf8');
+  it('Tag, Stapel und Habits bekommen die Desktop-Bedienung auch mit Maus im schmalen Fenster', () => {
+    assert.match(src, /const pointer = desktop \|\| mouse;/);
+    assert.equal((src.match(/desktop=\{pointer\}/g) ?? []).length, 3);
+  });
+  it('useMouse fragt die Maus ab, nicht die Breite', () => {
+    const m = readFileSync('packages/ui/lib/mouse.ts', 'utf8');
+    assert.match(m, /\(hover: hover\) and \(pointer: fine\)/);
+  });
+});
