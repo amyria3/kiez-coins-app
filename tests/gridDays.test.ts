@@ -144,3 +144,14 @@ describe('Vorschläge im Raster: lange Überfälliges zuletzt (Maria Arkadieff, 
     assert.ok(start('milch') >= 0 && start('web') > start('milch'));
   });
 });
+
+describe('Jetzt-Linie im Raster', () => {
+  it('reicht abends bis zur laufenden Stunde, morgens ab ihr', () => {
+    const late = gridOf(daysFrom('2026-12-28', 3), new Date(2026, 11, 28, 22, 40), { list: [], events: [] });
+    assert.deepEqual([late.firstHour, late.lastHour], [8, 23]);
+    const early = gridOf(daysFrom('2026-12-28', 3), new Date(2026, 11, 28, 6, 5), { list: [], events: [] });
+    assert.deepEqual([early.firstHour, early.lastHour], [6, 20]);
+    const other = gridOf(daysFrom('2026-12-29', 3), new Date(2026, 11, 28, 22, 40), { list: [], events: [] });
+    assert.deepEqual([other.firstHour, other.lastHour], [8, 20]);
+  });
+});
