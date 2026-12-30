@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { t } from '@kiezcoins/sprache/texts';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
-import { Segments, type SegmentTab } from '@kiezcoins/ui/components/Segments';
+import { Segments, segmentFrame, soloSegmentWidth, type SegmentTab } from '@kiezcoins/ui/components/Segments';
 import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';
+
+import { labelScaleToFit } from '../lib/switchScale';
 import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 export type CalendarView = '1' | '3' | '7' | 'stapel' | 'habits' | 'stats' | 'feed';
@@ -69,6 +71,11 @@ const REST = [...TOPICS, ...FEED];
  */
 const WIDE: Partial<Record<CalendarView, string>> = { '1': '1 Tag', '3': '3 Tage', '7': '7 Tage' };
 const GAP = space[8];
+/** Rahmen der ganzen Reihe ohne Beschriftung: drei Spuren mit 3, 3 und 1 Reitern */
+const FRAME = segmentFrame([DAYS.length, TOPICS.length, FEED.length]);
+/** Pfeil neben der eingeklappten Switch, wenn es für „1 Tag“ eng wird: schmaler, die Tippfläche bleibt (`hitSlop`) */
+const ARROW_TIGHT = 24;
+export const ARROW_SAVE = size.touchTarget - ARROW_TIGHT;
 
 export function ViewSwitch({
   view,
@@ -91,7 +98,15 @@ export function ViewSwitch({
   // der gewählte Reiter mit Wort ist
   const [shortFull, setShortFull] = useState(0);
   const wideLabel = WIDE[view];
-  const { extra, probe } = useWideExtra(view);
+  // Große Systemschrift: Breite aller Beschriftungen bei normaler Größe, einmal gemessen mit der vollen Schrift. Daraus
+  // folgt, wie weit die Schrift wachsen darf, damit die Reihe in eine Zeile passt (`labelScaleToFit`).
+  const { fontScale } = useWindowDimensions();
+  const cap = Platform.OS === 'web' ? 1 : Math.min(Math.max(fontScale, 1), MAX_FONT_SCALE);
+  const [labels, setLabels] = useState<{ at: number; width: number } | null>(null);
+  const measured = cap <= 1 || labels?.at === cap;
+  const scale = cap <= 1 ? MAX_FONT_SCALE : measured && room > 0 ? labelScaleToFit(room, FRAME, labels!.width, cap) : cap;
+  const { labels: probeLabels, probe } = useWideExtra(view, scale);
+  const extra = probeLabels ? Math.ceil(probeLabels.wide) - Math.ceil(probeLabels.short) : 0;
   const change = (key: CalendarView) => {
     touch();
     if (READY.has(key)) onChange(key);
@@ -107,20 +122,26 @@ export function ViewSwitch({
   const shownWide = useRef(false);
   shownWide.current = wide;
   const tabs = wide ? TABS.map((tab) => (tab.key === view ? { ...tab, label: wideLabel! } : tab)) : TABS;
+  const measuring = useRef(cap);
+  measuring.current = measured ? 0 : cap;
   const reportFull = useCallback(
     (w: number) => {
       if (!shownWide.current) setShortFull(w);
+      // Nur die Messung mit voller Schrift zählt; danach wächst die Schrift nur noch so weit, wie es passt
+      const at = measuring.current;
+      if (at > 1 && !shownWide.current) setLabels({ at, width: Math.max(1, (w - FRAME) / at) });
       onFullWidth?.(w);
     },
     [onFullWidth],
   );
   const line = (tabs: SegmentTab<CalendarView>[], width?: number, report?: (w: number[]) => void) => (
     <View style={width ? { width, maxWidth: '100%' } : null}>
-      <Segments tabs={tabs} selectedKey={view} accent fitTracks allowNone onChange={change} onTrackWidths={report} />
+      <Segments tabs={tabs} selectedKey={view} accent fitTracks allowNone onChange={change} onTrackWidths={report} maxScale={scale} />
     </View>
   );
   return (
-    <View style={styles.room} onLayout={(e) => setRoom(Math.floor(e.nativeEvent.layout.width))}>
+    // Bis die Schrift feststeht, unsichtbar: sonst stünde für einen Augenblick „S… H… S…“ da
+    <View style={[styles.room, !measured && styles.hidden]} onLayout={(e) => setRoom(Math.floor(e.nativeEvent.layout.width))}>
       {split ? (
         <View style={styles.lines}>
           {line(DAYS, full[0])}
@@ -134,7 +155,7 @@ export function ViewSwitch({
           )}
         </View>
       ) : (
-        <Segments tabs={tabs} selectedKey={view} accent fitTracks onChange={change} onFullWidth={reportFull} onMinWidth={setLeast} onTrackWidths={fromAll} />
+        <Segments tabs={tabs} selectedKey={view} accent fitTracks onChange={change} onFullWidth={reportFull} onMinWidth={setLeast} onTrackWidths={fromAll} maxScale={scale} />
       )}
       {probe}
     </View>
@@ -146,11 +167,14 @@ export function ViewSwitchClosed({
   view,
   onOpen,
   wide,
+  tight,
 }: {
   view: CalendarView;
   onOpen: () => void;
   /** Mit Wort („1 Tag“) statt Zahl; entscheidet der Kopf, der den Platz kennt (`useWideExtra`) */
   wide?: boolean;
+  /** Pfeil schmaler (`ARROW_SAVE`), damit „1 Tag“ Platz hat; die Tippfläche bleibt gleich groß */
+  tight?: boolean;
 }) {
   const wideLabel = WIDE[view];
   const base = TABS.find((x) => x.key === view) ?? TABS[0];
@@ -162,7 +186,7 @@ export function ViewSwitchClosed({
       <View style={{ width: width || size.touchTarget, opacity: width ? 1 : 0 }}>
         <Segments tabs={[tab]} selectedKey={view} accent onChange={onOpen} onFullWidth={setWidth} />
       </View>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={t('Ansichten zeigen')} hitSlop={8} style={styles.arrow}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={t('Ansichten zeigen')} hitSlop={tight ? ARROW_SLOP : 8} style={[styles.arrow, tight && styles.arrowTight]}>
         <View style={{ transform: [{ rotate: '90deg' }] }}>
           <Icon name="chevron-right" size={12} color={color.text.primary} />
         </View>
@@ -171,35 +195,66 @@ export function ViewSwitchClosed({
   );
 }
 
-/** Wie viel breiter der Reiter mit Wort ist als mit Zahl, und die unsichtbare Probe, die das misst */
-export function useWideExtra(view: CalendarView) {
+/**
+ * Breite der Beschriftung mit Wort und mit Zahl, gemessen von einer unsichtbaren Probe in der Schrift der Reiter.
+ * Der offene Umschalter rechnet daraus die Differenz zweier Reiter, der eingeklappte die zweier Kreise
+ * (`closedWordExtra`).
+ */
+export function useWideExtra(view: CalendarView, scale: number = MAX_FONT_SCALE) {
   const [probe, setProbe] = useState({ wide: 0, short: 0 });
   const wideLabel = WIDE[view];
-  const extra = wideLabel && probe.wide > probe.short ? Math.ceil(probe.wide - probe.short) + 1 : 0;
-  return { extra, probe: wideLabel ? <LabelProbe wide={wideLabel} short={view} onMeasure={setProbe} /> : null };
+  const labels = wideLabel && probe.wide > probe.short && probe.short > 0 ? probe : null;
+  return { labels, probe: wideLabel ? <LabelProbe wide={wideLabel} short={view} scale={scale} onMeasure={setProbe} /> : null };
 }
 
-/** Unsichtbar: misst den Reiter mit Wort und mit Zahl in der Schrift der Reiter */
-function LabelProbe({ wide, short, onMeasure }: { wide: string; short: string; onMeasure: (f: (p: { wide: number; short: number }) => { wide: number; short: number }) => void }) {
+/** Wie viel breiter die eingeklappte Switch mit Wort ist: „1“ ist ein Kreis von 48 pt (`soloSegmentWidth`) */
+export function closedWordExtra(labels: { wide: number; short: number } | null): number {
+  return labels ? soloSegmentWidth(labels.wide) - soloSegmentWidth(labels.short) : 0;
+}
+
+type Probe = { wide: number; short: number };
+
+/**
+ * Unsichtbar: misst die Beschriftung mit Wort und mit Zahl, so wie `Segments` misst. In einer breiten Zeile, und am
+ * iPhone über `onTextLayout`: Dort meldet `onLayout` eines Texts nicht die Breite der Schrift. Deshalb erschien
+ * „1 Tag“ am iPhone gar nicht oder erst nach Sekunden (Simulator am Mac, 2026-12-30).
+ */
+function LabelProbe({ wide, short, scale, onMeasure }: { wide: string; short: string; scale: number; onMeasure: (f: (p: Probe) => Probe) => void }) {
+  const set = (key: keyof Probe, w: number) => {
+    if (w > 0) onMeasure((p) => (p[key] === w ? p : { ...p, [key]: w }));
+  };
+  const one = (key: keyof Probe, label: string) => (
+    <Text
+      noTranslate
+      numberOfLines={1}
+      maxFontSizeMultiplier={scale}
+      style={styles.probeText}
+      onTextLayout={Platform.OS === 'web' ? undefined : (e) => set(key, Math.max(0, ...e.nativeEvent.lines.map((l) => l.width)))}
+      onLayout={Platform.OS === 'web' ? (e) => set(key, e.nativeEvent.layout.width) : undefined}
+    >
+      {label}
+    </Text>
+  );
   return (
     <View pointerEvents="none" style={styles.probe} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.probeText} onLayout={(e) => { const w = e.nativeEvent.layout.width; onMeasure((p) => (p.wide === w ? p : { ...p, wide: w })); }}>
-        {t(wide)}
-      </Text>
-      <Text noTranslate numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.probeText} onLayout={(e) => { const w = e.nativeEvent.layout.width; onMeasure((p) => (p.short === w ? p : { ...p, short: w })); }}>
-        {short}
-      </Text>
+      <View style={styles.probeRow}>{one('wide', t(wide))}</View>
+      <View style={styles.probeRow}>{one('short', short)}</View>
     </View>
   );
 }
+
+const ARROW_SLOP = { top: 8, bottom: 8, left: 4, right: ARROW_SAVE - 4 };
 
 const styles = themed(() =>
   StyleSheet.create({
     room: { alignSelf: 'stretch' },
     lines: { gap: GAP },
-    probe: { position: 'absolute', opacity: 0, flexDirection: 'row', alignItems: 'flex-start' },
+    probe: { position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'hidden', opacity: 0 },
+    probeRow: { width: 4000, flexDirection: 'row', alignItems: 'flex-start' },
+    hidden: { opacity: 0 },
     probeText: { ...text.labelSm },
     closed: { flexDirection: 'row', alignItems: 'center', marginRight: space[8] },
     arrow: { minWidth: size.touchTarget, minHeight: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
+    arrowTight: { minWidth: ARROW_TIGHT, width: ARROW_TIGHT },
   }),
 );
