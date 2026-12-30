@@ -28,8 +28,8 @@ export function ClaudeConsent() {
 }
 
 /**
- * Zustimmung für Sprechen mit Claude an- und abschalten (Maria Arkadieff, 2026-12-30). Erteilt wird sie im Fenster,
- * wenn ein Satz auf dem Gerät offen bleibt; hier lässt sie sich jederzeit widerrufen oder vorab geben.
+ * Zustimmung für Sprechen mit Claude an- und abschalten (Maria Arkadieff, 2026-12-30). Erteilt wird sie im Fenster
+ * mit dem ersten Tippen auf „Von Claude auswerten lassen“, wenn ein Satz auf dem Gerät offen bleibt; hier lässt sie sich jederzeit widerrufen oder vorab geben.
  */
 export function SpeechClaudeConsent() {
   const [on, setOn] = useState<boolean | null>(null);
@@ -39,8 +39,8 @@ export function SpeechClaudeConsent() {
   if (on === null) return null;
   return (
     <SwitchRow
-      label="Sätze von Claude deuten lassen"
-      description="Für frei gesprochene Sätze und Korrekturen schickt KiezCoins den erkannten Satz mit Titel und Zeit passender Termine an Anthropic, den Anbieter von Claude. Die Aufnahme bleibt auf Deinem Telefon. Ist der Schalter aus, fragt das Fenster vorher."
+      label="Sätze von Claude auswerten lassen"
+      description="Für frei gesprochene Sätze und Korrekturen schickt KiezCoins den erkannten Satz mit Titel und Zeit passender Termine an Anthropic, den Anbieter von Claude. Die Aufnahme bleibt auf Deinem Gerät. Gesendet wird nur, wenn Du „Von Claude auswerten lassen“ antippst. Ist der Schalter aus, fragt das Fenster dabei vorher."
       value={on}
       onValueChange={(next) => {
         setOn(next);

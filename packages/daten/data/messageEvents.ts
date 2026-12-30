@@ -3,7 +3,8 @@
  * möchte Nachrichten aus WhatsApp oder Telegram … an KiezCoins Calendar weiterleiten, KiezCoins muss … den Termin
  * speichern.“
  *
- * Feste Deutung auf dem Gerät, nichts verlässt das Telefon (Einwilligungstext zum Sprechen: „nicht weitergesendet“).
+ * Feste Deutung auf dem Gerät, dabei verlässt nichts das Telefon. Nur mit „Mit Claude probieren“ und Zustimmung geht der
+ * Text an Claude (`ClaudePreview`, Function `nachricht`).
  * Sie liest Tag, Uhrzeit, Ort und Link in Deutsch und Englisch und findet mehrere Termine in einer Nachricht (eine
  * Zeile mit Tag ist ein Termin, ein Absatz mit einem Tag auch). Was sie nicht sicher liest, lässt sie weg: lieber kein
  * Termin als ein falscher. Freiere Sätze kann später ein Modell deuten (Apples Modell auf dem Gerät, `checkFound`
