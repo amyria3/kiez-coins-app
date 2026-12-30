@@ -2,7 +2,7 @@ import { Children, Fragment, useEffect, useRef, useState, type ReactNode } from 
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
-import { Text } from '@kiezcoins/ui/components/T';
+import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
 
 import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
@@ -199,7 +199,9 @@ function UserBubble({
         onPress={onPress}
         style={({ pressed }) => [styles.questionInner, pressed && styles.questionPressed]}
       >
-        <Text style={[styles.questionText, on && styles.questionTextOpen]}>{children}</Text>
+        {/* Antwort zum Antippen: wächst wie Knöpfe höchstens um MAX_FONT_SCALE, sonst brach sie bei größter Schrift im Wort
+            („Vertrauen/spersonen“, Simulator 2026-12-30) */}
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.questionText, on && styles.questionTextOpen]}>{children}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -795,7 +797,9 @@ export function KaterCard({
   const breath = useKaterBreath(katerFancy);
   // Große Systemschrift (2026-12-24): Passt das längste Wort neben dem Kater nicht in die Blase, sitzt der Kater über ihr
   // und die Blase nimmt die ganze Breite. Sonst brach „hinbringen?“ mitten im Wort. Gemessen in der Schrift der Blase.
-  const fit = useWordFit(typeof children === 'string' ? unbreakablePieces(children, false) : [], [styles.katerText]);
+  // Gemessen werden auch die weiteren Nachrichten (`then`), und wie in der Blase höchstens mit `MAX_FONT_SCALE`.
+  const pieces = [...(typeof children === 'string' ? [children] : []), ...(then ?? []).map((line) => tx(line))].flatMap((v) => unbreakablePieces(v, false));
+  const fit = useWordFit(pieces, [styles.katerText], 0, 0, MAX_FONT_SCALE);
   const reserve = KATER_AVATAR + space[8] + BUBBLE_PADDING_X * 2 + (onClose ? KATER_CLOSE_ROOM : 0);
   const stacked = fit.space > 0 && (fit.widths[0] ?? 0) > fit.space - reserve;
   const bubble = (content: ReactNode, opts: { title?: string; close?: boolean; tail: boolean; seed: number; wide: boolean }) => (
@@ -806,7 +810,7 @@ export function KaterCard({
       {katerFancy ? <FancyFill pulse={breath} /> : null}
       <View style={styles.speechTexts}>
         {opts.title ? <Text style={styles.speechTitle}>{opts.title}</Text> : null}
-        <Text style={styles.katerText}>{content}</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.katerText}>{content}</Text>
       </View>
       {opts.close && onClose ? (
         <IconButton
@@ -854,7 +858,11 @@ export function KaterCard({
 /** Nächste Nachricht des Katers: erscheint nach der davor (useMessageIn) */
 function KaterLaterIn({ children }: { children: ReactNode }) {
   const { opacity } = useMessageIn();
-  return <Animated.View style={{ opacity, alignSelf: 'flex-start', maxWidth: '100%' }}>{children}</Animated.View>;
+  // Volle Breite der Spalte, die Blase darin so breit wie ihr Text (alignItems). Vorher passte sich die Hülle selbst an
+  // die Blase an (alignSelf flex-start), und deren maxWidth 100 % bezog sich auf eine noch unbestimmte Breite: Yoga maß
+  // den Text am iPhone mit fast null Platz, die Blasen standen leer und 52 pt schmal (Simulator, 2026-12-30). Im Web
+  // fiel das nicht auf.
+  return <Animated.View style={{ opacity, alignSelf: 'stretch', alignItems: 'flex-start' }}>{children}</Animated.View>;
 }
 
 /** Figma „OperationTag“: Operationsname oben links auf dem Foto, nur für die annehmende Person. */
@@ -1103,8 +1111,8 @@ const styles = themed(() => StyleSheet.create({
   katerColumnStacked: { maxWidth: '100%', alignSelf: 'stretch' },
   // Mehrere Nachrichten: Spalte statt Blase nimmt die 88 %, dazwischen der kleine Abstand derselben Seite
   face: { width: KATER_AVATAR, height: KATER_AVATAR, borderRadius: KATER_AVATAR / 2 },
-  // flexGrow (2026-12-30): Ohne ihn maß Yoga am iPhone die Spalte ohne Breite, alle Blasen standen leer und 52 pt schmal
-  // (Simulator, Digital Detox). Die Blasen darin bleiben so breit wie ihr Text (alignItems).
+  // flexGrow: Die Spalte nimmt den Platz neben dem Kater bis 88 %, die Blasen darin bleiben so breit wie ihr Text
+  // (alignItems). Die leeren Blasen am iPhone kamen aus KaterLaterIn (2026-12-30).
   katerColumn: { flexGrow: 1, flexShrink: 1, maxWidth: '88%', gap: CHAT_GAP_SAME, alignItems: 'flex-start' },
   katerBubbleInColumn: { maxWidth: '100%' },
   katerBubble: {
