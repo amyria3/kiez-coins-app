@@ -5,7 +5,8 @@ import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import type { Point } from '@kiezcoins/daten/data/travel';
 import { placeWhen, type TravelPlace } from '@kiezcoins/daten/data/travelStart';
 import { loadHome, loadPlaces } from '@kiezcoins/daten/data/travelTimes';
-import { setKiezStart, setStartArea, useStartArea } from '@kiezcoins/daten/data/startArea';
+import { canAskHere } from '@kiezcoins/daten/data/hereNow';
+import { enableHereStart, setHereStart, setKiezStart, setStartArea, useStartArea } from '@kiezcoins/daten/data/startArea';
 import { useAccount } from '@kiezcoins/daten/lib/account';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { useSession } from '@kiezcoins/daten/lib/session';
@@ -46,7 +47,8 @@ function List() {
   const [data, setData] = useState<{ home: Point | null; places: TravelPlace[] } | null>(null);
   const { kiez } = useAccount();
   const kiezName = kiez?.trim();
-  const { kiezOn, area } = useStartArea();
+  const { kiezOn, area, hereOn } = useStartArea();
+  const hereShown = hereOn && canAskHere();
   useFocusEffect(
     useCallback(() => {
       let alive = true;
@@ -74,13 +76,14 @@ function List() {
           <Text style={styles.step}>1. Vom Ort des Termins davor, wenn er höchstens 2 Stunden vorher endet</Text>
           <Text style={styles.step}>2. Vom Ort, an dem Du zu dieser Zeit bist, zum Beispiel bei der Arbeit</Text>
           <Text style={styles.step}>3. Von zu Hause</Text>
+          {hereShown ? <Text style={styles.step}>4. Von dort, wo Du gerade bist, wenn der Termin in den nächsten 12 Stunden beginnt</Text> : null}
           {area ? (
             <Text noTranslate style={styles.step}>
-              {t('4. Ab {name}, wenn nichts davon passt', { name: area.name })}
+              {t('{n}. Ab {name}, wenn nichts davon passt', { n: hereShown ? 5 : 4, name: area.name })}
             </Text>
           ) : kiezName && kiezOn ? (
             <Text noTranslate style={styles.step}>
-              {t('4. Ab Deinem Kiez {kiez}, wenn nichts davon passt', { kiez: kiezName })}
+              {t('{n}. Ab Deinem Kiez {kiez}, wenn nichts davon passt', { n: hereShown ? 5 : 4, kiez: kiezName })}
             </Text>
           ) : null}
         </View>
@@ -101,6 +104,14 @@ function List() {
           description={t('Ohne passenden eigenen Ort rechnet der Kalender von der Mitte Deines Kiezes. Das ist ungenauer als ein eigener Ort.')}
           value={kiezOn}
           onValueChange={setKiezStart}
+        />
+      ) : null}
+      {canAskHere() ? (
+        <SwitchRow
+          label="Kurz vorher vom Standort schätzen"
+          description="Beginnt ein Termin in den nächsten 12 Stunden, fragt der Kalender beim Schätzen einmal, wo Du bist. Der Standort wird nicht gespeichert."
+          value={hereOn}
+          onValueChange={(on) => (on ? void enableHereStart() : setHereStart(false))}
         />
       ) : null}
       <Text style={styles.small}>

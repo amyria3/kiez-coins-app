@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { placePoint } from './placeSearch';
 import type { Point } from './travel';
+import { hereNow } from './hereNow';
 
 /**
  * Startpunkt, wenn sonst keiner passt (Maria Arkadieff, 2026-12-30: „Kiez nutzen und nach Deinen Orten fragen“, „Das
@@ -15,10 +16,16 @@ export type StartArea = { name: string; point: Point };
 
 const KIEZ_KEY = 'kalender.start-kiez';
 const AREA_KEY = 'kalender.start-ort';
+const HERE_KEY = 'kalender.start-hier';
 const askedKey = (userId: string) => `kalender.start-gefragt:${userId}`;
 
-type State = { kiezOn: boolean; area: StartArea | null };
-let state: State = { kiezOn: true, area: null };
+/**
+ * `hereOn`: Standort beim Schätzen nutzen (Maria Arkadieff, 2026-12-31: „Ortungsdienst bei Verwendung einschalten?“).
+ * Aus, bis die Person es in der Frage der Krabbe oder unter „Deine Orte“ einschaltet, denn erst dann fragt das System nach
+ * der Erlaubnis. Gilt nur für Termine in den nächsten 12 Stunden, wie „Von hier schätzen“.
+ */
+type State = { kiezOn: boolean; area: StartArea | null; hereOn: boolean };
+let state: State = { kiezOn: true, area: null, hereOn: false };
 let loaded = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -26,10 +33,10 @@ const emit = () => listeners.forEach((l) => l());
 const subscribe = (l: () => void) => {
   if (!loaded) {
     loaded = true;
-    Promise.all([AsyncStorage.getItem(KIEZ_KEY), AsyncStorage.getItem(AREA_KEY)])
-      .then(([kiez, area]) => {
+    Promise.all([AsyncStorage.getItem(KIEZ_KEY), AsyncStorage.getItem(AREA_KEY), AsyncStorage.getItem(HERE_KEY)])
+      .then(([kiez, area, here]) => {
         const parsed = area ? (JSON.parse(area) as StartArea) : null;
-        state = { kiezOn: kiez !== 'aus', area: parsed?.name && parsed.point ? parsed : null };
+        state = { kiezOn: kiez !== 'aus', area: parsed?.name && parsed.point ? parsed : null, hereOn: here === 'an' };
         emit();
       })
       .catch(() => {});
@@ -40,7 +47,7 @@ const subscribe = (l: () => void) => {
   };
 };
 
-/** Schalter „Ab dem Kiez schätzen“ (ab Werk an) und der selbst eingetragene Ort */
+/** Schalter „Ab dem Kiez schätzen“ (ab Werk an), der selbst eingetragene Ort und „Standort beim Schätzen nutzen“ */
 export function useStartArea(): State {
   return useSyncExternalStore(subscribe, () => state, () => state);
 }
@@ -49,6 +56,20 @@ export function setKiezStart(on: boolean) {
   state = { ...state, kiezOn: on };
   emit();
   AsyncStorage.setItem(KIEZ_KEY, on ? 'an' : 'aus').catch(() => {});
+}
+
+export function setHereStart(on: boolean) {
+  state = { ...state, hereOn: on };
+  emit();
+  AsyncStorage.setItem(HERE_KEY, on ? 'an' : 'aus').catch(() => {});
+}
+
+/** Einschalten fragt gleich nach der Erlaubnis; ohne sie bleibt der Schalter aus */
+export async function enableHereStart(): Promise<boolean> {
+  const r = await hereNow().catch(() => ({ error: 'unavailable' as const }));
+  const ok = 'point' in r;
+  setHereStart(ok);
+  return ok;
 }
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;

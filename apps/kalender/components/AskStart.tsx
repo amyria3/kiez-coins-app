@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { placePoint } from '@kiezcoins/daten/data/placeSearch';
-import { markStartAsked, onAskForStart, setKiezStart, setStartArea, startAsked, useStartArea } from '@kiezcoins/daten/data/startArea';
+import { canAskHere } from '@kiezcoins/daten/data/hereNow';
+import { enableHereStart, markStartAsked, onAskForStart, setHereStart, setKiezStart, setStartArea, startAsked, useStartArea } from '@kiezcoins/daten/data/startArea';
 import { useAccount } from '@kiezcoins/daten/lib/account';
 import { PlaceField } from '@kiezcoins/routine/PlaceField';
 import { t } from '@kiezcoins/sprache/texts';
@@ -14,7 +15,7 @@ import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { space } from '@kiezcoins/ui/theme/tokens';
 
 /**
- * Die Krabbe fragt nach dem Startpunkt der Wegzeit (Maria Arkadieff, 2026-12-30: „Kiez nutzen und nach Deinen Orten
+ * Die Krabbe fragt nach dem Startpunkt der Wegzeit; Wortlaut „losgehen oder losfahren müsstest“ von Maria (2026-12-31) (Maria Arkadieff, 2026-12-30: „Kiez nutzen und nach Deinen Orten
  * fragen? Mit fragen meine ich die interaktive Overlay-Komponente, die eine Funktion erklärt und um Erlaubnis bittet“).
  * Einmal je Konto und Gerät, beim ersten Antippen eines Wegs ohne Zuhause und eigene Orte (`askForStart` in
  * TravelFields).
@@ -22,7 +23,9 @@ import { space } from '@kiezcoins/ui/theme/tokens';
  *   darf“). Die Krabbe erklärt das, zeigt den Schalter als Antwort zum An- und Ausschalten und bietet eigene Orte an.
  * - Ohne Kiez (nur Kalender): Sie fragt nach einem Ort, eine Straße oder ein Stadtteil genügt. Danach schätzt der
  *   Kalender sofort ab dort.
- * Derselbe Schalter und der Ort stehen dauerhaft unter „Deine Orte“.
+ * In beiden Fällen bietet sie den Standort an (Maria Arkadieff, 2026-12-31: „Ortungsdienst bei Verwendung
+ *   einschalten?“): nur für Termine, die in den nächsten 12 Stunden beginnen, abgefragt erst beim Schätzen.
+ * Dieselben Schalter und der Ort stehen dauerhaft unter „Deine Orte“.
  */
 export function AskStart({
   userId,
@@ -38,7 +41,7 @@ export function AskStart({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { kiez } = useAccount();
-  const { kiezOn, area } = useStartArea();
+  const { kiezOn, area, hereOn } = useStartArea();
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState('');
   const [result, setResult] = useState<'saved' | 'missing' | null>(null);
@@ -72,13 +75,17 @@ export function AskStart({
   };
   const kiezName = kiez?.trim();
   const items: ConversationItem[] = [];
+  const hereReply: ConversationItem | null = canAskHere()
+    ? { reply: t('Kurz vorher vom Standort schätzen'), sent: hereOn, toggle: true, onPress: () => (hereOn ? setHereStart(false) : void enableHereStart()) }
+    : null;
   if (kiezName) {
     items.push(
       {
-        app: t('Um Dir sagen zu können, wann Du zu einem Termin losmusst, braucht der Kalender einen Startpunkt. Solange Du keine eigenen Orte eingetragen hast, schätzt er ab Deinem Kiez {kiez}.\n\nDu kannst das jederzeit unter Deine Orte ändern.', { kiez: kiezName }),
+        app: t('Um Dir sagen zu können, wann Du zu einem Termin losgehen oder losfahren müsstest, braucht der Kalender einen Startpunkt.\n\nSolange Du keine eigenen Orte eingetragen hast, schätzt er ab Deinem Kiez {kiez}.\n\nDu kannst das jederzeit unter Deine Orte ändern.', { kiez: kiezName }),
         inline: { words: t('Deine Orte'), onPress: toPlaces },
       },
       { reply: t('Ab {kiez} schätzen', { kiez: kiezName }), sent: kiezOn, toggle: true, onPress: () => setKiezStart(!kiezOn) },
+      ...(hereReply ? [hereReply] : []),
       { reply: t('Eigene Orte eintragen'), onPress: toPlaces },
     );
   } else {
@@ -93,7 +100,7 @@ export function AskStart({
       setResult('saved');
     };
     items.push({
-      app: t('Um Dir sagen zu können, wann Du zu einem Termin losmusst, braucht der Kalender einen Startpunkt. Von wo aus soll er schätzen? Eine Straße oder ein Stadtteil genügt.'),
+      app: t('Um Dir sagen zu können, wann Du zu einem Termin losgehen oder losfahren müsstest, braucht der Kalender einen Startpunkt.\n\nVon wo aus soll er schätzen? Eine Straße oder ein Stadtteil genügt.'),
     });
     if (result !== 'saved') {
       // Bündig mit den Blasen der Krabbe, nicht unter ihr
@@ -110,7 +117,8 @@ export function AskStart({
     if (result === 'saved' && area) items.push({ reply: area.name, sent: true, onPress: () => {} });
     if (result === 'saved' && area)
       items.push({ app: t('Ab jetzt schätzt der Kalender ab {name}. Ändern kannst Du das unter Deine Orte.', { name: area.name }), inline: { words: t('Deine Orte'), onPress: toPlaces } });
-    else items.push({ reply: t('Eigene Orte eintragen'), onPress: toPlaces });
+    if (hereReply) items.push(hereReply);
+    if (result !== 'saved') items.push({ reply: t('Eigene Orte eintragen'), onPress: toPlaces });
   }
   const conversation = <FloatingConversation items={items} onClose={close} done={result === 'saved'} bottom={desktop ? 0 : (bottom ?? insets.bottom + space[16])} />;
   // Am Desktop rechts unten in der Spalte des Tags, so schmal wie die Konversationen in KiezCoins: Das Formular

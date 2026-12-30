@@ -33,7 +33,7 @@ export type BeforeSources = {
  * Wovon der Kalender den Weg rechnet: Termin davor, Ort für diese Zeit, Zuhause oder, wenn nichts davon passt, der Kiez
  * bzw. ein einmal eingetragener Ort (`area`, startArea.ts)
  */
-export type TravelStart = { kind: 'before' | 'place' | 'home' | 'area'; name: string; point: Point };
+export type TravelStart = { kind: 'before' | 'place' | 'home' | 'here' | 'area'; name: string; point: Point };
 
 /** So lange darf der Termin davor höchstens vorher enden, damit der Weg von dort zählt */
 export const BEFORE_HOURS = 2;
@@ -118,19 +118,22 @@ export function entryBefore(startsAt: Date, { list, events, group = [], me }: Be
 /**
  * Startpunkt für einen Termin, der um `at` beginnt: der Ort des Termins davor, wenn er höchstens 2 Stunden vorher
  * endet; sonst der Ort, an dem die Person zu dieser Zeit ist (bei mehreren der zuerst eingetragene); sonst Zuhause;
- * sonst Kiez oder eingetragener Ort. Ohne alles `null`. Gezählt wird der Zeitpunkt kurz vor dem Losgehen, also eine Minute vor Beginn.
+ * sonst der Standort jetzt (wenn eingeschaltet); sonst Kiez oder eingetragener Ort. Ohne alles `null`. Gezählt wird der Zeitpunkt kurz vor dem Losgehen, also eine Minute vor Beginn.
  */
 export function startFor({
   at,
   before,
   places,
   home,
+  here,
   area,
 }: {
   at: Date;
   before?: TravelBefore | null;
   places: TravelPlace[];
   home: Point | null;
+  /** Standort jetzt, nur bei „Standort beim Schätzen nutzen“ und einem Termin in den nächsten 12 Stunden */
+  here?: Point | null;
   /** Letzte Stufe: Kiez aus dem Profil oder ein einmal eingetragener Ort (Maria Arkadieff, 2026-12-30) */
   area?: { name: string; point: Point } | null;
 }): TravelStart | null {
@@ -140,6 +143,7 @@ export function startFor({
   const place = places.find((p) => isAt(p, just));
   if (place) return { kind: 'place', name: place.name, point: place.point };
   if (home) return { kind: 'home', name: 'Zuhause', point: home };
+  if (here) return { kind: 'here', name: 'Hier', point: here };
   return area ? { kind: 'area', name: area.name, point: area.point } : null;
 }
 

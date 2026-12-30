@@ -30,6 +30,8 @@ describe('Deine Orte: wovon der Kalender rechnet', () => {
     assert.deepEqual(startFor({ at: at('10:00'), places: [], home: null, area }), { kind: 'area', ...area });
     assert.equal(startFor({ at: at('10:00'), places: [], home, area })?.kind, 'home');
     assert.equal(startFor({ at: at('16:00'), places: [work], home: null, area })?.kind, 'place');
+    assert.equal(startFor({ at: at('10:00'), places: [], home: null, here: area.point, area })?.kind, 'here');
+    assert.equal(startFor({ at: at('10:00'), places: [], home, here: area.point, area })?.kind, 'home');
   });
   it('Über Mitternacht zählt der Morgen zum Tag davor', () => {
     assert.equal(isAt(night, new Date(2027, 0, 2, 23, 0)), true);
