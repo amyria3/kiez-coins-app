@@ -38,7 +38,7 @@ const ARRIVING_LIMIT_MS = 90_000;
 /** Ein Strich des Pegels */
 const LEVEL_STEP_MS = 100;
 // So lange darf das Mikrofon schweigen, bevor die App sagt, dass kein Ton ankommt (ein echtes Mikrofon rauscht immer etwas)
-const SILENT_MIC_MS = 2500;
+const SILENT_MIC_MS = 4000;
 // Wenn gar kein Ton ankam: kein Rat zum Lauter-Sprechen, denn daran lag es nicht
 const NO_SOUND = 'Vom Mikrofon kam kein Ton an. Im Kalender ist nichts geändert. Versuch es bitte noch einmal.';
 
@@ -146,9 +146,9 @@ export function SpeechDock({
   };
 
   /** Führt aus, was der Satz meint; Absagen erst nach dem Ja */
-  const act = async (said: string, intent: Intent) => {
+  const act = async (said: string, intent: Intent, details?: string) => {
     undo.current = null;
-    if (intent.kind === 'unclear') return setView({ step: 'unclear', said, why: intent.example ? `${t(intent.why, intent.vars)} ${t(EXAMPLE)}` : t(intent.why, intent.vars) });
+    if (intent.kind === 'unclear') return setView({ step: 'unclear', said, why: intent.example ? `${t(intent.why, intent.vars)} ${t(EXAMPLE)}` : t(intent.why, intent.vars), details });
     if (intent.kind === 'cancel') {
       pending.current = { said, intent };
       return setView({ step: 'confirm', said, question: t('„{title}“ absagen? Der Termin steht dann durchgestrichen im Kalender.', { title: intent.title }), yes: 'Ja, absagen' });
@@ -250,7 +250,8 @@ export function SpeechDock({
       }
       setView({ step: 'working', said });
       const intent = await interpret(said, candidatesOf(known.current, shown.current), new Date());
-      await act(said, intent);
+      // Auch wenn ein Satz ankam, aber unklar blieb: Länge des Tons zeigen, damit ein Foto sagt, ob zu wenig aufgenommen wurde
+      await act(said, intent, t('Ton: {seconds} s, Weg {way}. Update: {update}.', { seconds: (audio.length / 16000).toFixed(1), way: t(mic.way), update: runningUpdate() }));
     } catch (error) {
       clearTimeout(limit);
       if (rounds.current !== round) return;
@@ -289,7 +290,7 @@ export function SpeechDock({
     const tick = setInterval(() => {
       levels.current = [...levels.current, peak.current].slice(-LEVEL_BARS);
       peak.current = 0;
-      const { started, spoke, loud } = times.current;
+      const { started } = times.current;
       // Auch der Rückfall über die Datei bringt keinen Pegel: sofort sagen, statt auf das Satzende zu warten
       if (Date.now() - started > SILENT_MIC_MS && sound.current.loudest === 0) {
         clearInterval(tick);
@@ -315,7 +316,7 @@ export function SpeechDock({
         });
         return;
       }
-      if (sentenceDone(spoke, loud, started, Date.now())) {
+      if (sentenceDone(started, Date.now())) {
         clearInterval(tick);
         clearInterval(words);
         finish();

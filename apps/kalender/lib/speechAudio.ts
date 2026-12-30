@@ -141,16 +141,14 @@ export function level(s: Float32Array): number {
 
 /** Ab diesem Pegel gilt ein Stück als gesprochen */
 export const SPEECH_LEVEL = 0.02;
-/** So lange still nach dem ersten Wort, dann ist der Satz zu Ende */
-export const SILENCE_MS = 1400;
 /** Höchstens so lange zuhören */
-export const MAX_MS = 20000;
+export const MAX_MS = 30000;
 
 /**
- * Ist der Satz zu Ende? Erst wenn schon gesprochen wurde und danach `SILENCE_MS` Stille war, oder nach `MAX_MS`.
- * Wer nichts sagt, wird nicht abgeschnitten: Ohne erstes Wort wartet die App bis `MAX_MS`.
+ * Ist die Aufnahme zu Ende? Nur nach `MAX_MS` (2026-12-30). Sonst beendet die Person sie selbst mit „Aufnahme beenden“.
+ * Grund: Das automatische Satzende nach 1,4 s Stille schnitt auf Darias iPhone nach 1–2 Worten ab (Test 30.12., 00:22),
+ * weil die Pegel der Aufnahme in eine Datei leiser ausfallen als die Schwelle; Maria wollte ohnehin selbst stoppen können.
  */
-export function sentenceDone(spokeAt: number | null, lastLoudAt: number | null, startedAt: number, now: number): boolean {
-  if (now - startedAt >= MAX_MS) return true;
-  return spokeAt !== null && lastLoudAt !== null && now - lastLoudAt >= SILENCE_MS;
+export function sentenceDone(startedAt: number, now: number): boolean {
+  return now - startedAt >= MAX_MS;
 }

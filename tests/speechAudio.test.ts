@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { MAX_MS, SILENCE_MS, fromDecibel, fromWav, level, louder, sentenceDone, pcm16, to16kHz, toMono, wav, withoutNoise } from '../apps/kalender/lib/speechAudio';
+import { MAX_MS, fromDecibel, fromWav, level, louder, sentenceDone, pcm16, to16kHz, toMono, wav, withoutNoise } from '../apps/kalender/lib/speechAudio';
 
 test('16 kHz bleibt, wie es ist, Stücke werden aneinandergehängt', () => {
   const out = to16kHz([new Float32Array([0.1, 0.2]), new Float32Array([0.3])], 16000);
@@ -20,16 +20,12 @@ test('Pegel ist der RMS-Wert', () => {
   assert.equal(level(new Float32Array([])), 0);
 });
 
-test('Satzende: erst nach dem ersten Wort und kurzer Stille', () => {
+test('Aufnahme endet nur nach der Höchstdauer, nicht nach einer Pause', () => {
   const t0 = 1_000_000;
-  // Noch niemand hat gesprochen: nicht abschneiden
-  assert.equal(sentenceDone(null, null, t0, t0 + 5000), false);
-  // Gesprochen, eben noch laut
-  assert.equal(sentenceDone(t0 + 500, t0 + 2000, t0, t0 + 2000 + SILENCE_MS - 1), false);
-  // Gesprochen, dann still
-  assert.equal(sentenceDone(t0 + 500, t0 + 2000, t0, t0 + 2000 + SILENCE_MS), true);
-  // Höchstdauer
-  assert.equal(sentenceDone(null, null, t0, t0 + MAX_MS), true);
+  // Lange Pause mitten im Satz: weiter zuhören
+  assert.equal(sentenceDone(t0, t0 + 5000), false);
+  assert.equal(sentenceDone(t0, t0 + MAX_MS - 1), false);
+  assert.equal(sentenceDone(t0, t0 + MAX_MS), true);
 });
 
 test('toMono mittelt abwechselnd abgelegte Kanäle', () => {
