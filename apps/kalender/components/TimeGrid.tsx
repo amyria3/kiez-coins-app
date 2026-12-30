@@ -58,6 +58,7 @@ export function TimeGrid({
   onOpen,
   onMove,
   todayOnly,
+  todayFrom,
   menuOf,
   travel,
   dropAtRef,
@@ -75,6 +76,8 @@ export function TimeGrid({
    * seiner Spalte, denn eingeschoben wird nur für heute (Koordinator 2026-12-30, Funktionen überall gleich)
    */
   todayOnly?: (row: DayRow) => boolean;
+  /** Frühestens für `todayOnly` (Minute des Tages): jetzt, wie `Place.from` in der Tagesliste */
+  todayFrom?: number;
   /** Menü am Kasten wie an der Zeile im Tag: Halten, mit Maus dazu ••• beim Darüberfahren */
   menuOf?: (row: DayRow) => ActionItem[];
   /** Fahrzeiten je Eintrag: gestrichelter Pfeil „18 Min.“ über dem Termin (Blatt F) */
@@ -261,7 +264,7 @@ export function TimeGrid({
                   !drag
                     ? undefined
                     : d.day === today && todayOnly?.(item.row)
-                      ? { ...drag, oneDay: true }
+                      ? { ...drag, oneDay: true, from: todayFrom }
                       : movable(item.row)
                         ? drag
                         : undefined
@@ -372,6 +375,7 @@ function Box({
     lift: (day: string | null) => void;
     byHold?: boolean;
     oneDay?: boolean;
+    from?: number;
   };
   menu?: ActionItem[];
   /** Maus da: Darüberfahren zeigt ••• */
@@ -420,6 +424,8 @@ function BoxBody({
     byHold?: boolean;
     /** Bleibt in seiner Spalte (`todayOnly`) */
     oneDay?: boolean;
+    /** Frühestens (Minute des Tages): heute Eingeschobenes nicht in die Vergangenheit, wie in der Tagesliste */
+    from?: number;
   };
   mouse?: boolean;
   openMenu?: () => void;
@@ -437,7 +443,7 @@ function BoxBody({
   useEffect(() => {
     onUp?.(!!shift);
   }, [!!shift]); // eslint-disable-line react-hooks/exhaustive-deps
-  const snapped = (dy: number) => Math.round(((dy / HOUR) * 60) / SNAP) * SNAP;
+  const snapped = (dy: number) => Math.max(Math.round(((dy / HOUR) * 60) / SNAP) * SNAP, (drag?.from ?? 0) - item.start);
   // Nach dem Ablegen öffnet der Eintrag nicht (das Klicken des Browsers beim Loslassen zählt nicht)
   const tapAfterDrag = useRef(dragTap()).current;
   const byHold = !!drag?.byHold;
@@ -615,7 +621,8 @@ function BoxBody({
         ) : short ? (
           // Zu niedrig für zwei Zeilen: Zeit und Titel in einer
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[phone ? styles.titleCompact : styles.titleShort, quiet && styles.quiet]}>
-            {narrow ? null : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet]}>{`${meta}  `}</Text>}
+            {/* Halb breit am Handy: der Titel statt der Uhrzeit, wie bei den höheren Kästen daneben (Simulator 2026-12-30) */}
+            {narrow || (phone && item.lanes > 1) ? null : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet]}>{`${meta}  `}</Text>}
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={row.cancelled && styles.struck}>
               {capitalize(row.title)}
             </Text>
