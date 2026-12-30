@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { HEADING_SCALE, MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 
-import { themed, color, size, space, text, groundStyle, stroke } from '@kiezcoins/ui/theme/tokens';
+import { themed, color, page, size, space, text, groundStyle, stroke } from '@kiezcoins/ui/theme/tokens';
 import { xHeightTop } from '@kiezcoins/ui/theme/fontMetrics';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
@@ -62,7 +62,10 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
   const autoLabel = useBackLabel();
   const label = backLabel ?? (variant === 'back' && !title ? autoLabel : undefined);
   // Ab 1200 px: Kopf in Zeile 1 des Rasters, Titel links, die Abschnitte stehen fest in der rechten Spalte
-  const { wideNav } = useDesktop();
+  const { desktop, wideNav } = useDesktop();
+  // Zeile 1 des Rasters auch unter 1200 px, wenn kein Bild im Kopf steht: Die Seitenleiste steht dort schon im Raster
+  // (Maria Arkadieff, 2026-12-30, „Deine Visitenkarten“: „Layout Grid“). Pfeil und Profilkreis teilen dann eine Linie.
+  const grid = wideNav || (desktop && !page.head.illustration);
   const gutter = usePageGutter();
   const sections = wideNav || toolWide ? null : found;
   // Der Name des Wegs zurück weicht dem Feld; der Pfeil bleibt und sagt ihn weiter an (`accessibilityLabel`). Auch am
@@ -114,7 +117,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
     </>
   );
   return (
-    <View ref={bar} style={[styles.bar, wideNav && styles.barWide, { paddingHorizontal: gutter }]} collapsable={false}>
+    <View ref={bar} style={[styles.bar, grid && styles.barWide, { paddingHorizontal: gutter }]} collapsable={false}>
       {variant === 'back' && named ? (
         // Weg zurück mit Namen (Daria, 02.12.2026: „Zurück zu den anderen Gruppen“): Pfeil vor dem Text, wie „‹ Deine Gruppen“
         <Pressable
@@ -147,7 +150,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
           {titleContent}
         </Pressable>
       ) : (
-        <View style={[styles.titleBlock, wideNav && styles.titleWide]} accessibilityRole="header">
+        <View style={[styles.titleBlock, grid && styles.titleWide]} accessibilityRole="header">
           {titleContent}
         </View>
       )}

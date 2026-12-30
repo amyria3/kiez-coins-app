@@ -1,0 +1,11 @@
+#!/bin/sh
+# Hilfsdienst (root) und App (in jeder Sitzung) starten. Läuft beim Installieren mit Admin-Recht.
+launchctl bootout system/de.kiezcoins.detox.helper 2>/dev/null
+launchctl bootstrap system /Library/LaunchDaemons/de.kiezcoins.detox.helper.plist
+user=$(stat -f %Su /dev/console)
+uid=$(id -u "$user")
+if [ "$uid" -gt 0 ]; then
+  launchctl bootout gui/"$uid"/de.kiezcoins.detox.mac 2>/dev/null
+  launchctl bootstrap gui/"$uid" /Library/LaunchAgents/de.kiezcoins.detox.mac.plist
+fi
+exit 0
