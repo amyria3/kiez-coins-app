@@ -14,6 +14,15 @@ export async function pushToken(ask: boolean): Promise<string | null> {
   return (await Notifications.getExpoPushTokenAsync({ projectId }).catch(() => null))?.data ?? null;
 }
 
+/**
+ * Erlaubnis für Mitteilungen, ohne Push-Adresse. Die Vorwarnung 5 Minuten vor der Sperre schickt Apples
+ * Erweiterung als Mitteilung von Detox: ohne Erlaubnis käme sie nie an (Betriebsprüfung 2026-12-30).
+ */
+export async function askNotifications(): Promise<void> {
+  const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+  if (status !== 'granted' && canAskAgain) await Notifications.requestPermissionsAsync();
+}
+
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });

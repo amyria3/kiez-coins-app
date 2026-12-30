@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { describe, describeDays, isRunning, newPlan, periodEnd, problem, schedules, type Plan } from '../apps/detox/lib/plans';
+import { describe, describeDays, isRunning, moments, newPlan, periodEnd, problem, schedules, stillRunningAt, type Plan } from '../apps/detox/lib/plans';
 
 const day = { start: '08:00', end: '18:00' };
 const t = (key: string, params?: Record<string, string | number>) => key.replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ''));
@@ -81,4 +81,28 @@ test('Notfall gibt bis zum Ende der laufenden Sperre frei', () => {
   const freed = plan({ releasedUntil: at('2026-12-30T18:00:00').toISOString() });
   assert.equal(isRunning(freed, at('2026-12-30T10:00:00'), day), false);
   assert.equal(isRunning(freed, at('2026-12-31T10:00:00'), day), true);
+});
+
+test('Ende einer Sperrzeit lässt Apps anderer laufender Sperrzeiten gesperrt', () => {
+  const now = at('2026-12-30T12:00:00');
+  const daily = (p: Partial<Plan>) => plan({ days: [0, 1, 2, 3, 4, 5, 6], ...p });
+  const until = daily({ id: 'bis' });
+  const from = daily({ id: 'ab', mode: 'fromEvening' });
+  const always = plan({ id: 'immer', mode: 'always' });
+  const limit = daily({ id: 'dauer', mode: 'limit' });
+  const end = moments(schedules(until, day)[0], 'end', now);
+  // Ein täglicher Plan endet an jedem der nächsten 7 Tage, um 18:00
+  assert.equal(end.length, 7);
+  assert.ok(end.every((d) => d.getHours() === 18 && d.getMinutes() === 0 && d >= at('2026-12-30T00:00:00')));
+  // „ab Feierabend“ beginnt, wenn „bis Feierabend“ endet; „immer“ läuft; Nutzungsdauer weiß nur das Gerät
+  assert.deepEqual(stillRunningAt(end, until, [until, from, always, limit], day).map((p) => p.id), ['ab', 'immer']);
+  // Ausgeschaltet oder nur an manchen Tagen: nicht wieder sperren, sonst bliebe es an den anderen Tagen gesperrt
+  assert.deepEqual(stillRunningAt(end, until, [{ ...from, on: false }, { ...from, days: [1, 2, 3, 4, 5] }], day), []);
+  // Je Wochentag: nur dieser Tag zählt (Freitag 18:00)
+  const weekday = schedules(plan({ id: 'w' }), day).find((s) => s.name === 'w_6')!;
+  const fri = moments(weekday, 'end', now);
+  assert.deepEqual(fri.map((d) => [d.getDay(), d.getHours()]), [[5, 18]]);
+  assert.deepEqual(stillRunningAt(fri, until, [{ ...from, days: [1, 2, 3, 4, 5] }], day).map((p) => p.id), ['ab']);
+  // Eine Freigabe im Notfall ändert nichts daran, ob sie läuft (die Schranke setzt lib/shield.ios.ts)
+  assert.deepEqual(stillRunningAt(end, until, [{ ...from, releasedUntil: at('2026-12-31T08:00:00').toISOString() }], day).map((p) => p.id), ['ab']);
 });

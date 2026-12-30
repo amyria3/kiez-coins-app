@@ -12,7 +12,7 @@ import * as RNDA from 'react-native-device-activity';
 
 import { t } from '@kiezcoins/sprache/texts';
 
-import { fromMinutes, isRunning, length, schedules, window, type DayTimes, type Plan } from './plans';
+import { fromMinutes, isRunning, length, moments, nextMidnight, schedules, stillRunningAt, window, type DayTimes, type Plan } from './plans';
 
 export type Access = 'approved' | 'denied' | 'notDetermined' | 'unavailable';
 
@@ -100,6 +100,25 @@ function shieldFor(plan: Plan, day: DayTimes) {
 const block = (plan: Plan) => ({ type: 'blockSelection' as const, familyActivitySelectionId: selectionId(plan.id), shieldId: selectionId(plan.id) });
 const unblock = (plan: Plan) => ({ type: 'unblockSelection' as const, familyActivitySelectionId: selectionId(plan.id) });
 
+/** Im Notfall freigegeben bis … (in der Zukunft), sonst undefined */
+const releasedUntil = (plan: Plan, now: Date) => (plan.releasedUntil && new Date(plan.releasedUntil) > now ? new Date(plan.releasedUntil) : undefined);
+
+/**
+ * Sperren, solange die Freigabe im Notfall nicht abgelaufen ist, nicht. Apple ruft `intervalDidStart` auch, wenn Detox
+ * einen Zeitplan mitten in seinem Fenster neu anmeldet (bei jedem Öffnen): ohne diese Schranke wäre eine Freigabe
+ * gleich wieder gesperrt (Betriebsprüfung 2026-12-30).
+ */
+const blockUnlessReleased = (plan: Plan, now: Date) => {
+  const until = releasedUntil(plan, now);
+  return until ? { ...block(plan), neverTriggerBefore: until } : block(plan);
+};
+
+/** Freigeben, dann die Apps anderer Sperrzeiten, die zu diesen Zeitpunkten laufen, gleich wieder sperren */
+const unblockKeeping = (plan: Plan, at: Date[], plans: Plan[], day: DayTimes, now: Date) => [
+  unblock(plan),
+  ...stillRunningAt(at, plan, plans, day).filter((o) => !!selectionToken(o.id)).map((o) => blockUnlessReleased(o, now)),
+];
+
 /**
  * Alle Sperrzeiten neu bei Apple anmelden. Läuft nach jedem Speichern und beim Öffnen. Laufende Sperren bleiben stehen:
  * Ausschalten lässt die Oberfläche erst nach dem Ende zu (lib/plans.ts `canSwitchOff`).
@@ -110,43 +129,38 @@ export function applyPlans(plans: Plan[], day: DayTimes, warning: boolean) {
   RNDA.stopMonitoring(RNDA.getActivities().filter((a) => a !== AUFSCHUB));
   // Nach dem Aufschub: die App wieder sperren, die er freigegeben hat
   RNDA.configureActions({ activityName: AUFSCHUB, callbackName: 'intervalDidStart', actions: [{ type: 'clearWhitelistAndUpdateBlock' }] });
-  for (const plan of plans) {
-    const id = selectionId(plan.id);
-    if (!selectionToken(plan.id)) continue;
-    shieldFor(plan, day);
-    if (isRunning(plan, now, day, limitReached(plan))) RNDA.blockSelection({ activitySelectionId: id }, 'detox');
-    else RNDA.unblockSelection({ activitySelectionId: id }, 'detox');
+  const ready = plans.filter((p) => !!selectionToken(p.id));
+  for (const plan of ready) shieldFor(plan, day);
+  // Erst freigeben, dann sperren: Apple führt alle gesperrten Apps in einer Liste, eine App aus zwei Sperrzeiten bliebe
+  // sonst frei, wenn die freigegebene nach der laufenden käme
+  const running = new Set(ready.filter((p) => isRunning(p, now, day, limitReached(p))).map((p) => p.id));
+  for (const plan of ready) if (!running.has(plan.id)) RNDA.unblockSelection({ activitySelectionId: selectionId(plan.id) }, 'detox');
+  for (const plan of ready) if (running.has(plan.id)) RNDA.blockSelection({ activitySelectionId: selectionId(plan.id) }, 'detox');
+  for (const plan of ready) {
     if (plan.mode === 'always') {
       // Im Notfall freigegeben: um 0:00 sperrt ein einmaliger Plan wieder, auch wenn Detox geschlossen bleibt (Prüfung 2026-12-30)
-      if (plan.on && plan.releasedUntil && new Date(plan.releasedUntil) > now) {
-        const end = new Date(plan.releasedUntil);
-        const until = new Date(end.getTime() + 20 * 60_000);
+      const until = releasedUntil(plan, now);
+      if (plan.on && until) {
+        const end = until;
+        const after = new Date(end.getTime() + 20 * 60_000);
         const name = `${plan.id}_wieder`;
         RNDA.configureActions({ activityName: name, callbackName: 'intervalDidStart', actions: [block(plan)] });
-        RNDA.startMonitoring(
-          name,
-          {
-            intervalStart: { year: end.getFullYear(), month: end.getMonth() + 1, day: end.getDate(), hour: end.getHours(), minute: end.getMinutes() },
-            intervalEnd: { year: until.getFullYear(), month: until.getMonth() + 1, day: until.getDate(), hour: until.getHours(), minute: until.getMinutes() },
-            repeats: false,
-          },
-          [],
-        );
+        start(name, {
+          intervalStart: { year: end.getFullYear(), month: end.getMonth() + 1, day: end.getDate(), hour: end.getHours(), minute: end.getMinutes() },
+          intervalEnd: { year: after.getFullYear(), month: after.getMonth() + 1, day: after.getDate(), hour: after.getHours(), minute: after.getMinutes() },
+          repeats: false,
+        });
       }
       // Ausgeschaltet: gilt bis 0:00, dann gibt ein einmaliger Plan die Apps frei
       if (!plan.on && plan.offFrom && new Date(plan.offFrom) > now) {
         const end = new Date(plan.offFrom);
         const name = `${plan.id}_ende`;
-        RNDA.configureActions({ activityName: name, callbackName: 'intervalDidStart', actions: [unblock(plan)] });
-        RNDA.startMonitoring(
-          name,
-          {
-            intervalStart: { year: end.getFullYear(), month: end.getMonth() + 1, day: end.getDate(), hour: 0, minute: 0 },
-            intervalEnd: { year: end.getFullYear(), month: end.getMonth() + 1, day: end.getDate(), hour: 0, minute: 20 },
-            repeats: false,
-          },
-          [],
-        );
+        RNDA.configureActions({ activityName: name, callbackName: 'intervalDidStart', actions: unblockKeeping(plan, [end], ready, day, now) });
+        start(name, {
+          intervalStart: { year: end.getFullYear(), month: end.getMonth() + 1, day: end.getDate(), hour: 0, minute: 0 },
+          intervalEnd: { year: end.getFullYear(), month: end.getMonth() + 1, day: end.getDate(), hour: 0, minute: 20 },
+          repeats: false,
+        });
       }
       continue;
     }
@@ -154,12 +168,15 @@ export function applyPlans(plans: Plan[], day: DayTimes, warning: boolean) {
     const token = selectionToken(plan.id)!;
     for (const s of schedules(plan, day)) {
       if (plan.mode === 'limit') {
-        RNDA.configureActions({ activityName: s.name, callbackName: 'intervalDidStart', actions: [unblock(plan)] });
-        RNDA.configureActions({ activityName: s.name, callbackName: 'eventDidReachThreshold', eventName: 'dauer', actions: [block(plan)] });
-        RNDA.configureActions({ activityName: s.name, callbackName: 'intervalDidEnd', actions: [unblock(plan)] });
+        // Freigeben zu Tagesbeginn erst ab dem nächsten 0:00: Beim Neuanmelden mitten am Tag ruft Apple `intervalDidStart`
+        // gleich, und eine erreichte Nutzungsdauer wäre sonst schon beim Öffnen von Detox wieder frei (2026-12-30)
+        const dayStart = new Date(nextMidnight(now).getTime() - 60_000);
+        RNDA.configureActions({ activityName: s.name, callbackName: 'intervalDidStart', actions: unblockKeeping(plan, moments(s, 'start', now), ready, day, now).map((a, i) => (i === 0 ? { ...a, neverTriggerBefore: dayStart } : a)) });
+        RNDA.configureActions({ activityName: s.name, callbackName: 'eventDidReachThreshold', eventName: 'dauer', actions: [blockUnlessReleased(plan, now)] });
+        RNDA.configureActions({ activityName: s.name, callbackName: 'intervalDidEnd', actions: unblockKeeping(plan, moments(s, 'end', now), ready, day, now) });
       } else {
-        RNDA.configureActions({ activityName: s.name, callbackName: 'intervalDidStart', actions: [block(plan)] });
-        RNDA.configureActions({ activityName: s.name, callbackName: 'intervalDidEnd', actions: [unblock(plan)] });
+        RNDA.configureActions({ activityName: s.name, callbackName: 'intervalDidStart', actions: [blockUnlessReleased(plan, now)] });
+        RNDA.configureActions({ activityName: s.name, callbackName: 'intervalDidEnd', actions: unblockKeeping(plan, moments(s, 'end', now), ready, day, now) });
         if (warning) {
           RNDA.configureActions({
             activityName: s.name,
@@ -168,13 +185,19 @@ export function applyPlans(plans: Plan[], day: DayTimes, warning: boolean) {
           });
         }
       }
-      RNDA.startMonitoring(
+      start(
         s.name,
         { intervalStart: s.start, intervalEnd: s.end, repeats: true, ...(warning && plan.mode !== 'limit' ? { warningTime: { minute: 5 } } : {}) },
-        plan.mode === 'limit' ? [{ eventName: 'dauer', familyActivitySelection: token, threshold: { minute: plan.limitMinutes ?? 30 } }] : [],
+        // Mit der Nutzung vor dem Neuanmelden: sonst zählte die Nutzungsdauer nach jedem Öffnen von Detox von vorn (2026-12-30)
+        plan.mode === 'limit' ? [{ eventName: 'dauer', familyActivitySelection: token, threshold: { minute: plan.limitMinutes ?? 30 }, includesPastActivity: true }] : [],
       );
     }
   }
+}
+
+/** Anmelden bei Apple. Ein abgelehnter Plan (etwa zu kurz) darf die übrigen nicht aufhalten. */
+function start(name: string, schedule: Parameters<typeof RNDA.startMonitoring>[1], events: Parameters<typeof RNDA.startMonitoring>[2] = []) {
+  Promise.resolve(RNDA.startMonitoring(name, schedule, events)).catch(() => {});
 }
 
 /** Selbst entfernte Sperrzeit: Plan abmelden, Auswahl und Aktionen löschen (nur wenn sie nicht läuft) */
