@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { LiveSave, useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
+import { useLiveForm } from '@kiezcoins/ui/components/SaveMark';
 import { FieldGroup, Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
@@ -152,31 +152,9 @@ export function ReminderForm({
   const [loaded, setLoaded] = useState(false);
   const editing = !!(editId || groupEditId);
   const live = editing && loaded;
-  const saves = useSaveMarks();
-  const [saveTick, setSaveTick] = useState(0);
-  // Felder, die seit dem letzten Speichern verlassen oder umgeschaltet wurden
-  const pending = useRef<Set<string>>(new Set());
-  const requestSave = (key: string) => {
-    if (!live) return;
-    pending.current.add(key);
-    setSaveTick((n) => n + 1);
-  };
-  // Textfeld: speichert beim Verlassen. `field`: Fokus-Hooks des Textblocks, die weiter gelten.
-  const autosave = (key: string, field?: { onBlur?: () => void }) =>
-    live
-      ? {
-          onBlur: () => {
-            field?.onBlur?.();
-            requestSave(key);
-          },
-          saveState: saves.mark(key),
-        }
-      : {};
-  // Wahl: speichert sofort
-  const choose = <V,>(key: string, setter: (v: V) => void) => (v: V) => {
-    setter(v);
-    requestSave(key);
-  };
+  // Live speichern aus einer Stelle (useLiveForm); was gespeichert wird, steht bei `saves.element` unter den Feldern
+  const saves = useLiveForm(live);
+  const { request: requestSave, autosave, choose } = saves;
   // Grauer Speichern-Button zeigt aufs erste Feld, das noch fehlt (Daria, 2026-11-13: sonst passiert beim Tippen nichts)
   const wantField = useNudge();
   const dateField = useNudge();
@@ -470,25 +448,8 @@ export function ReminderForm({
     }
   };
 
-  // Zuletzt gespeicherter Stand: Ist er unverändert, schreibt Live-Speichern nichts
+  // Woran Live-Speichern einen neuen Stand erkennt: Ist er unverändert, schreibt es nichts
   const snapshot = JSON.stringify([want.trim(), description, extras, mode, day, date, timeKind, from, until, required, remind, perWeek, preferredDay, days, pick, people, plan, important, moreLinks, challengeDays]);
-  const savedSnapshot = useRef<string | null>(null);
-  useEffect(() => {
-    if (live && savedSnapshot.current === null) savedSnapshot.current = snapshot;
-  }, [live, snapshot]);
-  const persist = async ({ leaving }: { leaving: boolean }) => {
-    const keys = [...pending.current];
-    pending.current = new Set();
-    // Unvollständig: der gespeicherte Stand bleibt, die Meldung am Feld sagt, was fehlt
-    if (!ready || snapshot === savedSnapshot.current) return;
-    const current = snapshot;
-    const work = write();
-    keys.forEach((k) => saves.track(k, work));
-    if (!leaving) setFailed(false);
-    const ok = await work;
-    if (ok) savedSnapshot.current = current;
-    else if (!leaving) setFailed(true);
-  };
 
   const whyDisabled = () => {
     if (busy) return;
@@ -785,7 +746,7 @@ export function ReminderForm({
     fields: (
       <>
         {fields}
-        {live ? <LiveSave tick={saveTick} persist={persist} /> : null}
+        {saves.element({ ready, snapshot, write, onResult: (ok, { leaving }) => !leaving && setFailed(!ok) })}
       </>
     ),
     // Bearbeiten speichert live, ohne Knopf
