@@ -2100,5 +2100,8 @@
   "Nachricht an Deine Vertrauensperson": "Message à ta personne de confiance",
   "Bis": "Jusqu'à",
   "Neu im Kalender. Stimmt das?": "Nouveau dans le calendrier. C’est bien ça ?",
-  "Das System konnte in diesem Satz keinen Ort erkennen.": "Le système n’a pas reconnu de lieu dans cette phrase."
+  "Das System konnte in diesem Satz keinen Ort erkennen.": "Le système n’a pas reconnu de lieu dans cette phrase.",
+  "„{title}“ steht im Kalender: {when}, {place}.": "« {title} » est dans le calendrier : {when}, {place}.",
+  "Termin im Kalender bearbeiten": "Modifier le rendez-vous dans le calendrier",
+  "Aufgabe im Kalender bearbeiten": "Modifier la tâche dans le calendrier"
 }

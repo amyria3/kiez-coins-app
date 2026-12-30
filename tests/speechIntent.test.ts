@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { dayIn, interpretLocally, timeIn, type Candidate } from '../apps/kalender/lib/speechIntent';
+import { untilAfter } from '../packages/daten/data/messageEvents';
 
 // Dienstag, 29.12.2026, 10 Uhr
 const now = new Date(2026, 11, 29, 10, 0);
@@ -108,7 +109,7 @@ test('ohne Befehlswort entsteht ein neuer Termin, Vorhandenes bleibt', () => {
     { id: 'anna', title: 'Kaffee mit Anna', onDate: '2026-12-31', atTime: '10:00', untilTime: '11:00' },
   ];
   const maria = interpretLocally('Am 31. Dezember, Larissa gegen 13 Uhr, ich koche Reis mit Kokosnuss.', mine, today);
-  assert.deepEqual(maria, { kind: 'create', title: 'Larissa, ich koche Reis mit Kokosnuss', onDate: '2026-12-31', atTime: '13:00', untilTime: '14:00' });
+  assert.deepEqual(maria, { kind: 'create', title: 'Larissa, ich koche Reis mit Kokosnuss', onDate: '2026-12-31', atTime: '13:00', untilTime: null });
   const free: [string, string, string, string | null][] = [
     ['Morgen um 15 Uhr Kaffee mit Anna im Park', 'Kaffee mit Anna im Park', '2026-12-31', '15:00'],
     ['Larissa Blumen kaufen morgen', 'Larissa Blumen kaufen', '2026-12-31', null],
@@ -179,4 +180,40 @@ test('Korrekturen der letzten Änderung (Sprechen mit Claude, 2026-12-30)', asyn
   // Zurücknehmen nur, wenn es etwas zurückzunehmen gibt
   assert.deepEqual(checkGuess({ kind: 'undo', entry: -1, title: '', onDate: '', atTime: '' }, sent, now, 'das passt so nicht', last), { kind: 'undo', title: 'Yoga' });
   assert.equal(checkGuess({ kind: 'undo', entry: -1, title: '', onDate: '', atTime: '' }, sent, now, 'das passt so nicht', null).kind, 'unclear');
+});
+
+test('Uhrzeiten in allen Schreibweisen der Erkennung (Test Maria Arkadieff, 2026-12-30: „13.30 Uhr“ wurde „30:00“)', () => {
+  const at = (said: string) => {
+    const r = interpretLocally(said, [], now);
+    return r.kind === 'create' ? [r.atTime, r.untilTime, r.onDate, r.title] : r.kind;
+  };
+  assert.deepEqual(at('Morgen um 13.30 Uhr mit Larissa Kokonussreis kochen.'), ['13:30', null, '2026-12-30', 'Mit Larissa Kokonussreis kochen']);
+  assert.deepEqual(at('Morgen um 13:30 Friseur'), ['13:30', null, '2026-12-30', 'Friseur']);
+  assert.deepEqual(at('Morgen um 13.30 Friseur'), ['13:30', null, '2026-12-30', 'Friseur']);
+  assert.deepEqual(at('Morgen 13 Uhr 30 Friseur'), ['13:30', null, '2026-12-30', 'Friseur']);
+  assert.deepEqual(at('Morgen um halb zwei Friseur'), ['13:30', null, '2026-12-30', 'Friseur']);
+  assert.deepEqual(at('Morgen um Viertel vor drei Friseur'), ['14:45', null, '2026-12-30', 'Friseur']);
+  assert.deepEqual(at('Morgen um Viertel nach zehn Friseur'), ['10:15', null, '2026-12-30', 'Friseur']);
+  assert.deepEqual(at('Morgen um dreiviertel acht abends Kino'), ['19:45', null, '2026-12-30', 'Kino']);
+  assert.deepEqual(at('Morgen von 9 bis 11 Uhr Workshop'), ['09:00', '11:00', '2026-12-30', 'Workshop']);
+  assert.deepEqual(at('Morgen von 13.30 bis 15 Uhr Workshop'), ['13:30', '15:00', '2026-12-30', 'Workshop']);
+  assert.deepEqual(at('Am 3.1. um 9.15 Uhr Zahnreinigung'), ['09:15', null, '2027-01-03', 'Zahnreinigung']);
+  assert.deepEqual(at('Am 3.1. um 9:15 Zahnreinigung'), ['09:15', null, '2027-01-03', 'Zahnreinigung']);
+  // Französische Schreibweise der Erkennung
+  assert.deepEqual(at('Morgen um 13h30 Friseur'), ['13:30', null, '2026-12-30', 'Friseur']);
+  assert.deepEqual(at('Morgen um 13 h 30 Friseur'), ['13:30', null, '2026-12-30', 'Friseur']);
+  // Unmögliche Uhrzeiten kommen nie ins Feld
+  assert.equal(timeIn('um 30 uhr'), null);
+  assert.equal(timeIn('um 25:00'), null);
+  assert.equal(timeIn('um 13:75'), null);
+  assert.deepEqual(at('Morgen um 30 Uhr Friseur'), [null, null, '2026-12-30', 'Friseur']);
+});
+
+test('Ende wandert mit der geänderten Uhrzeit oder bleibt leer (Maria Arkadieff, 2026-12-30: „von 13:30 bis 23:59“)', () => {
+  assert.equal(untilAfter({ atTime: '09:00', untilTime: '11:00' }, '13:30'), '15:30');
+  assert.equal(untilAfter({ atTime: '13:00', untilTime: undefined }, '13:30'), undefined);
+  // Ende aus einer unmöglichen Uhrzeit fällt weg
+  assert.equal(untilAfter({ atTime: '30:00', untilTime: '23:59' }, '13:30'), undefined);
+  // Nie über Mitternacht
+  assert.equal(untilAfter({ atTime: '20:00', untilTime: '23:00' }, '22:30'), undefined);
 });

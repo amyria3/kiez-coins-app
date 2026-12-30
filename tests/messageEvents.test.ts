@@ -169,3 +169,25 @@ it('Uhrzeit ohne Tag: Vorschlag am nächsten Tag, an dem die Uhrzeit noch kommt 
   // Mit Tag gibt es den Termin, keinen Vorschlag
   assert.equal(findEvents('Morgen um 10:00 (Kosmos)', morning).guess, undefined);
 });
+
+describe('Uhrzeiten in allen Schreibweisen (Maria Arkadieff, 2026-12-30: „30:00“ im Feld)', () => {
+  const time = (msg: string) => {
+    const e = one(msg);
+    return [e.atTime, e.untilTime];
+  };
+  it('mit Punkt, Doppelpunkt, „um“ und Spanne', () => {
+    assert.deepEqual(time('Am 3.1. um 13.30 Uhr Friseur'), ['13:30', undefined]);
+    assert.deepEqual(time('Am 3.1. um 9:15 Zahnreinigung'), ['09:15', undefined]);
+    assert.deepEqual(time('Am 3.1. um halb 2 Friseur'), ['13:30', undefined]);
+    assert.deepEqual(time('Am 3.1. von 9 bis 11 Uhr Workshop'), ['09:00', '11:00']);
+  });
+  it('französisch und englisch', () => {
+    assert.deepEqual(time('Sa 2.1. 13h30 Coiffeur'), ['13:30', undefined]);
+    assert.deepEqual(time('Sa 2.1. 13 h 30 Coiffeur'), ['13:30', undefined]);
+    assert.deepEqual(time('Sat 2.1. at 1:30 pm hairdresser'), ['13:30', undefined]);
+  });
+  it('unmögliche Uhrzeiten kommen nie ins Feld', () => {
+    assert.equal(one('Am 3.1. um 30 Uhr Friseur').atTime, undefined);
+    assert.equal(one('Am 3.1. um 25:00 Friseur').atTime, undefined);
+  });
+});

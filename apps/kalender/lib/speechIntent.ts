@@ -70,6 +70,9 @@ const NUMBERS: Record<string, number> = {
   elf: 11, zwölf: 12, dreizehn: 13, vierzehn: 14, fünfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19,
   zwanzig: 20, einundzwanzig: 21, zweiundzwanzig: 22, dreiundzwanzig: 23, vierundzwanzig: 24, dreißig: 30, fünfundvierzig: 45,
 };
+const NUMBER_WORDS = Object.keys(NUMBERS).filter((w) => w !== 'null' && w !== 'ein' && w !== 'eine' && w !== 'einer').join('|');
+/** Zahlwort nach einem Uhrzeit-Wort oder vor „Uhr“: gehört zur Uhrzeit, nicht in den Titel */
+const CLOCK_WORDS = new RegExp(`(?<![\\p{L}])(?:(?:um|gegen|ab|bis|von|halb|viertel vor|viertel nach|dreiviertel)\\s+(?:${NUMBER_WORDS})|(?:${NUMBER_WORDS})\\s+uhr)(?![\\p{L}])`, 'giu');
 /** Vergangenes: berichtet, legt nichts an */
 const PAST = /\b(war|waren|hab|habe|hatte|gewesen|schon)\b/;
 const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
@@ -85,11 +88,16 @@ const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), 
 export function normalize(said: string): string {
   return said
     .toLowerCase()
+    // Uhrzeiten vor dem Entfernen der Satzzeichen: Die Erkennung schreibt „13.30 Uhr“ mit Punkt (Test Maria Arkadieff,
+    // 2026-12-30: „13.30 Uhr“ wurde „30 Uhr“). Ein Punkt ist nur mit „Uhr“/„h“ danach oder „um“ davor eine Uhrzeit,
+    // sonst ein Datum („am 3.12.“). Französisch „13h30“, „13 h 30“.
+    .replace(/\b(\d{1,2})\.(\d{2})(?=\s*(?:uhr|h)(?![\p{L}]))/gu, '$1:$2')
+    .replace(/\b(um|gegen|ab|bis|von) (\d{1,2})\.(\d{2})(?![.\d])/g, '$1 $2:$3')
+    .replace(/\b(\d{1,2}) ?h ?(\d{2})\b/g, '$1:$2')
     .replace(/[„“"'.,!?;]/g, ' ')
     // Die Erkennung schreibt Befehl und Namen manchmal zusammen („Verschieb-Yoga“, „Neuer Terminfriseur“, Test 30.12.)
     .replace(/-/g, ' ')
     .replace(/\b(neue[rnms]? )(termin|aufgabe|eintrag)(?=[a-zäöüß]{3,})/g, '$1$2 ')
-    .replace(/(\d{1,2})[.:](\d{2})\b/g, '$1:$2')
     .split(/\s+/)
     .filter(Boolean)
     .map((w) => (w in NUMBERS && w !== 'ein' && w !== 'eine' && w !== 'einer' ? String(NUMBERS[w]) : w))
@@ -98,19 +106,39 @@ export function normalize(said: string): string {
 
 /** Uhrzeit im Satz in Minuten seit Mitternacht; `null` ohne Uhrzeit */
 export function timeIn(s: string): number | null {
+  const t = rawTimeIn(s);
+  // Nie eine unmögliche Uhrzeit (über 23:59): dann lieber keine, das Feld bleibt leer
+  return t !== null && t >= 0 && t < 24 * 60 ? t : null;
+}
+
+/** Ende einer Spanne „von 9 bis 11 Uhr“ in Minuten; nur nach einem Anfang, in derselben Tageshälfte */
+export function untilIn(s: string, start: number): number | null {
+  const m = s.match(/\bbis (\d{1,2})(?::(\d{2}))?\b/);
+  if (!m || Number(m[1]) > 24 || Number(m[2] ?? 0) > 59) return null;
+  let end = Number(m[1]) * 60 + Number(m[2] ?? 0);
+  while (end <= start && end + 12 * 60 < 24 * 60) end += 12 * 60;
+  return end > start && end < 24 * 60 ? end : null;
+}
+
+function rawTimeIn(s: string): number | null {
   const early = /\b(früh|morgens|vormittags|in der früh)\b/.test(s);
   const late = /\b(abends|nachmittags|abend|nachmittag)\b/.test(s);
   const hour = (h: number) => (late && h < 12 ? h + 12 : !early && h >= 1 && h <= 7 ? h + 12 : h);
-  let m = s.match(/\b(\d{1,2}):(\d{2})\b/);
-  if (m) return hour(Number(m[1])) * 60 + Number(m[2]);
+  // Spanne: der Anfang zählt („von 9 bis 11 Uhr“)
+  let m = s.match(/\bvon (\d{1,2})(?::(\d{2}))? bis \d/);
+  if (m) return Number(m[2] ?? 0) > 59 ? null : hour(Number(m[1])) * 60 + Number(m[2] ?? 0);
+  m = s.match(/\b(\d{1,2}):(\d{2})\b/);
+  if (m) return Number(m[2]) > 59 ? null : hour(Number(m[1])) * 60 + Number(m[2]);
   m = s.match(/\bhalb (\d{1,2})\b/);
   if (m) return (hour(Number(m[1])) - 1) * 60 + 30;
   m = s.match(/\bviertel nach (\d{1,2})\b/);
   if (m) return hour(Number(m[1])) * 60 + 15;
   m = s.match(/\bviertel vor (\d{1,2})\b/);
   if (m) return hour(Number(m[1])) * 60 - 15;
+  m = s.match(/\bdreiviertel (\d{1,2})\b/);
+  if (m) return hour(Number(m[1])) * 60 - 15;
   m = s.match(/\b(\d{1,2}) uhr( (\d{1,2}))?\b/);
-  if (m) return hour(Number(m[1])) * 60 + (m[3] ? Number(m[3]) : 0);
+  if (m) return Number(m[1]) > 24 || Number(m[3] ?? 0) > 59 ? null : hour(Number(m[1])) * 60 + (m[3] ? Number(m[3]) : 0);
   m = s.match(/\b(?:um|auf|gegen|ab) (\d{1,2})\b(?! (?:minuten|stunden?|tage?n?))/);
   if (m && Number(m[1]) <= 24) return hour(Number(m[1])) * 60;
   return null;
@@ -214,7 +242,10 @@ const NOT_TITLE = new RegExp(
 function titleOf(said: string): string {
   const rest = said
     .replace(/[„“"!?;]/g, ' ')
-    .replace(/(\d{1,2})[.:](\d{2})\b/g, ' ')
+    .replace(/(?<![\p{L}])(?:von|bis)\s+(?=\d)|(?<![\p{L}])dreiviertel(?![\p{L}])/giu, ' ')
+    .replace(/(\d{1,2}) ?(?:[.:]|h ?)(\d{2})\b/gi, ' ')
+    // Zahlwörter einer Uhrzeit („um halb zwei“, „Viertel vor drei“, „um zehn Uhr“)
+    .replace(CLOCK_WORDS, ' ')
     .replace(/\b(neue[rnms]? )(termin|aufgabe|eintrag)(?=[a-zäöüß]{3,})/gi, '$1$2 ')
     .replace(new RegExp(CREATE.source, 'gi'), ' ')
     .replace(/(^|\s)übermorgen(?=\s|[,.]|$)/giu, ' ')
@@ -236,7 +267,9 @@ function createFrom(said: string, s: string, now: Date): Intent {
   if (!title) return { kind: 'unclear', why: 'Wie soll der neue Termin heißen? Sag zum Beispiel „Neuer Termin Friseur morgen um 10“.', open: true };
   const at = timeIn(s);
   const onDate = dayIn(s, now) ?? isoDay(now);
-  return { kind: 'create', title, onDate, atTime: at === null ? null : hhmm(at), untilTime: at === null ? null : hhmm(Math.min(24 * 60 - 1, at + 60)) };
+  // Ein Ende nur, wenn es genannt ist („von 9 bis 11 Uhr“); sonst bleibt es leer (Maria Arkadieff, 2026-12-30)
+  const until = at === null ? null : untilIn(s, at);
+  return { kind: 'create', title, onDate, atTime: at === null ? null : hhmm(at), untilTime: until === null ? null : hhmm(until) };
 }
 
 /** Deutung auf dem Handy, nur feste Sätze */
@@ -388,7 +421,8 @@ export function checkGuess(guess: Guess, list: Candidate[], now: Date, said?: st
     const title = guess.title?.trim().slice(0, 120) ?? '';
     if (!title) return unclear;
     const at = atTime ? minutesOf(atTime) : null;
-    return { kind: 'create', title, onDate: onDate || isoDay(now), atTime: at === null ? null : atTime, untilTime: at === null ? null : hhmm(Math.min(24 * 60 - 1, at + 60)) };
+    // Ein Ende nur, wenn es genannt ist; die Deutung nennt keins (Maria Arkadieff, 2026-12-30)
+    return { kind: 'create', title, onDate: onDate || isoDay(now), atTime: at === null ? null : atTime, untilTime: null };
   }
   if (guess.kind !== 'move' && guess.kind !== 'cancel' && guess.kind !== 'done') return unclear;
   const c = target;

@@ -2077,5 +2077,8 @@
   "Nachricht an Deine Vertrauensperson": "Сообщение доверенному лицу",
   "Bis": "До",
   "Neu im Kalender. Stimmt das?": "Новое в календаре. Всё верно?",
-  "Das System konnte in diesem Satz keinen Ort erkennen.": "Система не распознала место в этом предложении."
+  "Das System konnte in diesem Satz keinen Ort erkennen.": "Система не распознала место в этом предложении.",
+  "„{title}“ steht im Kalender: {when}, {place}.": "«{title}» в календаре: {when}, {place}.",
+  "Termin im Kalender bearbeiten": "Изменить событие в календаре",
+  "Aufgabe im Kalender bearbeiten": "Изменить задачу в календаре"
 }
