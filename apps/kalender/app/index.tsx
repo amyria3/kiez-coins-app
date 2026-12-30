@@ -19,6 +19,7 @@ import { travelKey, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
 import { onlyShown } from '@kiezcoins/daten/data/calendarSources';
 import { useHiddenCalendars } from '@kiezcoins/daten/data/shownCalendars';
+import { takeDayAfterSave } from '../lib/dayAfterSave';
 import { loadHabitDays, loadMonth } from '@kiezcoins/daten/data/habitDays';
 import { monthDays } from '@kiezcoins/daten/data/monthStats';
 import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
@@ -126,15 +127,23 @@ function Day({ me }: { me: string }) {
     if (ansicht === 'feed') setView('feed');
   }, [ansicht]);
   useEffect(() => {
-    if (!tag || !/^\d{4}-\d{2}-\d{2}$/.test(tag)) return;
-    const [ty, tm, td] = tag.split('-').map(Number);
-    const n = new Date();
-    const diff = Math.round((new Date(ty, tm - 1, td).getTime() - new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 86_400_000);
-    if (diff >= 0 && diff < 14) {
+    const diff = daysFromToday(tag);
+    if (diff !== undefined) {
       setView('1');
       setOffset(diff);
     }
   }, [tag]);
+  // Nach dem Speichern im Formular: der Tag des Eintrags (Koordinator, 2026-12-30). Die Ansicht bleibt; liegt er schon
+  // im Bild (3 Tage, Woche), bleibt auch der erste Tag. Aus Stapel, Habits, Stats und Feed geht es nicht weg.
+  useFocusEffect(
+    useCallback(() => {
+      const diff = daysFromToday(takeDayAfterSave());
+      if (diff === undefined) return;
+      const span = view === '1' ? 1 : view === '3' ? 3 : view === '7' ? 7 : 0;
+      if (!span) return;
+      setOffset((o) => (diff >= o && diff < o + span ? o : Math.min(diff, 14 - span)));
+    }, [view]),
+  );
   // Stats · Monat (Blatt H): ‹ › blättert durch die Monate, 0 = dieser Monat; geladen wird erst, wenn Stats offen ist
   const [month, setMonth] = useState(0);
   const [monthData, setMonthData] = useState<{ month: number; habitDays: HabitDays; tasksDone: number; events: number } | null>(null);
@@ -650,6 +659,15 @@ function Day({ me }: { me: string }) {
 }
 
 /** „Dezember“, in einem anderen Jahr „Dezember 2025“ */
+/** JJJJ-MM-TT in Tagen ab heute, nur in den geladenen 14 Tagen, sonst `undefined` */
+function daysFromToday(day: string | undefined): number | undefined {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return undefined;
+  const [y, m, d] = day.split('-').map(Number);
+  const n = new Date();
+  const diff = Math.round((new Date(y, m - 1, d).getTime() - new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 86_400_000);
+  return diff >= 0 && diff < 14 ? diff : undefined;
+}
+
 function monthLabel(now: Date, offset: number): string {
   const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   return new Intl.DateTimeFormat(localeTag(), d.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' }).format(d);

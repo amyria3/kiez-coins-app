@@ -89,11 +89,14 @@ export function ReminderForm({
    * Uhrzeit“ schlägt der Kalender eine Uhrzeit vor, aus Deinen Haken und den freien Zeiten des Tages.
    */
   suggestTime?: SuggestTime;
-  onSaved: () => void;
+  /** `day`: Tag des gespeicherten Eintrags (JJJJ-MM-TT), wenn er einmalig an einem Tag liegt, sonst `undefined` */
+  onSaved: (day?: string) => void;
   /** „Ich will …“ beim Öffnen im Fokus. Die Spalte am Desktop setzt ihn selbst, wenn das Formular angekommen ist. */
   autoFocus?: boolean;
   /** Rahmen um das Formular: Seite mit Leiste unten oder Spalte am Desktop */
-  shell: (parts: { fields: ReactNode; save: ReactNode; copyOfWant?: string }) => ReactNode;
+  /** `entryKind`: was der Eintrag gerade ist, für den Titel beim Bearbeiten („Aufgabe bearbeiten“, Koordinator, 2026-12-30);
+   * beim Bearbeiten erst, wenn der Eintrag geladen ist, damit kein falsches Wort aufblitzt */
+  shell: (parts: { fields: ReactNode; save: ReactNode; copyOfWant?: string; entryKind?: 'termin' | 'aufgabe' | 'habit' }) => ReactNode;
 }) {
   const [missing, setMissing] = useState(false);
   const [want, setWant] = useState('');
@@ -394,7 +397,7 @@ export function ReminderForm({
     setFailed(false);
     const ok = await write();
     setBusy(false);
-    if (ok) onSaved();
+    if (ok) onSaved(mode === 'once' && !someday ? onDate ?? undefined : undefined);
     else setFailed(true);
   };
 
@@ -774,8 +777,11 @@ export function ReminderForm({
       {failed ? <Notice variant="warning" message={failReason ?? 'Nicht gespeichert. Das liegt bei uns, nicht an Dir.'} /> : null}
     </>
   );
+  // Wie `kindOf` und `isHabit` in daten: wiederkehrend ist ein Habit, einmalig mit fester Uhrzeit ein Termin, sonst eine Aufgabe
+  const entryKind = editing && !loaded ? undefined : mode !== 'once' ? 'habit' : day !== 'someday' && timeKind === 'at' ? 'termin' : 'aufgabe';
   return shell({
     copyOfWant,
+    entryKind,
     fields: (
       <>
         {fields}

@@ -1765,5 +1765,13 @@
   "Selbst eintragen": "Внести самостійно",
   "Zurückgenommen": "Скасовано",
   "Nachrichten von Claude auswerten lassen": "Аналізувати повідомлення за допомогою Claude",
-  "Um frei formulierte Termine erkennen zu können, schickt KiezCoins die Nachricht an Anthropic, den Anbieter von Claude. Ist der Schalter aus, fragt der Kalender vorher.": "Щоб розпізнавати вільно сформульовані події, KiezCoins надсилає повідомлення до Anthropic, постачальника Claude. Якщо перемикач вимкнено, календар спершу запитує."
+  "Um frei formulierte Termine erkennen zu können, schickt KiezCoins die Nachricht an Anthropic, den Anbieter von Claude. Ist der Schalter aus, fragt der Kalender vorher.": "Щоб розпізнавати вільно сформульовані події, KiezCoins надсилає повідомлення до Anthropic, постачальника Claude. Якщо перемикач вимкнено, календар спершу запитує.",
+  "Termin bearbeiten": "Редагувати подію",
+  "Aufgabe bearbeiten": "Редагувати завдання",
+  "Habit bearbeiten": "Редагувати звичку",
+  "Alle im Kalender": "Усі в календарі",
+  "Alle im Kalender sehen die gemeinsamen Einträge in ihrem Kalender.": "Усі в календарі бачать спільні записи у своєму календарі.",
+  "Alle im Kalender können eintragen. Den Kalender stellt die Gründer:in ein.": "Усі в календарі можуть додавати записи. Календар налаштовує той, хто його створив.",
+  "Die gemeinsamen Einträge stehen in Deinem Kalender.": "Спільні записи є у твоєму календарі.",
+  "Die gemeinsamen Einträge stehen nicht in Deinem Kalender.": "Спільних записів немає у твоєму календарі."
 }
