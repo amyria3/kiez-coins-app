@@ -26,6 +26,8 @@ export type FoundEvent = {
   untilTime?: string;
   place?: string;
   link?: string;
+  /** Telefonnummer aus der Nachricht, auf dem Gerät gefunden (`phonesIn`), nie von Claude */
+  phone?: string;
   /** Der Teil der Nachricht, aus dem der Termin stammt; bei nur einem Termin die ganze Nachricht */
   text: string;
 };

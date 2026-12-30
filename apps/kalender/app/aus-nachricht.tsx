@@ -3,6 +3,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { senderOf, type Found, type FoundEvent } from '@kiezcoins/daten/data/messageEvents';
+import { phonesIn, placeQuery, type Outgoing } from '@kiezcoins/daten/data/messagePrivacy';
 import { searchPlaces } from '@kiezcoins/daten/data/placeSearch';
 import { useAccount } from '@kiezcoins/daten/lib/account';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
@@ -21,6 +22,7 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
+import { ClaudePreview } from '../components/ClaudePreview';
 import { complete, EventEditor, missingOf } from '../components/EventEditor';
 import { MESSAGE_TTL_MS, setMessageDraft } from '../lib/messageDraft';
 import { CLAUDE_READY, loadClaudeOk, readLocally, readWithClaude, saveClaudeOk, saveFound, undoSaved } from '../lib/readMessage';
@@ -58,6 +60,8 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   // Die gelesene Nachricht; steht unter dem Ergebnis, damit man vergleichen kann
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  // Vorschau „Das geht an Claude“ offen; beim ersten Mal steht die Einwilligung darin
+  const [preview, setPreview] = useState<{ consent: boolean } | null>(null);
   const [found, setFound] = useState<(Found & { by: Reader }) | null>(null);
   // Index des Termins → id der gespeicherten Erinnerung; `null` heißt: zurückgenommen
   const [saved, setSaved] = useState<Saved>({});
@@ -101,28 +105,32 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
       setEdited({});
       setEditing({});
       setChoice(null);
+      setPreview(null);
     }, MESSAGE_TTL_MS);
     return () => clearTimeout(id);
   }, [message, draft]);
 
-  /** Einmal fragen, bevor die erste Nachricht an Anthropic geht */
-  const askClaude = async (): Promise<boolean> =>
-    (await loadClaudeOk()) ||
-    new Promise((resolve) =>
-      Alert.alert(t('Nachricht an Claude schicken?'), t('Um die Nachricht auswerten zu können, schickt KiezCoins sie an Anthropic, den Anbieter von Claude. Darin stehen auch Worte anderer Menschen. KiezCoins speichert sie nicht.'), [
-        { text: t('Abbrechen'), style: 'cancel', onPress: () => resolve(false) },
-        {
-          text: t('Schicken'),
-          onPress: () => {
-            void saveClaudeOk();
-            resolve(true);
-          },
-        },
-      ]),
-    );
+  const openPreview = async () => setPreview({ consent: !(await loadClaudeOk()) });
 
-  const store = async (events: FoundEvent[], which: number[]) => {
+  /**
+   * Vor dem Speichern auf dem Gerät ergänzen (Maria Arkadieff, 2026-12-30): die Telefonnummer aus der Nachricht und
+   * für einen Ort ohne Adresse den ersten Treffer aus OpenStreetMap („Physiotherapie bei Dr. Weber“). Antwortet die
+   * Ortssuche nicht binnen 2,5 Sekunden, bleibt der Ort, wie er in der Nachricht steht.
+   */
+  const withDetails = async (e: FoundEvent): Promise<FoundEvent> => {
+    const phone = e.phone ?? phonesIn(e.text)[0];
+    const query = placeQuery(e.place);
+    const hit = query
+      ? await Promise.race([searchPlaces(query, kiez).then((list) => list[0]).catch(() => undefined), new Promise<undefined>((done) => setTimeout(() => done(undefined), 2500))])
+      : undefined;
+    return { ...e, ...(hit ? { place: hit } : {}), ...(phone ? { phone } : {}) };
+  };
+
+  const store = async (found: FoundEvent[], which: number[]) => {
+    const events = [...found];
+    await Promise.all(which.map(async (i) => (events[i] = await withDetails(found[i]))));
     const ids = await Promise.all(which.map((i) => saveFound(events[i]).catch(() => null)));
+    setEdited((prev) => ({ ...prev, ...Object.fromEntries(which.map((i) => [i, events[i]])) }));
     setSaved((s) => ({ ...s, ...Object.fromEntries(which.map((i, n) => [i, ids[n]])) }));
     const failed = ids.filter((id) => !id).length;
     if (failed) Alert.alert(t('Hat nicht geklappt'), failed === 1 ? t('Ein Termin ist nicht gespeichert.') : t('{n} Termine sind nicht gespeichert.', { n: failed }));
@@ -135,7 +143,7 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   const saveEdited = async (i: number, e: FoundEvent) => {
     setStoring(i);
     const old = saved[i];
-    const id = await saveFound(e).catch(() => null);
+    const id = await saveFound({ ...e, phone: e.phone ?? phonesIn(e.text)[0] }).catch(() => null);
     if (id && old) await undoSaved(old);
     setStoring(null);
     if (!id) return Alert.alert(t('Hat nicht geklappt'), t('Ein Termin ist nicht gespeichert.'));
@@ -159,12 +167,14 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
   };
 
   /** Erst immer lokal (Maria, 2026-12-29, 22:42); Claude nur auf Wunsch, wenn das Ergebnis nicht passt */
-  const read = async (text: string, by: Reader) => {
+  const read = async (text: string, by: Reader, send?: Outgoing) => {
     if (!text.trim()) return;
-    if (by === 'claude' && !(await askClaude())) return;
     setBusy(true);
+    // Mit „An Claude schicken“ eingewilligt, auch wenn die Antwort danach scheitert
+    if (send) void saveClaudeOk();
     try {
-      const result = by === 'claude' ? await readWithClaude(text) : await readLocally(text);
+      const result = by === 'claude' && send ? await readWithClaude(text, send) : await readLocally(text);
+      if (by === 'claude') setPreview(null);
       // Claude ersetzt das lokale Ergebnis: Was davon gespeichert ist, kommt wieder raus
       const before = Object.values(saved).filter((id): id is string => !!id);
       if (by === 'claude' && before.length) await Promise.all(before.map((id) => undoSaved(id)));
@@ -282,18 +292,23 @@ function Read({ shared, onDone }: { shared: string; onDone: () => void }) {
         </View>
       ) : null}
 
-      {/* Die Originalnachricht direkt darunter, zum Vergleichen (Maria, 2026-12-29, 22:42) */}
-      <View style={styles.original}>
-        <Text style={styles.label}>{t('Originalnachricht')}</Text>
-        <Text style={styles.message}>{message}</Text>
-      </View>
+      {/* Die Originalnachricht direkt darunter, zum Vergleichen (Maria, 2026-12-29, 22:42). Mit offener Vorschau steht
+          dort die Nachricht, wie sie an Claude geht. */}
+      {preview ? (
+        <ClaudePreview message={message} askConsent={preview.consent} busy={busy} onSend={(send) => void read(message, 'claude', send)} onCancel={() => setPreview(null)} />
+      ) : (
+        <View style={styles.original}>
+          <Text style={styles.label}>{t('Originalnachricht')}</Text>
+          <Text style={styles.message}>{message}</Text>
+        </View>
+      )}
 
       <View style={styles.reply}>
-        {askLabel ? <ChatReply label={askLabel} sent={busy} onPress={() => void read(message, 'claude')} /> : null}
-        {events.length === 0 && !found.past && !savedCount ? <ChatReply label="Selbst eintragen" sent={false} onPress={() => toForm(message, guess)} /> : null}
+        {askLabel && !preview ? <ChatReply label={askLabel} sent={busy} onPress={() => void openPreview()} /> : null}
+        {events.length === 0 && !found.past && !savedCount && !preview ? <ChatReply label="Selbst eintragen" sent={false} onPress={() => toForm(message, guess)} /> : null}
       </View>
 
-      {savedCount ? <Button label="Fertig" onPress={onDone} /> : null}
+      {savedCount && !preview ? <Button label="Fertig" onPress={onDone} /> : null}
     </View>
   );
 }
@@ -303,7 +318,7 @@ function FoundCard({ event: e, state, onSave, onEdit, onUndo }: { event: FoundEv
     <View style={[styles.card, state === 'undone' && styles.cardUndone]}>
       <Text style={styles.title}>{e.title}</Text>
       <Text style={styles.when}>{capitalize(whenText(e))}</Text>
-      {e.place || e.link ? <ReminderExtrasRow place={e.place} link={e.link} ink={color.text.secondary} /> : null}
+      {e.place || e.link || e.phone ? <ReminderExtrasRow place={e.place} phone={e.phone} link={e.link} ink={color.text.secondary} /> : null}
       {state === 'ask' ? (
         <View style={styles.actions}>
           <Button label="Speichern" variant="secondary" onPress={onSave} />

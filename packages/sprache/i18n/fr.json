@@ -1783,5 +1783,13 @@
   "Das System konnte in diesem Text keinen Ort erkennen.": "Le système n’a pas pu reconnaître de lieu dans ce texte.",
   "Das System konnte in diesem Text nicht erkennen, worum es geht.": "Le système n’a pas pu reconnaître de quoi parle ce texte.",
   "Oh no!": "Oh non !",
-  "Deine Entscheidung konnte nicht gespeichert werden.": "Ton choix n’a pas pu être enregistré."
+  "Deine Entscheidung konnte nicht gespeichert werden.": "Ton choix n’a pas pu être enregistré.",
+  "Telefon": "Téléphone",
+  "Mail": "E-mail",
+  "Link": "Lien",
+  "Wort": "Mot",
+  "Das geht an Claude. Markiertes bleibt auf Deinem Telefon. Tipp auf ein Wort, um es auch zu entfernen.": "Ceci part à Claude. Ce qui est surligné reste sur ton téléphone. Touche un mot pour le retirer aussi.",
+  "{word} wieder mitschicken": "Renvoyer {word}",
+  "Um die Nachricht auswerten zu können, schickt KiezCoins diesen Text an Anthropic, den Anbieter von Claude. Namen und Gesundheitsangaben erkennt die App nicht immer. KiezCoins speichert den Text nicht.": "Pour analyser le message, KiezCoins envoie ce texte à Anthropic, le fournisseur de Claude. L’app ne reconnaît pas toujours les noms et les informations de santé. KiezCoins ne conserve pas le texte.",
+  "An Claude schicken": "Envoyer à Claude"
 }
