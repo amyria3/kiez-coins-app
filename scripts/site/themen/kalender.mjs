@@ -1,16 +1,19 @@
 // Seite /de/kalender-app und /en/calendar-app (Maria Arkadieff, 22.12.2026; seit 29.12.2026 für KiezCoins Calendar mit
 // der echten App im Telefon, Maria: „Die Seite updaten … aktuelle App mit einer begrenzten lokalen DB“). Suchbegriffe laut
 // Ahrefs, Deutschland: „kalender app“ und „kalender app kostenlos“ je über 1.000 im Monat.
-// Es steht nur drauf, was die Browser-Fassung des Kalenders in main kann (Stand 29.12.2026, nach #1381):
+// Es steht nur drauf, was die Browser-Fassung des Kalenders in main kann (Stand 30.12.2026, nach #1433):
 // Tag, 3 Tage und Woche (apps/kalender/components/ViewSwitch.tsx), Stapel, Habits, Stats, Feed mit eigenen Posts,
 // Termine und Aufgaben mit Ort und geschätzter Fahrzeit (packages/routine/TravelFields.tsx), passende Zeit für Aufgaben
 // ohne Uhrzeit (Blatt I, packages/daten/data/suggestTimes.ts), Kalender teilen (apps/kalender/app/teilen.tsx, gruppe.tsx,
-// eintrag.tsx), verbundene Kalender und Abo-Link (packages/routine/CalendarSettings.tsx). Kalender des Geräts lesen nur
+// eintrag.tsx), verbundene Kalender und Abo-Link (packages/routine/CalendarSettings.tsx). Seit 30.12.: „Zu Fuß“ (#1418),
+// „Von hier schätzen“ im Termin, nur in den 12 Stunden vor Beginn (apps/kalender/components/TravelFromHere.tsx, #1428),
+// Vorschläge greifen und einschieben (#1433), Termine aus einer eingefügten Nachricht (apps/kalender/app/aus-nachricht.tsx).
+// Weiterleiten aus dem Messenger geht nur mit den Apps fürs Handy, darum steht hier „eingefügt“. Kalender des Geräts lesen nur
 // die Apps fürs Handy; die gibt es noch nicht, darum steht es hier nicht.
 
 import { kalenderLink } from '../kalender-adresse.mjs';
 
-export const stand = '2026-12-29';
+export const stand = '2026-12-30';
 export const pfad = ['/de/kalender-app', '/en/calendar-app'];
 export const kurz = ['Kalender', 'Calendar'];
 // Bildschirm aus der Vorführung des Kalenders (Beispieldaten, 2026-12-29), Datei scripts/site/bildschirme/kalender-tag.webp.
@@ -59,12 +62,15 @@ export const abschnitte = [
         punkte: [
           ['Termine, Aufgaben und Habits stehen nach Uhrzeit in einer Ansicht, für <strong>einen Tag, drei Tage oder eine Woche</strong>.', 'Events, tasks and habits appear by time in one view, for <strong>one day, three days or a week</strong>.'],
           ['Für Aufgaben ohne Uhrzeit schlägt die App eine <strong>passende Zeit</strong> vor, in der Du frei bist.', 'For tasks without a time, the app suggests a <strong>good time</strong> when you’re free.'],
+          ['Du kannst einen Vorschlag gedrückt halten und <strong>an eine andere Uhrzeit schieben</strong>.', 'You can press and hold a suggestion and <strong>drag it to another time</strong>.'],
         ],
       },
       {
         name: ['Termine', 'Events'],
         punkte: [
-          ['Hat ein Termin einen Ort, schlägt die App die <strong>Fahrzeit</strong> von zu Hause vor, auf Grundlage des Verkehrsmittels: Fahrrad, Bus und Bahn oder Auto.', 'When an event has a place, the app suggests the <strong>travel time</strong> from home based on how you get there: bike, public transit or car.'],
+          ['Hat ein Termin einen Ort, schlägt die App die <strong>Fahrzeit</strong> von zu Hause vor, auf Grundlage des Verkehrsmittels: Fahrrad, Bus und Bahn, Auto oder zu Fuß.', 'When an event has a place, the app suggests the <strong>travel time</strong> from home based on how you get there: bike, public transit, car or on foot.'],
+          ['Beginnt ein Termin in den nächsten 12 Stunden, kann die App die Wegzeit auch <strong>von dort, wo Du gerade bist</strong>, schätzen.', 'When an event starts within the next 12 hours, the app can also estimate the travel time <strong>from where you are right now</strong>.'],
+          ['Fügst Du eine <strong>Nachricht aus WhatsApp, Telegram oder einem anderen Messenger</strong> ein, erstellt die App daraus einen Termin.', 'When you paste a <strong>message from WhatsApp, Telegram or another messenger</strong>, the app turns it into an event.'],
           ['Du kannst Deinem Kalender <strong>Deadlines</strong> hinzufügen.', 'You can add <strong>deadlines</strong> to your calendar.'],
           ['Du kannst Termine und Deadlines <strong>priorisieren</strong>.', 'You can <strong>prioritize</strong> events and deadlines.'],
         ],
