@@ -9,7 +9,7 @@ import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { DESKTOP_FLOW_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { useLook } from '@kiezcoins/ui/theme/look';
-import { wasOnboarded } from '../lib/onboarding';
+import { homeAfterSignIn } from '../lib/pendingInvite';
 
 /**
  * „Ich möchte meine E-Mail nicht teilen“ im Kalender (Blatt M): dasselbe Formular und dasselbe Konto wie in KiezCoins
@@ -27,7 +27,7 @@ export default function OhneMail() {
         onSignedIn={async () => {
           const { data } = await supabase.auth.getUser();
           const id = data.user?.id;
-          router.replace(id && (await wasOnboarded(id)) ? '/' : '/verbinden');
+          router.replace(await homeAfterSignIn(id));
         }}
         onBack={goBack}
       />

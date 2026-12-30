@@ -8,7 +8,8 @@
 // Abgrenzung zu /de/kalender-app: dort „Kalender App“, hier nur „gemeinsamer Kalender“; Titel, Überschrift und Text
 // nennen „Kalender-App“ nicht als Hauptbegriff, die Kalender-Seite verlinkt hierher (Abschnitt „Gemeinsam“).
 //
-// Marias Maßstab (2026-12-30): verständlich für jemanden, der den Kalender noch nicht hat, Nutzen statt Bedienung. Zwei
+// Marias Maßstab (2026-12-30): verständlich für jemanden, der den Kalender noch nicht hat, Nutzen statt Bedienung;
+// Standardsprache (design/Texte.md, Regel 21), Englisch amerikanisch. Zwei
 // Sätze sind ihre: „Verantwortung teilen, ganz einfach.“ und „Du kannst Menschen in Deiner Gruppe zeigen, wann Du frei
 // bist – einfach gemeinsam planen!“
 //
@@ -40,49 +41,49 @@ export const bild = {
   datei: 'kalender-gemeinsam.webp',
   alt: [
     'Termin „Elternabend“ im gemeinsamen Kalender „Familie“: Kim ist dabei, Deine Antwort ist noch offen, unten „Kann nicht“ und „Bin dabei“',
-    'The event “Parents’ evening” in the shared calendar “Family”: Kim is in, your answer is still open, with “Can’t make it” and “I’m in” below',
+    'The event “Elternabend” (parent-teacher night) in the shared calendar “Familie”: Kim is in, your answer is still open, with “Can’t make it” and “I’m in” below',
   ],
 };
 export const kategorie = 'ProductivityApplication';
 // Weg zur App: die Browser-Fassung des Kalenders, nicht KiezCoins
 export const app = { href: [kalenderLink(0), kalenderLink(1)] };
 
-export const titel = ['Gemeinsamer Kalender für Familie, Paare und WG', 'A shared calendar for families, couples and flatmates'];
+export const titel = ['Gemeinsamer Kalender für Familie, Paare und WG', 'A shared calendar for families, couples and roommates'];
 
 export const beschreibung = [
-  'Kostenloser gemeinsamer Kalender: zusammen planen, sehen, wer dabei ist, und zeigen, wann Du frei bist, ohne alles zu verraten. Für Familie, Paare, WG und Gruppen. Ohne Werbung.',
-  'Free shared calendar: plan together, see who’s in, and show when you’re free without giving everything away. For families, couples, flatmates and groups. No ads.',
+  'Kostenloser gemeinsamer Kalender für Familie, Paare, WG und Gruppen. Plant Termine gemeinsam, seht, wer dabei ist, und zeigt, wann Ihr Zeit habt. Ohne Werbung.',
+  'Free shared calendar for families, couples, roommates and groups. Plan events together, see who is coming and show when you are free. No ads.',
 ];
 
 export const vorspann = [
-  'Mit <strong>KiezCoins Calendar</strong> plant Ihr zusammen: Familie, Paar, WG oder Verein. Gemeinsame Termine und Aufgaben stehen bei allen im Kalender, neben den eigenen. <strong>Verantwortung teilen, ganz einfach.</strong> Kostenlos und ohne Werbung.',
-  'With <strong>KiezCoins Calendar</strong> you plan together: family, couple, flatmates or club. Shared events and tasks show up in everyone’s calendar, next to their own. <strong>Sharing responsibilities made simple.</strong> Free and with no ads.',
+  'Mit <strong>KiezCoins Calendar</strong> plant Ihr gemeinsam: als Familie, als Paar, in der WG oder im Verein. Gemeinsame Termine und Aufgaben stehen bei allen im Kalender, neben den eigenen. <strong>Verantwortung teilen, ganz einfach.</strong> Kostenlos und ohne Werbung.',
+  'With <strong>KiezCoins Calendar</strong> you plan together as a family, a couple, roommates or a club. Shared events and tasks appear in everyone’s calendar, next to their own. <strong>Sharing responsibilities made simple.</strong> Free and without ads.',
 ];
 
 export const abschnitte = [
   {
     h: ['Für wen', 'Who it’s for'],
     punkte: [
-      ['<strong>Familien:</strong> Elternabend, Fußballtraining und der Besuch bei Oma stehen bei allen im Kalender. Niemand muss mehr nachfragen.', '<strong>Families:</strong> parents’ evening, football practice and the visit to Grandma are in everyone’s calendar. Nobody has to ask again.'],
-      ['<strong>Paare:</strong> „Samstag Kino?“ steht im Kalender, und mit einem Tippen ist klar, ob Ihr beide dabei seid.', '<strong>Couples:</strong> “Cinema on Saturday?” is in the calendar, and one tap makes it clear whether you’re both in.'],
-      ['<strong>WGs:</strong> Müll rausbringen jeden Dienstag. Wer es erledigt, hakt es für alle ab, und alle sehen, wer es war.', '<strong>Flatmates:</strong> take the bins out every Tuesday. Whoever does it ticks it off for everyone, and everyone sees who it was.'],
-      ['<strong>Gruppen und Vereine:</strong> Proben, Treffen und Dienste für bis zu 27 Personen an einem Ort.', '<strong>Groups and clubs:</strong> rehearsals, meetings and rotas for up to 27 people in one place.'],
+      ['<strong>Familien:</strong> Elternabend, Fußballtraining und der Besuch bei Oma stehen bei allen im Kalender. So wissen alle, was ansteht.', '<strong>Families:</strong> parent-teacher night, soccer practice and the visit to Grandma appear in everyone’s calendar. Everyone knows what is coming up.'],
+      ['<strong>Paare:</strong> „Samstag ins Kino?“ steht im Kalender. Mit einem Tippen sagt Ihr beide zu oder ab.', '<strong>Couples:</strong> “Movie on Saturday?” is in the calendar. With one tap, you both say whether you are coming.'],
+      ['<strong>WGs:</strong> „Müll hinausbringen“ steht jeden Dienstag im Kalender. Wer die Aufgabe erledigt, hakt sie für alle ab. Alle sehen, wer sie erledigt hat.', '<strong>Roommates:</strong> “Take out the trash” is in the calendar every Tuesday. Whoever does it checks it off for everyone. Everyone can see who did it.'],
+      ['<strong>Gruppen und Vereine:</strong> Proben, Treffen und Dienstpläne für bis zu 27 Personen stehen an einem Ort.', '<strong>Groups and clubs:</strong> rehearsals, meetings and schedules for up to 27 people in one place.'],
     ],
   },
   {
     h: ['Was Ihr davon habt', 'What you get'],
     punkte: [
-      ['<strong>Alle wissen Bescheid:</strong> Gemeinsame Termine stehen bei allen im eigenen Kalender, neben dem, was jede:r sonst vorhat.', '<strong>Everyone’s in the loop:</strong> shared events show up in each person’s own calendar, next to whatever else they have on.'],
-      ['<strong>Klar, wer kommt:</strong> Bei jedem Termin sagt jede Person „Bin dabei“ oder „Kann nicht“.', '<strong>Clear who’s coming:</strong> for each event, everyone says “I’m in” or “Can’t make it”.'],
-      ['<strong>Zeigen, wann Du frei bist:</strong> Du kannst Menschen in Deiner Gruppe zeigen, wann Du Zeit hast, und einfach gemeinsam planen. Was Du vorhast, bleibt Deine Sache.', '<strong>Show when you’re free:</strong> you can show people in your group when you have time and simply plan together. What you’re doing stays your business.'],
-      ['<strong>Alles in einem Tag:</strong> Deine Termine, Aufgaben und Habits stehen neben den gemeinsamen, auch Termine aus Google Kalender, iCloud oder Outlook.', '<strong>Everything in one day:</strong> your events, tasks and habits sit next to the shared ones, along with events from Google Calendar, iCloud or Outlook.'],
+      ['<strong>Ein gemeinsamer Überblick:</strong> Gemeinsame Termine stehen bei allen im eigenen Kalender, neben den übrigen Terminen.', '<strong>A shared overview:</strong> shared events appear in each person’s own calendar, next to their other events.'],
+      ['<strong>Klare Zusagen:</strong> Bei jedem Termin antwortet jede Person mit „Bin dabei“ oder „Kann nicht“.', '<strong>Clear answers:</strong> for every event, each person answers “I’m in” or “Can’t make it”.'],
+      ['<strong>Zeigen, wann Du frei bist:</strong> Du kannst Menschen in Deiner Gruppe zeigen, wann Du frei bist. Einfach gemeinsam planen! Was Du vorhast, sehen die anderen nur, wenn Du es freigibst.', '<strong>Show when you are free:</strong> you can show people in your group when you are free. Planning together made easy! Others only see what you have planned if you choose to share it.'],
+      ['<strong>Alles in einem Tag:</strong> Deine Termine, Aufgaben und Habits stehen neben den gemeinsamen. Auch Termine aus Google Kalender, iCloud oder Outlook erscheinen dort.', '<strong>Everything in one day:</strong> your events, tasks and habits appear next to the shared ones. Events from Google Calendar, iCloud or Outlook appear there too.'],
     ],
   },
   {
-    h: ['Was die anderen von Dir sehen', 'What the others see of you'],
+    h: ['Was die anderen von Dir sehen', 'What others see of your calendar'],
     punkte: [
-      ['Das bestimmst Du für jeden gemeinsamen Kalender selbst: <strong>nichts</strong>, <strong>nur, wann Du Zeit hast</strong>, oder <strong>alle Termine mit Titel</strong>.', 'You decide for each shared calendar: <strong>nothing</strong>, <strong>only when you’re free</strong>, or <strong>all events with titles</strong>.'],
-      ['Bei „Nur, wann Du Zeit hast“ steht bei den anderen zum Beispiel „Kim hat keine Zeit“, aber nicht, was Kim vorhat.', 'With “only when you’re free”, the others see for example “Kim is busy”, but not what Kim is doing.'],
+      ['Das legst Du für jeden gemeinsamen Kalender selbst fest: <strong>nichts</strong>, <strong>nur, wann Du Zeit hast</strong>, oder <strong>alle Termine mit Titel</strong>.', 'You decide for each shared calendar: <strong>nothing</strong>, <strong>only when you are free</strong>, or <strong>all events with their titles</strong>.'],
+      ['Bei „Nur, wann Du Zeit hast“ sehen die anderen zum Beispiel „Kim hat keine Zeit“. Was Kim vorhat, sehen sie nicht.', 'With “only when you are free”, others see for example “Kim isn’t free”. They do not see what Kim has planned.'],
     ],
   },
   {
@@ -90,10 +91,10 @@ export const abschnitte = [
     nummeriert: true,
     punkte: [
       [`Öffne <a href="${kalenderLink(0)}">KiezCoins Calendar</a> im Browser und lege ein kostenloses Konto an.`, `Open <a href="${kalenderLink(1)}">KiezCoins Calendar</a> in your browser and create a free account.`],
-      ['Tippe in Deinen Kalendern auf <strong>„Kalender teilen“</strong> und gib ihm einen Namen, zum Beispiel „Familie“ oder „WG“.', 'In your calendars, tap <strong>“Share calendar”</strong> and give it a name, for example “Family” or “Flat”.'],
+      ['Tippe in Deinen Kalendern auf <strong>„Kalender teilen“</strong> und gib dem Kalender einen Namen, zum Beispiel „Familie“ oder „WG“.', 'In your calendars, tap <strong>“Share calendar”</strong> and give the calendar a name, for example “Family” or “Roommates”.'],
       ['Lade die anderen mit einem <strong>Link, QR-Code oder Passcode</strong> ein.', 'Invite the others with a <strong>link, QR code or passcode</strong>.'],
-      ['Leg fest, was die anderen von Deinem Kalender sehen und wer eintragen darf: alle oder nur Du.', 'Choose what the others see of your calendar and who can add events: everyone or just you.'],
-      ['Trag einen Termin ein, wähle den gemeinsamen Kalender und, wenn Du magst, wer dabei ist.', 'Add an event, pick the shared calendar and, if you like, who’s in.'],
+      ['Lege fest, was die anderen von Deinem Kalender sehen. Lege außerdem fest, wer Termine eintragen darf: alle oder nur Du.', 'Choose what others see of your calendar. Also choose who can add events: everyone or only you.'],
+      ['Trage einen Termin ein und wähle den gemeinsamen Kalender. Wenn Du möchtest, wählst Du auch aus, wer dabei ist.', 'Add an event and select the shared calendar. If you want, you can also select who is taking part.'],
     ],
   },
 ];
@@ -105,25 +106,25 @@ export const fragen = [
   },
   {
     q: ['Braucht jede Person ein Konto?', 'Does everyone need an account?'],
-    a: ['Ja, jede Person braucht ein kostenloses Konto. Mit dem Einladungslink legt man es an und ist gleich dabei.', 'Yes, everyone needs a free account. With the invitation link you create one and you’re in right away.'],
+    a: ['Ja, jede Person braucht ein kostenloses Konto. Über den Einladungslink legt die eingeladene Person ein Konto an und tritt dem Kalender direkt bei.', 'Yes, everyone needs a free account. With the invitation link, the invited person creates an account and joins the calendar directly.'],
   },
   {
     q: ['Was ist anders als bei Google Kalender?', 'How is it different from Google Calendar?'],
     a: [
-      'In Google Kalender gibst Du einen Kalender an E-Mail-Adressen frei. In KiezCoins Calendar lädst Du die Gruppe mit einem Link ein, und bei jedem Termin sieht man, wer dabei ist. Aufgaben für alle, wie der Müll, haken sich für alle ab. Deinen Google Kalender kannst Du dazu verbinden und behalten.',
-      'In Google Calendar you share a calendar with email addresses. In KiezCoins Calendar you invite the group with a link, and every event shows who’s in. Tasks for everyone, like the bins, get ticked off for everyone. You can connect your Google Calendar and keep it.',
+      'In Google Kalender gibst Du einen Kalender an E-Mail-Adressen frei. In KiezCoins Calendar lädst Du die Gruppe mit einem Link ein. Bei jedem Termin sieht man, wer dabei ist. Eine Aufgabe für alle, zum Beispiel der Müll, ist für alle erledigt, sobald eine Person sie abhakt. Deinen Google Kalender kannst Du verbinden und weiter nutzen.',
+      'In Google Calendar, you share a calendar with email addresses. In KiezCoins Calendar, you invite the group with a link. Every event shows who is coming. A task for everyone, like the trash, is done for everyone as soon as one person checks it off. You can connect your Google Calendar and keep using it.',
     ],
   },
   {
     q: ['Kommen die gemeinsamen Termine in meinen Google Kalender?', 'Do shared events show up in my Google Calendar?'],
     a: [
-      'Noch nicht. Deine eigenen Termine aus KiezCoins Calendar kannst Du über einen Abo-Link in Google Kalender zeigen. Mehr zum Kalender auf der Seite <a href="{kalender}">Kalender-App</a>.',
-      'Not yet. Your own KiezCoins Calendar events can show up in Google Calendar via a subscription link. More about the calendar on the <a href="{kalender}">calendar app</a> page.',
+      'Noch nicht. Deine eigenen Termine aus KiezCoins Calendar erscheinen über einen Abo-Link in Google Kalender. Mehr zum Kalender steht auf der Seite <a href="{kalender}">Kalender-App</a>.',
+      'Not yet. Your own KiezCoins Calendar events appear in Google Calendar through a subscription link. You can read more on the <a href="{kalender}">calendar app</a> page.',
     ],
   },
 ];
 
 export const karte = {
   titel: ['Gemeinsamen Kalender anlegen', 'Create a shared calendar'],
-  text: ['KiezCoins Calendar läuft im Browser, ohne Installation.', 'KiezCoins Calendar runs in your browser, no install needed.'],
+  text: ['KiezCoins Calendar läuft im Browser, ohne Installation.', 'KiezCoins Calendar runs in your browser, with no installation.'],
 };

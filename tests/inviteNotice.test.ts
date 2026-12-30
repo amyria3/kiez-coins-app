@@ -59,3 +59,30 @@ describe('Schutz gegen Raten (09.12.2026)', () => {
     assert.doesNotMatch(n.text, /Versuche es noch (ein)?mal/i);
   });
 });
+
+describe('inviteNotice im Kalender (2026-12-30)', () => {
+  it('spricht vom gemeinsamen Kalender, nicht von einer Gruppe', () => {
+    const n = inviteNotice({ state: 'found', name: 'Familie', full: false, member: false }, 'join', 27, 'calendar');
+    assert.equal(n.usable, true);
+    assert.equal(n.params?.name, 'Familie');
+    assert.match(n.text, /gemeinsamen Kalender/);
+    assert.doesNotMatch(n.text, /Gruppe/);
+  });
+  it('voll: Warnung, nicht nutzbar', () => {
+    const n = inviteNotice({ state: 'found', name: 'WG', full: true, member: false }, 'join', 27, 'calendar');
+    assert.equal(n.variant, 'warning');
+    assert.equal(n.usable, false);
+    assert.equal(n.params?.max, '27');
+  });
+  it('schon dabei trotz voll: nutzbar', () => {
+    assert.equal(inviteNotice({ state: 'found', name: 'WG', full: true, member: true }, 'join', 27, 'calendar').usable, true);
+  });
+  it('unbekannter Code: Grund ohne „Gruppe“', () => {
+    const n = inviteNotice({ state: 'unknown' }, 'join', 27, 'calendar');
+    assert.equal(n.usable, false);
+    assert.match(n.text, /Kalender gelöscht/);
+  });
+  it('Abrufgrenze: derselbe Text wie bei Gruppen', () => {
+    assert.deepEqual(inviteNotice({ state: 'limited' }, 'welcome', 27, 'calendar'), inviteNotice({ state: 'limited' }, 'welcome', 27));
+  });
+});
