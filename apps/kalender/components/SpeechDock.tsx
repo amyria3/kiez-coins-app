@@ -16,7 +16,8 @@ import {
 } from '@kiezcoins/daten/data/reminders';
 import { t } from '@kiezcoins/sprache/texts';
 import { dayName, whenText } from '@kiezcoins/daten/data/reminderText';
-import { EXAMPLE, inTurn, localInterpreter, type Candidate, type Intent, type Interpreter } from '../lib/speechIntent';
+import { EXAMPLE, correctionIn, inTurn, localInterpreter, type Candidate, type Intent, type Interpreter, type LastChange } from '../lib/speechIntent';
+import { SPEECH_CLAUDE_READY, interpretWithClaude, loadSpeechClaudeOk, saveSpeechClaudeOk } from '../lib/speechClaude';
 import { onDeviceInterpreter } from '../modules/on-device-model';
 import { Cancelled, cancelEnable, enableSpeech, level, newConversation, recognize, speechOn, speechSupported, stopRecognizing, to16kHz, louder, warmUp, withoutNoise } from '../lib/speech';
 import { MicrophoneDenied, useMicrophone } from '../lib/microphone';
@@ -55,7 +56,8 @@ const NO_SOUND = 'Vom Mikrofon kam kein Ton an. Im Kalender ist nichts geändert
  */
 /**
  * Deutung: erst die festen Sätze, was dort offen bleibt, Apples Modell auf dem Gerät (neuere iPhones, sonst nichts).
- * Beides bleibt auf dem Handy. Claude kommt nur mit Marias Einwilligung und neuem Wortlaut dazu (siehe speechIntent.ts).
+ * Beides bleibt auf dem Handy. Bleibt der Satz auch dort offen, deutet ihn Claude, aber nur nach einmaliger Zustimmung
+ * der Person (`understand`, lib/speechClaude.ts).
  */
 const interpret: Interpreter = inTurn(localInterpreter, onDeviceInterpreter);
 
@@ -112,6 +114,8 @@ export function SpeechDock({
   // Was „Rückgängig“ tut, und die Deutung, die noch auf das Ja wartet
   const undo = useRef<(() => Promise<boolean>) | null>(null);
   const pending = useRef<{ said: string; intent: Exclude<Intent, { kind: 'unclear' }> } | null>(null);
+  // Die letzte Änderung per Sprache und wie sie sich zurücknehmen lässt: für „Ups, das war falsch“ (30 Minuten)
+  const lastChange = useRef<{ change: LastChange; undo: () => Promise<boolean> } | null>(null);
   const known = useRef<Reminder[]>(entries);
   known.current = entries;
   const shown = useRef<CalendarEvent[]>(events);
@@ -160,13 +164,14 @@ export function SpeechDock({
    * richtig verstanden? Oder so eintragen oder so übernehmen … eine kleine Rückfrage, mit der ich sagen kann, ob das
    * so gestimmt hat“). Stimmt es nicht: „Nochmal sprechen“ oder „Nein, lieber nicht“.
    */
-  const act = async (said: string, intent: Intent, details?: string) => {
+  const act = async (said: string, intent: Intent, details?: string, offerClaude = false) => {
     undo.current = null;
-    if (intent.kind === 'unclear') return setView({ step: 'unclear', said, why: intent.example ? `${t(intent.why, intent.vars)} ${t(EXAMPLE)}` : t(intent.why, intent.vars), details });
+    if (intent.kind === 'unclear') return setView({ step: 'unclear', said, why: intent.example ? `${t(intent.why, intent.vars)} ${t(EXAMPLE)}` : t(intent.why, intent.vars), details, claude: offerClaude });
     pending.current = { said, intent };
     if (intent.kind === 'cancel') return setView({ step: 'confirm', said, question: t('„{title}“ absagen? Der Termin steht dann durchgestrichen im Kalender.', { title: intent.title }), yes: 'Ja, absagen' });
     if (intent.kind === 'move') return setView({ step: 'confirm', said, question: t('„{title}“ verschieben auf {when}?', { title: intent.title, when: inSentence(intent) }), yes: 'Ja, verschieben' });
     if (intent.kind === 'create') return setView({ step: 'confirm', said, question: t('Neu im Kalender: „{title}“, {when}. Stimmt das?', { title: intent.title, when: inSentence(intent) }), yes: 'So eintragen' });
+    if (intent.kind === 'undo') return setView({ step: 'confirm', said, question: t('Die letzte Änderung an „{title}“ zurücknehmen?', { title: intent.title }), yes: 'Ja, zurücknehmen' });
     return setView({ step: 'confirm', said, question: t('„{title}“ für heute abhaken?', { title: intent.title }), yes: 'Ja, abhaken' });
   };
 
@@ -174,30 +179,44 @@ export function SpeechDock({
   const run = async (said: string, intent: Exclude<Intent, { kind: 'unclear' }>) => {
     let ok = false;
     let result = '';
+    let change: LastChange | null = null;
+    if (intent.kind === 'undo') {
+      const last = lastChange.current;
+      lastChange.current = null;
+      ok = !!last && (await last.undo());
+      if (!ok) return setView({ step: 'unclear', said, why: 'Das Zurücknehmen hat nicht geklappt. Schau bitte im Kalender nach.' });
+      onChanged();
+      return setView({ step: 'done', said, result: t('Zurückgenommen. Im Kalender steht alles wie vorher.') });
+    }
     if (intent.kind === 'cancel') {
       ok = await archiveReminder(intent.id, 'cancelled');
       if (!ok) return setView({ step: 'unclear', said, why: 'Das hat nicht geklappt, der Termin steht noch im Kalender.' });
       undo.current = () => restoreReminder(intent.id);
+      change = { id: intent.id, title: intent.title, kind: 'cancel', at: Date.now() };
       result = t('„{title}“ ist abgesagt.', { title: intent.title });
     } else if (intent.kind === 'move') {
       const before = known.current.find((r) => r.id === intent.id);
       ok = await moveReminder(intent.id, intent.onDate, intent.atTime, intent.untilTime);
       undo.current = () => restoreReminderWhen(intent.id, before?.onDate ?? null, before?.atTime ?? null, before?.untilTime ?? null);
+      change = { id: intent.id, title: intent.title, kind: 'move', before: { onDate: before?.onDate, atTime: before?.atTime }, after: { onDate: intent.onDate, atTime: intent.atTime }, at: Date.now() };
       result = t('„{title}“ ist verschoben auf {when}.', { title: intent.title, when: inSentence(intent) });
     } else if (intent.kind === 'create') {
       const id = await createReminder({ want: intent.title, onDate: intent.onDate, atTime: intent.atTime ?? undefined, untilTime: intent.untilTime ?? undefined, required: true });
       ok = !!id;
       if (id) undo.current = () => eraseReminder(id);
+      if (id) change = { id, title: intent.title, kind: 'create', after: { onDate: intent.onDate, atTime: intent.atTime }, at: Date.now() };
       result = t('„{title}“ steht im Kalender: {when}.', { title: intent.title, when: inSentence(intent) });
     } else if (intent.kind === 'done') {
       ok = !!(await markReminderDone(intent.id));
       undo.current = () => undoReminderDone(intent.id);
+      change = { id: intent.id, title: intent.title, kind: 'done', at: Date.now() };
       result = t('„{title}“ ist für heute abgehakt.', { title: intent.title });
     }
     if (!ok) {
       undo.current = null;
       return setView({ step: 'unclear', said, why: 'Das hat nicht geklappt, im Kalender ist nichts geändert. Versuch es gleich noch einmal.' });
     }
+    lastChange.current = change && undo.current ? { change, undo: undo.current } : null;
     onChanged();
     setView({ step: 'done', said, result });
   };
@@ -213,10 +232,50 @@ export function SpeechDock({
   const takeBack = async () => {
     const back = undo.current;
     undo.current = null;
+    lastChange.current = null;
     if (!back) return;
     const ok = await back();
     onChanged();
     setView((v) => ({ step: 'done', said: 'said' in v ? v.said : '', result: ok ? 'Zurückgenommen. Im Kalender steht alles wie vorher.' : 'Das Zurücknehmen hat nicht geklappt. Schau bitte im Kalender nach.' }));
+  };
+
+  /**
+   * Was der Satz meint. „Rückgängig“ und „Das war falsch“ erkennt das Telefon selbst. Korrekturen mit neuer Angabe
+   * und alles, was auf dem Gerät offen bleibt, deutet Claude, wenn die Person zugestimmt hat; sonst bietet das Fenster
+   * es an (`offer`). Ist Claude nicht erreichbar, gilt die Antwort vom Gerät: lieber nichts ändern als falsch.
+   */
+  const understand = async (said: string): Promise<{ intent: Intent; offer: boolean }> => {
+    const now = new Date();
+    const candidates = candidatesOf(known.current, shown.current);
+    const last = lastChange.current?.change ?? null;
+    const correction = correctionIn(said, last, now);
+    if (correction && correction !== 'claude') return { intent: correction.undo, offer: false };
+    const local: Intent =
+      correction === 'claude'
+        ? { kind: 'unclear', why: 'Wie soll die letzte Änderung aussehen? Sag zum Beispiel „Rückgängig“ und dann den Satz noch einmal.', open: true }
+        : await interpret(said, candidates, now);
+    if (local.kind !== 'unclear' || !local.open || !SPEECH_CLAUDE_READY) return { intent: local, offer: false };
+    if (!(await loadSpeechClaudeOk())) return { intent: local, offer: true };
+    try {
+      const two = await interpretWithClaude(said, candidates, now, last);
+      return { intent: two.kind === 'unclear' ? local : two, offer: false };
+    } catch {
+      return { intent: local, offer: false };
+    }
+  };
+
+  /** Nach der Zustimmung im Fenster: denselben Satz von Claude deuten lassen */
+  const askClaude = async () => {
+    if (view.step !== 'unclear' || !view.said) return;
+    const said = view.said;
+    await saveSpeechClaudeOk();
+    setView({ step: 'working', said });
+    try {
+      const intent = await interpretWithClaude(said, candidatesOf(known.current, shown.current), new Date(), lastChange.current?.change ?? null);
+      await act(said, intent);
+    } catch {
+      setView({ step: 'unclear', said, why: 'Claude ist gerade nicht erreichbar. Im Kalender ist nichts geändert.' });
+    }
   };
 
   const finish = useCallback(async () => {
@@ -269,9 +328,9 @@ export function SpeechDock({
         return setView({ step: 'unclear', said: '', why: silent ? NO_SOUND : 'Das System konnte keinen Satz erkennen. Sprich ruhig etwas lauter.', details });
       }
       setView({ step: 'working', said });
-      const intent = await interpret(said, candidatesOf(known.current, shown.current), new Date());
+      const { intent, offer } = await understand(said);
       // Auch wenn ein Satz ankam, aber unklar blieb: Länge des Tons zeigen, damit ein Foto sagt, ob zu wenig aufgenommen wurde
-      await act(said, intent, t('Ton: {seconds} s, Weg {way}. Update: {update}.', { seconds: (audio.length / 16000).toFixed(1), way: t(mic.way), update: runningUpdate() }));
+      await act(said, intent, t('Ton: {seconds} s, Weg {way}. Update: {update}.', { seconds: (audio.length / 16000).toFixed(1), way: t(mic.way), update: runningUpdate() }), offer);
     } catch (error) {
       clearTimeout(limit);
       if (rounds.current !== round) return;
@@ -430,6 +489,7 @@ export function SpeechDock({
       onStopWaiting={stopWaiting}
       onPlayBack={view.step === 'unclear' && canPlayBack && heardAudio.current ? () => heardAudio.current && playBack(heardAudio.current) : undefined}
       onConfirm={confirm}
+      onClaude={view.step === 'unclear' && view.claude ? askClaude : undefined}
       onUndo={view.step === 'done' && undo.current ? takeBack : undefined}
       onClose={close}
     />

@@ -147,3 +147,36 @@ test('das Modell darf ohne Befehlswort nichts Vorhandenes ändern', async () => 
   assert.equal(checkGuess({ kind: 'cancel', entry: 0, title: '', onDate: '', atTime: '' }, short, today, 'Larisa Blumentöpfe').kind, 'unclear');
   assert.equal(checkGuess({ kind: 'move', entry: 0, title: '', onDate: '2026-12-31', atTime: '13:00' }, short, today, 'Verschieb Larisa auf morgen 13 Uhr').kind, 'move');
 });
+
+test('Korrekturen der letzten Änderung (Sprechen mit Claude, 2026-12-30)', async () => {
+  const { checkGuess, claudeRequest, correctionIn } = await import('../apps/kalender/lib/speechIntent');
+  const last = { id: 'yoga', title: 'Yoga', kind: 'move' as const, before: { onDate: '2026-12-29', atTime: '17:00' }, after: { onDate: '2026-12-29', atTime: '18:00' }, at: now.getTime() - 5 * 60000 };
+
+  // „Rückgängig“ erkennt das Telefon selbst, eine Korrektur mit neuer Angabe nur Claude
+  assert.deepEqual(correctionIn('Rückgängig', last, now), { undo: { kind: 'undo', title: 'Yoga' } });
+  assert.deepEqual(correctionIn('Ups, das war falsch.', last, now), { undo: { kind: 'undo', title: 'Yoga' } });
+  assert.equal(correctionIn('Ups, ich meinte 19 Uhr', last, now), 'claude');
+  assert.equal(correctionIn('Zahnarzt absagen', last, now), null);
+  // Nach 30 Minuten bezieht sich nichts mehr auf die letzte Änderung
+  assert.equal(correctionIn('Rückgängig', { ...last, at: now.getTime() - 31 * 60000 }, now), null);
+  assert.equal(correctionIn('Rückgängig', null, now), null);
+
+  // An Claude gehen nur Satz, Titel und Zeiten; der zuletzt geänderte Eintrag ist immer dabei
+  const { list: sent, body } = claudeRequest('Ups, ich meinte 19 Uhr', list, now, last);
+  assert.ok(sent.some((c) => c.id === 'yoga'));
+  assert.equal(body.satz, 'Ups, ich meinte 19 Uhr');
+  assert.ok(body.eintraege.every((e) => !/\b(yoga|zahn|lauf|g1)\b/.test(e)));
+  assert.match(body.letzte ?? '', /„Yoga“ verschoben von 2026-12-29 17:00 auf 2026-12-29 18:00, vor 5 Minuten/);
+  assert.equal(claudeRequest('Yoga auf 19', list, now, null).body.letzte, undefined);
+
+  // Korrektur am selben Eintrag braucht kein Befehlswort, an einem anderen schon
+  const yoga = sent.findIndex((c) => c.id === 'yoga');
+  const zahn = sent.findIndex((c) => c.id === 'zahn');
+  assert.equal(checkGuess({ kind: 'move', entry: yoga, title: '', onDate: '', atTime: '19:00' }, sent, now, 'Ups, ich meinte 19 Uhr', last).kind, 'move');
+  assert.equal(checkGuess({ kind: 'move', entry: zahn, title: '', onDate: '', atTime: '19:00' }, sent, now, 'Ups, ich meinte 19 Uhr', last).kind, 'unclear');
+  // Ohne letzte Änderung gilt die alte Regel
+  assert.equal(checkGuess({ kind: 'move', entry: yoga, title: '', onDate: '', atTime: '19:00' }, sent, now, 'Ups, ich meinte 19 Uhr').kind, 'unclear');
+  // Zurücknehmen nur, wenn es etwas zurückzunehmen gibt
+  assert.deepEqual(checkGuess({ kind: 'undo', entry: -1, title: '', onDate: '', atTime: '' }, sent, now, 'das passt so nicht', last), { kind: 'undo', title: 'Yoga' });
+  assert.equal(checkGuess({ kind: 'undo', entry: -1, title: '', onDate: '', atTime: '' }, sent, now, 'das passt so nicht', null).kind, 'unclear');
+});
