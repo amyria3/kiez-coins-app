@@ -103,7 +103,13 @@ export function TimeGrid({
   const [probe, setProbe] = useState({ date: 0, weekday: 0 });
   const headScale =
     fontScale > 1 && cell > 0 && cell < Infinity && probe.date > 0 && probe.weekday > 0
-      ? Math.max(1, Math.min(fontScale, (cell - HEAD_PAD) / probe.date, (cell - HEAD_PAD) / probe.weekday))
+      ? Math.max(
+          1,
+          // Am Handy in 3 Tagen und am Desktop stehen „Mi“ und „30.“ nebeneinander, in der Woche am Handy untereinander
+          compact
+            ? Math.min(fontScale, (cell - HEAD_PAD) / probe.date, (cell - HEAD_PAD) / probe.weekday)
+            : Math.min(fontScale, (cell - HEAD_PAD - space[4]) / (probe.date + probe.weekday)),
+        )
       : undefined;
   // Lage der Tagesspalten, damit Ziehen nach links und rechts den Tag wechselt
   const columns = useRef<Record<string, { x: number; width: number }>>({});
@@ -537,11 +543,27 @@ function BoxBody({
   // Beim Ziehen zeigt der Eintrag die neue Uhrzeit
   const shown = shift ? clockOf(Math.max(0, item.start + shift.minutes)) : null;
   const meta = [shown ?? (row.inserted ? hhmm : row.time), row.group?.name ?? (row.source === 'saved' ? row.calendar : undefined)].filter(Boolean).join(' · ');
-  const short = height < 44;
   // Am Handy in 3 Tagen kleinere Schrift wie in Blatt F, damit „Oma zum Arzt“ in die Spalte passt
   const phone = !wide && !compact;
-  const lines = Math.max(1, Math.floor((height - 8) / (compact || phone ? 15 : 19)) - (compact ? 0 : 1));
-  const narrowLines = Math.max(1, Math.floor((height - 8) / 17));
+  // Größere Systemschrift (Simulator 2026-12-30): Passen Uhrzeit und Titel untereinander, stehen sie so, bei Bedarf ohne
+  // Innenrand oben und unten. Passt nur eine Zeile, bekommt sie der Titel; die Uhrzeit zeigt die Lage im Raster, und
+  // VoiceOver liest sie im Label. Bei normaler Schrift bleibt alles wie in Blatt F.
+  const { fontScale } = useWindowDimensions();
+  const fs = Math.min(Math.max(1, fontScale), MAX_FONT_SCALE);
+  const scaled = fs > 1;
+  const metaLine = phone ? 15 : 17;
+  const titleLine = phone ? 16 : 21;
+  // Innen: Höhe ohne Abstand zum Nachbarn (2) und ohne Rahmen (2 × 1,5)
+  const inner = height - 5;
+  const twoFit = inner >= (metaLine + titleLine) * fs;
+  const short = scaled ? !twoFit : height < 44;
+  const tight = scaled && twoFit && inner < (metaLine + titleLine) * fs + 2 * space[4];
+  const lines = compact
+    ? Math.max(1, Math.floor((height - 8) / (15 * fs)))
+    : scaled
+    ? Math.max(1, Math.floor((inner - (tight ? 0 : 2 * space[4]) - metaLine * fs) / (titleLine * fs)))
+    : Math.max(1, Math.floor((height - 8) / (phone ? 15 : 19)) - 1);
+  const narrowLines = Math.max(1, Math.floor((height - 8) / (17 * fs)));
   return (
     // Außen Lage und Ziehen, innen Antippen: Pressable übernimmt sonst die Berührung, und Ziehen käme nie an
     <View
@@ -586,7 +608,7 @@ function BoxBody({
         style={({ pressed }) => [
           styles.box,
           compact && styles.boxCompact,
-          short && !compact && styles.boxShort,
+          (short || tight) && !compact && styles.boxShort,
           (narrow || phone) && styles.boxNarrow,
           dashed && styles.dashed,
           row.inserted && styles.inserted,
@@ -622,14 +644,14 @@ function BoxBody({
           // Zu niedrig für zwei Zeilen: Zeit und Titel in einer
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[phone ? styles.titleCompact : styles.titleShort, quiet && styles.quiet]}>
             {/* Halb breit am Handy: der Titel statt der Uhrzeit, wie bei den höheren Kästen daneben (Simulator 2026-12-30) */}
-            {narrow || (phone && item.lanes > 1) ? null : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet]}>{`${meta}  `}</Text>}
+            {narrow || scaled || (phone && item.lanes > 1) ? null : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet]}>{`${meta}  `}</Text>}
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate style={row.cancelled && styles.struck}>
               {capitalize(row.title)}
             </Text>
           </Text>
         ) : (
           <>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[styles.meta, phone && styles.metaPhone, quiet && styles.quiet, row.inserted && styles.metaSuggested]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} noTranslate numberOfLines={1} style={[styles.meta, styles.metaKeep, phone && styles.metaPhone, quiet && styles.quiet, row.inserted && styles.metaSuggested]}>
               {meta}
             </Text>
             {row.inserted ? (
@@ -825,6 +847,8 @@ const styles = themed(() =>
     meta: { ...text.meta, color: color.text.primary, flexShrink: 1 },
     suggestInline: { color: color.text.secondary },
     metaPhone: { fontSize: 11, lineHeight: 15 },
+    // Über dem Titel: Die Uhrzeit behält ihre Höhe, gekürzt wird der Titel
+    metaKeep: { flexShrink: 0 },
     metaSuggested: { paddingRight: 22, color: color.text.secondary },
     suggestMark: {
       position: 'absolute',
