@@ -11,22 +11,24 @@ import { challengeText, goalText } from '@kiezcoins/daten/data/reminderText';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
+import { splitEdit } from '@kiezcoins/ui/lib/actions';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Tap } from '@kiezcoins/ui/components/Tap';
 import { useHoldMenu } from '@kiezcoins/ui/lib/holdMenu';
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
+import { LeftLine, PICK_COL, PickBox, pickClick, useKeyFocus, type Selection } from './Pick';
 
 /** Zusatz in der Zeile, wenn heute krank, Reise oder Besuch ist */
 const BREAK_TODAY: Record<BreakReason, string> = { sick: 'heute krank', travel: 'auf Reise', plans: 'Besuch und Pläne' };
 
-type TickProps = { onTick: (r: Reminder) => void; onOpen: (r: Reminder) => void; menuOf: (r: Reminder) => ActionItem[]; desktop: boolean };
+type TickProps = { onTick: (r: Reminder) => void; onOpen: (r: Reminder) => void; menuOf: (r: Reminder) => ActionItem[]; desktop: boolean; pick?: Selection };
 
 /**
  * Habits zum Abhaken (Blatt H): „Heute“ und „Diese Woche noch“. Das Quadrat antippen heißt geschafft, noch einmal nimmt
  * es zurück; die Zeile antippen öffnet das Habit (wie im Tag: Zeichen hakt ab, Titel öffnet). Gedrückt halten (am Desktop auch ••• beim Darüberfahren) öffnet das Menü: Heute geschafft, Ich bin heute
- * krank, Pausentag nehmen, Bearbeiten. Ein Habit mit Pause steht blass da und zählt nicht als verpasst.
+ * krank, Pausentag, Bearbeiten. Ein Habit mit Pause steht blass da und zählt nicht als verpasst.
  */
 export function HabitList({ list, now, ...props }: { list: Reminder[]; now: Date } & TickProps) {
   const { today, week } = habitsToTick(list, now);
@@ -48,18 +50,32 @@ function Section({ title, items, ...props }: { title: string; items: Reminder[] 
         <Text style={styles.count}>{t('{n} offen', { n: open })}</Text>
       </View>
       <View style={styles.rows}>
-        {items.map((r, i) => (
-          <ManageButton key={r.id} items={props.menuOf(r)} label="Mehr zu diesem Habit" trigger={(openMenu) => <HabitRow r={r} line={i > 0} openMenu={openMenu} {...props} />} />
-        ))}
+        {items.map((r, i) => {
+          const how = props.pick?.left.get(r.id);
+          if (how) return <LeftLine key={r.id} how={how} name={capitalize(r.want)} line={i > 0} indent={props.desktop} onUndo={() => props.pick!.restore({ key: r.id, id: r.id })} />;
+          // Am Desktop steht „Bearbeiten“ als Stift neben ••• wie im Tag (`splitEdit`), nicht noch einmal im Menü
+          const { edit, menu } = props.desktop ? splitEdit(props.menuOf(r)) : { edit: undefined, menu: props.menuOf(r) };
+          return <ManageButton key={r.id} items={menu} label="Mehr zu diesem Habit" trigger={(openMenu) => <HabitRow r={r} line={i > 0} openMenu={openMenu} edit={edit} {...props} />} />;
+        })}
       </View>
     </View>
   );
 }
 
 /** Wie die Zeile im Tag (DayList): die Fläche zum Antippen liegt als eigener Knopf hinter der Zeile, ••• darüber */
-function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder; line: boolean; openMenu: () => void } & TickProps) {
+function HabitRow({ r, line, openMenu, onTick, onOpen, desktop, pick, edit }: { r: Reminder; line: boolean; openMenu: () => void; edit?: ActionItem } & TickProps) {
   const [hover, setHover] = useState(false);
   const [hoverMore, setHoverMore] = useState(false);
+  const [hoverPick, setHoverPick] = useState(false);
+  const [hoverEdit, setHoverEdit] = useState(false);
+  const keyFocus = useKeyFocus();
+  const shown = hover || hoverMore || hoverPick || hoverEdit;
+  // Auswählen am Desktop wie im Tag (Pick.tsx); hier ist jede Zeile ein Habit
+  const item = { key: r.id, id: r.id };
+  const can = desktop && !!pick?.can(item);
+  const selected = can && pick!.keys.has(r.id);
+  const picking = !!pick?.keys.size;
+  const pickThis = can ? (how: 'toggle' | 'range') => pick!.pick(item, how) : undefined;
   const [down, setDown] = useState(false);
   const hold = useHoldMenu(openMenu);
   const paused = pausedToday(r);
@@ -69,9 +85,12 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder;
   const goal = challengeText(r) ?? goalText(r);
   const sub = r.doneToday ? `${goal} · ${t('geschafft')}` : paused ? `${goal} · ${t(r.breakToday ? BREAK_TODAY[r.breakToday] : 'heute Pause')}` : goal;
   return (
-    <View style={[styles.row, line && styles.rowLine, down && styles.pressed]}>
+    <View style={[styles.row, line && styles.rowLine, desktop && !!pick && styles.picking, selected && styles.selected, down && styles.pressed]}>
       <Tap
-        onPress={() => onOpen(r)}
+        onPress={(e) => {
+          if (desktop && pickClick(e, picking, pickThis)) return;
+          onOpen(r);
+        }}
         onLongPress={hold.onLongPress}
         delayLongPress={400}
         onPressIn={() => setDown(true)}
@@ -83,8 +102,11 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder;
         onHoverOut={desktop ? () => setHover(false) : undefined}
         accessibilityRole="button"
         accessibilityLabel={capitalize(r.want)}
-        style={StyleSheet.absoluteFill}
+        onFocus={keyFocus.onFocus}
+        onBlur={keyFocus.onBlur}
+        style={[StyleSheet.absoluteFill, keyFocus.ring]}
       />
+      {desktop && pickThis ? <PickBox shown={shown || picking || selected} selected={selected} name={capitalize(r.want)} pick={pickThis} onHover={setHoverPick} /> : null}
       <Tap
         // Mit Pause heute öffnet das Quadrat das Menü: dort steht „Pause zurücknehmen“
         onPress={paused ? openMenu : () => onTick(r)}
@@ -104,6 +126,20 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder;
           {sub}
         </Text>
       </View>
+      {desktop && edit ? (
+        <Pressable
+          // Wie ein Klick auf den Eintrag (Regel Stift neben •••, Maria Arkadieff, 2026-12-30)
+          onPress={() => onOpen(r)}
+          hitSlop={8}
+          onHoverIn={() => setHoverEdit(true)}
+          onHoverOut={() => setHoverEdit(false)}
+          accessibilityRole="button"
+          accessibilityLabel={t('{name} bearbeiten', { name: capitalize(r.want) })}
+          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.more, !shown && !focused && styles.moreHidden, pressed && styles.pressed]}
+        >
+          <Icon name="pencil" color={color.text.primary} size={size.icon} />
+        </Pressable>
+      ) : null}
       {desktop ? (
         <Pressable
           onPress={openMenu}
@@ -112,7 +148,7 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop }: { r: Reminder;
           onHoverOut={() => setHoverMore(false)}
           accessibilityRole="button"
           accessibilityLabel={t('Mehr zu diesem Habit')}
-          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.more, !hover && !hoverMore && !focused && styles.moreHidden, pressed && styles.pressed]}
+          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.more, edit && styles.moreAfterEdit, !shown && !focused && styles.moreHidden, pressed && styles.pressed]}
         >
           <Icon name="more" color={color.text.primary} size={size.icon} />
         </Pressable>
@@ -328,5 +364,9 @@ const styles = themed(() =>
     // Wie ••• in der Zeile des Tags (DayList)
     more: { width: 34, height: text.bodyLarge.lineHeight, marginLeft: space[8], alignItems: 'center', justifyContent: 'center' },
     moreHidden: { opacity: 0 },
+    moreAfterEdit: { marginLeft: 0 },
+    // Spalte des Kästchens vorn, sobald Auswählen geht (wie im Tag); ausgewählt Textmarker, 8 über die Kanten
+    picking: { paddingLeft: PICK_COL },
+    selected: { backgroundColor: color.selection.fill, marginHorizontal: -space[8], paddingLeft: PICK_COL + space[8], paddingRight: space[8] },
   }),
 );

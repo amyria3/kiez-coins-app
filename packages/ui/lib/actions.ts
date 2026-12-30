@@ -70,7 +70,8 @@ export const ACTIONS = {
   travel: { label: 'Ich bin auf Reise', role: 'state' },
   plans: { label: 'Ich habe Besuch und andere wichtige Pläne', role: 'state' },
   endBreak: { label: 'Pause beenden', role: 'state' },
-  pauseDay: { label: 'Pausentag nehmen', role: 'state' },
+  // Kurz „Pausentag“, gleich wie der Knopf in der Auswahl-Leiste, dort passt der längere Name nicht (2026-12-30)
+  pauseDay: { label: 'Pausentag', role: 'state' },
   undoPause: { label: 'Pause zurücknehmen', role: 'state' },
   undoSkip: { label: 'Aussetzen zurücknehmen', role: 'state' },
   undoPostpone: { label: 'Zurück auf heute', role: 'state' },
@@ -193,7 +194,7 @@ export function taskMenu(r: {
 }
 
 /**
- * Menü eines Habits beim Abhaken (Blatt H, Maria 2026-12-28): Heute geschafft, Ich bin heute krank, Pausentag nehmen,
+ * Menü eines Habits beim Abhaken (Blatt H, Maria 2026-12-28): Heute geschafft, Ich bin heute krank, Pausentag,
  * Öffentlich posten. Eine Pause wird grau und zählt nicht als verpasst; heute lässt sie sich zurücknehmen. Bearbeiten
  * öffnet das Habit (Stift bzw. letzter Eintrag).
  */

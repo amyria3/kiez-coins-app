@@ -19,6 +19,7 @@ import { useLiftDrag, type DragTrack } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
+import { PICK_COL, PickBox, pickClick, useKeyFocus, type LeftHow, type Selection } from './Pick';
 import { useSwipeOn } from '../lib/swipeSetting';
 import { swipeKinds, tickable, type SwipeKind } from '../lib/rowSwipe';
 
@@ -105,17 +106,7 @@ export function DayList({
 }
 
 /** Wohin ein gegriffener Vorschlag darf und was beim Ablegen geschieht (Uhrzeit in Minuten seit Mitternacht) */
-/** Was mit einer ausgewählten Zeile geschah, solange „Rückgängig“ an ihrer Stelle steht */
-export type LeftHow = 'deleted' | 'moved' | 'paused';
-
-export type Selection = {
-  keys: ReadonlySet<string>;
-  /** Nur eigene Aufgaben und Termine (Regel: Handlungen an mehreren nur in der eigenen Datenbank) */
-  can: (row: DayRow) => boolean;
-  pick: (row: DayRow, how: 'toggle' | 'range') => void;
-  left: ReadonlyMap<string, LeftHow>;
-  restore: (row: DayRow) => void;
-};
+export type { LeftHow, Selection } from './Pick';
 
 /** Was einer hineingeschobenen Aufgabe Platz gemacht hat; „Rückgängig“ bringt alle gemeinsam zurück */
 export type Yielded = { keys: string[]; by: string; undo: () => void };
@@ -408,8 +399,6 @@ function useTimeCol() {
  * (Handy, Stapel) keine Spalte.
  */
 const PickColumn = createContext(false);
-/** Kästchen 24 breit und 8 Luft bis zur Uhrzeit */
-const PICK_COL = space[24] + space[8];
 
 /**
  * Ab den Größen der Bedienungshilfen (über „Sehr groß“, RN-fontScale 1,35) steht die Uhrzeit über dem Titel, nicht
@@ -525,10 +514,9 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
   const [hoverMore, setHoverMore] = useState(false);
   const [hoverEdit, setHoverEdit] = useState(false);
   const [hoverPick, setHoverPick] = useState(false);
-  const [focusPick, setFocusPick] = useState(false);
-  const [keyFocus, setKeyFocus] = useState(false);
+  const keyFocus = useKeyFocus();
   const hovered = hover || hoverMore || hoverEdit || hoverPick;
-  const boxShown = !!desktop && !!pick && (hovered || !!picking || focusPick || !!selected);
+  const boxShown = !!desktop && !!pick && (hovered || !!picking || !!selected);
   const [hoverSign, setHoverSign] = useState(false);
   // Gedrückt wie bisher: die ganze Zeile wird blasser
   const [down, setDown] = useState(false);
@@ -579,8 +567,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
     >
       <Pressable
         onPress={(e) => {
-          const k = (e?.nativeEvent ?? {}) as { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean };
-          if (desktop && pick && (k.metaKey || k.ctrlKey || k.shiftKey || picking)) return pick(k.shiftKey ? 'range' : 'toggle');
+          if (desktop && pickClick(e, !!picking, pick)) return;
           drag.press(press)();
         }}
         onLongPress={hold.onLongPress}
@@ -606,33 +593,14 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         // um die Fläche der Zeile samt Kästchen-Spalte, also dieselbe Fläche wie Auswahl und offener Eintrag.
         // Die allgemeine Fokus-Linie aus index.html (2 außerhalb) läge hier neben der Fläche und doppelt auf den
         // Trennlinien, deshalb schaltet die Zeile sie für sich ab (Inline-Stil, die Regel in index.html gewinnt sonst).
-        onFocus={Platform.OS === 'web' ? (e) => {
-          const el = e.target as unknown as HTMLElement;
-          el.style.outline = 'none';
-          setKeyFocus(!!el.matches?.(':focus-visible'));
-        } : undefined}
-        onBlur={Platform.OS === 'web' ? () => setKeyFocus(false) : undefined}
-        style={[StyleSheet.absoluteFill, keyFocus && styles.focusRing]}
+        onFocus={keyFocus.onFocus}
+        onBlur={keyFocus.onBlur}
+        style={[StyleSheet.absoluteFill, keyFocus.ring]}
       />
       {/* Auswählen am Desktop (Maria Arkadieff, 2026-12-30: „Checkbox beim Drüberfahren passt“): in der eigenen Spalte
           vor der Uhrzeit (PickColumn), weit weg vom Zeichen zum Abhaken. Erscheint beim Darüberfahren
           und mit Tastatur-Fokus, steht, solange etwas ausgewählt ist. Ausgewählt in der Textmarker-Farbe der Zeile. */}
-      {desktop && pick ? (
-        <Pressable
-          onPress={(e) => pick(((e?.nativeEvent ?? {}) as { shiftKey?: boolean }).shiftKey ? 'range' : 'toggle')}
-          onHoverIn={() => setHoverPick(true)}
-          onHoverOut={() => setHoverPick(false)}
-          onFocus={() => setFocusPick(true)}
-          onBlur={() => setFocusPick(false)}
-          hitSlop={6}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: !!selected }}
-          accessibilityLabel={t('{name} auswählen', { name: capitalize(row.title) })}
-          style={[styles.pick, selected && styles.pickSelected, !boxShown && styles.moreHidden]}
-        >
-          <View style={[styles.pickBox, selected && styles.pickBoxOn]}>{selected ? <Icon name="check" color={color.text.primary} size={12} /> : null}</View>
-        </Pressable>
-      ) : null}
+      {desktop && pick ? <PickBox shown={boxShown} selected={!!selected} name={capitalize(row.title)} pick={pick} onHover={setHoverPick} /> : null}
       <View pointerEvents="none" style={timeCol}>
         {row.until ? (
           <Text maxFontSizeMultiplier={TIME_SCALE} style={[styles.time, styles.until]}>bis</Text>
@@ -966,12 +934,7 @@ const styles = themed(() =>
     moreAfterEdit: { marginLeft: 0 },
     // Im Rand links neben der Liste, auf Höhe der ersten Textzeile
     // Am Anfang der Zeile, in der Spalte des Kästchens oder der Uhrzeit, auf der Mittellinie der ersten Zeile
-    pick: { position: 'absolute', left: 0, top: space[12], width: space[24], height: text.bodyLarge.lineHeight, alignItems: 'flex-start', justifyContent: 'center', zIndex: 1 },
     // Die ausgewählte Zeile greift 8 nach links aus (`selected`), das Kästchen bleibt an seinem Platz
-    pickSelected: { left: space[8] },
-    focusRing: { borderRadius: radius.sm, borderWidth: 2, borderColor: color.text.primary },
-    pickBox: { width: 16, height: 16, borderRadius: 4, borderWidth: 1.5, borderColor: color.text.secondary, alignItems: 'center', justifyContent: 'center' },
-    pickBoxOn: { backgroundColor: color.selection.fill, borderColor: color.text.primary },
     dot: { width: SIGN, height: SIGN, borderRadius: SIGN / 2 },
     square: { width: SIGN, height: SIGN, borderRadius: 2 },
     ring: { borderWidth: 1.5 },
