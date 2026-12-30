@@ -15,7 +15,7 @@ import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
 import { NavigationBar } from '@kiezcoins/ui/components/NavigationBar';
 import { Icon, type IconName } from '@kiezcoins/ui/components/icons/Icon';
 import { KaterCircle } from '@kiezcoins/ui/components/icons/KaterCircle';
-import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
+import { HEADING_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
 import { NudgeScrollProvider, useNudgeScroll } from '@kiezcoins/ui/components/Nudge';
 import { SectionIndexProvider } from '@kiezcoins/ui/components/SectionIndex';
@@ -144,23 +144,23 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   // eine Zeile. Dann bricht der Titel am mittleren Leerzeichen wie am Handy, statt dass der Browser ein Wort allein in
   // die Mitte stellt („Darf ich Dich / mal / anschauen?“, 2026-12-28).
   const ranks = [text.pageTitle, text.pageTitleLong, text.pageTitleVeryLong];
-  const single = useWordFit([title], ranks.slice(0, 1), 0, 0, MAX_FONT_SCALE);
+  const single = useWordFit([title], ranks.slice(0, 1), 0, 0, HEADING_SCALE);
   const overflows = single.space > 0 && single.widths[0] !== undefined && single.widths[0] > single.space - inset * 2;
   const oneLine = desktop && !overflows && title.length <= (page.head.illustration && !wideNav ? DESKTOP_TITLE_FIT.besideArt : DESKTOP_TITLE_FIT.full);
   const lines = oneLine || words.length <= 1 ? [title] : [words.slice(0, best).join(' '), words.slice(best).join(' ')];
   const longest = Math.max(...lines.map((l) => l.length));
   // Stufe nach Länge (Zeichen je Zeile), dann gemessen: Passt das längste Wort auch so nicht in die Breite, etwa bei
   // großer Systemschrift, wird der Titel eine Stufe kleiner (WordFit). Mit der Systemschrift wächst er höchstens um
-  // `MAX_FONT_SCALE`, sonst brach bei größter Schrift auch die kleinste Stufe mitten im Wort („Sperrzeite/n“, Digital
+  // `HEADING_SCALE` (weniger als Fließtext), sonst brach bei größter Schrift auch die kleinste Stufe mitten im Wort („Sperrzeite/n“, Digital
   // Detox im Simulator, 2026-12-30). Getrennt wird nur an Wortfugen (`translated`).
   const byLength = oneLine ? 0 : longest > page.head.titleFit.heading ? 2 : longest > page.head.titleFit.title ? 1 : 0;
   const [afterWidth, setAfterWidth] = useState(0);
-  const fit = useWordFit(unbreakablePieces(title, true), ranks, byLength, inset * 2 + (rename ? afterWidth + space[8] : 0), MAX_FONT_SCALE);
+  const fit = useWordFit(unbreakablePieces(title, true), ranks, byLength, inset * 2 + (rename ? afterWidth + space[8] : 0), HEADING_SCALE);
   const rank = fit.rank;
   const long = rank >= 1;
   const veryLong = rank >= 2;
   // Daneben ist zu wenig Platz: Das Element steht unter der Überschrift
-  const lineFit = useWordFit(lines, ranks, rank, 0, MAX_FONT_SCALE);
+  const lineFit = useWordFit(lines, ranks, rank, 0, HEADING_SCALE);
   const asideBelow = !!aside && fit.space > 0 && lineFit.widths[rank] !== undefined && fit.space - inset * 2 - lineFit.widths[rank] - space[16] < asideMinWidth;
   const titleStyle = [styles.pageHeadTitle, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong];
   return (
@@ -180,7 +180,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
       {draft !== null && rename ? (
         <TextInput
           autoFocus
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          maxFontSizeMultiplier={HEADING_SCALE}
           accessibilityLabel={t(rename.label)}
           value={draft}
           onChangeText={setDraft}
@@ -200,7 +200,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
       ) : rename ? (
         // Der Stift steht auf der letzten Zeile der Überschrift, mittig zu ihrer Zeilenhöhe
         <View style={styles.pageHeadRow}>
-          <Text translated maxFontSizeMultiplier={MAX_FONT_SCALE} style={[titleStyle, styles.pageHeadShrink]} accessibilityRole="header">
+          <Text translated maxFontSizeMultiplier={HEADING_SCALE} style={[titleStyle, styles.pageHeadShrink]} accessibilityRole="header">
             {lines.join('\n')}
           </Text>
           <View onLayout={(e) => setAfterWidth(e.nativeEvent.layout.width)} style={[styles.pageHeadAfter, { height: (veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle).lineHeight }]}>
@@ -209,13 +209,13 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
         </View>
       ) : aside ? (
         <View style={asideBelow ? styles.pageHeadAsideBelow : styles.pageHeadAside}>
-          <Text translated maxFontSizeMultiplier={MAX_FONT_SCALE} style={[titleStyle, styles.pageHeadShrink]} accessibilityRole="header">
+          <Text translated maxFontSizeMultiplier={HEADING_SCALE} style={[titleStyle, styles.pageHeadShrink]} accessibilityRole="header">
             {lines.join('\n')}
           </Text>
           {aside}
         </View>
       ) : (
-        <Text translated maxFontSizeMultiplier={MAX_FONT_SCALE} style={titleStyle} accessibilityRole="header">
+        <Text translated maxFontSizeMultiplier={HEADING_SCALE} style={titleStyle} accessibilityRole="header">
           {lines.join('\n')}
         </Text>
       )}

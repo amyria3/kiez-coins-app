@@ -72,6 +72,7 @@ export function EditableRow({ label, value, onSave, renderEditor, maxLength, all
 
   const input = (
     <TextInput
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       ref={inputRef}
       style={[styles.value, styles.input, offer && styles.inputTall]}
       value={draft}
