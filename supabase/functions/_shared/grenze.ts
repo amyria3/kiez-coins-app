@@ -33,6 +33,8 @@ export const GRENZEN = {
   nachricht: { einzeln: 30, alle: 1000 },
   // Sprechen im Kalender, freie Sätze von Claude gedeutet (2026-12-30): eine Anfrage je Satz, der offen blieb
   sprache: { einzeln: 60, alle: 1500 },
+  // Dauer mit Claude schätzen (2026-12-30): höchstens eine Anfrage je neuer Aufgabe, nach einer Pause beim Tippen
+  dauer: { einzeln: 60, alle: 1500 },
   weiterposten: { einzeln: 60, alle: 1500 },
   kalender: { einzeln: 60, alle: 1500 },
   'kalender-abo': { einzeln: 300, alle: 5000, jeAbo: 30 },

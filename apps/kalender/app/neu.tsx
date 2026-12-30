@@ -5,6 +5,7 @@ import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { t } from '@kiezcoins/sprache/texts';
 import { ReminderForm } from '@kiezcoins/routine/ReminderForm';
 import { suggestForForm } from '../lib/formSuggest';
+import { useDurationEstimate } from '../lib/durationClaude';
 import { EDIT_TITLE } from '../components/EntryAside';
 import { takeMessageDraft } from '../lib/messageDraft';
 import { showDayAfterSave } from '../lib/dayAfterSave';
@@ -28,6 +29,8 @@ export default function NewEntry() {
   const { id, gruppe, tag, von, stapel, einplanen, aus, art } = useLocalSearchParams<{ id?: string; gruppe?: string; tag?: string; von?: string; stapel?: string; einplanen?: string; aus?: string; art?: string }>();
   const habit = !id && !gruppe && !von && art === 'habit';
   const task = !id && !gruppe && !von && art === 'aufgabe';
+  // Dauer mit Claude schätzen: nur, wenn unter „Passende Zeiten“ eingeschaltet, sonst geht nichts weg
+  const estimateDuration = useDurationEstimate();
   const [prefill] = useState(() => {
     const d = aus === 'nachricht' ? takeMessageDraft() : undefined;
     return d ? { ...d, description: d.description ?? d.text } : undefined;
@@ -43,6 +46,7 @@ export default function NewEntry() {
       prefill={prefill}
       stack={stapel}
       habit={habit}
+      estimateDuration={estimateDuration}
       // Bei „von … bis“: dieselbe Zeit in Digital Detox sperren (Maria Arkadieff, 2026-12-28, nur iPhone)
       belowTimes={
         DETOX_SHOWN

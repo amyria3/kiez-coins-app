@@ -15,10 +15,12 @@ import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { changeSuggestStore } from '../lib/suggestStore';
+import { DURATION_CLAUDE_READY, loadDurationClaude, saveDurationClaude } from '../lib/durationClaude';
 
 /**
- * Passende Zeiten (Blatt I, Einstellungen): der Schalter dort, wo er wirkt, und „Gelerntes löschen“. „Mit Claude
- * schätzen“ kommt erst, wenn es die Funktion dafür gibt; ein Schalter ohne Wirkung steht hier nicht.
+ * Passende Zeiten (Blatt I, Einstellungen): der Schalter dort, wo er wirkt, „Dauer mit Claude schätzen“ und
+ * „Gelerntes löschen“. Den Schalter für Claude zeigt die Seite erst, wenn die Function `dauer` läuft
+ * (`DURATION_CLAUDE_READY`); ein Schalter ohne Wirkung steht hier nicht.
  */
 export default function SuitableTimes() {
   useLook();
@@ -35,10 +37,21 @@ export default function SuitableTimes() {
 
 function Settings({ me }: { me: string }) {
   const [on, setOn] = useState<boolean | null>(null);
+  // Dauer mit Claude schätzen (Maria Arkadieff, 2026-12-30: „Ja“): zuerst aus, gilt auf diesem Gerät
+  const [claude, setClaude] = useState(false);
   useEffect(() => {
     loadSuggestTimes(me).then(setOn);
+    loadDurationClaude().then(setClaude);
   }, [me]);
   if (on === null) return null;
+  const toggleClaude = (next: boolean) => {
+    setClaude(next);
+    saveDurationClaude(next).then((ok) => {
+      if (ok) return;
+      setClaude(!next);
+      alertChoiceNotSaved();
+    });
+  };
   const toggle = (next: boolean) => {
     setOn(next);
     saveSuggestTimes(me, next).then((ok) => {
@@ -72,6 +85,14 @@ function Settings({ me }: { me: string }) {
           onValueChange={toggle}
         />
         <Button label="Gelerntes löschen" variant="secondary" onPress={forget} />
+        {DURATION_CLAUDE_READY ? (
+          <SwitchRow
+            label="Dauer mit Claude schätzen"
+            description="Beim Anlegen schlägt Claude vor, wie lange eine Aufgabe dauert. Dafür geht ihr Titel an Anthropic, den Anbieter von Claude."
+            value={claude}
+            onValueChange={toggleClaude}
+          />
+        ) : null}
       </FieldGroup>
     </SettingsSections>
   );
