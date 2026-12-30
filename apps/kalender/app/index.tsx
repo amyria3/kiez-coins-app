@@ -138,6 +138,7 @@ function Day({ me }: { me: string }) {
   const [headWidth, setHeadWidth] = useState(0);
   const [dateWidth, setDateWidth] = useState(0);
   const [controlsShort, setControlsShort] = useState(0);
+  const [buttonHeight, setButtonHeight] = useState(0);
   const [switchFull, setSwitchFull] = useState(0);
   const [deskWidth, setDeskWidth] = useState(0);
   const deskNarrow = deskWidth > 0 && switchFull > 0 && deskWidth < switchFull + space[4] + size.touchTarget;
@@ -722,6 +723,13 @@ function Day({ me }: { me: string }) {
       .then(load)
       .catch((e) => Alert.alert(t('Hat nicht geklappt'), errorText(e)));
 
+  // Knopf unten am Handy („Neuer Termin“): Seine Höhe wächst mit der Schrift, gemessen statt angenommen. Die Liste endet
+  // mit dem üblichen Abstand über ihm. Dieser Abstand liegt unter Knopf und Sprechen und zählt deshalb wie Inhalt: Die
+  // Liste rollt, sobald ihre letzte Zeile sonst unter dem Knopf läge (iPhone 17e, 2026-12-30).
+  const buttonShown = !desktop && view !== 'stats' && !opened;
+  const buttonRoom = Math.max(size.control, buttonHeight);
+  const listEnd = !desktop && opened ? 0 : insets.bottom + (buttonShown ? buttonRoom + space[48] : space[32]) + SPEECH_DOCK_ROOM;
+  const listCovered = buttonShown ? listEnd : !desktop && opened ? 0 : insets.bottom + SPEECH_DOCK_ROOM;
   const newLabel = view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : view === 'feed' ? 'Neuer Post' : 'Neuer Termin';
   // Im Feed legt der Knopf einen Post an (Blatt H, Seite „Neuer Post“), sonst einen Termin, eine Aufgabe oder ein Habit
   // Das Formular heißt wie der Knopf: „Neue Aufgabe“ aus Stapel, „Neues Habit“ aus Habits und Stats (2026-12-30)
@@ -815,8 +823,9 @@ function Day({ me }: { me: string }) {
           scrollEnabled={!locked}
           contentContainerStyle={[
             desktop ? styles.deskContent : [styles.content, span > 1 && styles.contentWide],
-            { paddingTop: insets.top + (desktop ? ROW_ONE : space[24]), paddingBottom: !desktop && opened ? 0 : insets.bottom + (desktop || view === 'stats' ? space[32] : size.control + space[48]) + SPEECH_DOCK_ROOM },
+            { paddingTop: insets.top + (desktop ? ROW_ONE : space[24]), paddingBottom: listEnd },
           ]}
+          coveredEnd={listCovered}
         >
           {desktop ? (
             /* Desktop (Blatt F): oben links Blättern und „Heute“, rechts Switch und Dein Konto; darunter der Titel */
@@ -1055,14 +1064,14 @@ function Day({ me }: { me: string }) {
         {/* Stats hat im Entwurf keinen Knopf (Blatt H); der Grund unter dem Knopf deckt die Liste ab */}
         {desktop || view === 'stats' || opened ? null : (
           <View style={[styles.bottom, groundStyle, { paddingBottom: insets.bottom + space[16] }]}>
-            <View style={styles.bottomInner}>
+            <View style={styles.bottomInner} onLayout={(e) => setButtonHeight(Math.ceil(e.nativeEvent.layout.height))}>
               <Button label={newLabel} icon="plus" onPress={create} maxScale={MAX_FONT_SCALE} />
             </View>
           </View>
         )}
         {/* Sprechen (Maria Arkadieff, 2026-12-29): schwebend über dem Tag, am Handy über „Neuer Termin“, am Desktop unten in der Mitte */}
         <SpeechDock
-          bottom={insets.bottom + (desktop || view === 'stats' ? space[24] : space[16] + size.control + space[12])}
+          bottom={insets.bottom + (desktop || view === 'stats' ? space[24] : space[16] + buttonRoom + space[12])}
           hidden={asking}
           entries={data?.list ?? []}
           events={data?.events ?? []}
