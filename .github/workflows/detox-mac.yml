@@ -1,0 +1,24 @@
+# KiezCoins Digital Detox für den Mac (apps/detox-mac): bauen und testen auf einem Mac von GitHub.
+# macos-26, weil nur dort ein aktuelles Xcode liegt (Lehre 2026-12-30, ios-simulator-probe).
+name: Detox Mac
+on:
+  push:
+    paths: ['apps/detox-mac/**', '.github/workflows/detox-mac.yml']
+  pull_request:
+    paths: ['apps/detox-mac/**', '.github/workflows/detox-mac.yml']
+  workflow_dispatch:
+
+jobs:
+  bauen:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/detox-mac
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - name: Bauen
+        run: swift build -c release 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
+      - name: Tests
+        run: swift test 2>&1 | tail -60; test ${PIPESTATUS[0]} -eq 0
