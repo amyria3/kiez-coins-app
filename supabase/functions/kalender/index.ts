@@ -4,6 +4,8 @@
 //      GET /functions/v1/kalender?abo=<token>   → text/calendar mit den Erinnerungen der Person
 //    Den Token liefert die SQL-Funktion routine_feed_token (Migration 20261110000300_kalender).
 //    Exportiert werden einmalige Erinnerungen und feste Wochentage; „x-mal pro Woche“ hat keine Zeit im Kalender.
+//    Dazu die gemeinsamen Einträge, die die Person im Kalender sieht (SQL `routine_feed_group_entries`, 2026-12-30),
+//    mit „Aus <Gruppe>“ in der Beschreibung.
 //
 // 2. Import aus eigenen Kalendern, mit Anmeldung der Person im Header Authorization:
 //      POST { action: 'events', days?: number, cancelled?: boolean }
@@ -55,6 +57,9 @@ type Reminder = {
   created_at: string;
 };
 
+/** Gemeinsamer Eintrag (Tabelle group_entries), soweit das Abo ihn braucht */
+type GroupEntry = Omit<Reminder, 'per_week' | 'required'> & { group_id: string };
+
 // ---------- Export ----------
 
 /** Text für iCalendar: Backslash, Komma, Semikolon und Zeilenumbruch maskieren */
@@ -94,9 +99,11 @@ const firstWeekday = (from: string, days: number[]) => {
  * Zeiten ohne Zeitzone („floating“): Der Kalender zeigt sie in der Zeitzone, in der man gerade ist, so wie die App.
  * „um“: 30 Minuten ab der Uhrzeit. „von … bis“: genau so. „bis“: ganztägig, die Uhrzeit steht im Titel.
  */
-function toEvent(r: Reminder, stamp: string): string[] | null {
+function toEvent(r: Reminder, stamp: string, group?: string): string[] | null {
   const title = cap(r.want);
-  const notes = [r.description ?? '', r.on_date ? (r.required === false ? 'Optional' : 'Pflicht') : ''].filter(Boolean).join('\n');
+  const notes = group
+    ? [`Aus ${group}`, r.description ?? ''].filter(Boolean).join('\n')
+    : [r.description ?? '', r.on_date ? (r.required === false ? 'Optional' : 'Pflicht') : ''].filter(Boolean).join('\n');
   let when: string[];
   let summary = title;
   if (r.on_date) {
@@ -125,7 +132,7 @@ function toEvent(r: Reminder, stamp: string): string[] | null {
   }
   return [
     'BEGIN:VEVENT',
-    `UID:${r.id}@routine.kiezcoins.de`,
+    `UID:${r.id}@${group ? 'gruppe' : 'routine'}.kiezcoins.de`,
     `DTSTAMP:${stamp}`,
     ...when,
     `SUMMARY:${esc(summary)}`,
@@ -152,8 +159,18 @@ async function feed(req: Request, token: string): Promise<Response> {
     .select('id, want, description, per_week, weekdays, at_time, on_date, until_time, required, created_at')
     .eq('user_id', owner.user_id)
     .is('archived_at', null);
+  const { data: shared } = owner.paused ? { data: [] } : await admin.rpc('routine_feed_group_entries', { p_user: owner.user_id });
+  const groupIds = [...new Set(((shared ?? []) as GroupEntry[]).map((e) => e.group_id))];
+  const { data: groups } = groupIds.length ? await admin.from('groups').select('id, name').in('id', groupIds) : { data: [] };
+  const groupName = new Map(((groups ?? []) as { id: string; name: string }[]).map((g) => [g.id, g.name]));
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const events = ((data ?? []) as Reminder[]).map((r) => toEvent(r, stamp)).filter((e): e is string[] => !!e);
+  const events = [
+    ...((data ?? []) as Reminder[]).map((r) => toEvent(r, stamp)),
+    // Fehlt die Funktion noch (Migration nicht eingespielt), bleibt es bei den eigenen Erinnerungen
+    ...((shared ?? []) as GroupEntry[]).map((e) =>
+      toEvent({ ...e, per_week: null, required: null }, stamp, groupName.get(e.group_id) ?? 'Gruppe'),
+    ),
+  ].filter((e): e is string[] => !!e);
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',

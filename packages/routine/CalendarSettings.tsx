@@ -525,7 +525,7 @@ export function CalendarSettings({ importOnly = false }: { importOnly?: boolean 
               <SetupSteps question={SUBSCRIBE_QUESTION} intro={SUBSCRIBE_INTRO} steps={SUBSCRIBE_STEPS} />
               <QuestionHint
                 question="Was erscheint in meinem Kalender?"
-                answer="Termine, Aufgaben mit Datum und Erinnerungen an festen Wochentagen. Erinnerungen mit „x-mal pro Woche“ haben keine feste Zeit und bleiben in Routine. Halte den Link geheim: Wer ihn hat, sieht Deine Termine."
+                answer="Termine, Aufgaben mit Datum, Erinnerungen an festen Wochentagen und die Einträge Deiner Gruppen. Erinnerungen mit „x-mal pro Woche“ haben keine feste Zeit und bleiben in Routine. Halte den Link geheim: Wer ihn hat, sieht Deine Termine."
               />
               <Button label="Neuen Link erstellen" variant="ghost" onPress={renew} />
             </>
