@@ -140,10 +140,10 @@ export default function PlanForm() {
         <FieldGroup label="Uhrzeiten">
           <View style={styles.times}>
             <View style={styles.time}>
-              <TextField label="von" value={from} onChangeText={setFrom} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="22:00" error={TIME.test(from) || !from ? undefined : 'Bitte so: 22:00'} />
+              <TextField label="Von" value={from} onChangeText={setFrom} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="22:00" error={TIME.test(from) || !from ? undefined : 'Bitte so: 22:00'} />
             </View>
             <View style={styles.time}>
-              <TextField label="bis" value={to} onChangeText={setTo} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="7:00" error={TIME.test(to) || !to ? undefined : 'Bitte so: 7:00'} />
+              <TextField label="Bis" value={to} onChangeText={setTo} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="7:00" error={TIME.test(to) || !to ? undefined : 'Bitte so: 7:00'} />
             </View>
           </View>
         </FieldGroup>

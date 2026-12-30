@@ -98,7 +98,7 @@ export default function Trust() {
       {has ? (
         <>
           <Notice message={t('Deine Vertrauensperson ist gekoppelt. Im Notfall bittest Du sie um Freigabe, sie entscheidet auf ihrem iPhone.')} />
-          <Conversation name={t('Deine Vertrauensperson')} />
+          <Conversation />
           <Button label="Vertrauensperson entfernen" variant="ghost" onPress={remove} />
         </>
       ) : code ? (
