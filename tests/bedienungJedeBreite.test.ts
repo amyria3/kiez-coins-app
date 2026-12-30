@@ -85,9 +85,23 @@ describe('Habits im Raster wie in der Tagesliste (Koordinator 2026-12-30)', () =
     assert.match(grid, /\(drag\?\.from \?\? 0\) - item\.start\)/);
   });
   it('halb breit am Handy: Titel statt Uhrzeit auch im niedrigen Kasten', () => {
-    assert.match(grid, /\{narrow \|\| \(phone && item\.lanes > 1\) \? null : <Text/);
+    assert.match(grid, /\{narrow \|\| scaled \|\| \(phone && item\.lanes > 1\) \? null : <Text/);
   });
   it('gezogen liegt der Kasten auch im Rahmen des Menüs über den anderen', () => {
     assert.match(grid, /up && styles\.upFrame/);
+  });
+});
+
+describe('Raster bei großer Systemschrift (Simulator 2026-12-30)', () => {
+  it('Kasten rechnet Zeilen mit der Schriftgröße, die Uhrzeit behält ihre Höhe', () => {
+    // Zwei Zeilen passen: untereinander, notfalls ohne Innenrand; eine Zeile: nur der Titel. Normale Schrift wie bisher.
+    assert.match(grid, /const twoFit = inner >= \(metaLine \+ titleLine\) \* fs;/);
+    assert.match(grid, /const short = scaled \? !twoFit : height < 44;/);
+    assert.match(grid, /\(short \|\| tight\) && !compact && styles\.boxShort/);
+    assert.match(grid, /\{narrow \|\| scaled \|\| \(phone && item\.lanes > 1\) \? null : <Text/);
+    assert.match(grid, /styles\.meta, styles\.metaKeep/);
+  });
+  it('Tageskopf: Wochentag und Datum nebeneinander teilen sich die Breite', () => {
+    assert.match(grid, /\(cell - HEAD_PAD - space\[4\]\) \/ \(probe\.date \+ probe\.weekday\)/);
   });
 });
