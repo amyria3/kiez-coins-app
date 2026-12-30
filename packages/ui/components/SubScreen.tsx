@@ -12,7 +12,7 @@ import { EditButton } from '@kiezcoins/ui/components/ActionMenu';
 import { DesktopAside } from '@kiezcoins/ui/components/DesktopAside';
 import { CrownIcon } from '@kiezcoins/ui/components/icons/Brand';
 import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
-import { NavigationBar } from '@kiezcoins/ui/components/NavigationBar';
+import { NavigationBar, useHeadGrid } from '@kiezcoins/ui/components/NavigationBar';
 import { Icon, type IconName } from '@kiezcoins/ui/components/icons/Icon';
 import { KaterCircle } from '@kiezcoins/ui/components/icons/KaterCircle';
 import { HEADING_SCALE, Text } from '@kiezcoins/ui/components/T';
@@ -129,7 +129,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   // Ab 1200 px steht das Bild in der rechten Spalte, nicht im Kopf
   const { desktop, wideNav } = useDesktop();
   // Titel auf Zeile 2, wie die Kopfzeile (NavigationBar): ab 1200 px immer, darunter ohne Bild im Kopf
-  const grid = wideNav || (desktop && !page.head.illustration);
+  const grid = useHeadGrid();
   const inset = insetProp ?? gutter;
   const whole = !useReachesEdge();
   const words = title.split(' ');

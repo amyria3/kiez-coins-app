@@ -148,6 +148,8 @@ export function ReminderForm({
   const [challengeFrom, setChallengeFrom] = useState<string | null>(null);
   const [hadChallenge, setHadChallenge] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Doppeltippen: Zwei Tipps vor dem nächsten Zeichnen sähen beide noch `busy` = false und legten zwei Einträge an
+  const saving = useRef(false);
   const [failed, setFailed] = useState(false);
   // Live speichern beim Bearbeiten: erst, wenn die Erinnerung geladen ist
   const [loaded, setLoaded] = useState(false);
@@ -376,9 +378,13 @@ export function ReminderForm({
     (someday || (mode === 'once' ? !!onDate && timeReady : mode === 'week' || (days.length > 0 && timeReady)));
 
   const save = async () => {
+    if (saving.current) return;
+    saving.current = true;
     setBusy(true);
     setFailed(false);
-    const ok = await write();
+    const ok = await write().finally(() => {
+      saving.current = false;
+    });
     setBusy(false);
     if (ok) onSaved(mode === 'once' && !someday ? onDate ?? undefined : undefined);
     else setFailed(true);

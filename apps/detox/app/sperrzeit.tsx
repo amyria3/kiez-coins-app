@@ -13,6 +13,7 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 import { space, themed } from '@kiezcoins/ui/theme/tokens';
 
 import { AppPicker } from '../components/AppPicker';
+import { askNotifications } from '../lib/push';
 import { ALL_DAYS, DAY_NAMES, LIMITS, fromMinutes, isRunning, limitLabel, newPlan, problem, toMinutes, type LockMode, type Plan, type Weekday } from '../lib/plans';
 import { applyPlans, forgetPlan, limitReached, rememberSelection, selectionToken } from '../lib/shield';
 import { dayTimesFromCalendar, loadDayTimes, loadPlans, loadWarning, savePlans } from '../lib/store';
@@ -69,7 +70,10 @@ export default function PlanForm() {
     if (missing) return Alert.alert(t('Noch nicht gespeichert'), missing);
     const list = editing ? all.map((p) => (p.id === next.id ? next : p)) : [...all, next];
     await savePlans(list);
-    applyPlans(list, day, await loadWarning());
+    const warning = await loadWarning();
+    applyPlans(list, day, warning);
+    // Für die Vorwarnung 5 Minuten vor der Sperre (an, bis man sie ausschaltet)
+    if (warning) await askNotifications().catch(() => {});
     goBack();
   };
 
@@ -136,10 +140,10 @@ export default function PlanForm() {
         <FieldGroup label="Uhrzeiten">
           <View style={styles.times}>
             <View style={styles.time}>
-              <TextField label="von" value={from} onChangeText={setFrom} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="22:00" error={TIME.test(from) || !from ? undefined : 'Bitte so: 22:00'} />
+              <TextField label="Von" value={from} onChangeText={setFrom} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="22:00" error={TIME.test(from) || !from ? undefined : 'Bitte so: 22:00'} />
             </View>
             <View style={styles.time}>
-              <TextField label="bis" value={to} onChangeText={setTo} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="7:00" error={TIME.test(to) || !to ? undefined : 'Bitte so: 7:00'} />
+              <TextField label="Bis" value={to} onChangeText={setTo} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="7:00" error={TIME.test(to) || !to ? undefined : 'Bitte so: 7:00'} />
             </View>
           </View>
         </FieldGroup>

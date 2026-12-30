@@ -84,6 +84,13 @@ begin
     raise exception 'FAIL: Früher Termin ohne „oh je“: %', r.body;
   end if;
 
+  -- Ort mit Punkt am Ende: kein doppelter Punkt (2026-12-30)
+  if public.push_place_text('Merseburger Str. ') is distinct from ' Ort: Merseburger Str.'
+     or public.push_place_text('  ') <> '' or public.push_place_text(null) <> ''
+     or public.push_start_text('start', 60, null, null, null, null, 'Lützner Str.') is distinct from 'In einer Stunde. Ort: Lützner Str.' then
+    raise exception 'FAIL: Ort mit Punkt: %', public.push_start_text('start', 60, null, null, null, null, 'Lützner Str.');
+  end if;
+
   -- Niemand außer dem Server ruft die Funktionen auf
   if has_function_privilege('authenticated', 'public.reminder_day_overview(uuid, text, date)', 'execute') then
     raise exception 'FAIL: Morgenübersicht für alle aufrufbar';

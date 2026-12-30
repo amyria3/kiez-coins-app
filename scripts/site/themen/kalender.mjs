@@ -112,11 +112,11 @@ export const abschnitte = [
       },
       {
         // Maria Arkadieff, 2026-12-30, 12:42: „Feature missing? We will very probably implement it for you on request.“
-        // Deutsch: Vorschlag; „auf Anfrage“ führt zur Mail-Adresse der Webseite.
+        // Deutsch: Vorschlag; „auf Anfrage“ führt zur Wunsch-Seite mit Screenshots (Maria Arkadieff, 2026-12-30).
         name: ['Fehlt eine Funktion?', 'Feature missing?'],
         bild: 'questionmark',
         punkte: [
-          ['Wir bauen sie Dir sehr wahrscheinlich <a href="mailto:kontakt@kiezcoins.de?subject=Wunsch%20f%C3%BCr%20KiezCoins%20Calendar">auf Anfrage</a> ein.', 'We will very probably implement it for you <a href="mailto:kontakt@kiezcoins.de?subject=Feature%20request%20for%20KiezCoins%20Calendar">on request</a>.'],
+          ['Wir bauen sie Dir sehr wahrscheinlich <a href="/de/wunsch?von=kalender-app">auf Anfrage</a> ein.', 'We will very probably implement it for you <a href="/en/feature-request?von=kalender-app">on request</a>.'],
         ],
       },
     ],

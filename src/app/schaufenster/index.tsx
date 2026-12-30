@@ -8,7 +8,7 @@ import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation, FieldGroup, KaterCard, Notice, QuestionHint, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { LoginForm, Standby, useLoginForm } from '@kiezcoins/ui/components/LoginForm';
-import { NavigationBar } from '@kiezcoins/ui/components/NavigationBar';
+import { NavigationBar, useHeadGrid } from '@kiezcoins/ui/components/NavigationBar';
 import { NavList, NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useSectionHeading } from '@kiezcoins/ui/components/SectionIndex';
@@ -76,7 +76,7 @@ export default function ShowcaseHub() {
   // der Kopfzeile neben dem Pfeil, wie auf der Seite des Schaufensters selbst (Daria, 2026-11-11). Den Pfeil gibt es
   // auch ohne Verlauf (Daria, 01.12.2026). Ohne Schaufenster (Anmelden, Zustimmung, Anlegen) bleibt es groß.
   const gutter = usePageGutter();
-  const { wideNav } = useDesktop();
+  const grid = useHeadGrid();
   // Ab 1200 px benennt die rechte Spalte über den Abschnitten, was die Seite ist (Daria, 01.12.2026)
   const makeHeader = (compact: boolean) =>
     compact ? (
@@ -87,7 +87,7 @@ export default function ShowcaseHub() {
         {/* Am Desktop mit den Kleinbuchstaben auf Zeile 2 (Maria, 2026-12-21, UX_UI_Regeln „Ausrichten“): Die Kopfzeile
             endet dort, wo ein Titel im Rang `pageTitle` beginnt (NavigationBar `barWide`), der Rang `display` rückt um
             den Unterschied der x-Höhen nach. */}
-        <View style={[styles.header, { paddingHorizontal: gutter }, wideNav && { paddingTop: stroke.thin + xHeightTop(text.pageTitle) - xHeightTop(text.display) }]}>
+        <View style={[styles.header, { paddingHorizontal: gutter }, grid && { paddingTop: stroke.thin + xHeightTop(text.pageTitle) - xHeightTop(text.display) }]}>
           <Text style={styles.headline}>Schaufenster</Text>
         </View>
       </View>
@@ -620,9 +620,9 @@ function ShowcaseName({ name }: { name: string }) {
   const ref = useSectionHeading(name, false, true);
   // Am Desktop ist der Name der Seitentitel und steht wie jeder Titel mit seinen Kleinbuchstaben auf Zeile 2
   // (Maria, 2026-12-21, UX_UI_Regeln „Ausrichten“). Dieselbe Rechnung wie im PageHead, nur im Rang `display`.
-  const { wideNav } = useDesktop();
+  const grid = useHeadGrid();
   return (
-    <Text ref={ref} style={[styles.showcaseName, wideNav && { marginTop: -space[16] + xHeightTop(text.pageTitle) - xHeightTop(text.display) }]} accessibilityRole="header" noTranslate>
+    <Text ref={ref} style={[styles.showcaseName, grid && { marginTop: -space[16] + xHeightTop(text.pageTitle) - xHeightTop(text.display) }]} accessibilityRole="header" noTranslate>
       {name}
     </Text>
   );

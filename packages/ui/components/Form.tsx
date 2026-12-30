@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { isTouchWeb } from '../lib/touchWeb';
 import { useKeyboardHeight } from '@kiezcoins/ui/components/Keyboard';
-import { Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Animated, I18nManager, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import * as Clipboard from 'expo-clipboard';
@@ -14,7 +14,7 @@ import { nudgeStyles, useNextField, type Nudge } from '@kiezcoins/ui/components/
 import { Icon, type IconName } from '@kiezcoins/ui/components/icons/Icon';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { useWordScale } from '@kiezcoins/ui/components/WordFit';
-import { t } from '@kiezcoins/sprache/texts';
+import { isRtl, t } from '@kiezcoins/sprache/texts';
 import { SaveMark, type SaveState } from '@kiezcoins/ui/components/SaveMark';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
@@ -668,6 +668,14 @@ const HAND_KNOB = fitShape(SWITCH_KNOB, HAND_KW, HAND_KH);
 const HAND_TRACK_LINE = fitShape(SWITCH_TRACK, HAND_W - stroke.primary, HAND_H - stroke.primary);
 const HAND_KNOB_LINE = fitShape(SWITCH_KNOB, HAND_KW - stroke.primary, HAND_KH - stroke.primary);
 
+/**
+ * Schalter von rechts nach links (Arabisch, Hebräisch, 2026-12-30): Die Schalter legen ihren Knopf selbst mit `left`
+ * und `translateX` hin. iOS und Android tauschen in dieser Richtung `left` gegen `right`, `translateX` aber nicht, dann
+ * stand der Knopf neben der Bahn. Darum liegt der Schalter immer links nach rechts, und aus/an tauschen die Seiten:
+ * aus rechts, an links, wie bei Apples Schalter in diesen Sprachen.
+ */
+const switchRtl = () => (Platform.OS === 'web' ? isRtl() : I18nManager.isRTL);
+
 function HandSwitch({ label, value, onValueChange }: { label: string; value: boolean; onValueChange: (v: boolean) => void }) {
   // An: Akzent des Themes (Daria, 2026-11-13)
   const on = useFocusColor();
@@ -684,7 +692,7 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
       accessibilityState={{ checked: value }}
       onPress={() => onValueChange(!value)}
       hitSlop={8}
-      style={styles.handTrack}
+      style={[styles.handTrack, styles.ltr]}
     >
       <Svg width={HAND_W} height={HAND_H} style={StyleSheet.absoluteFill}>
         <Path d={HAND_TRACK} fill={off} />
@@ -705,7 +713,7 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
         pointerEvents="none"
         style={[
           styles.handKnob,
-          { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [HAND_INSET, HAND_W - HAND_KW - HAND_INSET] }) }] },
+          { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: switchRtl() ? [HAND_W - HAND_KW - HAND_INSET, HAND_INSET] : [HAND_INSET, HAND_W - HAND_KW - HAND_INSET] }) }] },
         ]}
       >
         <Svg width={HAND_KW} height={HAND_KH}>
@@ -737,7 +745,7 @@ function GlassSwitch({ label, value, onValueChange }: { label: string; value: bo
   useEffect(() => {
     Animated.spring(x, { toValue: value ? 1 : 0, useNativeDriver: true, friction: 6, tension: 80 }).start();
   }, [value, x]);
-  const translateX = x.interpolate({ inputRange: [0, 1], outputRange: [0, SWITCH_W - KNOB - 6] });
+  const translateX = x.interpolate({ inputRange: [0, 1], outputRange: switchRtl() ? [SWITCH_W - KNOB - 6, 0] : [0, SWITCH_W - KNOB - 6] });
   return (
     <Pressable
       accessibilityRole="switch"
@@ -750,7 +758,7 @@ function GlassSwitch({ label, value, onValueChange }: { label: string; value: bo
         variant="regular"
         tint={value ? on : undefined}
         interactive
-        style={styles.glassTrack}
+        style={[styles.glassTrack, styles.ltr]}
       >
         <Animated.View style={[styles.glassKnobWrap, { transform: [{ translateX }] }]}>
           <Glass variant="clear" tint="rgba(240,240,240,0.85)" style={styles.glassKnob} />
@@ -929,6 +937,7 @@ const styles = themed(() => StyleSheet.create({
   switchDisabled: { opacity: 0.45 },
   handTrack: { width: HAND_W, height: HAND_H },
   handKnob: { position: 'absolute', left: 0, top: (HAND_H - HAND_KH) / 2 },
+  ltr: { direction: 'ltr' },
   flex: { flex: 1 },
   link: { textDecorationLine: 'underline', color: color.text.primary },
   // Label nah am Feld (Daria, 2026-11-23: Abstand zentral leicht verringern)
