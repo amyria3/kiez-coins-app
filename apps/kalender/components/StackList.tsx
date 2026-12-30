@@ -12,6 +12,7 @@ import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMe
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Tap } from '@kiezcoins/ui/components/Tap';
+import { useHoldMenu } from '@kiezcoins/ui/lib/holdMenu';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLiftDrag } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
@@ -204,6 +205,7 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
   const termin = !!r.atTime && !r.untilTime;
   // Ziehen ins Raster (Desktop neben 3 Tagen und Woche): erst ab ein paar Punkten Weg, sonst bleibt es ein Klick
   const drag = Platform.OS === 'web' && desktop && onDrag && !quiet ? onDrag : undefined;
+  const hold = useHoldMenu(openMenu);
   // Ein Responder für die ganze Geste: Würde er bei jedem Neuzeichnen neu gebaut, verlöre er das Loslassen
   const dragNow = useRef({ drag, r });
   useEffect(() => {
@@ -250,7 +252,7 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
     >
       <Tap
         onPress={swipe.press(() => onOpen(r))}
-        onLongPress={openMenu}
+        onLongPress={hold.onLongPress}
         delayLongPress={400}
         onPressIn={(e) => {
           setDown(true);
@@ -259,6 +261,7 @@ function Row({ r, now, line, openMenu, onOpen, onTick, desktop, onDrag, onRemove
         onPressOut={(e) => {
           setDown(false);
           swipe.pressOut(e);
+          hold.onPressOut?.(e);
         }}
         accessibilityActions={actions}
         onAccessibilityAction={actions ? () => onRemove?.() : undefined}

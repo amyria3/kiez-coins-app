@@ -13,6 +13,7 @@ import { splitEdit } from '@kiezcoins/ui/lib/actions';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Tap } from '@kiezcoins/ui/components/Tap';
+import { useHoldMenu } from '@kiezcoins/ui/lib/holdMenu';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLiftDrag, type DragTrack } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
@@ -512,6 +513,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
     openMenu?.();
   };
   const reduce = useReduceMotion();
+  const hold = useHoldMenu(track ? undefined : openMenu);
   const swipeOn = useSwipeOn();
   const swipe = desktop || !swipeOn ? {} : swipeOf(row, { onTick, onOpen });
   const drag = useLiftDrag(
@@ -581,7 +583,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           if (desktop && pick && (k.metaKey || k.ctrlKey || k.shiftKey || picking)) return pick(k.shiftKey ? 'range' : 'toggle');
           drag.press(press)();
         }}
-        onLongPress={track ? undefined : openMenu}
+        onLongPress={hold.onLongPress}
         delayLongPress={400}
         onPressIn={(e) => {
           setDown(true);
@@ -590,6 +592,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         onPressOut={(e) => {
           setDown(false);
           drag.pressOut(e);
+          hold.onPressOut?.(e);
         }}
         accessibilityActions={actions.length ? actions : undefined}
         onAccessibilityAction={actions.length ? (e) => act(e.nativeEvent.actionName) : undefined}

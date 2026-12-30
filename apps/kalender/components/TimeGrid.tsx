@@ -8,7 +8,10 @@ import { travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { t } from '@kiezcoins/sprache/texts';
 import { Tap } from '@kiezcoins/ui/components/Tap';
+import { useHoldMenu } from '@kiezcoins/ui/lib/holdMenu';
 import { dragTap } from '@kiezcoins/ui/lib/tapGuard';
+import { useMouse } from '@kiezcoins/ui/lib/mouse';
+import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { MAX_FONT_SCALE, Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { LINE, setOffText, travelText } from './DayList';
@@ -53,6 +56,7 @@ export function TimeGrid({
   wide,
   onOpen,
   onMove,
+  menuOf,
   travel,
   dropAtRef,
   preview,
@@ -64,6 +68,8 @@ export function TimeGrid({
   onOpen: (row: DayRow) => void;
   /** Am Desktop: Eintrag auf einen anderen Tag oder eine andere Uhrzeit gezogen */
   onMove?: (row: DayRow, to: MoveTarget) => void;
+  /** Menü am Kasten wie an der Zeile im Tag: Halten, mit Maus dazu ••• beim Darüberfahren */
+  menuOf?: (row: DayRow) => ActionItem[];
   /** Fahrzeiten je Eintrag: gestrichelter Pfeil „18 Min.“ über dem Termin (Blatt F) */
   travel?: ReadonlyMap<string, Travel>;
   /**
@@ -122,7 +128,10 @@ export function TimeGrid({
   }, [dropAtRef, grid]);
   // Die Spalte mit dem gezogenen Eintrag liegt oben, sonst verschwände er hinter den Spalten rechts daneben
   const [lifted, setLifted] = useState<string | null>(null);
-  const drag = Platform.OS === 'web' && wide && !compact && onMove ? { dayAt, onMove, lift: setLifted } : undefined;
+  // Ziehen mit der Maus, auf jeder Breite (Bedienung nach Zeigegerät, Maria Arkadieff, 2026-12-30). Mit dem Finger
+  // rollt das Raster, darum dort kein Ziehen ohne Halten.
+  const mouse = useMouse();
+  const drag = Platform.OS === 'web' && (wide || mouse) && onMove ? { dayAt, onMove, lift: setLifted } : undefined;
   const hours = Array.from({ length: grid.lastHour - grid.firstHour + 1 }, (_, i) => grid.firstHour + i);
   const height = (grid.lastHour - grid.firstHour) * HOUR;
   const top = (minute: number) => ((minute - grid.firstHour * 60) / 60) * HOUR;
@@ -241,6 +250,8 @@ export function TimeGrid({
                 wide={wide}
                 onOpen={onOpen}
                 drag={drag && movable(item.row) ? drag : undefined}
+                menu={menuOf?.(item.row) ?? []}
+                mouse={mouse}
               />
             ))}
             {compact || !travel
@@ -288,6 +299,14 @@ const WAY_HEIGHT = 16;
  */
 const HYPHENATE = Platform.OS === 'web' ? ({ hyphens: 'auto', hyphenateLimitChars: '6 3 3', WebkitHyphenateLimitBefore: 3, WebkitHyphenateLimitAfter: 3 } as object) : null;
 
+/** Lage eines Kastens in seiner Spalte */
+const placeOf = (item: GridItem, top: number, height: number) => ({
+  top: top + 1,
+  height: Math.max(height - 2, 20),
+  left: `${(100 / item.lanes) * item.lane}%` as const,
+  width: `${100 / item.lanes}%` as const,
+});
+
 const widthOf = (d: GridDay, wide: boolean) => (d.empty ? { width: wide ? EMPTY_DAY_WIDE : EMPTY_DAY } : { flex: 1, minWidth: 0 });
 
 /** „Mo 28.“; leerer Tag nur die Zahl, Woche am Handy untereinander */
@@ -320,6 +339,8 @@ function Box({
   wide,
   onOpen,
   drag,
+  menu = [],
+  mouse = false,
 }: {
   item: GridItem;
   day: string;
@@ -334,6 +355,52 @@ function Box({
     onMove: (row: DayRow, to: MoveTarget) => void;
     lift: (day: string | null) => void;
   };
+  menu?: ActionItem[];
+  /** Maus da: Darüberfahren zeigt ••• */
+  mouse?: boolean;
+}) {
+  const own = { item, day, top, height, compact, wide, onOpen, drag, mouse };
+  if (!menu.length) return <BoxBody {...own} />;
+  // Das Menü misst seinen Rahmen, um sich daneben zu öffnen: Der Rahmen liegt darum genau auf dem Kasten
+  return (
+    <ManageButton
+      items={menu}
+      label="Mehr zu diesem Eintrag"
+      style={[styles.place, placeOf(item, top, height)]}
+      trigger={(open) => <BoxBody {...own} openMenu={open} framed />}
+    />
+  );
+}
+
+function BoxBody({
+  item,
+  day,
+  top,
+  height,
+  compact,
+  wide,
+  onOpen,
+  drag,
+  mouse,
+  openMenu,
+  framed,
+}: {
+  item: GridItem;
+  day: string;
+  top: number;
+  height: number;
+  compact: boolean;
+  wide?: boolean;
+  onOpen: (row: DayRow) => void;
+  drag?: {
+    dayAt: (fromDay: string, dx: number) => string;
+    onMove: (row: DayRow, to: MoveTarget) => void;
+    lift: (day: string | null) => void;
+  };
+  mouse?: boolean;
+  openMenu?: () => void;
+  /** Liegt im Rahmen des Menüs, der schon die Lage trägt */
+  framed?: boolean;
 }) {
   const { row } = item;
   const [hover, setHover] = useState(false);
@@ -344,6 +411,7 @@ function Box({
   const snapped = (dy: number) => Math.round(((dy / HOUR) * 60) / SNAP) * SNAP;
   // Nach dem Ablegen öffnet der Eintrag nicht (das Klicken des Browsers beim Loslassen zählt nicht)
   const tapAfterDrag = useRef(dragTap()).current;
+  const hold = useHoldMenu(openMenu);
   const pan = useMemo(
     () =>
       drag
@@ -378,7 +446,6 @@ function Box({
   // Beim Ziehen zeigt der Eintrag die neue Uhrzeit
   const shown = shift ? clockOf(Math.max(0, item.start + shift.minutes)) : null;
   const meta = [shown ?? (row.inserted ? hhmm : row.time), row.group?.name ?? (row.source === 'saved' ? row.calendar : undefined)].filter(Boolean).join(' · ');
-  const width = `${100 / item.lanes}%` as const;
   const short = height < 44;
   // Am Handy in 3 Tagen kleinere Schrift wie in Blatt F, damit „Oma zum Arzt“ in die Spalte passt
   const phone = !wide && !compact;
@@ -394,24 +461,25 @@ function Box({
         if (Platform.OS === 'web' && el) (el as { title: string }).title = [row.time, capitalize(row.title)].filter(Boolean).join(' ');
       }}
       style={[
-        styles.place,
-        {
-          top: top + 1,
-          height: Math.max(height - 2, 20),
-          left: `${(100 / item.lanes) * item.lane}%`,
-          width,
-        },
+        framed ? [StyleSheet.absoluteFill, styles.framed] : [styles.place, placeOf(item, top, height)],
         shift && [styles.dragging, { transform: [{ translateX: shift.dx }, { translateY: shift.dy }] }],
       ]}
     >
       <Tap
-        onHoverIn={drag ? () => setHover(true) : undefined}
-        onHoverOut={drag ? () => setHover(false) : undefined}
+        onHoverIn={drag || mouse ? () => setHover(true) : undefined}
+        onHoverOut={drag || mouse ? () => setHover(false) : undefined}
         onPressIn={drag ? tapAfterDrag.down : undefined}
-        onPress={opens ? () => tapAfterDrag.tap() && onOpen(row) : undefined}
-        disabled={!opens}
+        onPressOut={hold.onPressOut}
+        // Ohne Formular (verbundener Kalender) öffnet Tippen das Menü, wie an der Zeile im Tag
+        onPress={opens ? () => tapAfterDrag.tap() && onOpen(row) : openMenu}
+        // Halten öffnet das Menü wie an der Zeile im Tag (`useHoldMenu`)
+        onLongPress={shift ? undefined : hold.onLongPress}
+        delayLongPress={400}
+        disabled={!opens && !openMenu}
         accessibilityRole={opens ? 'button' : undefined}
         accessibilityLabel={[row.time, row.title, row.cancelled ? t('Abgesagt') : null].filter(Boolean).join(', ')}
+        accessibilityActions={openMenu ? [{ name: 'menu', label: t('Mehr zu diesem Eintrag') }] : undefined}
+        onAccessibilityAction={openMenu ? () => openMenu() : undefined}
         style={({ pressed }) => [
           styles.box,
           compact && styles.boxCompact,
@@ -472,6 +540,21 @@ function Box({
           </>
         )}
       </Tap>
+      {/* ••• mit Maus beim Darüberfahren und mit Tastatur-Fokus, unten rechts im Kasten: Oben rechts stehen schon die
+          drei Linien zum Ziehen (Blatt F). In niedrigen Kästen und in der Woche am Handy fehlt der Platz, dort öffnen
+          Halten und die Tastatur (Aktion „Mehr zu diesem Eintrag“) das Menü. */}
+      {openMenu && mouse && !short && !compact && !shift ? (
+        <Pressable
+          onPress={openMenu}
+          onHoverIn={() => setHover(true)}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={t('Mehr zu diesem Eintrag')}
+          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.boxMore, !hover && !focused && styles.boxMoreHidden, pressed && styles.pressed]}
+        >
+          <Icon name="more" size={14} color={color.text.primary} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -605,6 +688,7 @@ const styles = themed(() =>
     },
     lifted: { zIndex: 5 },
     place: { position: 'absolute', paddingHorizontal: 2 },
+    framed: { paddingHorizontal: 2 },
     previewPlace: { left: 0, right: 0, zIndex: 6 },
     preview: { boxShadow: '0 6px 16px rgba(0,0,0,0.12)' } as object,
     box: {
@@ -631,6 +715,8 @@ const styles = themed(() =>
     dragging: { zIndex: 5, opacity: 0.9 },
     grabbing: { cursor: 'grabbing' } as object,
     grip: { position: 'absolute', top: 5, right: 6 },
+    boxMore: { position: 'absolute', right: 4, bottom: 3, width: 24, height: 20, alignItems: 'center', justifyContent: 'center' },
+    boxMoreHidden: { opacity: 0 },
     meta: { ...text.meta, color: color.text.primary, flexShrink: 1 },
     suggestInline: { color: color.text.secondary },
     metaPhone: { fontSize: 11, lineHeight: 15 },

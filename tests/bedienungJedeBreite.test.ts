@@ -1,0 +1,56 @@
+import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+
+/**
+ * Jede Kalender-Funktion auf jeder Breite (Maria Arkadieff, 2026-12-30: „Das Layout von sehr schmal in Web und iPhone
+ * ist dasselbe - doch die Funktionalität nicht.“, Regel: Die Breite bestimmt nur das Layout, Maus oder Finger, wie man
+ * die Funktionen erreicht). Im Browser durchgegangen bei 1280 px mit Maus, 500 px mit Maus und iPhone-Größe mit Touch:
+ * Tag, 3 und 7 Tage, Stapel, Habits, dazu Tastatur. Diese Prüfung hält die Wege fest.
+ */
+const read = (p: string) => readFileSync(p, 'utf8');
+const index = read('apps/kalender/app/index.tsx');
+const grid = read('apps/kalender/components/TimeGrid.tsx');
+
+describe('Maus statt Breite entscheidet über die Bedienung', () => {
+  it('Tag, Stapel und Habits: Stift, ••• und Darüberfahren mit Maus auf jeder Breite', () => {
+    assert.match(index, /const pointer = desktop \|\| mouse;/);
+    assert.match(index, /<DayList [^\n]*desktop=\{pointer\}/);
+    assert.match(index, /<StackList [^\n]*desktop=\{pointer\}/);
+    assert.match(index, /<HabitList [^\n]*desktop=\{pointer\}/);
+  });
+  it('Raster: Ziehen mit Maus in 3 und 7 Tagen, auch im schmalen Fenster', () => {
+    assert.match(grid, /const drag = Platform\.OS === 'web' && \(wide \|\| mouse\) && onMove/);
+    assert.doesNotMatch(grid, /wide && !compact && onMove/);
+  });
+  it('Raster: jeder Kasten hat das Menü der Zeile (Halten, ••• mit Maus, Tastatur)', () => {
+    assert.match(index, /<TimeGrid [^\n]*menuOf=\{menuOf\}/);
+    assert.match(grid, /<ManageButton/);
+    assert.match(grid, /accessibilityLabel=\{t\('Mehr zu diesem Eintrag'\)\}/);
+    assert.match(grid, /accessibilityActions=\{openMenu \? \[\{ name: 'menu'/);
+  });
+});
+
+describe('Halten öffnet das Menü auch im Handy-Browser', () => {
+  for (const file of ['DayList', 'StackList', 'HabitViews', 'TimeGrid']) {
+    it(file, () => {
+      const src = read(`apps/kalender/components/${file}.tsx`);
+      assert.match(src, /useHoldMenu\(/);
+      assert.match(src, /hold\.onPressOut/);
+      assert.doesNotMatch(src, /onLongPress=\{openMenu\}/);
+    });
+  }
+  it('im Browser erst beim Loslassen, in der App beim Halten', () => {
+    const src = read('packages/ui/lib/holdMenu.ts');
+    assert.match(src, /if \(Platform\.OS !== 'web'\) return \{ onLongPress: open, onPressOut: undefined \};/);
+    assert.match(src, /held\.current = false;\n\s+open\(\);/);
+  });
+});
+
+describe('Menüs bleiben ganz sichtbar', () => {
+  it('ein Menü an einem schmalen Knopf weit links rückt nach rechts statt aus dem Bild', () => {
+    const src = read('packages/ui/components/FloatingMenu.tsx');
+    assert.match(src, /const minLeft = Math\.max\(area\.x, insets\.left\) \+ space\[8\];/);
+    assert.match(src, /\{ top: p\.top, right, maxHeight/);
+  });
+});
