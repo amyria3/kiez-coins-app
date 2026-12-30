@@ -2,7 +2,7 @@
 // animiert“). Wo die gezogene Zeile in der Liste landet, sagt, zu welcher Uhrzeit sie eingeschoben wird: zwischen dem,
 // was darüber endet, und dem, was darunter beginnt. Ohne Speicher, Netz und Texte, damit es sich ohne App testen lässt
 // (tests/dropTime.test.ts).
-import { busyOf, minutesOf } from './suggestTimes';
+import { busyOf, minutesOf, SUGGEST_DEFAULT_MINUTES } from './suggestTimes';
 
 type TimedRow = Parameters<typeof busyOf>[0][number];
 
@@ -40,17 +40,41 @@ export function dropTime({
   const starts = (rows: TimedRow[]) => rows.map(startOf).filter((m): m is number => m !== null);
   // Reihenfolge: ab dem Beginn darüber, vor dem Beginn darunter
   const low = Math.max(from, ...starts(above));
-  const high = Math.max(low, Math.min(Math.max(end, low), ...starts(below)));
   const freeFrom = Math.max(low, ...busyOf(above).map((b) => b.end));
+  // Unter dem letzten Eintrag des Tages verlängert sich der Abend für heute (Maria Arkadieff, 2026-12-30: „oder der
+  // Abend wird optional verlängert“): Die Aufgabe beginnt, wenn der darüber endet, auch nach Feierabend, bis Mitternacht
+  const below0 = starts(below);
+  const last = below0.length ? Math.min(Math.max(end, low), ...below0) : Math.min(24 * 60, Math.max(end, freeFrom + length));
+  const high = Math.max(low, last);
   const freeUntil = Math.min(high, ...busyOf(below).map((b) => b.start));
   const room = freeUntil - freeFrom >= length;
   const first = Math.min(ceilTo(room ? freeFrom : low, FIRST_STEP), 24 * 60 - FIRST_STEP);
   // Ohne Platz: jede Viertelstunde vor dem Beginn darunter
-  const last = room ? freeUntil - length : high - 1;
-  const steps = [Math.min(first, Math.max(low, last))];
-  for (let m = ceilTo(steps[0] + 1, DROP_STEP); m <= last; m += DROP_STEP) steps.push(m);
+  const latest = room ? freeUntil - length : high - 1;
+  const steps = [Math.min(first, Math.max(low, latest))];
+  for (let m = ceilTo(steps[0] + 1, DROP_STEP); m <= latest; m += DROP_STEP) steps.push(m);
   const at = Math.round(Math.min(1, Math.max(0, fraction)) * (steps.length - 1));
   return room ? { start: steps[at], freeUntil } : { start: steps[at] };
+}
+
+type SoftRow = { time?: string; endTime?: string; minutes?: number; suggestion?: { length: number } };
+
+/** Wie lange ein weichender Eintrag dauert: Vorschlag, „bis …“ des Eingeschobenen, geschätzte Dauer, sonst 30 Min. */
+const softLength = (r: SoftRow) =>
+  r.suggestion?.length ?? (r.time && r.endTime && r.endTime > r.time ? minutesOf(r.endTime) - minutesOf(r.time) : (r.minutes ?? SUGGEST_DEFAULT_MINUTES));
+
+/**
+ * Alle, die für eine hineingeschobene Aufgabe weichen (Maria Arkadieff, 2026-12-30, „eins rein, dafür fliegt eins
+ * raus“; danach zwei Einträge auf 20:45): jeder weiche Eintrag, der sich mit `start` bis `start + length` überschneidet,
+ * nicht nur der erste, sonst bliebe eine Überlappung. Weich ist, was `soft` sagt: ein Vorschlag oder heute selbst
+ * Eingeschobenes. Termine, feste Uhrzeiten und Habits mit eigener Uhrzeit weichen nie.
+ */
+export function yieldingRows<R extends SoftRow>(rows: R[], start: number, length: number, soft: (r: R) => boolean): R[] {
+  return rows.filter((r) => {
+    if (!r.time || !soft(r)) return false;
+    const from = minutesOf(r.time);
+    return from < start + length && from + softLength(r) > start;
+  });
 }
 
 /**
