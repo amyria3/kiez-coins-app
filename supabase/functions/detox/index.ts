@@ -23,6 +23,9 @@
 //     Unterhaltung zwischen Person und Vertrauensperson (Maria, 2026-12-30). Ohne `mit` die eigene mit der
 //     Vertrauensperson, mit `mit` (Kennung aus `stand` oder `offen`) die als Vertrauensperson dieser Person.
 //   antworten { id, ja }             → { ok }
+//   weckschluessel                   → { schluessel }  Für den Kalender auf demselben iPhone (App-Gruppe)
+//   wecken { geraet, schluessel }    → { ok }    Ohne Geheimnis: stille Mitteilung, nach der Detox geänderte
+//     Tageszeiten aus „Dein Tag“ übernimmt (2026-12-30). Der Schlüssel taugt nur dafür.
 // Fehler: input, auth, selbst, abgelaufen, mail, code, off (Notaus, 503), rate_limit (429)
 //
 // Secrets: BREVO_API_KEY wie bei konto-ohne-mail. SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY stellt Supabase bereit.
@@ -108,6 +111,23 @@ Deno.serve(async (req) => {
     return reply({ geraet: data.id, geheimnis: secret });
   }
 
+  // Der Kalender weckt Detox nach geänderten Tageszeiten. Er kennt nur Kennung und Weck-Schlüssel, nicht das Geheimnis.
+  if (action === 'wecken') {
+    const id = text(input.geraet, 36);
+    const key = text(input.schluessel, 100);
+    if (!UUID.test(id) || !key || key !== (await hash('wecken', id))) return reply({ error: 'auth' }, 401);
+    const { data: target } = await db.from('detox_devices').select('push_token').eq('id', id).maybeSingle();
+    if (target?.push_token) {
+      // Still: ohne Titel und Text, nur `_contentAvailable`, damit iOS Detox kurz im Hintergrund weckt
+      await fetch('https://exp.host/--/api/v2/push/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ to: target.push_token, _contentAvailable: true, data: { art: 'tageszeiten' }, priority: 'normal' }),
+      }).catch(() => {});
+    }
+    return reply({ ok: true });
+  }
+
   // Alle übrigen Aktionen: Gerät und Geheimnis
   const device = text(input.geraet, 36);
   const secret = text(input.geheimnis, 100);
@@ -117,6 +137,8 @@ Deno.serve(async (req) => {
   await db.from('detox_devices').update({ seen_at: new Date().toISOString() }).eq('id', device);
 
   switch (action) {
+    case 'weckschluessel':
+      return reply({ schluessel: await hash('wecken', device) });
     case 'push': {
       const token = text(input.token, 200);
       if (!/^ExponentPushToken\[[A-Za-z0-9_-]+\]$/.test(token)) return reply({ error: 'input' }, 400);
