@@ -28,10 +28,11 @@ alter table public.wuensche enable row level security;
 revoke all on table public.wuensche from anon, authenticated;
 create index if not exists wuensche_created_at_idx on public.wuensche (created_at);
 
--- Speicher: privat, je Datei höchstens 5 MB, nur Bilder. Keine Policy, also nur service_role.
+-- Speicher: privat, je Datei höchstens 5 MB, nur Bilder. Keine Policy, also nur service_role. Neuer Bucket, darum
+-- „do nothing“: überschreibt nichts, was es schon gibt.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('wuensche', 'wuensche', false, 5242880, array['image/png', 'image/jpeg', 'image/webp'])
-on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+on conflict (id) do nothing;
 
 -- Notaus: Häkchen sperrt neue Wünsche (Function antwortet 503), Aufräumen läuft weiter
 do $$
