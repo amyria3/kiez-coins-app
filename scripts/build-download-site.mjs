@@ -2175,100 +2175,216 @@ function einrichtungLeiste(e, n) {
 // geht an die Datenbank. Bis sie „bereit“ meldet, steht der Bildschirm aus scripts/site/bildschirme da; ohne JavaScript
 // bleibt es bei ihm. Meldet sie sich nicht, zeigt das Telefon sie trotzdem 6 s nach dem Laden. Die Adresse kommt aus
 // scripts/site/kalender-adresse.mjs (über `vorfuehrung.src` der Themenseite).
-// Themen-Blasen: Drüberfahren, Fokus oder Tippen öffnet die Punkte eines Themas; es bleibt immer eines offen.
+// Themen-Blasen: Drüberfahren (Maus), Fokus oder Tippen öffnet die Punkte eines Themas; Schleier, Escape oder Weggehen schließt.
+// Ohne export eingebettet, damit es im Seitenskript läuft (eine Quelle für die Hand der Blasen)
+const HAND_JS = readFileSync(new URL('./site/blase-hand.mjs', import.meta.url), 'utf8').replace(/^export /gm, '');
 const CLUSTER_SKRIPT = `<script>
   (function () {
-    document.querySelectorAll('[data-cluster]').forEach(function (cl) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var ruhig = matchMedia('(prefers-reduced-motion: reduce)');
+    // Umrisse: scripts/site/blase-hand.mjs (Icons-Thread, Linie der Klartext-Icons), hier eingebettet
+${HAND_JS}
+    function zeichnen(el, saat, oval) {
+      el._saat = saat; el._oval = oval;
+      if (!el.offsetWidth) return;
+      var svg = el.querySelector(':scope > .cl-hand');
+      var w = el.offsetWidth, h = el.offsetHeight;
+      if (!svg) {
+        svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'cl-hand'); svg.setAttribute('aria-hidden', 'true');
+        ['f', 'l'].forEach(function (c) { var p = document.createElementNS(NS, 'path'); p.setAttribute('class', c); svg.appendChild(p); });
+        el.insertBefore(svg, el.firstChild);
+      }
+      if (svg._w === w && svg._h === h) return;
+      svg._w = w; svg._h = h;
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      // Themen oval (Maria, 22:37: „runder“), Punkte als Pillen
+      var b = blase(w, h, saat, oval ? { oval: true } : {});
+      svg.lastChild.setAttribute('d', b.d);
+      svg.firstChild.setAttribute('d', b.dFlaeche);
+    }
+    // Breite und Höhe der Textzeilen (Range, ohne Innenabstand und ohne Drehung)
+    function zeilen(el) {
+      if (el.getAnimations) el.getAnimations().forEach(function (a) { if (!(window.CSSAnimation && a instanceof CSSAnimation)) a.finish(); });
+      var rg = document.createRange(); rg.selectNodeContents(el);
+      var l = Infinity, r = -Infinity, o = Infinity, u = -Infinity;
+      [].slice.call(rg.getClientRects()).forEach(function (q) { if (q.width && q.height < 40) { l = Math.min(l, q.left); r = Math.max(r, q.right); o = Math.min(o, q.top); u = Math.max(u, q.bottom); } });
+      return r > l ? [r - l, u - o] : [el.offsetWidth, el.offsetHeight];
+    }
+    // Punkt-Blase eng um den Text: Breite = längste Zeile plus Innenabstand
+    function enge(li) {
+      li.style.width = ''; li.style.rotate = '0deg';
+      var z = zeilen(li), cs = getComputedStyle(li);
+      li.style.width = Math.ceil(z[0] + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 1) + 'px';
+      li.style.rotate = '';
+    }
+    // Thema als Oval um den Text: Der Text braucht in einer Ellipse etwa √2 seiner Breite und Höhe, sonst stoßen die Ecken
+    function oval(k) {
+      k.style.width = ''; k.style.height = ''; k.style.rotate = '0deg'; k.style.scale = '1';
+      var z = zeilen(k.querySelector('.cl-wort'));
+      var w = Math.ceil(z[0] * 1.3 + 30), h = Math.ceil(z[1] * 1.32 + 30);
+      // Flacher als etwa 2,4 : 1 wird jedes Oval eine Spindel (Icons-Thread, 29.12.): dann mehr Höhe
+      h = Math.max(h, Math.ceil(w / 2.4));
+      k.style.width = w + 'px'; k.style.height = h + 'px';
+      k.style.rotate = ''; k.style.scale = '';
+    }
+    // Kästen auseinanderschieben (Abstand g), feste bleiben stehen; nur senkrecht, wenn nurY
+    function entzerren(B, W, g, nurY) {
+      for (var it = 0; it < 80; it++) {
+        var bewegt = false;
+        for (var a = 0; a < B.length; a++) for (var c = a + 1; c < B.length; c++) {
+          var p = B[a], q = B[c]; if (p.fest && q.fest) continue;
+          var dx = (q.x + q.w / 2) - (p.x + p.w / 2), dy = (q.y + q.h / 2) - (p.y + p.h / 2);
+          var ox = (p.w + q.w) / 2 + g - Math.abs(dx), oy = (p.h + q.h) / 2 + g - Math.abs(dy);
+          if (ox <= 0 || oy <= 0) continue;
+          bewegt = true;
+          var fp = p.fest ? 0 : q.fest ? 1 : 0.5, fq = 1 - fp;
+          if (nurY || oy < ox) { var sy = dy >= 0 ? 1 : -1; p.y -= sy * oy * fp; q.y += sy * oy * fq; }
+          else { var sx = dx >= 0 ? 1 : -1; p.x -= sx * ox * fp; q.x += sx * ox * fq; }
+        }
+        B.forEach(function (b) { if (!b.fest) { b.x = Math.max(0, Math.min(W - b.w, b.x)); b.y = Math.max(0, b.y); } });
+        if (!bewegt) break;
+      }
+    }
+    function ueberlapp(B, g) {
+      var s = 0;
+      for (var a = 0; a < B.length; a++) for (var c = a + 1; c < B.length; c++) {
+        var p = B[a], q = B[c];
+        var ox = (p.w + q.w) / 2 + g - Math.abs((q.x + q.w / 2) - (p.x + p.w / 2)), oy = (p.h + q.h) / 2 + g - Math.abs((q.y + q.h / 2) - (p.y + p.h / 2));
+        if (ox > 0 && oy > 0) s += Math.min(ox, oy);
+      }
+      return s;
+    }
+    document.querySelectorAll('[data-cluster]').forEach(function (cl, ci) {
       cl.classList.add('is-js');
       var kerne = [].slice.call(cl.querySelectorAll('.cl-kern'));
       var feld = function (k) { return document.getElementById(k.getAttribute('aria-controls')); };
-      // Punkte rund um ihre Blase legen: nächster freier Platz, zuerst zur Mitte der Wolke hin, nie über der eigenen Blase
-      // oder einem anderen Punkt, möglichst auch nicht über den anderen Themen, damit man sie weiter erreicht. Reicht die Höhe nicht, wächst die Wolke; die größte Höhe gilt für alle Themen.
+      var punkte = function (k) { return [].slice.call(feld(k).querySelectorAll('li')); };
+      var schleier = document.createElement('div'); schleier.className = 'cl-schleier'; schleier.setAttribute('aria-hidden', 'true');
+      cl.insertBefore(schleier, cl.querySelector('.cl-felder'));
+      var offen = null, breit = false;
+      // Lockere Wolke: Ausgangslage je Thema (Anteil von Breite und Höhe), danach so weit auseinander, dass sich nichts berührt
+      var WOLKE = [[.16, .22], [.5, .12], [.84, .3], [.3, .7], [.7, .78]];
+      var SCHMAL = [[.3, .08], [.7, .28], [.32, .5], [.7, .7], [.36, .92]];
       function legen() {
-        var W = cl.clientWidth, unten = 0;
-        kerne.forEach(function (k) { unten = Math.max(unten, k.offsetTop + k.offsetHeight); });
-        var wolke = unten;
-        kerne.forEach(function (k) {
-          var kx = k.offsetLeft, ky = k.offsetTop, kw = k.offsetWidth, kh = k.offsetHeight, mx = kx + kw / 2, my = ky + kh / 2;
-          var eigen = [[kx, ky, kw, kh]], andere = [];
-          kerne.forEach(function (o) { if (o !== k) andere.push([o.offsetLeft, o.offsetTop, o.offsetWidth, o.offsetHeight]); });
-          var belegt = eigen;
-          var zurMitte = Math.atan2(unten / 2 - my, W / 2 - mx);
-          var winkel = [];
-          for (var g = 0; g < 360; g += 20) winkel.push((g * Math.PI) / 180);
-          winkel.sort(function (a, b) {
-            var da = Math.abs(Math.atan2(Math.sin(a - zurMitte), Math.cos(a - zurMitte)));
-            var db = Math.abs(Math.atan2(Math.sin(b - zurMitte), Math.cos(b - zurMitte)));
-            return da - db;
-          });
-          [].slice.call(feld(k).querySelectorAll('li')).forEach(function (li) {
-            var w = li.offsetWidth, h = li.offsetHeight, gefunden = null;
-            // Erst innerhalb der Wolke suchen, nur wenn dort kein Platz ist, darunter
-            // Lauf 0: in der Wolke, ohne andere Blasen zu verdecken; Lauf 1: auch darunter; Lauf 2: über anderen Blasen
-            for (var lauf = 0; lauf < 3 && !gefunden; lauf++)
-            for (var weiter = 0; weiter < 600 && !gefunden; weiter += 16) {
-              for (var i = 0; i < winkel.length; i++) {
-                var a = winkel[i];
-                var x = mx + Math.cos(a) * (kw / 2 + w / 2 + 14 + weiter) - w / 2;
-                var y = my + Math.sin(a) * (kh / 2 + h / 2 + 10 + weiter) - h / 2;
-                x = Math.max(0, Math.min(W - w, x));
-                if (y < 0 || (lauf === 0 && y + h > wolke + 12)) continue;
-                var frei = (lauf < 2 ? belegt.concat(andere) : belegt).every(function (r) { return x + w + 10 <= r[0] || r[0] + r[2] + 10 <= x || y + h + 10 <= r[1] || r[1] + r[3] + 10 <= y; });
-                if (frei) { gefunden = [x, y]; break; }
-              }
-            }
-            if (!gefunden) gefunden = [0, unten];
-            belegt.push([gefunden[0], gefunden[1], w, h]);
-            unten = Math.max(unten, gefunden[1] + h);
-            li.style.setProperty('--l', gefunden[0] + 'px');
-            li.style.setProperty('--t', gefunden[1] + 'px');
-            li.style.setProperty('--dx', mx - (gefunden[0] + w / 2) + 'px');
-            li.style.setProperty('--dy', my - (gefunden[1] + h / 2) + 'px');
-          });
+        var W = cl.clientWidth;
+        breit = W >= 760;
+        cl.classList.toggle('is-breit', breit);
+        kerne.forEach(oval);
+        var H0 = breit ? 400 : 330, B = [];
+        kerne.forEach(function (k, i) {
+          var s = (breit ? WOLKE : SCHMAL)[i % 5], w = k.offsetWidth, h = k.offsetHeight;
+          B.push({ x: Math.max(0, Math.min(W - w, s[0] * W - w / 2)), y: Math.max(0, s[1] * H0 - h / 2), w: w, h: h });
         });
-        hoehen.wolke = wolke; hoehen.max = unten;
-        hoehe();
+        entzerren(B, W, breit ? 28 : 12, false);
+        var hoch = 0;
+        kerne.forEach(function (k, i) {
+          var b = B[i]; k.style.setProperty('--x', b.x + 'px'); k.style.setProperty('--y', b.y + 'px');
+          k._b = b; hoch = Math.max(hoch, b.y + b.h);
+        });
+        // Punkte je Thema: rund um ihr Thema (breit) oder darüber und darunter (schmal), dicht daran; das Thema bleibt stehen
+        kerne.forEach(function (k, i) {
+          var f = feld(k), lis = punkte(k), war = f.classList.contains('is-offen'); f.classList.add('is-offen');
+          var PW = breit ? 330 : Math.min(340, W - 4);
+          lis.forEach(function (li) { li.style.setProperty('--w', PW + 'px'); enge(li); });
+          var t = k._b, cx = t.x + t.w / 2, cy = t.y + t.h / 2, n = lis.length, g = 12;
+          var P = lis.map(function (li) { return { w: li.offsetWidth, h: li.offsetHeight }; });
+          var best = null;
+          if (breit) {
+            // Kranz: Richtungen gleichmäßig verteilt, der ganze Kranz in 15°-Schritten gedreht; genommen wird die Lage,
+            // in der die Punkte am wenigsten verschoben werden müssen (am Rand dreht er sich zur offenen Seite)
+            var a = t.w / 2 - 2, bb = t.h / 2 - 2;
+            for (var rot = 0; rot < 360; rot += 15) {
+              var K = [{ x: t.x, y: t.y, w: t.w, h: t.h, fest: true }], ideal = [];
+              P.forEach(function (p, j) {
+                var wi = (rot + j * 360 / n - 90) * Math.PI / 180, dx = Math.cos(wi), dy = Math.sin(wi);
+                var re = 1 / Math.sqrt(dx * dx / (a * a) + dy * dy / (bb * bb));
+                var rb = Math.min(Math.abs(dx) > 1e-6 ? p.w / 2 / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? p.h / 2 / Math.abs(dy) : Infinity);
+                var d = re + rb + g, px = cx + dx * d - p.w / 2, py = cy + dy * d - p.h / 2;
+                ideal.push([px, py]); K.push({ x: px, y: py, w: p.w, h: p.h });
+              });
+              entzerren(K, W, g, false);
+              var kosten = ueberlapp(K, 0) * 1000;
+              K.slice(1).forEach(function (q, j) {
+                kosten += Math.hypot(q.x - ideal[j][0], q.y - ideal[j][1]) * 2 + Math.hypot(q.x + q.w / 2 - cx, q.y + q.h / 2 - cy);
+                if (q.y < 0) kosten += 1e5;
+              });
+              if (!best || kosten < best.k) best = { k: kosten, L: K.slice(1) };
+            }
+          } else {
+            // Schmal: die kürzesten Punkte darüber (so viele, wie über dem Thema Platz haben, höchstens die Hälfte),
+            // der Rest darunter, jeweils gestapelt und dicht am Thema
+            var nachH = P.map(function (p, j) { return j; }).sort(function (a, c) { return P[a].h - P[c].h; });
+            for (var o = Math.ceil(n / 2); o >= 0; o--) {
+              var oben = nachH.slice(0, o).sort(function (a, c) { return a - c; }), unten = [], L = [], y = t.y - g;
+              for (var j = 0; j < n; j++) if (oben.indexOf(j) < 0) unten.push(j);
+              for (j = oben.length - 1; j >= 0; j--) { y -= P[oben[j]].h; L[oben[j]] = { y: y }; y -= g; }
+              if (y + g < 0 && o > 0) continue;
+              y = t.y + t.h + g;
+              unten.forEach(function (j) { L[j] = { y: y }; y += P[j].h + g; });
+              L.forEach(function (q, j) { q.w = P[j].w; q.h = P[j].h; q.x = Math.max(0, Math.min(W - q.w, cx - q.w / 2 + (j % 2 ? 10 : -10))); });
+              best = { L: L }; break;
+            }
+          }
+          best.L.forEach(function (q, j) {
+            var li = lis[j];
+            li.style.setProperty('--x', q.x + 'px'); li.style.setProperty('--y', q.y + 'px');
+            li._dx = cx - (q.x + q.w / 2); li._dy = cy - (q.y + q.h / 2);
+            hoch = Math.max(hoch, q.y + q.h);
+          });
+          lis.forEach(function (li, j) { zeichnen(li, 503 + i * 41 + j * 13, false); });
+          if (!war) f.classList.remove('is-offen');
+        });
+        cl.style.setProperty('--hoehe', Math.ceil(hoch + 6) + 'px');
+        kerne.forEach(function (k, i) { zeichnen(k, 101 + ci * 31 + i * 17, true); });
       }
-      // Mit Maus bleibt die Höhe für alle Themen gleich, damit beim Drüberfahren nichts springt. Ohne Maus (Handy)
-      // wächst die Wolke erst beim Tippen, sonst stünde unter den Blasen eine leere Fläche.
-      var hoehen = { wolke: 0, max: 0 }, maus = matchMedia('(hover: hover)');
-      function hoehe() {
-        var h = hoehen.max;
-        if (!maus.matches) {
-          h = hoehen.wolke;
-          var offen = cl.querySelector('.cl-feld.is-offen');
-          if (offen) [].slice.call(offen.querySelectorAll('li')).forEach(function (li) { h = Math.max(h, li.offsetTop + li.offsetHeight); });
-        }
-        cl.style.setProperty('--hoehe', Math.ceil(h + 16) + 'px');
+      var zu = null;
+      function schliessen() {
+        clearTimeout(zu);
+        if (!offen) return;
+        offen.setAttribute('aria-expanded', 'false'); feld(offen).classList.remove('is-offen');
+        offen = null; cl.classList.remove('is-auf');
       }
       function oeffne(k) {
-        kerne.forEach(function (b) {
-          var an = b === k;
-          b.setAttribute('aria-expanded', an ? 'true' : 'false');
-          feld(b).classList.toggle('is-offen', an);
+        clearTimeout(zu);
+        if (k === offen) return;
+        schliessen();
+        offen = k; k.setAttribute('aria-expanded', 'true');
+        var f = feld(k); f.classList.add('is-offen'); cl.classList.add('is-auf');
+        if (ruhig.matches || !f.animate) return;
+        // Die Punkte schweben aus ihrem Thema heraus an ihren Platz, nacheinander, mit etwas Federn
+        punkte(k).forEach(function (li, j) {
+          li.animate([{ transform: 'translate(' + li._dx + 'px,' + li._dy + 'px) scale(.2)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+            { duration: 560, delay: j * 70, easing: 'cubic-bezier(.34,1.4,.64,1)', fill: 'backwards' });
         });
-        cl.classList.toggle('is-auf', !!k);
-        hoehe();
       }
+      // Maus: Drüberfahren öffnet; wer Thema und Punkte verlässt, schließt nach kurzer Zeit (Weg zwischen den Blasen)
+      var spaeter = function (e) { if (e.pointerType === 'mouse') { clearTimeout(zu); zu = setTimeout(schliessen, 320); } };
+      var bleib = function (e) { if (e.pointerType === 'mouse') clearTimeout(zu); };
       kerne.forEach(function (k) {
-        // Nur echte Maus: Ein Tippen schickt auch mouseenter und mouseleave, das würde sofort wieder schließen
         k.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') oeffne(k); });
+        k.addEventListener('pointerleave', spaeter);
         k.addEventListener('focus', function () { if (k.matches(':focus-visible')) oeffne(k); });
-        // Tippen öffnet, ein zweites Tippen schließt; der Fokus beim ersten Tippen zählt nicht als Öffnen
-        var warOffen = false;
-        k.addEventListener('pointerdown', function () { warOffen = k.getAttribute('aria-expanded') === 'true'; });
-        k.addEventListener('click', function () { oeffne(warOffen && !maus.matches ? null : k); warOffen = false; });
+        // Tippen öffnet, noch einmal Tippen schließt
+        k.addEventListener('click', function (e) { if (offen === k && e.pointerType && e.pointerType !== 'mouse') schliessen(); else oeffne(k); });
+        punkte(k).forEach(function (li) { li.addEventListener('pointerenter', bleib); li.addEventListener('pointerleave', spaeter); });
       });
-      cl.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') oeffne(null); });
-      cl.addEventListener('focusout', function (e) { if (!cl.contains(e.relatedTarget)) oeffne(null); });
-      cl.addEventListener('keydown', function (e) { if (e.key === 'Escape') oeffne(null); });
-      document.addEventListener('click', function (e) { if (!cl.contains(e.target)) oeffne(null); });
+      schleier.addEventListener('click', schliessen);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && offen) { var k = offen; schliessen(); k.focus({ preventScroll: true }); } });
+      cl.addEventListener('focusout', function (e) { if (!cl.contains(e.relatedTarget)) schliessen(); });
       legen();
+      // Ändert sich eine Blase später noch (Schrift geladen, Umbruch), wird ihr Umriss neu auf die Größe gezeichnet
+      if (window.ResizeObserver) {
+        var ro = new ResizeObserver(function (eintraege) {
+          eintraege.forEach(function (e) { var el = e.target; if (el._saat) zeichnen(el, el._saat, el._oval); });
+        });
+        kerne.forEach(function (k) { ro.observe(k); punkte(k).forEach(function (li) { ro.observe(li); }); });
+      }
       if (document.fonts) document.fonts.ready.then(legen);
-      var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(legen, 120); });
+      var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { schliessen(); legen(); }, 120); });
     });
   })();
 </script>`;
+
 const VORFUEHRUNG_SKRIPT = `<script>
 (function () {
   var box = document.getElementById('cp-app');
@@ -2325,12 +2441,12 @@ const themaSeite = (key, L) => {
   const vorn = th.mehrReihenfolge ?? [];
   // Schwebende Themen (Maria, 29.12.2026): je Thema eine gezeichnete Blase; drüberfahren, fokussieren oder tippen zeigt
   // die einzelnen Punkte als eigene Blasen. Ohne JavaScript stehen alle Punkte unter ihrem Thema.
-  const BLASEN_FREIGEGEBEN = false;
+  const BLASEN_FREIGEGEBEN = true;
   const clusterHtml = (s, i) => `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
     <h2 id="cp-${i}">${esc(s.h[n])}</h2>
     <div class="cl" data-cluster>
       <div class="cl-kerne" role="group" aria-label="${esc(s.h[n])}">
-${s.cluster.map((c, k) => `        <button type="button" class="cl-kern" id="cl-${i}-${k}" data-n="${c.punkte.length}" aria-controls="cl-${i}-${k}-punkte" aria-expanded="false">${esc(c.name[n])}</button>`).join('\n')}
+${s.cluster.map((c, k) => `        <button type="button" class="cl-kern" id="cl-${i}-${k}" data-n="${c.punkte.length}" aria-controls="cl-${i}-${k}-punkte" aria-expanded="false"><span class="cl-wort">${esc(c.name[n])}</span></button>`).join('\n')}
       </div>
       <div class="cl-felder">
 ${s.cluster.map((c, k) => `        <div class="cl-feld" id="cl-${i}-${k}-punkte" aria-labelledby="cl-${i}-${k}">
@@ -2346,7 +2462,7 @@ ${CLUSTER_SKRIPT}`;
   // Ein Abschnitt aus th.abschnitte; nachKarte: steht nach dem Aufruf, direkt über dem Fuß
   const abschnittHtml = (s) => {
     const i = th.abschnitte.indexOf(s);
-    // Blasen erst nach Marias Ja (Thread „Themen-Blasen der Kalender-Seite neu entwerfen“); bis dahin je Thema eine Zeile.
+    // Blasen freigegeben (Maria, 30.12.2026, 01:50: „Okay“ zu den runden Blasen); false zeigt je Thema eine Zeile.
     if (s.cluster && BLASEN_FREIGEGEBEN) return clusterHtml(s, i);
     if (s.cluster) return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
     <h2 id="cp-${i}">${esc(s.h[n])}</h2>
