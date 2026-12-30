@@ -64,15 +64,15 @@ export const abschnitte = [
         punkte: [
           ['Termine, Aufgaben und Habits stehen nach Uhrzeit in einer Ansicht, für <strong>einen Tag, drei Tage oder eine Woche</strong>.', 'Events, tasks and habits appear by time in one view, for <strong>one day, three days or a week</strong>.'],
           ['Für Aufgaben ohne Uhrzeit schlägt die App eine <strong>passende Zeit</strong> vor, in der Du frei bist.', 'For tasks without a time, the app suggests a <strong>good time</strong> when you’re free.'],
-          ['Du kannst einen Vorschlag gedrückt halten und <strong>an eine andere Uhrzeit schieben</strong>.', 'You can press and hold a suggestion and <strong>drag it to another time</strong>.'],
+          ['Passt Dir die Zeit nicht, <strong>schiebst Du die Aufgabe dorthin, wo sie besser passt</strong>.', 'If the time doesn’t work, <strong>move the task to where it fits better</strong>.'],
         ],
       },
       {
         name: ['Termine', 'Events'],
         bild: 'calendar',
         punkte: [
-          ['Hat ein Termin einen Ort, schlägt die App die <strong>Fahrzeit</strong> von zu Hause vor, auf Grundlage des Verkehrsmittels: Fahrrad, Bus und Bahn, Auto oder zu Fuß.', 'When an event has a place, the app suggests the <strong>travel time</strong> from home based on how you get there: bike, public transit, car or on foot.'],
-          ['Beginnt ein Termin in den nächsten 12 Stunden, kann die App die Wegzeit auch <strong>von dort, wo Du gerade bist</strong>, schätzen.', 'When an event starts within the next 12 hours, the app can also estimate the travel time <strong>from where you are right now</strong>.'],
+          ['Hat ein Termin einen Ort, schätzt die App, <strong>wann Du losmusst</strong>: mit dem Fahrrad, mit Bus und Bahn, mit dem Auto oder zu Fuß.', 'When an event has a place, the app estimates <strong>when you need to leave</strong>: by bike, public transit, car or on foot.'],
+          ['Kurz vor einem Termin schätzt die App den Weg auch <strong>von dort, wo Du gerade bist</strong>.', 'Shortly before an event, the app can also estimate the trip <strong>from where you are right now</strong>.'],
           ['Fügst Du eine <strong>Nachricht aus WhatsApp, Telegram oder einem anderen Messenger</strong> ein, erstellt die App daraus einen Termin.', 'When you paste a <strong>message from WhatsApp, Telegram or another messenger</strong>, the app turns it into an event.'],
           ['Du kannst Deinem Kalender <strong>Deadlines</strong> hinzufügen.', 'You can add <strong>deadlines</strong> to your calendar.'],
           ['Du kannst Termine und Deadlines <strong>priorisieren</strong>.', 'You can <strong>prioritize</strong> events and deadlines.'],
@@ -82,9 +82,9 @@ export const abschnitte = [
         name: ['Aufgaben und Habits', 'Tasks and habits'],
         bild: 'thumbs-up',
         punkte: [
-          ['Aufgaben ohne Datum kannst Du auf <strong>Stapel</strong> verteilen, zum Beispiel „Haushalt“ oder „Arbeit“.', 'You can sort tasks without a date into <strong>stacks</strong>, for example “Home” or “Work”.'],
+          ['Aufgaben ohne Datum <strong>sammelst Du nach Themen</strong>, zum Beispiel „Haushalt“ oder „Arbeit“.', 'You <strong>group tasks without a date by topic</strong>, for example “Home” or “Work”.'],
           ['Du kannst <strong>Habits</strong> für feste Wochentage oder x-mal pro Woche anlegen und mit einem Tippen abhaken.', 'You can set up <strong>habits</strong> for fixed weekdays or a number of times per week and check them off with one tap.'],
-          ['Unter <strong>„Stats“</strong> siehst Du, wie Deine Woche gelaufen ist.', '<strong>“Stats”</strong> shows how your week went.'],
+          ['Du siehst auf einen Blick, <strong>wie Deine Woche gelaufen ist</strong>.', 'You see at a glance <strong>how your week went</strong>.'],
         ],
       },
       {
@@ -101,7 +101,7 @@ export const abschnitte = [
         bild: 'map-pin',
         punkte: [
           ['Du kannst in wenigen Sekunden Termine aus <strong>Google Kalender, iCloud und Outlook</strong> importieren.', 'You can import events from <strong>Google Calendar, iCloud and Outlook</strong> in a few seconds.'],
-          ['Über einen <strong>Abo-Link</strong> siehst Du Deine Termine aus KiezCoins Calendar auch in Deinem gewohnten Kalender.', 'With a <strong>subscription link</strong>, your KiezCoins Calendar events also show up in the calendar you already use.'],
+          ['Deine Termine aus KiezCoins Calendar erscheinen auch in <strong>Deinem gewohnten Kalender</strong>.', 'Your KiezCoins Calendar events also show up in <strong>the calendar you already use</strong>.'],
         ],
       },
     ],
