@@ -8,6 +8,7 @@ import { Button } from '@kiezcoins/ui/components/Button';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { BADGES, badgeMeta, badgeSteps, badgeTitle, useMyBadges, type BadgeKind } from '../../data/badges';
+import { alertChoiceNotSaved } from '@kiezcoins/daten/lib/errors';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useLook } from '@kiezcoins/ui/theme/look';
@@ -32,7 +33,7 @@ export default function BadgeDetailScreen() {
   const [screenWidth, setWidth] = useState(0);
 
   const choose = async () => {
-    await update(kind, { selected: true, visible: true }).catch(() => undefined);
+    await update(kind, { selected: true, visible: true }).catch(alertChoiceNotSaved);
   };
 
   return (
