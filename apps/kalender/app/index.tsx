@@ -820,6 +820,9 @@ function Day({ me }: { me: string }) {
             ) : null}
           </View>
         </ScrollView>
+        {/* Statusleiste am Handy: Die Liste läuft beim Rollen darunter, nicht über die Uhrzeit des Telefons
+            (Simulator am Mac, 2026-12-30); wie in KiezCoins endet der Inhalt an ihrer Unterkante */}
+        {desktop ? null : <View pointerEvents="none" style={[styles.statusCover, groundStyle, { height: insets.top }]} />}
         </DragLock.Provider>
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
         <StackDialogHost />
@@ -830,7 +833,7 @@ function Day({ me }: { me: string }) {
         {desktop || view === 'stats' ? null : (
           <View style={[styles.bottom, groundStyle, { paddingBottom: insets.bottom + space[16] }]}>
             <View style={styles.bottomInner}>
-              <Button label={newLabel} icon="plus" onPress={create} />
+              <Button label={newLabel} icon="plus" onPress={create} maxScale={MAX_FONT_SCALE} />
             </View>
           </View>
         )}
@@ -956,6 +959,7 @@ const styles = themed(() =>
     // Absolut gesetzt wirkt `alignSelf` nicht: die Leiste geht über die ganze Breite, der Knopf steht mittig darin
     bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: space[12], paddingHorizontal: space[16], alignItems: 'center', backgroundColor: color.bg.screen },
     bottomInner: { width: '100%', maxWidth: LIST_WIDTH },
+    statusCover: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: color.bg.screen },
   }),
 );
 
