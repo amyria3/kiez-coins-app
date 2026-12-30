@@ -64,7 +64,7 @@ import { FeedList } from '../components/FeedList';
 import { changeSuggestStore, loadSuggestStore, type SuggestStore } from '../lib/suggestStore';
 import { shownSuggestions } from '../lib/shownSuggestions';
 import { setFormSuggestSource } from '../lib/formSuggest';
-import { ViewSwitch, ViewSwitchClosed, useViewSwitch, useWideExtra, type CalendarView } from '../components/ViewSwitch';
+import { ARROW_SAVE, ViewSwitch, ViewSwitchClosed, closedWordExtra, useViewSwitch, useWideExtra, type CalendarView } from '../components/ViewSwitch';
 import { shareDayTimes } from '../modules/detox-share';
 
 type Data = {
@@ -198,7 +198,11 @@ function Day({ me }: { me: string }) {
           : headWidth - controlsShort
       : -1;
   const closedWord = useWideExtra(view);
-  const closedWide = !barOpen && closedWord.extra > 0 && closedWord.extra <= closedRoom;
+  const closedExtra = closedWordExtra(closedWord.labels);
+  // Reicht der Platz knapp nicht, rückt der Pfeil daneben enger an (`ARROW_SAVE`, gleiche Tippfläche). Am iPhone 17e
+  // fehlten bei normaler Schrift gut 2 pt (Simulator am Mac, 2026-12-30).
+  const closedWide = !barOpen && closedExtra > 0 && closedRoom >= 0 && closedExtra <= closedRoom + ARROW_SAVE;
+  const closedTight = closedWide && closedExtra > closedRoom;
   const { desktop } = useDesktop();
   const { width: windowWidth } = useWindowDimensions();
   // Stapel rechts nur, wenn die Kopfleiste daneben ganz Platz hat (wie die rechte Spalte in KiezCoins erst ab einer Breite)
@@ -774,7 +778,7 @@ function Day({ me }: { me: string }) {
                 </View>
               ) : null}
               {desktop ? null : (
-                <View style={styles.headControls} onLayout={(e) => setControlsShort(Math.ceil(e.nativeEvent.layout.width) - (closedWide ? closedWord.extra : 0))}>
+                <View style={styles.headControls} onLayout={(e) => setControlsShort(Math.ceil(e.nativeEvent.layout.width) - (closedWide ? closedExtra : 0) + (closedTight ? ARROW_SAVE : 0))}>
                   {view === 'stats' ? monthArrows : null}
                   {/* Am Handy blättern ‹ › in jeder Tagesansicht, auch im einzelnen Tag (Maria, 2026-12-30: „ich kann auch
                       nicht zum nächsten Tag gehen“). Kein Wischen dafür: waagerechtes Wischen ist für „Erledigt“ geplant. Der
@@ -785,7 +789,7 @@ function Day({ me }: { me: string }) {
                       <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => Math.min(14 - span, o + span))} />
                     </>
                   )}
-                  {barOpen ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} wide={closedWide} />}
+                  {barOpen ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} wide={closedWide} tight={closedTight} />}
                   {barOpen ? null : closedWord.probe}
                   {/* Profilkreis heißt in beiden Apps „Dein Konto“, oben rechts in jeder Ansicht */}
                   <IconButton icon="profile-circle" iconSize={windowWidth < SMALL_PHONE ? (appLook.isMono ? 16 : 26) : undefined} accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />

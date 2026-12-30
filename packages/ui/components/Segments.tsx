@@ -71,6 +71,12 @@ export type SegmentsProps<K extends string> = {
   onTrackWidths?: (widths: number[]) => void;
   /** Steht `selectedKey` nicht in diesem Umschalter, ist nichts gewählt und kein Knopf zu sehen (zweite Zeile) */
   allowNone?: boolean;
+  /**
+   * Wie weit die Beschriftung höchstens mit der Systemschrift wächst; ohne Angabe `MAX_FONT_SCALE`. Der Kalender gibt
+   * hier weniger, damit die offene Switch bei großer Schrift in eine Zeile passt (`labelScaleToFit`), statt ihre Reiter
+   * auf einen Buchstaben zu kürzen.
+   */
+  maxScale?: number;
 };
 
 /**
@@ -94,12 +100,30 @@ const GLOW_FADE = 550;
 const FILL_FADE = 260;
 const LEAD_KEY = '__lead';
 
+/**
+ * Volle Breite eines Umschalters mit einem einzigen Reiter, aus der Breite seiner Beschriftung, so wie `Segments` sie
+ * rechnet (aufgerundet, 1 pt Luft, nie schmaler als hoch). Für die eingeklappte Switch im Kalender: „1“ ist ein Kreis
+ * von 48 pt, „1 Tag“ ist so viel breiter, wie diese Rechnung ergibt.
+ */
+export function soloSegmentWidth(label: number): number {
+  return fullWidth([[Math.max(Math.ceil(label) + 1, SOLO_LABEL_MIN)]], TRACK_GAP, METRICS);
+}
+
+/**
+ * Was an einer Reihe von Umschaltern nicht von der Beschriftung abhängt: Rand jeder Spur, Polsterung jedes Reiters,
+ * Zuschlag je Spur, Spalten dazwischen. `counts` ist die Zahl der Reiter je Spur.
+ */
+export function segmentFrame(counts: number[]): number {
+  const entries = counts.reduce((a, c) => a + c, 0);
+  return counts.length * (2 * METRICS.barPad + 2 * METRICS.extra) + entries * 2 * METRICS.pad + TRACK_GAP * Math.max(0, counts.length - 1);
+}
+
 type Box = { x: number; width: number; height: number };
 const sameBox = (a: Box | undefined, b: Box) => !!a && a.x === b.x && a.width === b.width && a.height === b.height;
 type Entry = { key: string; label: string; planned?: boolean; space?: SegmentSpace; track?: string; lead?: boolean };
 type Pos = Animated.Value | Animated.AnimatedInterpolation<number>;
 
-export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead, onFullWidth, fitTracks = false, onMinWidth, onTrackWidths, allowNone = false }: SegmentsProps<K>) {
+export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead, onFullWidth, fitTracks = false, onMinWidth, onTrackWidths, allowNone = false, maxScale = MAX_FONT_SCALE }: SegmentsProps<K>) {
   const signal = usePrivateSignal();
   const spaceAccent = useAccentColor();
   const maskId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -375,7 +399,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
                 <View style={styles.measureRow}>
                   <Text
                     numberOfLines={1}
-                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    maxFontSizeMultiplier={maxScale}
                     style={[styles.label, styles.labelSelected]}
                     // Am iPhone und unter Android zählt die Breite der gesetzten Zeile (`onTextLayout`), nicht die Hülle des
                     // Texts: Die Hülle meldete dort nicht die Breite der Schrift, und die Spuren schrumpften auf einen Punkt
@@ -440,7 +464,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
                   <View style={styles.inner}>
                     <Animated.Text
                       numberOfLines={1}
-                      maxFontSizeMultiplier={MAX_FONT_SCALE}
+                      maxFontSizeMultiplier={maxScale}
                       style={withKarlaSpacing([
                         styles.label,
                         (!selected || maxWidth) && styles.shrink,

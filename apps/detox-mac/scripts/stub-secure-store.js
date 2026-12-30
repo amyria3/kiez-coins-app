@@ -1,0 +1,1 @@
+export const getItem = () => null; export const setItem = () => {}; export const getItemAsync = async () => null; export const setItemAsync = async () => {}; export const deleteItemAsync = async () => {};
