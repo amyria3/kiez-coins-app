@@ -106,34 +106,61 @@ def rund(vorn, groesse):
 
 # Schwarzer Rand ums iPhone-Icon (Maria, 2026-12-30: „Schwarze Linie außen um das Icon herum, im Schwarzton den
 # wir eh nutzen“, abgenommen „Natürlich für alle drei“). Tinte der Icon-Kontur #0D0E19, 14 px bei 1024 (Kontur des
-# Kalenders). Innenkante folgt Apples Eckenform (Superellipse n=5 als Annäherung), außen ist alles bis zum Bildrand
-# Tinte, damit die Maske immer im Schwarz schneidet. Nur iOS-Icon und apple-touch-icon: Android und Favicon schneiden
-# je Hersteller anders zu, dort ohne Rand.
+# Kalenders). Außen ist alles bis zum Bildrand Tinte, damit die Maske immer im Schwarz schneidet. Nur iOS-Icon und
+# apple-touch-icon: Android und Favicon schneiden je Hersteller anders zu, dort ohne Rand.
+# Innenkante = Apples Eckenform um 14 px nach innen versetzt. Apple schneidet die Ecke je iOS-Version anders:
+# gemessen im Simulator (2026-12-30) iOS 26.5 mit 26 % der Breite, bis iOS 18 22,4 %. Eine eigene Datei je Version
+# geht mit Xcode 26.6 nicht (iOS 18.6 zeigte im Test dieselbe Datei). Deshalb folgt der Rand der Ecke von iOS 26
+# (Maria wählte den Rand, Koordinator die eine Datei, 2026-12-30); auf iOS 18 sind die Ecken dadurch etwas dicker.
+# Ändert Apple die Ecke wieder: ECKE neu messen (Probe mit einfarbigem Test-Icon im Simulator) und neu bauen.
 RAND_TINTE = (13, 14, 25)
 RAND_PX = 14
+ECKE = 0.26
 
 
-def rand(im, w=RAND_PX, s=4):
+def apple_ecke(w, rf=ECKE):
+    """Apples Eckenform (stetige Krümmung, Nachbau nach PaintCode), Ecke rf * w, als dichtes Vieleck."""
+    r = rf * w
+    c = [(1.52866483, 0), (1.08849323, 0), (0.86840689, 0), (0.66993427, 0.06549600), (0.63149399, 0.07491100),
+         (0.37282392, 0.16905899), (0.16905899, 0.37282392), (0.07491100, 0.63149399), (0.06549600, 0.66993427),
+         (0, 0.86840689), (0, 1.08849323), (0, 1.52866483)]
+
+    def bez(p0, p1, p2, p3, n=48):
+        return [tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * cc + t ** 3 * d
+                      for a, b, cc, d in zip(p0, p1, p2, p3)) for t in [i / n for i in range(1, n + 1)]]
+
+    def ecke(f):
+        q = [f(*c[0])] + bez(*[f(*c[i]) for i in range(0, 4)]) + [f(*c[4])]
+        q += bez(*[f(*c[i]) for i in range(4, 8)]) + [f(*c[8])] + bez(*[f(*c[i]) for i in range(8, 12)])
+        return q
+    p = ecke(lambda a, b: (w - a * r, b * r)) + ecke(lambda a, b: (w - b * r, w - a * r))
+    p += ecke(lambda a, b: (a * r, w - b * r)) + ecke(lambda a, b: (b * r, a * r))
+    dicht = []
+    for i in range(len(p)):
+        (ax, ay), (bx, by) = p[i], p[(i + 1) % len(p)]
+        n = max(1, int(math.hypot(bx - ax, by - ay) / 0.5))
+        dicht += [(ax + (bx - ax) * k / n, ay + (by - ay) * k / n) for k in range(n)]
+    return dicht
+
+
+def rand(im, w=RAND_PX, s=8):
+    """Malt nur das Band außerhalb der Innenkante schwarz; innen bleibt jedes Pixel unverändert."""
     im = im.convert('RGB').resize((1024, 1024))
-    gross_ = im.resize((1024 * s, 1024 * s), Image.LANCZOS)
-    r, n, k = 512 - w / 2, 5.0, 2880
-    p = []
+    p = apple_ecke(1024)
+    k, innen = len(p), []
     for i in range(k):
-        t = 2 * math.pi * i / k
-        ct, st = math.cos(t), math.sin(t)
-        p.append((512 + r * math.copysign(abs(ct) ** (2 / n), ct), 512 + r * math.copysign(abs(st) ** (2 / n), st)))
-    innen = []
-    for i in range(k):
-        (ax, ay), (bx, by) = p[i - 1], p[(i + 1) % k]
+        (ax, ay), (bx, by) = p[i - 3], p[(i + 3) % k]
         L = math.hypot(bx - ax, by - ay)
         nx, ny = (by - ay) / L, -(bx - ax) / L
         if nx * (p[i][0] - 512) + ny * (p[i][1] - 512) < 0:
             nx, ny = -nx, -ny
-        innen.append(((p[i][0] - nx * w / 2) * s, (p[i][1] - ny * w / 2) * s))
-    m = Image.new('L', gross_.size, 255)
+        innen.append(((p[i][0] - nx * w) * s, (p[i][1] - ny * w) * s))
+    m = Image.new('L', (1024 * s, 1024 * s), 255)
     ImageDraw.Draw(m).polygon(innen, fill=0)
-    gross_.paste(Image.new('RGB', gross_.size, RAND_TINTE), (0, 0), m)
-    return gross_.resize((1024, 1024), Image.LANCZOS)
+    m = m.resize((1024, 1024), Image.BOX)
+    out = im.copy()
+    out.paste(Image.new('RGB', im.size, RAND_TINTE), (0, 0), m)
+    return out
 
 
 def bauen(app):
