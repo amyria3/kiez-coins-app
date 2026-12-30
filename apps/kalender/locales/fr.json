@@ -1,0 +1,9 @@
+{
+  "NSCalendarsUsageDescription": "KiezCoins Calendar affiche les rendez-vous des calendriers de ton téléphone que tu choisis. Les rendez-vous ne quittent jamais ton téléphone.",
+  "NSCalendarsFullAccessUsageDescription": "KiezCoins Calendar affiche les rendez-vous des calendriers de ton téléphone que tu choisis. Les rendez-vous ne quittent jamais ton téléphone.",
+  "NSMicrophoneUsageDescription": "KiezCoins Calendar n’écoute que lorsque tu choisis « Parler ». Ce que tu dis est compris sur ton téléphone et ne le quitte jamais.",
+  "NSPhotoLibraryUsageDescription": "KiezCoins Calendar a besoin d’accéder à tes photos pour que tu puisses ajouter des images à tes posts.",
+  "NSCameraUsageDescription": "KiezCoins Calendar a besoin de l’appareil photo pour que tu puisses prendre des photos pour tes posts.",
+  "NSLocationWhenInUseUsageDescription": "KiezCoins Calendar ne demande ta position que lorsque tu touches « Estimer depuis ici ». Ton téléphone calcule lui-même le temps de trajet ; ta position n’est ni enregistrée ni envoyée.",
+  "NSSpeechRecognitionUsageDescription": "KiezCoins Calendar transcrit les messages vocaux que tu partages avec la reconnaissance vocale d’Apple sur ton iPhone. L’enregistrement ne le quitte jamais."
+}

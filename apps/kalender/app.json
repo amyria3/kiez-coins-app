@@ -152,6 +152,14 @@
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
     },
-    "icon": "./assets/app-icon/icon.png"
+    "icon": "./assets/app-icon/icon.png",
+    "locales": {
+      "en": "./locales/en.json",
+      "fr": "./locales/fr.json",
+      "uk": "./locales/uk.json",
+      "ru": "./locales/ru.json",
+      "ar": "./locales/ar.json",
+      "he": "./locales/he.json"
+    }
   }
 }

@@ -1,0 +1,9 @@
+{
+  "NSCalendarsUsageDescription": "KiezCoins Calendar показывает события из выбранных тобой календарей на телефоне. События не покидают твой телефон.",
+  "NSCalendarsFullAccessUsageDescription": "KiezCoins Calendar показывает события из выбранных тобой календарей на телефоне. События не покидают твой телефон.",
+  "NSMicrophoneUsageDescription": "KiezCoins Calendar слушает, только когда ты выбираешь «Говорить». Сказанное распознаётся на твоём телефоне и не покидает его.",
+  "NSPhotoLibraryUsageDescription": "KiezCoins Calendar нужен доступ к твоим фото, чтобы ты мог(-ла) добавлять изображения к своим постам.",
+  "NSCameraUsageDescription": "KiezCoins Calendar нужна камера, чтобы ты мог(-ла) снимать фото для своих постов.",
+  "NSLocationWhenInUseUsageDescription": "KiezCoins Calendar запрашивает твоё местоположение, только когда ты нажимаешь «Оценить отсюда». Время в пути телефон считает сам, местоположение не сохраняется и не отправляется.",
+  "NSSpeechRecognitionUsageDescription": "KiezCoins Calendar расшифровывает голосовые сообщения, которыми ты делишься, с помощью распознавания речи Apple на твоём iPhone. Запись не покидает его."
+}
