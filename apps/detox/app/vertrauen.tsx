@@ -104,7 +104,7 @@ export default function Trust() {
       ) : code ? (
         <>
           <Button label="Einladung teilen" variant="secondary" icon="friends" onPress={() => shareText(inviteMessage(code))} />
-          <SectionLabel>{t('Oder QR-Code scannen lassen')}</SectionLabel>
+          <SectionLabel>{t('QR-Code scannen lassen')}</SectionLabel>
           <InviteQr value={inviteLink(code)} label={t('QR-Code für Deine Vertrauensperson')} />
           <Notice message={t('Ist Deine Vertrauensperson bei Dir, scannt sie den QR-Code mit der Kamera ihres iPhones.')} />
           <QuestionHint question={t('Muss die andere Person die App herunterladen?')} answer={t('Ja, sie braucht KiezCoins Digital Detox auf ihrem iPhone.')} />
