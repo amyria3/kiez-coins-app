@@ -15,12 +15,11 @@ import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { changeSuggestStore } from '../lib/suggestStore';
-import { DURATION_CLAUDE_READY, loadDurationClaude, saveDurationClaude } from '../lib/durationClaude';
+import { loadDurationClaude, saveDurationClaude } from '../lib/durationClaude';
 
 /**
  * Passende Zeiten (Blatt I, Einstellungen): der Schalter dort, wo er wirkt, „Dauer mit Claude schätzen“ und
- * „Gelerntes löschen“. Den Schalter für Claude zeigt die Seite erst, wenn die Function `dauer` läuft
- * (`DURATION_CLAUDE_READY`); ein Schalter ohne Wirkung steht hier nicht.
+ * „Gelerntes löschen“. Function `dauer` läuft seit 2026-12-30.
  */
 export default function SuitableTimes() {
   useLook();
@@ -85,14 +84,12 @@ function Settings({ me }: { me: string }) {
           onValueChange={toggle}
         />
         <Button label="Gelerntes löschen" variant="secondary" onPress={forget} />
-        {DURATION_CLAUDE_READY ? (
-          <SwitchRow
-            label="Dauer mit Claude schätzen"
-            description="Beim Anlegen schlägt Claude vor, wie lange eine Aufgabe dauert. Dafür geht ihr Titel an Anthropic, den Anbieter von Claude."
-            value={claude}
-            onValueChange={toggleClaude}
-          />
-        ) : null}
+        <SwitchRow
+          label="Dauer mit Claude schätzen"
+          description="Beim Anlegen schlägt Claude vor, wie lange eine Aufgabe dauert. Dafür geht ihr Titel an Anthropic, den Anbieter von Claude."
+          value={claude}
+          onValueChange={toggleClaude}
+        />
       </FieldGroup>
     </SettingsSections>
   );

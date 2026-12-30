@@ -12,9 +12,6 @@ import { t } from '@kiezcoins/sprache/texts';
  */
 const KEY = 'kalender.dauer.claude';
 
-/** Auf `false` lassen, bis die Function `dauer` ausgerollt ist: Ein Schalter ohne Wirkung steht nicht in der App */
-export const DURATION_CLAUDE_READY = false;
-
 export async function loadDurationClaude(): Promise<boolean> {
   return (await AsyncStorage.getItem(KEY).catch(() => null)) === 'ja';
 }
@@ -55,12 +52,11 @@ export async function estimateDuration(title: string): Promise<number | null> {
 export function useDurationEstimate(): ((title: string) => Promise<number | null>) | undefined {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    if (!DURATION_CLAUDE_READY) return;
     loadDurationClaude().then(setOn);
     listeners.add(setOn);
     return () => {
       listeners.delete(setOn);
     };
   }, []);
-  return DURATION_CLAUDE_READY && on ? estimateDuration : undefined;
+  return on ? estimateDuration : undefined;
 }
