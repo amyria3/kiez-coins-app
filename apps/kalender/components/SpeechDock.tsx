@@ -89,9 +89,12 @@ export function SpeechDock({
   events,
   onChanged,
   onOpenEntry,
+  onCover,
 }: {
   bottom: number;
   hidden?: boolean;
+  /** Wie hoch über dem unteren Rand Krabbe oder Fenster reichen; 0, solange nichts steht (`SpeechPanel`) */
+  onCover?: (fromBottom: number) => void;
   /** Eigene Einträge und Termine aus verbundenen Kalendern, wie der Tag sie geladen hat */
   entries: Reminder[];
   events: CalendarEvent[];
@@ -500,11 +503,17 @@ export function SpeechDock({
     }
   };
 
-  if (!speechSupported || (hidden && view.step === 'rest')) return null;
+  const gone = !speechSupported || (hidden && view.step === 'rest');
+  // Nichts steht mehr: Die Liste braucht den Platz nicht
+  useEffect(() => {
+    if (gone) onCover?.(0);
+  }, [gone, onCover]);
+  if (gone) return null;
   return (
     <SpeechPanel
       view={view}
       bottom={bottom}
+      onCover={onCover}
       onStart={start}
       onEnable={enable}
       onCancel={() => {
