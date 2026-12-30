@@ -2136,7 +2136,7 @@ const wunschKlammer = sized(icon('attach', M.ink), 20);
 const wunschKreuz = sized(icon('close', '#FFFFFF'), 14);
 const wunschSeite = (L) => {
   const t = uebersetzer(L);
-  const titel = t('Fehlt eine Funktion?', 'Feature missing?');
+  const titel = t('Fehlt Dir eine Funktion, die Du nützlich fändest?', 'Missing a feature you’d find useful?');
   return `<!doctype html>
 <html lang="${L}">
 <head>
