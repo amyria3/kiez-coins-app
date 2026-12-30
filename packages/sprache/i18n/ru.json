@@ -2106,5 +2106,6 @@
   "Den Ort findet der Kalender nicht auf der Karte. Um die Wahl zu behalten, trag die Minuten ein.": "Календарь не находит это место на карте. Чтобы сохранить выбор, введи минуты.",
   "Geschätzt von zu Hause: ca. {count} Min.": "Оценка из дома: ок. {count} мин.",
   "Geschätzt ab „{name}“: ca. {count} Min.": "Оценка от «{name}»: ок. {count} мин.",
-  "Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.": "Рассчитано по прямой. Твои минуты заменяют оценку."
+  "Aus der Luftlinie gerechnet. Eigene Minuten ersetzen die Schätzung.": "Рассчитано по прямой. Твои минуты заменяют оценку.",
+  "Diesen Satz versteht das Telefon nicht sicher. Claude kann frei gesprochene Sätze und Korrekturen deuten. Um den Satz auswerten zu können, schickt KiezCoins ihn mit Titel und Zeit passender Termine an Anthropic, den Anbieter von Claude. Die Aufnahme bleibt auf Deinem Gerät. KiezCoins speichert den Satz nicht, Anthropic löscht ihn in der Regel nach 30 Tagen.": "Телефон не уверен, что означает эта фраза. Claude умеет понимать свободную речь и исправления. Чтобы разобрать фразу, KiezCoins отправляет её вместе с названием и временем подходящих событий в Anthropic, компанию, которая предоставляет Claude. Запись остаётся на твоём устройстве. KiezCoins не сохраняет фразу, Anthropic обычно удаляет её через 30 дней."
 }
