@@ -62,6 +62,13 @@ export type SegmentsProps<K extends string> = {
    * ungleich langen Wörtern, etwa „1 · 3 · 7“ neben „Stapel · Habits · Stats“ im Kalender. Ohne bleibt es wie bisher.
    */
   fitTracks?: boolean;
+  /**
+   * Meldet mit `fitTracks`, wie breit die Zeile mindestens sein muss, wenn alles Kürzbare gekürzt ist. Ist der Platz
+   * schmaler, kann die App die Spuren auf zwei Umschalter in zwei Zeilen verteilen (Kalender, 2026-12-30).
+   */
+  onMinWidth?: (width: number) => void;
+  /** Steht `selectedKey` nicht in diesem Umschalter, ist nichts gewählt und kein Knopf zu sehen (zweite Zeile) */
+  allowNone?: boolean;
 };
 
 /**
@@ -90,7 +97,7 @@ const sameBox = (a: Box | undefined, b: Box) => !!a && a.x === b.x && a.width ==
 type Entry = { key: string; label: string; planned?: boolean; space?: SegmentSpace; track?: string; lead?: boolean };
 type Pos = Animated.Value | Animated.AnimatedInterpolation<number>;
 
-export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead, onFullWidth, fitTracks = false }: SegmentsProps<K>) {
+export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead, onFullWidth, fitTracks = false, onMinWidth, allowNone = false }: SegmentsProps<K>) {
   const signal = usePrivateSignal();
   const spaceAccent = useAccentColor();
   const maskId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -108,7 +115,9 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
     tracks.forEach((members, n) => members.forEach((i) => (of[i] = n)));
     return of;
   }, [tracks]);
-  const selectedIndex = lead?.active ? 0 : Math.max(0, entries.findIndex((e) => !e.lead && e.key === selectedKey));
+  const found = entries.findIndex((e) => !e.lead && e.key === selectedKey);
+  const none = !!allowNone && !lead?.active && found < 0;
+  const selectedIndex = lead?.active ? 0 : none ? -1 : Math.max(0, found);
   const isSelected = (i: number) => i === selectedIndex;
 
   // Eine Lage `pos` (Index, auch Zwischenwerte) steuert Polsterung, Knopf und Schriftfarbe gemeinsam.
@@ -116,13 +125,17 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
   const own = useRef(new Animated.Value(selectedIndex)).current;
   const pos = progress ?? own;
   const placed = useRef(false);
+  const shownFrom = useRef(selectedIndex);
   useEffect(() => {
     if (progress) return;
-    if (!placed.current) {
+    // Aus „nichts gewählt“ springt der Knopf an seinen Platz, statt von außerhalb hereinzugleiten
+    if (!placed.current || selectedIndex < 0 || shownFrom.current < 0) {
+      shownFrom.current = selectedIndex;
       own.setValue(selectedIndex);
       placed.current = true;
       return;
     }
+    shownFrom.current = selectedIndex;
     Animated.timing(own, {
       toValue: selectedIndex,
       duration: motion.tabSwitch.duration,
@@ -193,6 +206,20 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
   useEffect(() => {
     if (full) onFullWidth?.(full);
   }, [full, onFullWidth]);
+  // Kürzer geht es nicht: alles Kürzbare gekürzt (`trackWidths` bei Breite null), Abstände wie immer
+  const least =
+    fitTracks && allMeasured
+      ? trackWidths(
+          tracks.map((members) => members.map((i) => widths[i]!)),
+          0,
+          TRACK_GAP,
+          { pad: METRICS.pad, extra: METRICS.extra },
+          METRICS,
+        ).reduce((a, b) => a + b, TRACK_GAP * Math.max(0, tracks.length - 1))
+      : 0;
+  useEffect(() => {
+    if (least) onMinWidth?.(Math.ceil(least));
+  }, [least, onMinWidth]);
 
   // Je Spur: Lagen der Reiter und Höchstbreite der Beschriftungen
   const layout = tracks.map((members, n) => {
@@ -233,7 +260,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
 
   // Lagen des Knopfs in der ganzen Zeile, in Lesereihenfolge. Rechts nach links (Hebräisch, Arabisch) liegt der
   // Anfang einer Spur rechts; Spuren und Knopf werden aber von links gezeichnet (Daria, 2026-11-11).
-  const knobRest = ready
+  const knobRest = ready && !none
     ? entries.map((_, i) => {
         const L = layout[trackOf[i]];
         const box = trackBoxes[trackOf[i]]!;
