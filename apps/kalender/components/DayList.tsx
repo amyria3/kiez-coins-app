@@ -576,6 +576,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, menu, desktop, ope
       style={[
         styles.row,
         stacked && styles.wrap,
+        tick.row,
         line && styles.rowLine,
         line && dashed && styles.dashedLine,
         // Frist: dieselbe Linie wie im Raster (2, bei „Sehr wichtig“ rot), „bis 18:00“ bleibt daneben lesbar
@@ -665,9 +666,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, menu, desktop, ope
           <Sign sign={row.sign} quiet={quiet} important={row.important} />
         </View>
       )}
-      <View pointerEvents="box-none" style={styles.body}>
-        {/* Text liest nur, die Fläche dahinter öffnet; darunter die Knöpfe zum Abhaken, die zur Zeile gehören */}
-        <View pointerEvents="none" style={styles.words}>
+      <View pointerEvents="none" style={styles.body}>
         <Text noTranslate numberOfLines={3} maxFontSizeMultiplier={TITLE_SCALE} style={[styles.title, { color: ink }, row.cancelled && styles.struck]}>
           {capitalize(row.title)}
         </Text>
@@ -677,8 +676,6 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, menu, desktop, ope
             {live ? liveSub(row, live) : subOf(row, yielded?.by)}
           </Text>
         ) : null}
-        </View>
-        {tick.node}
       </View>
       {/* Ist dabei (Blatt F): Dein Profilkreis wie in Deine Kalender */}
       {row.group?.me && !quiet ? (
@@ -724,6 +721,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, menu, desktop, ope
           <Icon name="more" color={ink} size={size.icon} />
         </Pressable>
       ) : null}
+      {tick.node}
     </Animated.View>
   );
   if (!swipe.right && !swipe.left) return body;
@@ -955,7 +953,6 @@ const styles = themed(() =>
     until: { color: color.text.secondary },
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
-    words: { gap: space[4] },
     title: { ...text.bodyLarge },
     struck: { textDecorationLine: 'line-through' },
     sub: { ...text.small, color: color.text.secondary },

@@ -14,12 +14,27 @@ const day = read('DayList');
 const style = (src: string, name: string) => src.match(new RegExp(`\\n    ${name}: \\{([^}]*)\\}`))?.[1] ?? '';
 
 describe('Abhaken als Knöpfe', () => {
-  it('Knöpfe gehören zur Zeile: unter Titel und Zusatz, ohne Rahmen, die Zeile wächst', () => {
+  it('Knöpfe gehören zur Zeile: eigene Zeile ab der Kante des Zeichens, ohne Rahmen, die Zeile wächst', () => {
     assert.doesNotMatch(pop, /HandOutline|position: 'absolute'|zIndex/);
     assert.match(style(pop, 'grow'), /overflow: 'hidden'/);
     assert.match(pop, /outputRange: \[0, height\]/);
-    for (const name of ['DayList', 'StackList', 'HabitViews'])
-      assert.match(read(name), /<View pointerEvents="box-none" style=\{styles\.body\}>[\s\S]*?<View pointerEvents="none" style=\{styles\.words\}>[\s\S]*?\{tick\.node\}\n {6}<\/View>/, name);
+    assert.match(style(pop, 'line'), /flexBasis: '100%'/);
+    assert.match(pop, /setIndent\(Math\.max\(0, e\.nativeEvent\.layout\.x - ROW_INSET\)\)/);
+    for (const name of ['DayList', 'StackList', 'HabitViews']) {
+      const src = read(name);
+      assert.match(src, /tick\.row/, name);
+      assert.match(src, /\{tick\.node\}\n {4}<\/(Animated\.)?View>/, name);
+    }
+  });
+  it('Maus: erst nach kurzer Ruhe auf dem Zeichen, Verlassen schließt immer', () => {
+    assert.match(pop, /const POP_DWELL = 300;/);
+    assert.match(pop, /show\(openNow\.current \? 0 : POP_DWELL\)/);
+    assert.match(pop, /onHoverOut: mouse \? \(\) => \(setHover\?\.\(false\), can && hide\(POP_GRACE\)\)/);
+  });
+  it('Finger: nur ein Tipp daneben schließt, Rollen nicht; offen rollt die Zeile ins Bild', () => {
+    assert.match(pop, /Math\.hypot\([^)]*\) < TAP_SLOP\) setOpen\(null\)/);
+    assert.match(pop, /reveal\?\.\(y \+ h\)/);
+    assert.match(readFileSync('apps/kalender/app/index.tsx', 'utf8'), /<TickReveal\.Provider value=\{reveal\}>/);
   });
   it('nur Handlungen aus dem Menü; eine Handlung allein braucht keine Knöpfe', () => {
     assert.match(pop, /const other = done \? undefined : menu\.find\(\(m\) => m\.id === second\)/);
