@@ -105,6 +105,7 @@ export default function Plans() {
 
   return (
     <SubScreen
+      ownHead
       title="Deine Sperrzeiten"
       navigation="back"
       onLeadingPress={() => {}}

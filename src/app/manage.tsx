@@ -952,7 +952,8 @@ const styles = themed(() => StyleSheet.create({
   bare: { gap: space[16], paddingBottom: space[32], borderBottomWidth: 1, borderBottomColor: color.line.section },
   bareInner: { gap: space[16] },
   // Desktop (Designprinzipien 2026-11-29): Die Seite rollt als Ganzes, Abstände aus den Rollen (useGap)
-  deskContent: { paddingTop: space[16] },
+  // Beginnt mit dem Seitenkopf, der seinen Abstand selbst mitbringt
+  deskContent: { paddingTop: 0 },
   deskTools: { flexDirection: 'row', alignItems: 'center' },
   // Höchstens 460 px wie die Schalter im Feed (Daria, 2026-11-28: „Viel zu breite switch bei kleiner schrift“)
   deskSwitch: { flex: 1, maxWidth: 460 },

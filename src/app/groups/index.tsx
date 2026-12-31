@@ -70,6 +70,7 @@ export default function Groups() {
     <SubScreen
       // Breit steht der Titel im Index über dem Verzeichnis (GroupIndex), damit „— Gruppe 01“ auf seiner Linie beginnt
       title={indexed ? '' : TITLE}
+      ownHead={indexed}
       motif={indexed ? undefined : motif}
       navigation="back"
       onLeadingPress={() => (goBack())}
