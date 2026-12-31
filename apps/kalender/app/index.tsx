@@ -17,6 +17,7 @@ import { answerGroupEntry, deleteGroupEntry, loadBusy, loadGroupEntries, setGrou
 import type { BusySlot } from '@kiezcoins/daten/data/groupEntryDates';
 import { hideEvent, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, isUndated, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
+import { retryReestimate } from '@kiezcoins/daten/data/reestimate';
 import { loadTravelTimes, onTravelSaved } from '@kiezcoins/daten/data/travelTimes';
 import { travelKey, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
@@ -279,6 +280,14 @@ function Day({ me }: { me: string }) {
         void loadTravelTimes().then((travel) => setData((d) => (d ? { ...d, travel } : d)));
       }),
     [],
+  );
+  // Neu schätzen nach geändertem Zuhause oder Ort, das vorher nicht ganz geklappt hat (etwa ohne Netz): jetzt nachholen
+  useFocusEffect(
+    useCallback(() => {
+      void retryReestimate().then((changed) => {
+        if (changed) void loadTravelTimes().then((travel) => setData((d) => (d ? { ...d, travel } : d)));
+      });
+    }, []),
   );
   // Ohne Netz Eingetragenes ist angekommen: neu laden, damit der Stand der Datenbank dasteht
   useOfflineSynced(load);
