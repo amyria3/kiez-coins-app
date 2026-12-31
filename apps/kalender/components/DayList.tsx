@@ -19,7 +19,7 @@ import { useLiftDrag, type DragTrack } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
-import { DONE, HotSign, TickPopScope, useTickPop } from './TickPop';
+import { DONE, HOT_LINE, HotSign, TickPopScope, useTickPop } from './TickPop';
 import { PICK_COL, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type LeftHow, type Selection } from './Pick';
 import { useSwipeOn } from '../lib/swipeSetting';
 import { swipeKinds, tickable, type SwipeKind } from '../lib/rowSwipe';
@@ -967,7 +967,9 @@ const styles = themed(() =>
     // Die ausgewählte Zeile greift 8 nach links aus (`selected`), das Kästchen bleibt an seinem Platz
     dot: { width: SIGN, height: SIGN, borderRadius: SIGN / 2 },
     square: { width: SIGN, height: SIGN, borderRadius: 2 },
-    done: { width: DONE, height: DONE, borderRadius: DONE / 2, backgroundColor: palette.green, alignItems: 'center', justifyContent: 'center' },
+    // Erledigt mit Umriss wie das offene Zeichen (`HotSign`: 1,5 in Tinte), gleiche Außenmaße, nichts springt beim
+    // Abhaken (Maria Arkadieff, 2026-12-31: „bitte mit Stroke“)
+    done: { width: DONE, height: DONE, borderRadius: DONE / 2, borderWidth: HOT_LINE, borderColor: color.text.primary, backgroundColor: palette.green, alignItems: 'center', justifyContent: 'center' },
     doneSquare: { borderRadius: 3 },
     ring: { borderWidth: 1.5 },
     // Macht beim Ziehen Platz: blass wie Vergangenes, bleibt aber lesbar

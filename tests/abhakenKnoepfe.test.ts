@@ -59,6 +59,9 @@ describe('Abhaken als Knöpfe', () => {
   it('erledigt: grün 16 mit Haken, rund oder eckig', () => {
     assert.match(pop, /export const DONE = 16;/);
     assert.match(style(day, 'done'), /backgroundColor: palette\.green/);
+    // „bitte mit Stroke“ (2026-12-31): derselbe Umriss wie das offene Zeichen
+    assert.match(style(day, 'done'), /borderWidth: HOT_LINE, borderColor: color\.text\.primary/);
+    assert.match(style(pop, 'hot'), /borderWidth: HOT_LINE/);
     assert.match(style(day, 'doneSquare'), /borderRadius: 3/);
   });
 });

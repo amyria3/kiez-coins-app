@@ -243,10 +243,12 @@ export function HotSign({ square }: { square?: boolean }) {
 
 /** Erledigt und offen zum Abhaken: groß genug für den Haken, passt in die Spalte der Zeichen (18) */
 export const DONE = 16;
+/** Umriss des offenen und des erledigten Zeichens */
+export const HOT_LINE = 1.5;
 
 const styles = themed(() =>
   StyleSheet.create({
-    hot: { width: DONE, height: DONE, borderRadius: DONE / 2, borderWidth: 1.5, borderColor: color.text.primary, backgroundColor: withAlpha(color.text.primary, 0.08) },
+    hot: { width: DONE, height: DONE, borderRadius: DONE / 2, borderWidth: HOT_LINE, borderColor: color.text.primary, backgroundColor: withAlpha(color.text.primary, 0.08) },
     hotSquare: { borderRadius: 3 },
     // Knöpfe in der Zeile unter Titel und Zusatz, ohne Rahmen darum (Maria Arkadieff, 2026-12-31: „wieso UNTER der
     // Linie? Es ist ja ein Item? Und es braucht kein Stroke UM die Buttons rum“)
