@@ -81,7 +81,12 @@ export function AskStart({
   if (kiezName) {
     items.push(
       {
-        app: t('Um Dir sagen zu können, wann Du zu einem Termin losgehen oder losfahren müsstest, braucht der Kalender einen Startpunkt.\n\nSolange Du keine eigenen Orte eingetragen hast, schätzt er ab Deinem Kiez {kiez}.\n\nDu kannst das jederzeit unter Deine Orte ändern.', { kiez: kiezName }),
+        // Standort empfohlen, wo das Gerät ihn kann (Maria Arkadieff, 2026-12-31, Wortlaut)
+        app: [
+          t('Um Dir sagen zu können, wann Du zu einem Termin losgehen oder losfahren müsstest, braucht der Kalender einen Startpunkt.\n\nSolange Du keine eigenen Orte eingetragen hast, schätzt er ab Deinem Kiez {kiez}.', { kiez: kiezName }),
+          ...(hereReply ? [t('Wir empfehlen, die Ortungsdienste bei Nutzung des Kalenders zu erlauben, damit wir Dir auch kurzfristig eine solide Empfehlung geben können.')] : []),
+          t('Du kannst das jederzeit unter Deine Orte ändern.'),
+        ].join('\n\n'),
         inline: { words: t('Deine Orte'), onPress: toPlaces },
       },
       { reply: t('Ab {kiez} schätzen', { kiez: kiezName }), sent: kiezOn, toggle: true, onPress: () => setKiezStart(!kiezOn) },
