@@ -1,7 +1,7 @@
-# Update für KiezCoins Digital Detox, Build 2 (1.0.0 (2), nur iPhone, Kanal production des Projekts kiezcoins-detox), 2026-12-30.
-# Build 2 entstand mit `eas build --local` auf einem Mac von GitHub, hat also keine EAS-Build-Nummer. Deshalb steht sein
+# Update für KiezCoins Digital Detox, Build 4 (1.0.0 (4), nur iPhone, Kanal production des Projekts kiezcoins-detox), 2026-12-31.
+# Build 4 entstand mit `eas build --local` auf einem Mac von GitHub, hat also keine EAS-Build-Nummer. Deshalb steht sein
 # Fingerabdruck hier fest (aus EXUpdates.bundle/fingerprint im fertigen Build). Veröffentlicht nur, wenn der Fingerabdruck
-# des Stands genau dem von Build 2 entspricht. KiezCoins und Kalender werden nicht berührt. Startet nur von Hand
+# des Stands genau dem von Build 4 entspricht. KiezCoins und Kalender werden nicht berührt. Startet nur von Hand
 # (Actions › Detox Update › Run workflow). Mit dem nächsten nativen Detox-Build den Fingerabdruck hier ersetzen.
 # Die Sperren selbst laufen in den drei Erweiterungen (nativ) und in iOS; ein Update ändert nur JavaScript.
 name: Detox Update
@@ -18,7 +18,7 @@ jobs:
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_CLI: 27.10.0
-      BUILD_2: 08273bb41f016ddac6951ff2fe1d484057c4d07c
+      BUILD_4: da188c928e249bd5a46924b8c8b63b46725ad5ab
       MESSAGE: ${{ inputs.message }}
     defaults:
       run:
@@ -41,8 +41,8 @@ jobs:
           [ "$SLUG" = "kiezcoins-detox" ] || { echo "::error::Falsches Projekt $SLUG"; exit 1; }
           CHANNEL=$(node -p "require('./eas.json').build.production.channel")
           HAVE=$(npx expo-updates runtimeversion:resolve --platform ios | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).runtimeVersion))")
-          echo "Fingerabdruck Build 2: $BUILD_2"; echo "Fingerabdruck jetzt:   $HAVE"; echo "Kanal: $CHANNEL"
-          [ "$BUILD_2" = "$HAVE" ] || { echo "::error::Fingerabdruck passt nicht zu Build 2, nichts veröffentlicht"; exit 1; }
+          echo "Fingerabdruck Build 4: $BUILD_4"; echo "Fingerabdruck jetzt:   $HAVE"; echo "Kanal: $CHANNEL"
+          [ "$BUILD_4" = "$HAVE" ] || { echo "::error::Fingerabdruck passt nicht zu Build 4, nichts veröffentlicht"; exit 1; }
           [ "$CHANNEL" = "production" ] || { echo "::error::Unerwarteter Kanal $CHANNEL"; exit 1; }
 
       - name: Update veröffentlichen
