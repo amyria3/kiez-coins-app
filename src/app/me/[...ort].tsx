@@ -145,9 +145,7 @@ function Journey() {
             spricht der Kater. Tipp auf den Satz: zur Seite des Katers mit Sprüchen. */}
         {/* Desktop: Die Überschrift steht in Zeile 2 des Rasters wie auf allen Seiten (heroDesk) */}
         <View style={desktop ? styles.heroDesk : undefined}>
-          <View style={styles.headBleed}>
-            <PageHead motif={{ icon: 'crown', tint: color.accountCards.activity }} title={t('Was Du so machst')} />
-          </View>
+          <PageHead motif={{ icon: 'crown', tint: color.accountCards.activity }} title={t('Was Du so machst')} />
           <Pressable accessibilityRole="button" accessibilityLabel={t('Cat The Käptn Hallo sagen')} onPress={() => router.push('/cat')}>
             <Text style={styles.saying}>{journeyMoodText(mood, salutation(profile))}</Text>
           </Pressable>
@@ -291,19 +289,19 @@ const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   // Abstand zwischen den Abschnitten aus der Rolle `block` (Daria, 2026-11-29: „immer noch nicht genug space“),
   // Seitenrand aus `usePageGutter()`, wie auf allen Seiten
-  content: { paddingTop: space[24] },
+  // Beginnt mit dem Seitenkopf, der seinen Abstand selbst mitbringt
+  content: { paddingTop: 0 },
   // Unter der Krone (PageHeadAside in Screen.tsx), auf der Höhe des ersten Abschnitts
   asideIndex: { paddingTop: space[32] },
   tasks: { gap: space[8] },
   journeyHead: { gap: space[8] },
   flex: { flex: 1, gap: space[2] },
   pressed: { opacity: 0.8 },
-  headBleed: { marginTop: -space[8] },
   saying: { ...text.saying, color: color.text.primary },
   // Desktop: Überschrift in Zeile 2 des Rasters wie auf allen Seiten, mit ihren Kleinbuchstaben auf der Linie des
   // ersten Icons der Seitenleiste und von „Auf dieser Seite“ (Maria, 2026-12-21: „bei Text immer die Line-Height so
   // setzen, dass die kleinen Buchstaben die Höhe ausfüllen“). Dieselbe Vorlage wie im Chat
-  // (`titleTopWithoutBar`); die 24 oben in `content` heben `headBleed` (−8) und der PageHead am Desktop (−16) auf.
+  // (`titleTopWithoutBar`).
   heroDesk: { paddingTop: titleTopWithoutBar() },
   // Klartext: Icons stehen mit einem Wortabstand zum Text, nie eingeklemmt (Daria, 2026-11-29)
   // Mittig und mit Luft darüber und darunter (Daria, 2026-12-02: „zentrieren und mehr Space“)

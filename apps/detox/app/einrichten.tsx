@@ -31,6 +31,7 @@ export default function Setup() {
   };
   return (
     <SubScreen
+      ownHead
       title="KiezCoins Digital Detox"
       navigation="back"
       onLeadingPress={() => {}}

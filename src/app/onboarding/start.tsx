@@ -79,28 +79,31 @@ export default function OnboardingStart() {
       // Und unten mittig als Text mit Kreuz, dieselbe Wirkung (Maria Arkadieff, 2026-12-21)
       actions={<Button label="Schließen" variant="ghost" icon="close" onPress={() => go(null)} />}
     >
-      {/* Etwas mehr Luft bis zur Überschrift (Maria Arkadieff, 2026-12-21) */}
-      <View style={styles.greeting}>
-        <KaterCard>{t('Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?', { name: profile.handle || '' })}</KaterCard>
+      {/* Begrüßung und Seitenkopf als ein Block ohne Abstand der Rollfläche dazwischen (statt negativem Rand am Kopf) */}
+      <View>
+        {/* Etwas mehr Luft bis zur Überschrift (Maria Arkadieff, 2026-12-21) */}
+        <View style={styles.greeting}>
+          <KaterCard>{t('Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?', { name: profile.handle || '' })}</KaterCard>
+        </View>
+        {tileWords.probe}
+        <PageHead
+          title={t('Wohin zuerst?')}
+          // Die Kachel bleibt so breit wie ihr längstes Wort samt Rand, sonst steht sie unter der Überschrift
+          asideMinWidth={(tileWords.widths[0] ?? 0) + space[16] * 2}
+          aside={
+            <Pressable accessibilityRole="button" onPress={() => go(null)} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
+              {/* Gezeichnetes Rechteck mit Linie und Schrift der Knöpfe darunter (Maria Arkadieff, 2026-12-20) */}
+              <HandFrame fill={color.bg.screen} line={color.accent.outline} />
+              <Text style={styles.tileLabel}>Einfach in die App</Text>
+              {/* Hand unten rechts (Maria Arkadieff, 2026-12-21). Eigene Ebene: Im Browser läge ein blankes Svg unter dem
+                  gezeichneten Rahmen (absolut). */}
+              <View style={styles.tileHand}>
+                <Icon name="this-way" size={22} color={color.accent.outline} />
+              </View>
+            </Pressable>
+          }
+        />
       </View>
-      {tileWords.probe}
-      <PageHead
-        title={t('Wohin zuerst?')}
-        // Die Kachel bleibt so breit wie ihr längstes Wort samt Rand, sonst steht sie unter der Überschrift
-        asideMinWidth={(tileWords.widths[0] ?? 0) + space[16] * 2}
-        aside={
-          <Pressable accessibilityRole="button" onPress={() => go(null)} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
-            {/* Gezeichnetes Rechteck mit Linie und Schrift der Knöpfe darunter (Maria Arkadieff, 2026-12-20) */}
-            <HandFrame fill={color.bg.screen} line={color.accent.outline} />
-            <Text style={styles.tileLabel}>Einfach in die App</Text>
-            {/* Hand unten rechts (Maria Arkadieff, 2026-12-21). Eigene Ebene: Im Browser läge ein blankes Svg unter dem
-                gezeichneten Rahmen (absolut). */}
-            <View style={styles.tileHand}>
-              <Icon name="this-way" size={22} color={color.accent.outline} />
-            </View>
-          </Pressable>
-        }
-      />
       <View style={styles.ways}>
         {ways.map((way) => (
           <Button

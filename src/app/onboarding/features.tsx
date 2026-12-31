@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
@@ -82,8 +82,11 @@ export default function OnboardingFeatures() {
     >
       {/* Erst die Begrüßung, kleiner, dann die Frage als Titel (Maria, 2026-12-20: „Erste Zeile kleiner“,
           „mein Avatar aus meiner Visitenkarte“). Das Bild liegt in der App, damit es nicht vom Server abhängt. */}
-      <KaterCard face={MARIA}>Ich freue mich riesig, dass Du hier bist!</KaterCard>
-      <PageHead title={t('Was möchtest Du tun?')} note={t('Schritt 2 von 3')} />
+      {/* Begrüßung und Seitenkopf als ein Block ohne Abstand der Rollfläche dazwischen (statt negativem Rand am Kopf) */}
+      <View>
+        <KaterCard face={MARIA}>Ich freue mich riesig, dass Du hier bist!</KaterCard>
+        <PageHead title={t('Was möchtest Du tun?')} note={t('Schritt 2 von 3')} />
+      </View>
       <SettingsSections>
         <AreaSwitches />
         <QuestionHint question="Kann ich das später ändern?" answer="Ja. Du kannst alles unter „Dein Konto › Funktionen“ ein- und ausschalten." />

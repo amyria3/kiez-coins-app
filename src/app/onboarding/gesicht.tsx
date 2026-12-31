@@ -28,10 +28,13 @@ export default function OnboardingFace() {
       onLeadingPress={goBack}
       actions={<Button label="Weiter" onPress={() => router.push('/onboarding/start')} />}
     >
-      <View style={styles.greeting}>
-        <KaterCard>{t('Moin! Ich bin der Kater. Jeden Tag frag ich Dich, wie’s Dir geht.')}</KaterCard>
+      {/* Begrüßung und Seitenkopf als ein Block ohne Abstand der Rollfläche dazwischen (statt negativem Rand am Kopf) */}
+      <View>
+        <View style={styles.greeting}>
+          <KaterCard>{t('Moin! Ich bin der Kater. Jeden Tag frag ich Dich, wie’s Dir geht.')}</KaterCard>
+        </View>
+        <PageHead title={t('Darf ich Dich mal anschauen?')} />
       </View>
-      <PageHead title={t('Darf ich Dich mal anschauen?')} />
       {look.step === 'bereit' ? (
         <View style={styles.ask}>
           <ChatReply label={FACE_LOOK_LABEL} sent={false} onPress={look.start} />
