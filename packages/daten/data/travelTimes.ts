@@ -57,6 +57,17 @@ export async function saveTravel(kind: TravelKind, id: string, travel: Travel | 
   return announce(!error);
 }
 
+/**
+ * Vergisst alle geschätzten Fahrzeiten, eigene Minuten bleiben. Gespeichert ist nur die Schätzung, nicht ihr
+ * Startpunkt: Fällt ein Startpunkt weg oder zieht um (Zuhause, ein Ort), passt keine Schätzung mehr sicher. Der Tag
+ * zeigt dann kein altes „Losgehen“ mehr; öffnest Du den Eintrag, schätzt der Kalender neu (Simulator-Prüfung
+ * 2026-12-31: „Losfahren“ blieb nach dem Entfernen von Zuhause stehen).
+ */
+async function forgetEstimates(): Promise<void> {
+  const { error } = await supabase.from('travel_times').delete().eq('estimated', true);
+  announce(!error);
+}
+
 /** Zuhause als gerundeter Punkt (etwa 100 m); `null` ohne Eintrag oder Tabelle */
 export async function loadHome(): Promise<Point | null> {
   const { data, error } = await supabase.from('travel_home').select('latitude, longitude').maybeSingle();
@@ -65,6 +76,7 @@ export async function loadHome(): Promise<Point | null> {
 }
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
+const samePoint = (a: Point, b: Point) => round3(a.latitude) === round3(b.latitude) && round3(a.longitude) === round3(b.longitude);
 
 /** Zuhause speichern (nur der gerundete Punkt, keine Adresse) oder mit `null` entfernen */
 export async function saveHome(point: Point | null): Promise<boolean> {
@@ -72,11 +84,13 @@ export async function saveHome(point: Point | null): Promise<boolean> {
   if (!auth.user) return false;
   if (!point) {
     const { error } = await supabase.from('travel_home').delete().eq('user_id', auth.user.id);
+    if (!error) await forgetEstimates();
     return !error;
   }
-  const { error } = await supabase
-    .from('travel_home')
-    .upsert({ user_id: auth.user.id, latitude: round3(point.latitude), longitude: round3(point.longitude) }, { onConflict: 'user_id' });
+  const before = await loadHome();
+  const next = { latitude: round3(point.latitude), longitude: round3(point.longitude) };
+  const { error } = await supabase.from('travel_home').upsert({ user_id: auth.user.id, ...next }, { onConflict: 'user_id' });
+  if (!error && before && !samePoint(before, next)) await forgetEstimates();
   return !error;
 }
 
@@ -125,8 +139,12 @@ export async function savePlace(place: Omit<TravelPlace, 'id'> & { id?: string }
     updated_at: new Date().toISOString(),
   };
   if (place.id) {
+    const { data: old } = await supabase.from('travel_places').select('latitude, longitude').eq('id', place.id).maybeSingle();
     const { error } = await supabase.from('travel_places').update(row).eq('id', place.id);
-    return error ? null : place.id;
+    if (error) return null;
+    // Umbenennen oder andere Tage lassen die Schätzungen stehen, ein anderer Punkt nicht
+    if (old && !samePoint({ latitude: Number(old.latitude), longitude: Number(old.longitude) }, place.point)) await forgetEstimates();
+    return place.id;
   }
   const { data, error } = await supabase.from('travel_places').insert(row).select('id').single();
   return error || !data ? null : (data as { id: string }).id;
@@ -135,5 +153,6 @@ export async function savePlace(place: Omit<TravelPlace, 'id'> & { id?: string }
 /** Ort entfernen */
 export async function removePlace(id: string): Promise<boolean> {
   const { error } = await supabase.from('travel_places').delete().eq('id', id);
+  if (!error) await forgetEstimates();
   return !error;
 }

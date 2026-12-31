@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import type { Point } from '@kiezcoins/daten/data/travel';
 import { placeWhen, type TravelPlace } from '@kiezcoins/daten/data/travelStart';
@@ -28,11 +28,13 @@ const MAX_PLACES = 10;
 export default function Orte() {
   useLook();
   const goBack = useGoBack();
+  // Aus dem Formular („Zu Deinen Orten“) führt Zurück dorthin, nicht ins Konto: Der Link sagt, wohin er führt
+  const { von } = useLocalSearchParams<{ von?: string }>();
   const { loading, session } = useSession();
   if (loading) return null;
   if (!session) return <Redirect href="/willkommen" />;
   return (
-    <SubScreen title="Deine Orte" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Deinem Konto" column={DESKTOP_MENU_WIDTH}>
+    <SubScreen title="Deine Orte" navigation="back" onLeadingPress={goBack} backLabel={von === 'eintrag' ? 'Zurück zum Eintrag' : 'Zurück zu Deinem Konto'} column={DESKTOP_MENU_WIDTH}>
       <List />
     </SubScreen>
   );
