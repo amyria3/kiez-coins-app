@@ -286,6 +286,7 @@ function Row({ r, now, line, openMenu, menu, onOpen, onTick, desktop, onDrag, on
     <Animated.View
       style={[
         styles.row,
+        tick.row,
         line && styles.rowLine,
         selected && styles.selected,
         down && !swipe.swiping && styles.pressed,
@@ -339,9 +340,7 @@ function Row({ r, now, line, openMenu, menu, onOpen, onTick, desktop, onDrag, on
           {(hoverSign || tick.open) && !r.doneToday ? <HotSign /> : <Sign sign={r.doneToday ? 'aufgabeDone' : 'aufgabe'} quiet={quiet && !r.doneToday} />}
         </Tap>
       )}
-      <View pointerEvents="box-none" style={styles.body}>
-        {/* Text liest nur, die Fläche dahinter öffnet; darunter die Knöpfe zum Abhaken, die zur Zeile gehören */}
-        <View pointerEvents="none" style={styles.words}>
+      <View pointerEvents="none" style={styles.body}>
         <Text noTranslate style={[styles.title, quiet && styles.quiet]}>
           {capitalize(r.want)}
         </Text>
@@ -350,8 +349,6 @@ function Row({ r, now, line, openMenu, menu, onOpen, onTick, desktop, onDrag, on
             {sub}
           </Text>
         ) : null}
-        </View>
-        {tick.node}
       </View>
       {desktop && edit ? (
         <Pressable
@@ -380,6 +377,7 @@ function Row({ r, now, line, openMenu, menu, onOpen, onTick, desktop, onDrag, on
           <Icon name="more" color={color.text.primary} size={size.icon} />
         </Pressable>
       ) : null}
+      {tick.node}
     </Animated.View>
   );
   if (out)
@@ -420,7 +418,6 @@ const styles = themed(() =>
     grab: { cursor: 'grab' } as object,
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
-    words: { gap: space[4] },
     title: { ...text.bodyLarge, color: color.text.primary },
     quiet: { color: color.text.secondary },
     sub: { ...text.small, color: color.text.secondary },

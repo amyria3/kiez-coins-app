@@ -89,7 +89,7 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop, pick, edit, menu
   const goal = challengeText(r) ?? goalText(r);
   const sub = r.doneToday ? `${goal} · ${t('geschafft')}` : paused ? `${goal} · ${t(r.breakToday ? BREAK_TODAY[r.breakToday] : 'heute Pause')}` : goal;
   return (
-    <View style={[styles.row, line && styles.rowLine, selected && styles.selected, down && styles.pressed]}>
+    <View style={[styles.row, tick.row, line && styles.rowLine, selected && styles.selected, down && styles.pressed]}>
       <Tap
         onPress={(e) => {
           if (desktop && pickClick(e, picking, pickThis)) return;
@@ -121,17 +121,13 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop, pick, edit, menu
       >
         {(hoverSign || tick.open) && !r.doneToday && !paused ? <HotSign square /> : <Sign sign={r.doneToday ? 'habitDone' : 'habit'} quiet={paused} />}
       </Tap>
-      <View pointerEvents="box-none" style={styles.body}>
-        {/* Text liest nur, die Fläche dahinter öffnet; darunter die Knöpfe zum Abhaken, die zur Zeile gehören */}
-        <View pointerEvents="none" style={styles.words}>
+      <View pointerEvents="none" style={styles.body}>
         <Text noTranslate style={[styles.title, quiet && styles.quiet]}>
           {capitalize(r.want)}
         </Text>
         <Text noTranslate style={styles.sub}>
           {sub}
         </Text>
-        </View>
-        {tick.node}
       </View>
       {desktop && edit ? (
         <Pressable
@@ -160,6 +156,7 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop, pick, edit, menu
           <Icon name="more" color={color.text.primary} size={size.icon} />
         </Pressable>
       ) : null}
+      {tick.node}
     </View>
   );
 }
@@ -351,7 +348,6 @@ const styles = themed(() =>
     pressed: { opacity: 0.6 },
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
-    words: { gap: space[4] },
     statBody: { flex: 1, minWidth: 0, gap: space[4] },
     title: { ...text.bodyLarge, color: color.text.primary },
     quiet: { color: color.text.secondary },

@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import type { ActionId } from '@kiezcoins/ui/lib/actions';
 import type { ActionItem } from '@kiezcoins/ui/components/ActionMenu';
 import { Pill } from '@kiezcoins/ui/components/Pill';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, space, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { ROW_INSET } from './Pick';
 
 /**
  * Abhaken als Knöpfe in Tag, Stapel und Habits (Maria Arkadieff, 2026-12-30: „On Hover muss es sich in einen Button
@@ -25,18 +26,34 @@ import { color, space, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 type Scope = { open: string | null; show: (key: string) => void; hide: (key: string) => void; touch: () => void };
 const TickScope = createContext<Scope | null>(null);
 
+/**
+ * Rollt die Seite so weit, dass eine Unterkante (im Fenster) über dem frei bleibt, was unten liegt („Neuer Termin“).
+ * Kommt von der Seite mit der Liste; ohne sie rollt nichts.
+ */
+export const TickReveal = createContext<((bottom: number) => void) | null>(null);
+
+/** So weit darf ein Finger wandern, damit es noch ein Tipp ist und kein Rollen */
+const TAP_SLOP = 10;
+
 /** Eine Liste mit Kästen. Mit dem Finger schließt ein Tipp daneben; Tipps auf Zeichen und Knöpfe melden sich vorher */
 export function TickPopScope({ children, style }: { children: ReactNode; style?: object }) {
   const [open, setOpen] = useState<string | null>(null);
   const inside = useRef(false);
+  const start = useRef<{ x: number; y: number } | null>(null);
   const scope = useMemo<Scope>(() => ({ open, show: setOpen, hide: (key) => setOpen((k) => (k === key ? null : k)), touch: () => (inside.current = true) }), [open]);
   return (
     <TickScope.Provider value={scope}>
+      {/* Nur ein Tipp daneben schließt; wer rollt, behält die Knöpfe (Simulator 2026-12-31: Rollen schloss sie) */}
       <View
         style={style}
-        onTouchStart={() => {
-          if (!inside.current) setOpen(null);
+        onTouchStart={(e) => {
+          start.current = inside.current ? null : { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
           inside.current = false;
+        }}
+        onTouchEnd={(e) => {
+          const s = start.current;
+          start.current = null;
+          if (s && Math.hypot(e.nativeEvent.pageX - s.x, e.nativeEvent.pageY - s.y) < TAP_SLOP) setOpen(null);
         }}
       >
         {children}
@@ -45,34 +62,67 @@ export function TickPopScope({ children, style }: { children: ReactNode; style?:
   );
 }
 
-/** So lange bleibt der Kasten, wenn die Maus vom Zeichen zu den Knöpfen wandert */
+/** So lange bleiben die Knöpfe, wenn die Maus vom Zeichen zu ihnen wandert */
 const POP_GRACE = 250;
+/**
+ * So lange muss die Maus auf dem Zeichen ruhen, bevor die Zeile wächst: Wer zügig durch die Liste fährt, öffnet nichts,
+ * und keine Zeile springt unter dem Zeiger weg (Koordinator, 2026-12-31)
+ */
+const POP_DWELL = 300;
+
+/**
+ * Wann der Zeiger zuletzt wirklich gewandert ist. Rückt eine Zeile unter dem ruhenden Zeiger nach (eine andere schließt),
+ * meldet der Browser trotzdem „darüber“; das öffnet nichts.
+ */
+let movedAt = 0;
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  let at = { x: -1, y: -1 };
+  document.addEventListener(
+    'mousemove',
+    (e) => {
+      if (e.clientX === at.x && e.clientY === at.y) return;
+      at = { x: e.clientX, y: e.clientY };
+      movedAt = Date.now();
+    },
+    { passive: true, capture: true },
+  );
+}
+const moved = () => Platform.OS !== 'web' || Date.now() - movedAt < 80;
 
 /** Zweiter Knopf: nur diese Handlungen aus dem Menü, in den Wörtern des Menüs */
 export type Second = Extract<ActionId, 'notToday' | 'pauseDay' | 'tomorrow'>;
 const SECOND_LABEL: Record<Second, string> = { notToday: 'Heute nicht', pauseDay: 'Pausentag', tomorrow: 'Auf morgen' };
 
 /**
- * Zeichen und Knöpfe einer Zeile. `sign(mouse, setHover)` kommt an den Knopf des Zeichens, `node` steht in der Spalte
- * des Titels unter Titel und Zusatz.
+ * Zeichen und Knöpfe einer Zeile. `sign(mouse, setHover)` kommt an den Knopf des Zeichens, `node` ans Ende der Zeile
+ * und `row` an ihren Stil: Die Knöpfe stehen dann in einer eigenen Zeile ab der Kante des Zeichens.
  */
 export function useTickPop({ id, done, onTick, menu, second }: { id: string; done: boolean; onTick?: () => void; menu: ActionItem[]; second: Second }) {
   const scope = useContext(TickScope);
   const reduce = useReduceMotion();
+  const reveal = useContext(TickReveal);
+  const box = useRef<View>(null);
+  // Offen: die ganze Zeile samt Knöpfen sichtbar, auch die letzte über „Neuer Termin“
+  const bring = () =>
+    requestAnimationFrame(() => box.current?.measureInWindow?.((_x, y, _w, h) => (h ? reveal?.(y + h) : undefined)));
   const other = done ? undefined : menu.find((m) => m.id === second);
   const can = !!onTick && !!scope && !!other;
   const open = can && scope!.open === id;
+  const openNow = useRef(open);
+  useEffect(() => {
+    openNow.current = open;
+  });
   const later = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const box = useRef<View>(null);
   const signRef = useRef<View>(null);
   const quiet = useRef(false);
   const stop = () => {
     if (later.current) clearTimeout(later.current);
     later.current = null;
   };
-  const show = () => {
+  const show = (wait = 0) => {
     stop();
-    scope?.show(id);
+    if (!wait) scope?.show(id);
+    else later.current = setTimeout(() => scope?.show(id), wait);
   };
   const hide = (wait = 0) => {
     stop();
@@ -118,13 +168,19 @@ export function useTickPop({ id, done, onTick, menu, second }: { id: string; don
       useNativeDriver: false,
     }).start(({ finished }) => {
       if (finished && !open) setShown(false);
+      if (finished && open) bring();
     });
+    if (reduce && open) bring();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, reduce, fade]);
   const sign = (mouse: boolean, setHover?: (on: boolean) => void) => ({
     ref: signRef,
+    onLayout: (e: LayoutChangeEvent) => setIndent(Math.max(0, e.nativeEvent.layout.x - ROW_INSET)),
     // Maus: Klick hakt ab; Finger: Tippen zeigt den Kasten
     onPress: () => (mouse || !can ? onTick?.() : open ? hide() : show()),
-    onHoverIn: mouse ? () => (setHover?.(true), can && show()) : undefined,
+    // Der Browser behält die Griffe vom Darüberfahren: deshalb `openNow` statt `open`, und Verlassen schließt immer
+    // nach der Wanderzeit (eine noch wartende Öffnung fällt dabei weg)
+    onHoverIn: mouse ? () => (setHover?.(true), can && moved() && show(openNow.current ? 0 : POP_DWELL)) : undefined,
     onHoverOut: mouse ? () => (setHover?.(false), can && hide(POP_GRACE)) : undefined,
     onFocus: (e: unknown) => {
       if (can && !quiet.current && (e as { target?: { matches?: (q: string) => boolean } }).target?.matches?.(':focus-visible')) show();
@@ -136,6 +192,8 @@ export function useTickPop({ id, done, onTick, menu, second }: { id: string; don
   });
   // Höhe der Knöpfe, gemessen; die Zeile wächst um sie, die folgenden rücken mit
   const [height, setHeight] = useState(0);
+  // Indent: die Knöpfe beginnen an der Kante des Zeichens und nutzen die ganze Breite bis zum Rand der Zeile
+  const [indent, setIndent] = useState(0);
   const node =
     can && shown ? (
       <Pressable
@@ -148,6 +206,7 @@ export function useTickPop({ id, done, onTick, menu, second }: { id: string; don
         onBlur={blur}
         onTouchStart={mark}
         pointerEvents={open ? 'box-none' : 'none'}
+        style={[styles.line, { paddingLeft: indent }]}
       >
         {/* Beschnitt nur, solange die Höhe wächst oder schrumpft */}
         <Animated.View style={[styles.grow, { height: fade.interpolate({ inputRange: [0, 1], outputRange: [0, height] }), opacity: fade }]}>
@@ -173,7 +232,8 @@ export function useTickPop({ id, done, onTick, menu, second }: { id: string; don
         </Animated.View>
       </Pressable>
     ) : null;
-  return { open, can, sign, node };
+  // Die Zeile bricht um, solange die Knöpfe stehen: sie bekommen eine eigene Zeile über die ganze Breite
+  return { open, can, sign, node, row: can && shown ? styles.row : null };
 }
 
 /** Zeichen, solange der Kasten offen ist oder die Maus darauf steht: Ring, rund oder eckig wie das Zeichen */
@@ -190,6 +250,8 @@ const styles = themed(() =>
     hotSquare: { borderRadius: 3 },
     // Knöpfe in der Zeile unter Titel und Zusatz, ohne Rahmen darum (Maria Arkadieff, 2026-12-31: „wieso UNTER der
     // Linie? Es ist ja ein Item? Und es braucht kein Stroke UM die Buttons rum“)
+    row: { flexWrap: 'wrap' },
+    line: { flexBasis: '100%' },
     grow: { overflow: 'hidden' },
     acts: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], paddingTop: space[8] },
   }),
