@@ -79,6 +79,21 @@ export async function placePoint(place: string): Promise<Coords | null> {
   return hit[0] ? pointOf(hit[0]) : null;
 }
 
+/**
+ * Wie `placePoint`, aber ein Fehler im Netz oder beim Dienst wirft, statt `null` zu geben: So unterscheidet das neue
+ * Schätzen „nicht gefunden“ von „später nachholen“ (reestimate.ts).
+ */
+export async function placePointOrThrow(place: string): Promise<Coords | null> {
+  const q = place.trim();
+  if (q.length < 3) return null;
+  const url = `${API}?${new URLSearchParams({ limit: '1', lang: lang(), q })}`;
+  const res = await fetch(url, { headers });
+  if (!res.ok) throw new Error(`photon ${res.status}`);
+  const json = (await res.json()) as { features?: Feature[] };
+  const hit = json.features?.[0];
+  return hit ? pointOf(hit) : null;
+}
+
 /** Wie weit ein Treffer für einen Ort aus einer Nachricht höchstens weg sein darf */
 const NEARBY_METERS = 30_000;
 
