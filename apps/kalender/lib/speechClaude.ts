@@ -29,9 +29,9 @@ export async function clearSpeechClaudeOk(): Promise<void> {
   await AsyncStorage.removeItem(CLAUDE_OK).catch(() => {});
 }
 
-/** Wortlaut der Zustimmung; im Fenster und unter Dein Konto derselbe Inhalt */
+/** Wortlaut der Zustimmung, gebaut wie bei „Aus einer Nachricht“; die Frist wie in src/data/legal.ts (Koordinator, 2026-12-30) */
 export const CLAUDE_CONSENT =
-  'Diesen Satz versteht das Telefon nicht sicher. Claude kann frei gesprochene Sätze und Korrekturen deuten. Dafür schickt KiezCoins den erkannten Satz mit Titel und Zeit passender Termine an Anthropic, den Anbieter von Claude. Die Aufnahme selbst bleibt auf Deinem Telefon, gespeichert wird nichts.';
+  'Diesen Satz versteht das Telefon nicht sicher. Claude kann frei gesprochene Sätze und Korrekturen deuten. Um den Satz auswerten zu können, schickt KiezCoins ihn mit Titel und Zeit passender Termine an Anthropic, den Anbieter von Claude. Die Aufnahme bleibt auf Deinem Gerät. KiezCoins speichert den Satz nicht, Anthropic löscht ihn in der Regel nach 30 Tagen.';
 
 /** Fragt die Function `sprache`; die Antwort prüft `checkGuess` wie die von Apples Modell. Wirft bei Störung. */
 export async function interpretWithClaude(said: string, candidates: Candidate[], now: Date, last: LastChange | null): Promise<Intent> {

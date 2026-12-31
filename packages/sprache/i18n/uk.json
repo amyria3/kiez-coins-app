@@ -2148,5 +2148,7 @@
   "Kurz vorher vom Standort schätzen": "Незадовго до початку рахувати від місцезнаходження",
   "Geschätzt von hier: ca. {count} Min.": "Оцінка звідси: бл. {count} хв",
   "Beginnt ein Termin in den nächsten 12 Stunden, fragt der Kalender beim Schätzen einmal, wo Du bist. Der Standort wird nicht gespeichert.": "Якщо зустріч починається протягом найближчих 12 годин, під час оцінки календар один раз запитує, де ти. Місцезнаходження не зберігається.",
-  "4. Von dort, wo Du gerade bist, wenn der Termin in den nächsten 12 Stunden beginnt": "4. Звідти, де ти зараз, якщо зустріч починається протягом найближчих 12 годин"
+  "4. Von dort, wo Du gerade bist, wenn der Termin in den nächsten 12 Stunden beginnt": "4. Звідти, де ти зараз, якщо зустріч починається протягом найближчих 12 годин",
+  "Diesen Satz versteht das Telefon nicht sicher. Claude kann frei gesprochene Sätze und Korrekturen deuten. Um den Satz auswerten zu können, schickt KiezCoins ihn mit Titel und Zeit passender Termine an Anthropic, den Anbieter von Claude. Die Aufnahme bleibt auf Deinem Gerät. KiezCoins speichert den Satz nicht, Anthropic löscht ihn in der Regel nach 30 Tagen.": "Телефон не впевнений, що означає це речення. Claude вміє розуміти вільне мовлення та виправлення. Щоб розібрати речення, KiezCoins надсилає його разом із назвою та часом відповідних подій до Anthropic, компанії, що надає Claude. Запис залишається на твоєму пристрої. KiezCoins не зберігає речення, Anthropic зазвичай видаляє його через 30 днів.",
+  "Zurück zum Eintrag": "Назад до запису"
 }

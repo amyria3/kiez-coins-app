@@ -2171,5 +2171,7 @@
   "Kurz vorher vom Standort schätzen": "التقدير من موقعي قبل الموعد بقليل",
   "Geschätzt von hier: ca. {count} Min.": "التقدير من هنا: نحو {count} دقيقة",
   "Beginnt ein Termin in den nächsten 12 Stunden, fragt der Kalender beim Schätzen einmal, wo Du bist. Der Standort wird nicht gespeichert.": "إذا بدأ موعد خلال الساعات الـ12 القادمة، يسألك التقويم مرة واحدة عن مكانك عند التقدير. لا يُحفظ موقعك.",
-  "4. Von dort, wo Du gerade bist, wenn der Termin in den nächsten 12 Stunden beginnt": "4. من مكانك الحالي، إذا بدأ الموعد خلال الساعات الـ12 القادمة"
+  "4. Von dort, wo Du gerade bist, wenn der Termin in den nächsten 12 Stunden beginnt": "4. من مكانك الحالي، إذا بدأ الموعد خلال الساعات الـ12 القادمة",
+  "Diesen Satz versteht das Telefon nicht sicher. Claude kann frei gesprochene Sätze und Korrekturen deuten. Um den Satz auswerten zu können, schickt KiezCoins ihn mit Titel und Zeit passender Termine an Anthropic, den Anbieter von Claude. Die Aufnahme bleibt auf Deinem Gerät. KiezCoins speichert den Satz nicht, Anthropic löscht ihn in der Regel nach 30 Tagen.": "لا يفهم الهاتف هذه الجملة بشكل مؤكد. يستطيع Claude فهم الجمل المنطوقة بحرية والتصحيحات. لتحليل الجملة يرسلها KiezCoins مع عنوان المواعيد المطابقة ووقتها إلى Anthropic، مزوّد Claude. يبقى التسجيل على جهازك. لا يحفظ KiezCoins الجملة، وتحذفها Anthropic عادةً بعد 30 يومًا.",
+  "Zurück zum Eintrag": "العودة إلى الإدخال"
 }

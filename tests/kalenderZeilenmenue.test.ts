@@ -51,3 +51,13 @@ describe('Menü an der Zeile', () => {
     assert.deepEqual(rowMenu(row({}), {}, now), []);
   });
 });
+
+describe('Habit: dasselbe Menü in Tag und Habits', () => {
+  it('der Tag nimmt für ein Habit das Menü der Ansicht Habits', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('apps/kalender/app/index.tsx', 'utf8');
+    const entry = src.slice(src.indexOf('const menuOfEntry = '), src.indexOf('const ids = rowMenu(row,'));
+    assert.match(entry, /if \(r && isHabit\(r\)\) return habitMenuOf\(r\);/);
+    assert.match(src, /menuOf=\{habitMenuOf\}/);
+  });
+});

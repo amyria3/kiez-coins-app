@@ -2146,5 +2146,7 @@
   "Kurz vorher vom Standort schätzen": "הערכה מהמיקום שלי זמן קצר לפני",
   "Geschätzt von hier: ca. {count} Min.": "הערכה מכאן: כ־{count} דק׳",
   "Beginnt ein Termin in den nächsten 12 Stunden, fragt der Kalender beim Schätzen einmal, wo Du bist. Der Standort wird nicht gespeichert.": "אם פגישה מתחילה ב־12 השעות הקרובות, היומן שואל פעם אחת איפה אתם בזמן ההערכה. המיקום לא נשמר.",
-  "4. Von dort, wo Du gerade bist, wenn der Termin in den nächsten 12 Stunden beginnt": "4. מהמקום שבו אתם עכשיו, אם הפגישה מתחילה ב־12 השעות הקרובות"
+  "4. Von dort, wo Du gerade bist, wenn der Termin in den nächsten 12 Stunden beginnt": "4. מהמקום שבו אתם עכשיו, אם הפגישה מתחילה ב־12 השעות הקרובות",
+  "Diesen Satz versteht das Telefon nicht sicher. Claude kann frei gesprochene Sätze und Korrekturen deuten. Um den Satz auswerten zu können, schickt KiezCoins ihn mit Titel und Zeit passender Termine an Anthropic, den Anbieter von Claude. Die Aufnahme bleibt auf Deinem Gerät. KiezCoins speichert den Satz nicht, Anthropic löscht ihn in der Regel nach 30 Tagen.": "הטלפון לא בטוח מה המשפט הזה אומר. Claude יודע לפרש משפטים חופשיים ותיקונים. כדי לנתח את המשפט, KiezCoins שולחת אותו עם הכותרת והשעה של אירועים מתאימים ל-Anthropic, הספקית של Claude. ההקלטה נשארת במכשיר שלך. KiezCoins לא שומרת את המשפט, ו-Anthropic מוחקת אותו בדרך כלל אחרי 30 יום.",
+  "Zurück zum Eintrag": "חזרה לרשומה"
 }

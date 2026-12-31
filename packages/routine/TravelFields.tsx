@@ -270,7 +270,7 @@ export function TravelFields({
     helper && ((noStart && !typed) || (rough && estimate)) ? (
       <Text noTranslate style={styles.helper}>
         {helper}{' '}
-        <Text noTranslate accessibilityRole="link" onPress={() => router.push('/orte')} style={styles.link}>
+        <Text noTranslate accessibilityRole="link" onPress={() => router.push({ pathname: '/orte', params: { von: 'eintrag' } })} style={styles.link}>
           {rough ? t('Genauer wird es mit Deinen Orten.') : t('Zu Deinen Orten')}
         </Text>
       </Text>

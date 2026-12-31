@@ -20,6 +20,9 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIViewControllerBasedStatusBarAppearance": true,
+        "UIBackgroundModes": [
+          "remote-notification"
+        ],
         "CFBundleDevelopmentRegion": "de",
         "CFBundleLocalizations": [
           "de",

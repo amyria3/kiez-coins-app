@@ -19,6 +19,7 @@ import { useLiftDrag, type DragTrack } from '@kiezcoins/ui/lib/liftDrag';
 import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Faces } from './CalendarSources';
+import { DONE, HOT_LINE, HotSign, TickPopScope, useTickPop } from './TickPop';
 import { PICK_COL, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type LeftHow, type Selection } from './Pick';
 import { useSwipeOn } from '../lib/swipeSetting';
 import { swipeKinds, tickable, type SwipeKind } from '../lib/rowSwipe';
@@ -310,7 +311,7 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
     place?.can(row) && row.time ? (by: number) => place.at(row, Math.min(Math.max(minutesOf(row.time as string) + by, place.from), place.end - DROP_MIN)) : undefined;
 
   return (
-    <View>
+    <TickPopScope>
       {blocks.map((b) => (
         <Animated.View
           key={b.key}
@@ -320,7 +321,7 @@ function Blocks({ blocks, place }: { blocks: Block[]; place?: Place }) {
           {typeof b.node === 'function' ? b.node(b.row ? trackOf(b.row) : undefined, live?.key === b.key ? live : undefined, b.row ? nudgeOf(b.row) : undefined) : b.node}
         </Animated.View>
       ))}
-    </View>
+    </TickPopScope>
   );
 }
 
@@ -494,7 +495,7 @@ function Row(props: RowProps) {
  * Halten vorsieht: Halten zeigt das Menü, Ziehen nimmt das Element mit. Ein Vorschlag öffnet seine Wahl ohnehin schon
  * beim Tippen. Wischen ohne Halten bleibt frei fürs Abhaken (Plan Wischen im Tag).
  */
-function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, afterWay, openMenu, track, live, nudge, selected, pick, picking, edit, yielded }: RowProps & { openMenu?: () => void }) {
+function RowBody({ row, line, dashed, onOpen, onJoin, onTick, menu, desktop, opened, afterWay, openMenu, track, live, nudge, selected, pick, picking, edit, yielded }: RowProps & { openMenu?: () => void }) {
   const pickCol = useContext(PickColumn);
   const stacked = useStacked();
   // Bei großer Schrift füllt die Zeit den Rest der Zeile neben dem Kästchen statt die ganze Breite
@@ -521,6 +522,13 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
   const hovered = hover || hoverMore || hoverEdit || hoverPick;
   const boxShown = !!desktop && !!pick && (hovered || !!picking || !!selected);
   const [hoverSign, setHoverSign] = useState(false);
+  const tick = useTickPop({
+    id: row.key,
+    done: !!row.done,
+    onTick: onTick && (row.suggestion || tickable(row)) ? () => onTick(row) : undefined,
+    menu,
+    second: row.suggestion ? 'notToday' : row.sign === 'habit' ? 'pauseDay' : 'tomorrow',
+  });
   // Gedrückt wie bisher: die ganze Zeile wird blasser
   const [down, setDown] = useState(false);
   const quiet = row.past || !!row.waiting;
@@ -568,6 +576,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
       style={[
         styles.row,
         stacked && styles.wrap,
+        tick.row,
         line && styles.rowLine,
         line && dashed && styles.dashedLine,
         // Frist: dieselbe Linie wie im Raster (2, bei „Sehr wichtig“ rot), „bis 18:00“ bleibt daneben lesbar
@@ -632,16 +641,12 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           es hakt ab wie der Kreis an jeder anderen Aufgabe, beim Darüberfahren wird sein Ring dunkler */}
       {row.suggestion && onTick ? (
         <Tap
-          onPress={() => onTick(row)}
-          onHoverIn={() => setHoverSign(true)}
-          onHoverOut={() => setHoverSign(false)}
+          {...tick.sign(desktop, setHoverSign)}
           hitSlop={12}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: false }}
           accessibilityLabel={t('{name}: erledigt', { name: row.title })}
           style={styles.signCol}
         >
-          <SuggestSign hot={hoverSign} />
+          <SuggestSign hot={hoverSign || tick.open} />
         </Tap>
       ) : row.suggestion ? (
         <View pointerEvents="none" style={styles.signCol}>
@@ -649,14 +654,12 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
         </View>
       ) : onTick && tickable(row) ? (
         <Tap
-          onPress={() => onTick(row)}
+          {...tick.sign(desktop, setHoverSign)}
           hitSlop={12}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: !!row.done }}
           accessibilityLabel={t(row.done ? '{name}: erledigt, tippen nimmt es zurück' : '{name}: erledigt', { name: row.title })}
           style={styles.signCol}
         >
-          <Sign sign={row.done && row.sign === 'aufgabe' ? 'aufgabeDone' : row.sign} quiet={quiet && !row.done} important={row.important} />
+          {(hoverSign || tick.open) && !row.done ? <HotSign square={row.sign === 'habit'} /> : <Sign sign={row.done && row.sign === 'aufgabe' ? 'aufgabeDone' : row.sign} quiet={quiet && !row.done} important={row.important} />}
         </Tap>
       ) : (
         <View pointerEvents="none" style={styles.signCol}>
@@ -718,6 +721,7 @@ function RowBody({ row, line, dashed, onOpen, onJoin, onTick, desktop, opened, a
           <Icon name="more" color={ink} size={size.icon} />
         </Pressable>
       ) : null}
+      {tick.node}
     </Animated.View>
   );
   if (!swipe.right && !swipe.left) return body;
@@ -878,9 +882,13 @@ export function Sign({ sign, quiet, important }: { sign: DaySign | 'aufgabeDone'
   // Gemerkt: in der Farbe der Schaufenster-Karten, mit Rand, damit es auf hellem Grund steht
   if (sign === 'saved') return <View style={[styles.dot, styles.ring, { borderColor: ink, backgroundColor: color.routine.showcase }]} />;
   if (sign === 'linked') return <View style={[styles.dot, styles.ring, styles.dashed, { borderColor: ink }]} />;
-  // Abgehakte Aufgabe: grün wie das geschaffte Habit, rund wie die Aufgabe
-  if (sign === 'aufgabeDone') return <View style={[styles.dot, { backgroundColor: palette.green }]} />;
-  if (sign === 'habitDone') return <View style={[styles.square, { backgroundColor: palette.green }]} />;
+  // Erledigt: grün mit Haken, rund wie die Aufgabe, eckig wie das Habit (Maria Arkadieff, 2026-12-30, Fassung 1: „gut“)
+  if (sign === 'aufgabeDone' || sign === 'habitDone')
+    return (
+      <View style={[styles.done, sign === 'habitDone' && styles.doneSquare]}>
+        <Icon name="check" size={11} color={color.text.primary} />
+      </View>
+    );
   return <View style={[styles.square, styles.ring, { borderColor: ink }]} />;
 }
 
@@ -959,6 +967,10 @@ const styles = themed(() =>
     // Die ausgewählte Zeile greift 8 nach links aus (`selected`), das Kästchen bleibt an seinem Platz
     dot: { width: SIGN, height: SIGN, borderRadius: SIGN / 2 },
     square: { width: SIGN, height: SIGN, borderRadius: 2 },
+    // Erledigt mit Umriss wie das offene Zeichen (`HotSign`: 1,5 in Tinte), gleiche Außenmaße, nichts springt beim
+    // Abhaken (Maria Arkadieff, 2026-12-31: „bitte mit Stroke“)
+    done: { width: DONE, height: DONE, borderRadius: DONE / 2, borderWidth: HOT_LINE, borderColor: color.text.primary, backgroundColor: palette.green, alignItems: 'center', justifyContent: 'center' },
+    doneSquare: { borderRadius: 3 },
     ring: { borderWidth: 1.5 },
     // Macht beim Ziehen Platz: blass wie Vergangenes, bleibt aber lesbar
     yielding: { opacity: 0.35 },

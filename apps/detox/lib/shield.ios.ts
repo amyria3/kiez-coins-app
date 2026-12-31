@@ -11,6 +11,7 @@
 import * as RNDA from 'react-native-device-activity';
 
 import { t } from '@kiezcoins/sprache/texts';
+import { KEY_DAY, KEY_VIEW, viewFor, type DetoxView } from '@kiezcoins/ui/lib/detoxKalender';
 
 import { WARNING_LINES, shieldTexts, isRunning, lineIndex, nextStarts, warningHead, type Schedule, length, limitStartNotBefore, moments, reblockAt, releaseEnd, schedules, window, type DayTimes, type Plan } from './plans';
 
@@ -124,6 +125,7 @@ const unblockKeeping = (plan: Plan, at: Date[], plans: Plan[], day: DayTimes, no
 export function applyPlans(plans: Plan[], day: DayTimes, warning: boolean) {
   if (accessStatus() !== 'approved') return;
   const now = new Date();
+  shareWithCalendar(plans, day, now);
   RNDA.stopMonitoring(RNDA.getActivities().filter((a) => a !== AUFSCHUB));
   // Nach dem Aufschub: die App wieder sperren, die er freigegeben hat
   RNDA.configureActions({ activityName: AUFSCHUB, callbackName: 'intervalDidStart', actions: [{ type: 'clearWhitelistAndUpdateBlock' }] });
@@ -226,7 +228,7 @@ export function forgetPlan(plan: Plan, day: DayTimes) {
 
 /** Tagesbeginn und Feierabend, die der Kalender in die App-Gruppe schreibt (Schlüssel `kalender_dein_tag`) */
 export function readSharedDayTimes(): DayTimes | null {
-  const v = RNDA.userDefaultsGet<DayTimes>('kalender_dein_tag');
+  const v = RNDA.userDefaultsGet<DayTimes>(KEY_DAY);
   return v && typeof v.start === 'string' && typeof v.end === 'string' ? v : null;
 }
 
@@ -234,3 +236,18 @@ export const selectionCount = (planId: string) => {
   const meta = selectionToken(planId) ? RNDA.activitySelectionMetadata({ activitySelectionId: selectionId(planId) }) : undefined;
   return meta ? meta.applicationCount + meta.categoryCount + meta.webDomainCount : 0;
 };
+
+/**
+ * Sperrzeiten für den Kalender in die App-Gruppe (Schlüssel `detox_fuer_kalender`): Namen, Art, Anzahl der Apps, Namen
+ * der Zeitpläne und Freigaben im Notfall. Daraus zeigt der Kalender „3 Apps“ in „Dein Tag“ und gehaltene Sperrzeiten
+ * als geschafft (Maria Arkadieff, 2026-12-29). Bei jedem Neuanmelden geschrieben.
+ */
+function shareWithCalendar(plans: Plan[], day: DayTimes, now: Date) {
+  try {
+    const previous = RNDA.userDefaultsGet<DetoxView>(KEY_VIEW) ?? null;
+    const view = viewFor(plans, (p) => schedules(p as Plan, day).map((s) => s.name), (p) => selectionCount(p.id), previous, now);
+    RNDA.userDefaultsSet(KEY_VIEW, view);
+  } catch {
+    // Ohne App-Gruppe sieht der Kalender nichts von Detox
+  }
+}

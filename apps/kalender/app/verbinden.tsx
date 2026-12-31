@@ -65,14 +65,17 @@ export default function Verbinden() {
       header={<View style={{ height: size.control }} />}
       actions={<Button label="Weiter" busy={busy} disabled={busy} onPress={done} />}
     >
-      <View style={desktop ? styles.greetDesk : undefined}>
-        {known === null ? null : known ? (
-          <Notice message={t('Du bist mit Deinem KiezCoins-Konto angemeldet. Deine {n} Termine und Aufgaben aus KiezCoins sind schon da.', { n: count })} />
-        ) : (
-          <KaterCard face={MARIA}>Yey! Ich freue mich riesig, dass Du hier bist!</KaterCard>
-        )}
+      {/* Begrüßung und Seitenkopf als ein Block ohne Abstand der Rollfläche dazwischen (statt negativem Rand am Kopf) */}
+      <View>
+        <View style={desktop ? styles.greetDesk : undefined}>
+          {known === null ? null : known ? (
+            <Notice message={t('Du bist mit Deinem KiezCoins-Konto angemeldet. Deine {n} Termine und Aufgaben aus KiezCoins sind schon da.', { n: count })} />
+          ) : (
+            <KaterCard face={MARIA}>Yey! Ich freue mich riesig, dass Du hier bist!</KaterCard>
+          )}
+        </View>
+        <PageHead title={t('Kalender verbinden')} note={t('Schritt 2 von 2')} />
       </View>
-      <PageHead title={t('Kalender verbinden')} note={t('Schritt 2 von 2')} />
       <SettingsSections>
         <View style={styles.block}>
           <Text style={styles.lead}>Du kannst Termine bei uns anlegen und verwalten.</Text>

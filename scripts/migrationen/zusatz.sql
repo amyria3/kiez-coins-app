@@ -41,3 +41,13 @@ select format('grant %s (%s) on table %s to %s;', p, string_agg(quote_ident(a.at
  where n.nspname = 'public' and a.attnum > 0 and not a.attisdropped and a.attacl is not null
    and has_column_privilege(r, a.attrelid, a.attnum, p) and not has_table_privilege(r, a.attrelid, p)
  group by a.attrelid, r, p;
+-- Die Speicher-Ordner (storage.buckets) sind Einstellungen, keine Daten von Personen. Der Abzug ohne Zeilen lässt sie
+-- aus; Tests, die Dateien anlegen (fotos_privat, termin_anhaenge), brauchen sie.
+select format('insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values (%L, %L, %L, %s, %L) on conflict (id) do nothing;',
+              id, name, public, coalesce(file_size_limit::text, 'null'), allowed_mime_types)
+  from storage.buckets;
+-- Die Schalter des Notaus (public.notaus) sind Einstellungen, keine Daten von Personen; ihre Zeilen legen Migrationen
+-- an, der Abzug ohne Zeilen lässt sie aus. Test notaus.sql braucht sie. Alle eingeschaltet, ohne Grund.
+select format('insert into public.notaus (key, name, beschreibung, pfade) values (%L, %L, %L, %L) on conflict (key) do nothing;',
+              key, name, beschreibung, pfade)
+  from public.notaus;

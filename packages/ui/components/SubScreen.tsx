@@ -26,6 +26,13 @@ import { useRegisterTitle } from '@kiezcoins/ui/lib/backLabel';
 
 type SubScreenProps = {
   title: string;
+  /**
+   * Der Inhalt beginnt mit einem eigenen Seitenkopf (`PageHead` als erstes Kind, z. B. bei eigener Kopfzeile oder im
+   * Index der Gruppen): Dann fällt der obere Abstand der Rollfläche weg, wie beim Kopf aus `title`. Der Kopf steht so in
+   * der Rollfläche, ohne mit negativem Rand zurückgezogen zu werden (2026-12-30, Regel „Jedes Element steht in Flex
+   * oder Grid“).
+   */
+  ownHead?: boolean;
   subtitle?: string;
   navigation: 'back' | 'close';
   onLeadingPress: () => void;
@@ -185,7 +192,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   const asideBelow = !!aside && fit.space > 0 && lineFit.widths[rank] !== undefined && fit.space - inset * 2 - lineFit.widths[rank] - space[16] < asideMinWidth;
   const titleStyle = [styles.pageHeadTitle, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong];
   return (
-    <View onLayout={(e) => { fit.onSpace(e); single.onSpace(e); }} style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, grid && [styles.pageHeadNoArt, { marginTop: titleOnRowTwo(veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle) }]]}>
+    <View onLayout={(e) => { fit.onSpace(e); single.onSpace(e); }} style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, grid && [styles.pageHeadNoArt, { marginTop: titleOnRowTwo(veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle) + space[16] }]]}>
       {fit.probe}
       {desktop ? single.probe : null}
       {aside ? lineFit.probe : null}
@@ -245,7 +252,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   );
 }
 
-export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif, rename, actionsStacked, backLabel, search, column }: SubScreenProps) {
+export function SubScreen({ title, ownHead, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif, rename, actionsStacked, backLabel, search, column }: SubScreenProps) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const { desktop: deskActions } = useDesktop();
@@ -275,7 +282,7 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
-          contentContainerStyle={[styles.content, { paddingHorizontal: gutter }, columnStyle, tabBar ? styles.contentTabBar : null]}
+          contentContainerStyle={[styles.content, (ownHead || (!header && title)) && styles.contentUnderHead, { paddingHorizontal: gutter }, columnStyle, tabBar ? styles.contentTabBar : null]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           scrollEventThrottle={32}
@@ -306,7 +313,7 @@ const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },
   // Platz unter der schwebenden Leiste, wie TAB_BAR_SPACE in TabBar.tsx plus Home-Balken
-  pageHead: { minHeight: page.head.minHeight, paddingTop: page.head.paddingTop, marginTop: -space[16], marginBottom: space[8], justifyContent: 'flex-end', paddingBottom: space[16], overflow: 'hidden' },
+  pageHead: { minHeight: page.head.minHeight, paddingTop: page.head.paddingTop, marginBottom: space[8], justifyContent: 'flex-end', paddingBottom: space[16], overflow: 'hidden' },
   // Unten frei, nur am rechten Rand angeschnitten (Daria, 2026-11-28)
   asideArt: { alignItems: 'center', paddingTop: space[24] },
   asideMotif: { transform: [{ rotate: '-10deg' }] },
@@ -329,7 +336,7 @@ const styles = themed(() => StyleSheet.create({
   // und der erste Text der rechten Spalte (Maria, 2026-12-21: „bei Text immer die Line-Height so setzen, dass die kleinen
   // Buchstaben die Höhe ausfüllen“). Den Raum darüber gibt die Kopfzeile ab (NavigationBar, `barWide`); kürzere Titelstufen gleichen hier den Unterschied aus.
   pageHeadNoArt: { minHeight: 0, paddingTop: 0 },
-  pageHeadFixed: { marginHorizontal: 0, marginTop: 0, marginBottom: 0 },
+  pageHeadFixed: { marginHorizontal: 0, marginBottom: 0 },
   // Sehr lange Zeilen: Der Kater steht kleiner und bleibt erkennbar
   pageHeadCatSmall: { right: -36, bottom: space[16] },
   // Linie unter der festen Leiste, sobald Inhalt darunter liegt: Die Kante, an der Kopf und Inhalt verschwinden, ist sichtbar
@@ -342,6 +349,8 @@ const styles = themed(() => StyleSheet.create({
     paddingBottom: space[24],
     gap: space[16],
   },
+  // Beginnt die Seite mit dem Seitenkopf, bringt der seinen Abstand selbst mit
+  contentUnderHead: { paddingTop: 0 },
 }));
 
 export { styles as subScreenStyles };

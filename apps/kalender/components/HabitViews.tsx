@@ -18,6 +18,7 @@ import { useHoldMenu } from '@kiezcoins/ui/lib/holdMenu';
 import { Text } from '@kiezcoins/ui/components/T';
 import { color, font, palette, radius, size, space, text, themed, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Sign } from './DayList';
+import { HotSign, TickPopScope, useTickPop } from './TickPop';
 import { LeftLine, ROW_INSET, PickBox, PickSpace, pickClick, useKeyFocus, type Selection } from './Pick';
 
 /** Zusatz in der Zeile, wenn heute krank, Reise oder Besuch ist */
@@ -34,10 +35,10 @@ export function HabitList({ list, now, ...props }: { list: Reminder[]; now: Date
   const { today, week } = habitsToTick(list, now);
   if (!today.length && !week.length) return <Text style={styles.empty}>Heute steht kein Habit an.</Text>;
   return (
-    <View style={styles.all}>
+    <TickPopScope style={styles.all}>
       {today.length ? <Section title="Heute" items={today} {...props} /> : null}
       {week.length ? <Section title="Diese Woche noch" items={week} {...props} /> : null}
-    </View>
+    </TickPopScope>
   );
 }
 
@@ -55,7 +56,7 @@ function Section({ title, items, ...props }: { title: string; items: Reminder[] 
           if (how) return <LeftLine key={r.id} how={how} name={capitalize(r.want)} line={i > 0} indent={props.desktop} onUndo={() => props.pick!.restore({ key: r.id, id: r.id })} />;
           // Am Desktop steht „Bearbeiten“ als Stift neben ••• wie im Tag (`splitEdit`), nicht noch einmal im Menü
           const { edit, menu } = props.desktop ? splitEdit(props.menuOf(r)) : { edit: undefined, menu: props.menuOf(r) };
-          return <ManageButton key={r.id} items={menu} label="Mehr zu diesem Habit" trigger={(openMenu) => <HabitRow r={r} line={i > 0} openMenu={openMenu} edit={edit} {...props} />} />;
+          return <ManageButton key={r.id} items={menu} label="Mehr zu diesem Habit" trigger={(openMenu) => <HabitRow r={r} line={i > 0} openMenu={openMenu} edit={edit} menu={menu} {...props} />} />;
         })}
       </View>
     </View>
@@ -63,7 +64,8 @@ function Section({ title, items, ...props }: { title: string; items: Reminder[] 
 }
 
 /** Wie die Zeile im Tag (DayList): die Fläche zum Antippen liegt als eigener Knopf hinter der Zeile, ••• darüber */
-function HabitRow({ r, line, openMenu, onTick, onOpen, desktop, pick, edit }: { r: Reminder; line: boolean; openMenu: () => void; edit?: ActionItem } & TickProps) {
+function HabitRow({ r, line, openMenu, onTick, onOpen, desktop, pick, edit, menu }: { r: Reminder; line: boolean; openMenu: () => void; edit?: ActionItem; menu: ActionItem[] } & TickProps) {
+  const [hoverSign, setHoverSign] = useState(false);
   const [hover, setHover] = useState(false);
   const [hoverMore, setHoverMore] = useState(false);
   const [hoverPick, setHoverPick] = useState(false);
@@ -80,12 +82,14 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop, pick, edit }: { 
   const hold = useHoldMenu(openMenu);
   const paused = pausedToday(r);
   const quiet = r.doneToday || paused;
+  // Abhaken wie im Tag: „Heute geschafft“ und „Pausentag“, wenn das ••• ihn anbietet
+  const tick = useTickPop({ id: r.id, done: r.doneToday, onTick: paused ? undefined : () => onTick(r), menu, second: 'pauseDay' });
   // Geschafft geht vor: wer trotz Reise geübt hat, sieht das
   // Me-Challenge nennt ihren Tag statt der Häufigkeit (Blatt H: „Me-Challenge, Tag 12 von 30“)
   const goal = challengeText(r) ?? goalText(r);
   const sub = r.doneToday ? `${goal} · ${t('geschafft')}` : paused ? `${goal} · ${t(r.breakToday ? BREAK_TODAY[r.breakToday] : 'heute Pause')}` : goal;
   return (
-    <View style={[styles.row, line && styles.rowLine, selected && styles.selected, down && styles.pressed]}>
+    <View style={[styles.row, tick.row, line && styles.rowLine, selected && styles.selected, down && styles.pressed]}>
       <Tap
         onPress={(e) => {
           if (desktop && pickClick(e, picking, pickThis)) return;
@@ -108,15 +112,14 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop, pick, edit }: { 
       />
       {desktop && pick ? pickThis ? <PickBox shown={shown || picking || selected} selected={selected} name={capitalize(r.want)} pick={pickThis} onHover={setHoverPick} /> : <PickSpace /> : null}
       <Tap
+        {...tick.sign(desktop, setHoverSign)}
         // Mit Pause heute öffnet das Quadrat das Menü: dort steht „Pause zurücknehmen“
-        onPress={paused ? openMenu : () => onTick(r)}
+        {...(paused ? { onPress: openMenu } : {})}
         hitSlop={12}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: r.doneToday }}
         accessibilityLabel={t(r.doneToday ? '{name}: geschafft, tippen nimmt es zurück' : '{name}: heute geschafft', { name: capitalize(r.want) })}
         style={styles.signCol}
       >
-        <Sign sign={r.doneToday ? 'habitDone' : 'habit'} quiet={paused} />
+        {(hoverSign || tick.open) && !r.doneToday && !paused ? <HotSign square /> : <Sign sign={r.doneToday ? 'habitDone' : 'habit'} quiet={paused} />}
       </Tap>
       <View pointerEvents="none" style={styles.body}>
         <Text noTranslate style={[styles.title, quiet && styles.quiet]}>
@@ -153,6 +156,7 @@ function HabitRow({ r, line, openMenu, onTick, onOpen, desktop, pick, edit }: { 
           <Icon name="more" color={color.text.primary} size={size.icon} />
         </Pressable>
       ) : null}
+      {tick.node}
     </View>
   );
 }

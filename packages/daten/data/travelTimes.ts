@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { travelKey, type Point, type Travel, type TravelKind, type TravelMode } from './travel';
 import type { TravelPlace } from './travelStart';
+import { reestimateTravel } from './reestimate';
 
 type Row = { entry_kind: TravelKind; entry_id: string; mode: TravelMode; minutes: number; estimated: boolean };
 
@@ -57,6 +58,14 @@ export async function saveTravel(kind: TravelKind, id: string, travel: Travel | 
   return announce(!error);
 }
 
+/**
+ * Zuhause oder ein Ort hat sich geändert: kommende Schätzungen neu, ohne passenden Startpunkt weg (reestimate.ts).
+ * Der Tag lädt danach neu. Im Hintergrund, damit Speichern nicht auf die Ortssuche wartet.
+ */
+function startsChanged(): void {
+  void reestimateTravel().then((changed) => announce(changed));
+}
+
 /** Zuhause als gerundeter Punkt (etwa 100 m); `null` ohne Eintrag oder Tabelle */
 export async function loadHome(): Promise<Point | null> {
   const { data, error } = await supabase.from('travel_home').select('latitude, longitude').maybeSingle();
@@ -65,6 +74,7 @@ export async function loadHome(): Promise<Point | null> {
 }
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
+const samePoint = (a: Point, b: Point) => round3(a.latitude) === round3(b.latitude) && round3(a.longitude) === round3(b.longitude);
 
 /** Zuhause speichern (nur der gerundete Punkt, keine Adresse) oder mit `null` entfernen */
 export async function saveHome(point: Point | null): Promise<boolean> {
@@ -72,11 +82,13 @@ export async function saveHome(point: Point | null): Promise<boolean> {
   if (!auth.user) return false;
   if (!point) {
     const { error } = await supabase.from('travel_home').delete().eq('user_id', auth.user.id);
+    if (!error) startsChanged();
     return !error;
   }
-  const { error } = await supabase
-    .from('travel_home')
-    .upsert({ user_id: auth.user.id, latitude: round3(point.latitude), longitude: round3(point.longitude) }, { onConflict: 'user_id' });
+  const before = await loadHome();
+  const next = { latitude: round3(point.latitude), longitude: round3(point.longitude) };
+  const { error } = await supabase.from('travel_home').upsert({ user_id: auth.user.id, ...next }, { onConflict: 'user_id' });
+  if (!error && !(before && samePoint(before, next))) startsChanged();
   return !error;
 }
 
@@ -126,14 +138,20 @@ export async function savePlace(place: Omit<TravelPlace, 'id'> & { id?: string }
   };
   if (place.id) {
     const { error } = await supabase.from('travel_places').update(row).eq('id', place.id);
-    return error ? null : place.id;
+    if (error) return null;
+    // Auch andere Tage oder Uhrzeiten ändern, welcher Ort für einen Termin gilt
+    startsChanged();
+    return place.id;
   }
   const { data, error } = await supabase.from('travel_places').insert(row).select('id').single();
-  return error || !data ? null : (data as { id: string }).id;
+  if (error || !data) return null;
+  startsChanged();
+  return (data as { id: string }).id;
 }
 
 /** Ort entfernen */
 export async function removePlace(id: string): Promise<boolean> {
   const { error } = await supabase.from('travel_places').delete().eq('id', id);
+  if (!error) startsChanged();
   return !error;
 }

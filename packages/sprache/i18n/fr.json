@@ -2153,5 +2153,7 @@
   "Kurz vorher vom Standort schätzen": "Estimer depuis ma position peu avant",
   "Geschätzt von hier: ca. {count} Min.": "Estimé d’ici : env. {count} min",
   "Beginnt ein Termin in den nächsten 12 Stunden, fragt der Kalender beim Schätzen einmal, wo Du bist. Der Standort wird nicht gespeichert.": "Si un rendez-vous commence dans les 12 prochaines heures, le calendrier demande une fois où tu es pour l’estimation. Ta position n’est pas enregistrée.",
-  "4. Von dort, wo Du gerade bist, wenn der Termin in den nächsten 12 Stunden beginnt": "4. Depuis l’endroit où tu es, si le rendez-vous commence dans les 12 prochaines heures"
+  "4. Von dort, wo Du gerade bist, wenn der Termin in den nächsten 12 Stunden beginnt": "4. Depuis l’endroit où tu es, si le rendez-vous commence dans les 12 prochaines heures",
+  "Diesen Satz versteht das Telefon nicht sicher. Claude kann frei gesprochene Sätze und Korrekturen deuten. Um den Satz auswerten zu können, schickt KiezCoins ihn mit Titel und Zeit passender Termine an Anthropic, den Anbieter von Claude. Die Aufnahme bleibt auf Deinem Gerät. KiezCoins speichert den Satz nicht, Anthropic löscht ihn in der Regel nach 30 Tagen.": "Le téléphone ne comprend pas cette phrase avec certitude. Claude sait interpréter des phrases dites librement et des corrections. Pour analyser la phrase, KiezCoins l’envoie, avec le titre et l’heure des rendez-vous correspondants, à Anthropic, le fournisseur de Claude. L’enregistrement reste sur ton appareil. KiezCoins ne conserve pas la phrase ; Anthropic la supprime en général après 30 jours.",
+  "Zurück zum Eintrag": "Retour à l’entrée"
 }

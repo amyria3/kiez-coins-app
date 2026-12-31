@@ -17,6 +17,7 @@ import { answerGroupEntry, deleteGroupEntry, loadBusy, loadGroupEntries, setGrou
 import type { BusySlot } from '@kiezcoins/daten/data/groupEntryDates';
 import { hideEvent, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, isUndated, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
+import { retryReestimate } from '@kiezcoins/daten/data/reestimate';
 import { loadTravelTimes, onTravelSaved } from '@kiezcoins/daten/data/travelTimes';
 import { travelKey, travelOf, type Travel } from '@kiezcoins/daten/data/travel';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
@@ -57,6 +58,7 @@ import { useEdgeSwipeBack } from '@kiezcoins/ui/lib/edgeSwipe';
 import { CalendarSources } from '../components/CalendarSources';
 import { laterSuggestions } from '@kiezcoins/daten/data/laterSuggest';
 import { DayList, type Place, type Yielded } from '../components/DayList';
+import { TickReveal } from '../components/TickPop';
 import type { LeftHow, PickItem, Selection } from '../components/Pick';
 import { AskPush } from '../components/AskPush';
 import { AskStart } from '../components/AskStart';
@@ -125,6 +127,7 @@ function Day({ me }: { me: string }) {
   const { session } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
   const hidden = useHiddenEvents();
   // Ausgeschaltete eigene Arten aus „Deine Kalender“ (Blatt F)
   const off = useHiddenCalendars();
@@ -283,6 +286,14 @@ function Day({ me }: { me: string }) {
       }),
     [],
   );
+  // Neu schätzen nach geändertem Zuhause oder Ort, das vorher nicht ganz geklappt hat (etwa ohne Netz): jetzt nachholen
+  useFocusEffect(
+    useCallback(() => {
+      void retryReestimate().then((changed) => {
+        if (changed) void loadTravelTimes().then((travel) => setData((d) => (d ? { ...d, travel } : d)));
+      });
+    }, []),
+  );
   // Ohne Netz Eingetragenes ist angekommen: neu laden, damit der Stand der Datenbank dasteht
   useOfflineSynced(load);
   const pending = useOfflinePending(me);
@@ -368,6 +379,14 @@ function Day({ me }: { me: string }) {
       scrollRef.current?.scrollTo({ y: next, animated: false });
       return got;
     },
+  };
+  // Knöpfe zum Abhaken offen: die Zeile ganz sichtbar, über „Neuer Termin“ (Simulator 2026-12-31, große Schrift)
+  const reveal = (bottom: number) => {
+    const limit = windowHeight - insets.bottom - (desktop ? 0 : size.control + space[16]) - space[8];
+    if (bottom <= limit) return;
+    const max = Math.max(0, contentHeight.current - viewHeight);
+    const next = Math.min(max, scrollY.current + bottom - limit);
+    if (next > scrollY.current) scrollRef.current?.scrollTo({ y: next, animated: !reduceMotion });
   };
   const scrollAtOpen = useRef<number | null>(null);
   const followCell = useCallback(() => {
@@ -662,6 +681,9 @@ function Day({ me }: { me: string }) {
   };
   const menuOfEntry = (row: DayRow): ActionItem[] => {
     const r = row.source === 'reminder' ? data?.list.find((x) => x.id === row.id) : undefined;
+    // Ein Habit hat im Tag dasselbe Menü wie in der Ansicht Habits (Pausentag, krank, Reise, Besuch); vorher bekam es
+    // hier das Menü einer Aufgabe, und der Kasten zum Abhaken bot im Tag keinen Pausentag (2026-12-31)
+    if (r && isHabit(r)) return habitMenuOf(r);
     const entry = row.source === 'group' ? data?.group.find((x) => x.id === row.id) : undefined;
     const event = row.source === 'event' ? data?.events.find((x) => x.id === row.id) : undefined;
     // Ohne die Gruppen im Konto des Kalenders: eintragen darf sicher, wer den Eintrag angelegt hat
@@ -864,6 +886,7 @@ function Day({ me }: { me: string }) {
       }
     >
         <DragLock.Provider value={setLocked}>
+        <TickReveal.Provider value={reveal}>
         <ScrollView
           ref={scrollRef as never}
           onLayout={(e) => setViewHeight(Math.round(e.nativeEvent.layout.height))}
@@ -1121,6 +1144,7 @@ function Day({ me }: { me: string }) {
         {/* Statusleiste am Handy: Die Liste läuft beim Rollen darunter, nicht über die Uhrzeit des Telefons
             (Simulator am Mac, 2026-12-30); wie in KiezCoins endet der Inhalt an ihrer Unterkante */}
         {desktop ? null : <View pointerEvents="none" style={[styles.statusCover, groundStyle, { height: insets.top }]} />}
+        </TickReveal.Provider>
         </DragLock.Provider>
         {/* Fragen nach Name und Stapel (Neuer Stapel, Umbenennen, Stapel wechseln), dieselben Dialoge wie in KiezCoins */}
         <StackDialogHost />
