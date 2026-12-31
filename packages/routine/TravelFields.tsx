@@ -226,7 +226,7 @@ export function TravelFields({
     helper && noStart && !typed ? (
       <Text noTranslate style={styles.helper}>
         {helper}{' '}
-        <Text noTranslate accessibilityRole="link" onPress={() => router.push('/orte')} style={styles.link}>
+        <Text noTranslate accessibilityRole="link" onPress={() => router.push({ pathname: '/orte', params: { von: 'eintrag' } })} style={styles.link}>
           {t('Zu Deinen Orten')}
         </Text>
       </Text>
